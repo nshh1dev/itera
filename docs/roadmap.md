@@ -2,8 +2,9 @@
 
 ## Prioridades vigentes — 26 de octubre de 2026
 
-- Mantener las 176 actividades en cuatro rutas y tres lenguajes, incluidos módulos,
-  archivos y tres miniproyectos, conservando las 136 identidades anteriores.
+- Mantener las 176 actividades comunes y las 224 del recorrido Python en cuatro rutas
+  y tres lenguajes, incluidos módulos, archivos y tres miniproyectos, conservando las
+  136 identidades anteriores.
   La ampliación se activó en Docker con migraciones y validación de referencias
   y plantillas en Piston; la base nativa sigue siendo independiente. Las fuentes
   no garantizan que otra instalación tenga el catálogo actualizado.
