@@ -3,9 +3,10 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { spawnSync } from "node:child_process";
+import { mapLimit, processConcurrency, runProcess } from "./support/processes";
 import ts from "typescript";
 import { fundamentalsLessons } from "../prisma/fundamentals-lessons";
-import { fundamentalsProjectLessons } from "../prisma/fundamentals-project-lessons";
+import { fundamentalsProjectLessons, type ProjectLesson } from "../prisma/fundamentals-project-lessons";
 import { logicExercises } from "../prisma/logic-content";
 import { curriculumSlug, curriculumUnits } from "../src/lib/curriculum-v2";
 import { languages } from "../src/lib/types";
@@ -132,10 +133,10 @@ const temporaryRoot = () => {
   return mkdtempSync(join(parent, "fixtures-"));
 };
 
-for (const language of languages) test(`persistencia ${language}: dos procesos nuevos comparten solo el disco de cada caso`, () => {
+for (const language of languages) test(`persistencia ${language}: dos procesos nuevos comparten solo el disco de cada caso`, async () => {
   const root = temporaryRoot();
   try {
-    let cases = 0;
+    const jobs: { key: string; directory: string; driver: string; fixture: ProjectLesson["tests"][number]; readOnly: { path: string; content: string }[] }[] = [];
     for (const [key, exercise] of fundamentalsProjectLessons) {
       const project = exercise.projects[language];
       if (!project.verifyPersistence) continue;
@@ -155,29 +156,32 @@ for (const language of languages) test(`persistencia ${language}: dos procesos n
         const driver = language === "python"
           ? "import json, os, sys\nfrom main import solve\nprint(json.dumps({'pid': os.getpid(), 'actual': solve(json.load(sys.stdin))}))"
           : `const loaded = require('./${entrypoint}'); const solve = typeof loaded === 'function' ? loaded : loaded.solve; console.log(JSON.stringify({pid: process.pid, actual: solve(JSON.parse(require('node:fs').readFileSync(0, 'utf8')))}));`;
-        const invoke = (input: unknown) => {
-          const child = spawnSync(language === "python" ? process.env.PYTHON_BIN || "python" : process.execPath, [language === "python" ? "-c" : "-e", driver], { cwd: directory, input: JSON.stringify(input), encoding: "utf8", timeout: 10000 });
-          assert.equal(child.status, 0, `${key}/${language}: ${child.error ?? ""}\n${child.stderr}`);
-          return JSON.parse(child.stdout) as { pid: number; actual: unknown };
-        };
-        const checkDisk = () => {
-          for (const file of fixture.expectedFiles!) assert.deepEqual(readFileSync(join(directory, file.path)), Buffer.from(file.content, "utf8"), `${key}: artefacto exacto`);
-          for (const file of project.files.filter(f => f.readOnly)) assert.deepEqual(readFileSync(join(directory, file.path)), Buffer.from(file.content, "utf8"), `${key}: recurso inicial intacto`);
-        };
-        const first = invoke(fixture.input);
-        assert.deepEqual(first.actual, fixture.expected, `${key}: primera llamada`);
-        checkDisk();
-        // spawnSync terminó el primer proceso. Este segundo no comparte módulos,
-        // cachés ni globals y no ejecuta pruebas propias que alteren el archivo.
-        const second = invoke([]);
-        assert.notEqual(first.pid, second.pid, `${key}: procesos distintos`);
-        assert.notEqual(second.pid, process.pid);
-        assert.deepEqual(second.actual, fixture.expectedPersistence, `${key}: recuperación en un proceso nuevo`);
-        checkDisk();
-        cases++;
+        jobs.push({ key, directory, driver, fixture, readOnly: project.files.filter(f => f.readOnly) });
       }
     }
-    assert.equal(cases, 11);
+    await mapLimit(jobs, processConcurrency, async job => {
+      const { key, directory, driver, fixture, readOnly } = job;
+      const checkDisk = () => {
+        for (const file of fixture.expectedFiles!) assert.deepEqual(readFileSync(join(directory, file.path)), Buffer.from(file.content, "utf8"), `${key}: artefacto exacto`);
+        for (const file of readOnly) assert.deepEqual(readFileSync(join(directory, file.path)), Buffer.from(file.content, "utf8"), `${key}: recurso inicial intacto`);
+      };
+      // Dos procesos nuevos por caso, siempre secuenciales: el segundo no
+      // comparte módulos, cachés ni globals con el primero.
+      const invoke = async (input: unknown) => {
+        const child = await runProcess(language === "python" ? process.env.PYTHON_BIN || "python" : process.execPath, [language === "python" ? "-c" : "-e", driver], { cwd: directory, input: JSON.stringify(input), timeout: 10000 });
+        assert.equal(child.status, 0, `${key}/${language}: ${child.error ?? ""}\n${child.stderr}`);
+        return JSON.parse(child.stdout) as { pid: number; actual: unknown };
+      };
+      const first = await invoke(fixture.input);
+      assert.deepEqual(first.actual, fixture.expected, `${key}: primera llamada`);
+      checkDisk();
+      const second = await invoke([]);
+      assert.notEqual(first.pid, second.pid, `${key}: procesos distintos`);
+      assert.notEqual(second.pid, process.pid);
+      assert.deepEqual(second.actual, fixture.expectedPersistence, `${key}: recuperación en un proceso nuevo`);
+      checkDisk();
+    });
+    assert.equal(jobs.length, 11);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 

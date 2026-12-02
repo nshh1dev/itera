@@ -1,18 +1,39 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
 import ts from "typescript";
 import { logicExercises } from "../prisma/logic-content";
 import { projectExecutionFiles } from "../src/server/execution/harness";
 import { judgeProject } from "../src/server/execution/judge";
 import { validateProjectDefinition, validateProjectSolution } from "../src/lib/project";
+import { mapLimit, processConcurrency, runProcess } from "./support/processes";
+
+// El compilador real de TypeScript se invoca una vez por proyecto fijo. Los
+// casos de un mismo proyecto solo cambian la entrada estándar, así que
+// reutilizan ese build en directorios nuevos: cada caso sigue ejecutándose en
+// su propio proceso aislado, pero no se repite una compilación idéntica.
+const compiler = path.join(process.cwd(), "node_modules", "typescript", "bin", "tsc");
+
+function typescriptDriver(driver: string, typeRoots: string, compile: boolean) {
+  let source = driver.replace(
+    "child.spawnSync('tsc', [...sources,",
+    `child.spawnSync(${JSON.stringify(process.execPath)}, [${JSON.stringify(compiler)}, ...sources, '--typeRoots', ${JSON.stringify(typeRoots)},`,
+  );
+  if (!compile) {
+    const start = source.indexOf("const compiled = child.spawnSync(");
+    const marker = ", { encoding: 'utf8', timeout: 8000 });";
+    const end = source.indexOf(marker, start);
+    assert.ok(start >= 0 && end > start, "El conductor TypeScript cambió: no se pudo reutilizar la compilación");
+    source = `${source.slice(0, start)}const compiled = { status: 0 };${source.slice(end + marker.length)}`;
+  }
+  return ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText;
+}
 
 // Solo referencias fijas del repositorio: ejercita el conductor real y su
 // comparador, pero no Piston ni aislamiento. Nunca ejecuta código de alumnos.
 for (const language of ["python", "javascript", "typescript"] as const) {
-  test(`el conductor de proyectos ${language} evalúa referencias y artefactos del catálogo integrado`, () => {
+  test(`el conductor de proyectos ${language} evalúa referencias y artefactos del catálogo integrado`, async () => {
     const local = path.join(process.cwd(), ".local");
     mkdirSync(local, { recursive: true });
     const root = mkdtempSync(path.join(local, "harness-references-"));
@@ -23,37 +44,55 @@ for (const language of ["python", "javascript", "typescript"] as const) {
     mkdirSync(typeRoots);
     let checked = 0;
     try {
-    for (const exercise of logicExercises) {
-      const manifest = exercise.projects?.[language];
-      if (!manifest) continue;
-      const project = validateProjectDefinition(manifest);
-      const solution = validateProjectSolution(project, exercise.projectSolutions?.[language]);
-      for (const [order, fixture] of exercise.tests.entries()) {
-        const directory = mkdtempSync(path.join(root, `${language}-`));
+      const projects = logicExercises.flatMap(exercise => {
+        const manifest = exercise.projects?.[language];
+        return manifest ? [{ exercise, manifest }] : [];
+      });
+      await mapLimit(projects, processConcurrency, async ({ exercise, manifest }) => {
+        const project = validateProjectDefinition(manifest);
+        const solution = validateProjectSolution(project, exercise.projectSolutions?.[language]);
+        const projectRoot = mkdtempSync(path.join(root, `${language}-project-`));
+        const cache = path.join(projectRoot, "__itera_build");
+        let compiled = false;
+        const runCase = async ([order, fixture]: [number, (typeof exercise.tests)[number]]) => {
+          const directory = mkdtempSync(path.join(projectRoot, `${language}-`));
+          try {
+            const files = projectExecutionFiles(language, solution, project, exercise.runtimeMode ?? "FUNCTION", language === "typescript" ? exercise.typescriptContract ?? "" : "");
+            for (const file of files) writeFileSync(path.join(directory, file.name), file.content);
+            let entrypoint = files[0].name;
+            if (language === "typescript") {
+              // El runtime de Piston transpila el conductor externo. Aquí se
+              // reproduce ese paso SOLO para código fijo del repositorio. Node
+              // invoca directamente tsc.js para evitar el wrapper .cmd de Windows.
+              entrypoint = "__itera_runner.js";
+              if (compiled) cpSync(cache, path.join(directory, "__itera_build"), { recursive: true });
+              writeFileSync(path.join(directory, entrypoint), typescriptDriver(files[0].content, typeRoots, !compiled));
+            }
+            const processResult = await runProcess(language === "python" ? process.env.PYTHON_BIN ?? "python" : process.execPath, [entrypoint], {
+              cwd: directory, input: JSON.stringify(fixture.input), timeout: 20000, maxBuffer: 512 * 1024,
+            });
+            assert.ifError(processResult.error);
+            const result = judgeProject({ stdout: processResult.stdout, stderr: processResult.stderr, code: processResult.status, signal: processResult.signal }, { ...fixture, visible: true, order }, exercise.runtimeMode ?? "FUNCTION");
+            assert.equal(result.passed, true, `${exercise.slug}, caso ${order + 1}: ${JSON.stringify(result)}`);
+            if (language === "typescript" && !compiled) {
+              cpSync(path.join(directory, "__itera_build"), cache, { recursive: true });
+              compiled = true;
+            }
+            checked++;
+          } finally { rmSync(directory, { recursive: true, force: true }); }
+        };
         try {
-          const files = projectExecutionFiles(language, solution, project, exercise.runtimeMode ?? "FUNCTION", language === "typescript" ? exercise.typescriptContract ?? "" : "");
-          for (const file of files) writeFileSync(path.join(directory, file.name), file.content);
-          let entrypoint = files[0].name;
-          if (language === "typescript") {
-            // El runtime de Piston transpila el conductor externo. Aquí se
-            // reproduce ese paso SOLO para código fijo del repositorio. Node
-            // invoca directamente tsc.js para evitar el wrapper .cmd de Windows.
-            const compiler = path.join(process.cwd(), "node_modules", "typescript", "bin", "tsc");
-            // Piston no hereda @types/node de Itera. Limitar SOLO los tipos
-            // ambientales de esta simulación, sin skipLibCheck ni no-strict.
-            const driver = files[0].content.replace("child.spawnSync('tsc', [...sources,", `child.spawnSync(${JSON.stringify(process.execPath)}, [${JSON.stringify(compiler)}, ...sources, '--typeRoots', ${JSON.stringify(typeRoots)},`);
-            entrypoint = "__itera_runner.js";
-            writeFileSync(path.join(directory, entrypoint), ts.transpileModule(driver, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText);
-          }
-          const processResult = spawnSync(language === "python" ? process.env.PYTHON_BIN ?? "python" : process.execPath, [entrypoint], { cwd: directory, input: JSON.stringify(fixture.input), encoding: "utf8", timeout: 20000, maxBuffer: 512 * 1024 });
-          assert.ifError(processResult.error);
-          const result = judgeProject({ stdout: processResult.stdout, stderr: processResult.stderr, code: processResult.status, signal: processResult.signal }, { ...fixture, visible: true, order }, exercise.runtimeMode ?? "FUNCTION");
-          assert.equal(result.passed, true, `${exercise.slug}, caso ${order + 1}: ${JSON.stringify(result)}`);
-          checked++;
-        } finally { rmSync(directory, { recursive: true, force: true }); }
-      }
-    }
-    assert.ok(checked >= 60, `Solo se evaluaron ${checked} casos de proyecto`);
+          const cases = [...exercise.tests.entries()];
+          if (cases.length === 0) return;
+          // El primer caso compila (TypeScript) y valida el conductor completo;
+          // el resto reutiliza ese build en paralelo con otros proyectos.
+          await runCase(cases[0]);
+          await mapLimit(cases.slice(1), 2, runCase);
+        } finally {
+          rmSync(projectRoot, { recursive: true, force: true });
+        }
+      });
+      assert.ok(checked >= 60, `Solo se evaluaron ${checked} casos de proyecto`);
     } finally { rmSync(root, { recursive: true, force: true }); }
   });
 }

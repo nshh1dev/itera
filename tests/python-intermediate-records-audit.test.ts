@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
+import { mapLimit, processConcurrency, runProcess } from "./support/processes";
 import { pythonCatalog } from "../prisma/python-content";
 import { projectExecutionFiles } from "../src/server/execution/harness";
 import { judgeProject, judgeOwnTests, type JudgeTest } from "../src/server/execution/judge";
@@ -98,25 +99,25 @@ print(json.dumps(results,allow_nan=False))`;
   }
 });
 
-test("proyectos Python revisados: conductor y juez comprueban referencias, plantillas, artefactos y persistencia local", () => {
+test("proyectos Python revisados: conductor y juez comprueban referencias, plantillas, artefactos y persistencia local", async () => {
   const projects = entries.filter(entry => entry.content.variants[0].project);
   assert.equal(projects.length, 16);
   const temporaryBase = process.platform === "win32" ? path.join(tmpdir(), "opencode") : tmpdir();
   mkdirSync(temporaryBase, { recursive: true });
   const root = mkdtempSync(path.join(temporaryBase, "itera-python-projects-"));
   try {
-    for (const entry of projects) {
+    await mapLimit(projects, processConcurrency, async entry => {
       const variant = entry.content.variants[0];
       const project = validateProjectDefinition(variant.project);
       const reference = validateProjectSolution(project, variant.solutionFiles);
       const mistakenFiles = reference.map(file => file.path === project.entrypoint ? { ...file, content: code(mistakes[entry.slug]) } : file);
-      const run = (files: typeof reference, input: unknown, ownTests = false) => {
+      const run = async (files: typeof reference, input: unknown, ownTests = false) => {
         const directory = mkdtempSync(path.join(root, "case-"));
         try {
           const generated = projectExecutionFiles("python", files, project, ownTests ? "tests" : entry.content.runtimeMode);
           for (const file of generated) writeFileSync(path.join(directory, file.name), file.content);
-          const result = spawnSync(process.env.PYTHON_BIN ?? "python", ["-B", generated[0].name], {
-            cwd: directory, input: JSON.stringify(input), encoding: "utf8", timeout: 20000, maxBuffer: 512 * 1024,
+          const result = await runProcess(process.env.PYTHON_BIN ?? "python", ["-B", generated[0].name], {
+            cwd: directory, input: JSON.stringify(input), timeout: 20000, maxBuffer: 512 * 1024,
           });
           assert.ifError(result.error);
           return { stdout: result.stdout, stderr: result.stderr, code: result.status, signal: result.signal };
@@ -124,23 +125,34 @@ test("proyectos Python revisados: conductor y juez comprueban referencias, plant
       };
       // Compilar solo los archivos Python fijos comprueba también los módulos
       // que la plantilla todavía no importa desde su main incompleto.
-      const compile = spawnSync(process.env.PYTHON_BIN ?? "python", ["-c", "import sys,json; [compile(f['content'],f['path'],'exec') for f in json.load(sys.stdin) if f['path'].endswith('.py')]"], {
-        input: JSON.stringify([...project.files, ...reference]), encoding: "utf8", timeout: 20000,
+      const compile = await runProcess(process.env.PYTHON_BIN ?? "python", ["-c", "import sys,json; [compile(f['content'],f['path'],'exec') for f in json.load(sys.stdin) if f['path'].endswith('.py')]"], {
+        input: JSON.stringify([...project.files, ...reference]), timeout: 20000,
       });
       assert.equal(compile.status, 0, `${entry.slug}: ${compile.stderr || compile.error}`);
-      const passed = { starter: [] as boolean[], mistake: [] as boolean[] };
-      for (const fixture of variant.tests) {
+      const outcomes = await mapLimit(variant.tests, 2, async fixture => {
         const testCase: JudgeTest = { input: fixture.input as Json, expected: fixture.expected as Json,
           visible: true, order: fixture.order,
           expectedFiles: validateExpectedProjectFiles(project, fixture.expectedFiles ?? []),
           ...(Object.hasOwn(fixture, "expectedPersistence") ? { expectedPersistence: fixture.expectedPersistence as Json } : {}),
         };
-        const correct = judgeProject(run(reference, fixture.input), testCase, entry.content.runtimeMode);
+        const [correct, initial, mistake] = await Promise.all([
+          run(reference, fixture.input),
+          run(project.files, fixture.input),
+          run(mistakenFiles, fixture.input),
+        ]);
+        return {
+          fixture,
+          correct: judgeProject(correct, testCase, entry.content.runtimeMode),
+          initial: judgeProject(initial, testCase, entry.content.runtimeMode),
+          mistake: judgeProject(mistake, testCase, entry.content.runtimeMode),
+        };
+      });
+      const passed = { starter: [] as boolean[], mistake: [] as boolean[] };
+      for (const outcome of outcomes) {
+        const { fixture, correct, initial, mistake } = outcome;
         assert.equal(correct.passed, true, `${entry.slug}, caso ${fixture.order}: ${JSON.stringify(correct)}`);
-        const initial = judgeProject(run(project.files, fixture.input), testCase, entry.content.runtimeMode);
         assert.notEqual(initial.status, "runtime", `${entry.slug}: plantilla no ejecutable`);
         passed.starter.push(initial.passed);
-        const mistake = judgeProject(run(mistakenFiles, fixture.input), testCase, entry.content.runtimeMode);
         assert.notEqual(mistake.status, "runtime", `${entry.slug}: el error fijo debe fallar por resultado o artefactos`);
         passed.mistake.push(mistake.passed);
       }
@@ -150,7 +162,7 @@ test("proyectos Python revisados: conductor y juez comprueban referencias, plant
         assert.ok(passed.mistake.slice(0, -1).every(Boolean), "isinstance aceptaba el booleano sin fallar los ocho casos anteriores");
         assert.equal(passed.mistake.at(-1), false);
       }
-      if (project.testEntrypoint) assert.equal(judgeOwnTests(run(reference, [], true)).passed, true, `${entry.slug}: pruebas propias de referencia`);
-    }
+      if (project.testEntrypoint) assert.equal(judgeOwnTests(await run(reference, [], true)).passed, true, `${entry.slug}: pruebas propias de referencia`);
+    });
   } finally { rmSync(root, { recursive: true, force: true }); }
 });

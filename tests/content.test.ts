@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
 import { spawnSync } from "node:child_process";
+import { mapLimit, processConcurrency, runProcess } from "./support/processes";
 import { exercises } from "../prisma/content";
 import { programExercises } from "../prisma/program-content";
 import { introductoryExercises } from "../prisma/introductory-content";
@@ -174,25 +175,27 @@ print('Casos Python correctos')
   assert.match(result.stdout,/Casos Python correctos/);
 });
 
-test("las referencias de los programas superan sus casos ejecutando el archivo completo", () => {
+test("las referencias de los programas superan sus casos ejecutando el archivo completo", async () => {
   const programs = exercises.filter(e => e.runtimeMode === "PROGRAM");
   assert.ok(programs.length > 0, "la ruta desde cero necesita actividades de programa");
   for (const exercise of programs) {
-    let starterSolved = true;
     for (const fixture of exercise.tests) {
       assert.equal(typeof fixture.input, "string", `${exercise.slug}: la entrada de un programa es texto`);
       assert.equal(typeof fixture.expected, "string", `${exercise.slug}: la salida de un programa es texto`);
     }
-    for (const fixture of exercise.tests) {
-      const result = spawnSync(process.execPath, ["-e", exercise.javascript], { input: String(fixture.input), encoding: "utf8", timeout: 5000 });
-      assert.equal(result.status, 0, `${exercise.slug}: ${result.stderr}`);
-      assert.equal(result.stdout, fixture.expected, `${exercise.slug}: salida de JavaScript`);
-      const starter = spawnSync(process.execPath, ["-e", exercise.starters!.javascript], { input: String(fixture.input), encoding: "utf8", timeout: 5000 });
-      assert.equal(starter.status, 0, `${exercise.slug}: la plantilla de JavaScript debe ejecutarse`);
-      if (starter.stdout !== fixture.expected) starterSolved = false;
-    }
-    assert.equal(starterSolved, false, `${exercise.slug}: la plantilla no debe resolver todos los casos`);
   }
+  const jobs = programs.flatMap(exercise => exercise.tests.map(fixture => ({ exercise, fixture })));
+  const starters = new Map<string, boolean>();
+  await mapLimit(jobs, processConcurrency, async ({ exercise, fixture }) => {
+    const result = await runProcess(process.execPath, ["-e", exercise.javascript], { input: String(fixture.input), timeout: 5000 });
+    assert.equal(result.status, 0, `${exercise.slug}: ${result.stderr}`);
+    assert.equal(result.stdout, fixture.expected, `${exercise.slug}: salida de JavaScript`);
+    const starter = await runProcess(process.execPath, ["-e", exercise.starters!.javascript], { input: String(fixture.input), timeout: 5000 });
+    assert.equal(starter.status, 0, `${exercise.slug}: la plantilla de JavaScript debe ejecutarse`);
+    if (starter.stdout !== fixture.expected) starters.set(exercise.slug, false);
+    else if (!starters.has(exercise.slug)) starters.set(exercise.slug, true);
+  });
+  for (const exercise of programs) assert.equal(starters.get(exercise.slug), false, `${exercise.slug}: la plantilla no debe resolver todos los casos`);
   const driver = `import json,sys,io,contextlib
 items=json.load(sys.stdin)
 for item in items:
