@@ -108,7 +108,7 @@ test("Progreso prioriza continuidad e historial sin perder archivos, páginas o 
   try {
     const { default: ProgressPage } = await import("../src/app/(platform)/progreso/page");
     await t.test("el lenguaje explícito y la cuenta se conservan en consultas, enlaces y archivos", async () => {
-      for (const language of ["python", "typescript"] as const) {
+      for (const language of ["python"] as const) {
         selected = language; userId = `cuenta-${language}`;
         const html = renderToStaticMarkup(await ProgressPage({ searchParams: Promise.resolve({ lenguaje: language, pagina: "2", archivo: "2", borradores: "2" }) }));
         assert.match(html, new RegExp(`/ejercicios/reto-1\\?lenguaje=${language}&amp;ruta=bases`));
@@ -131,6 +131,10 @@ test("Progreso prioriza continuidad e historial sin perder archivos, páginas o 
           assert.match(html, /este dato no permite medir dominio/);
         }
       }
+      selected = "python"; userId = "cuenta-coercion";
+      const coerced = renderToStaticMarkup(await ProgressPage({ searchParams: Promise.resolve({ lenguaje: "typescript", pagina: "2", archivo: "2", borradores: "2" }) }));
+      assert.match(coerced, /lenguaje=python/);
+      assert.doesNotMatch(coerced, /lenguaje=typescript/);
     });
     await t.test("los visitantes no consultan datos de cuenta", async () => {
       signedIn = false;

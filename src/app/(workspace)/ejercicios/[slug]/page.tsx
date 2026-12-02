@@ -1,14 +1,13 @@
 import { notFound } from "next/navigation";
 import { currentUser } from "@/server/auth";
 import { getExercise, getCatalog } from "@/server/catalog";
-import { languageSchema } from "@/lib/validation";
 import { Workspace } from "@/components/practice/workspace";
 import type { Json } from "@/lib/types";
 import { db } from "@/server/db";
 import { getRecentSubmissions } from "@/server/activity";
 import { exerciseHref, exercisePosition, nextExerciseSlug, previousExerciseSlug } from "@/lib/learning-paths";
 import { educationalMetadataSchema } from "@/lib/learning-metadata";
-import { languageNames } from "@/lib/types";
+import { isLanguageAvailable, languageNames, publicLanguage } from "@/lib/types";
 import { moduleForExercise } from "@/lib/learning-modules";
 import { theoryForLanguage } from "@/lib/lesson-language";
 import Link from "next/link";
@@ -22,7 +21,7 @@ export default async function ExercisePage({ params, searchParams }: { params: P
   const user = await currentUser();
   const {slug} = await params;
   const query = await searchParams;
-  const language = languageSchema.catch("python").parse(query.lenguaje ?? user?.preference?.language ?? "python");
+  const language = publicLanguage(query.lenguaje ?? user?.preference?.language ?? "python");
   const exercisePromise = getExercise(slug, language, user?.id);
   const [exercise, catalog, path, recentSubmissions] = await Promise.all([
     exercisePromise,
@@ -35,7 +34,7 @@ export default async function ExercisePage({ params, searchParams }: { params: P
   const version = exercise?.versions[0];
   if (!exercise || !version) notFound();
   const variant = version.variants.find(variant => variant.language === language);
-  const availableLanguages = exercise.availableLanguages;
+  const availableLanguages = exercise.availableLanguages.filter(isLanguageAvailable);
   if (!variant) return <main id="main-content" className="page-container"><h1 className="page-title">Esta versión todavía no está disponible en {languageNames[language]}</h1><p className="mt-4 text-sm leading-7 text-muted-foreground">La revisión de este lenguaje debe validarse y publicarse. No hemos cambiado tus ejercicios ni tu progreso.</p><nav aria-label="Lenguajes disponibles" className="mt-5 flex flex-wrap gap-4">{availableLanguages.map(language => <Link key={language} className="text-link" href={exerciseHref(slug, language, query.ruta)}>{languageNames[language]}</Link>)}<Link className="text-link" href="/rutas">Volver a las rutas</Link></nav></main>;
   const lessonModule = moduleForExercise(slug, hasPythonCurriculum(catalog) ? language : undefined);
   const lesson = lessonModule ? { title: lessonModule.title, objective: lessonModule.objective, theory: theoryForLanguage(lessonModule, language), example: lessonModule.examples[language] } : undefined;
