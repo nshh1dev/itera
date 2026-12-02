@@ -6,8 +6,10 @@ anteriores permanecen en el historial de Git.
 
 ## Instalación y operación
 
-- [Docker completo](docker.md), [lanzadores de este PC](docker-local.md) y
+- [Instalación y comandos](local-setup.md), [Docker completo](docker.md) y
   [desarrollo en Docker](docker-development.md).
+- [Sandbox de ejecución](execution-sandbox.md) y
+  [contrato de los ejercicios](exercise-contract.md).
 - [Administración](administration.md) y [gestión de cuenta](account-management.md).
 - [Seguridad local](security.md) y [registro seguro de fallos](operational-logging.md).
 
