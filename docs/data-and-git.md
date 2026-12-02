@@ -47,6 +47,12 @@ el historial publicado ni se hace force push. Los commits son pequeños, en espa
 con prefijos Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`); el cuerpo explica
 qué cambió y qué se verificó.
 
+Regla práctica: si el cambio necesita más de un commit o toca código y documentación,
+se abre una rama. Las correcciones triviales acordadas pueden ir a `main` con un único
+commit. Antes de integrar, se ejecutan las comprobaciones indicadas en
+[verification.md](verification.md) según el alcance; un cambio solo documental revisa
+contenido, enlaces y diff.
+
 El código se versiona en [github.com/nshh1dev/itera](https://github.com/nshh1dev/itera).
 La aplicación sigue ejecutándose localmente; el repositorio no despliega un sitio web ni
 contiene tu base de datos. Las comprobaciones disponibles están en
