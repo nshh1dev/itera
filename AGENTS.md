@@ -74,7 +74,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Flujo de Git y GitHub
 
 - Preferencia permanente: al terminar y verificar un cambio, hacer commit y push a GitHub. Una instrucción posterior de no publicar tiene prioridad. No publicar trabajo incompleto como terminado; informar bloqueos o comprobaciones fallidas.
-- Mantener `main` estable. Preparar los cambios nuevos en ramas cortas `feat/...`, `fix/...` o `docs/...` y fusionarlas tras las comprobaciones; reservar los commits directos en `main` para correcciones triviales acordadas.
+- Mantener `main` estable. Toda implementación nueva debe entregarse mediante **pull request**: crear una rama corta `feat/...`, `fix/...` o `docs/...`, subirla y abrir la PR en lugar de fusionar o hacer commit directamente en `main`. Reservar los commits directos en `main` solo para correcciones triviales acordadas. Esperar la revisión/fusión de la PR; no fusionarla por cuenta propia salvo petición explícita.
 - Antes de preparar un commit, revisar `git status`, diff, rama, seguimiento y remoto. Hacer fetch antes de subir; si hay divergencias, resolverlas sin descartar trabajo local ni remoto.
 - No forzar pushes, reescribir commits publicados ni renombrar ramas compartidas sin aprobación explícita. No reescribir el historial solo para traducir sus mensajes.
 - Añadir al staging rutas explícitas de la tarea. Excluir secretos, entornos reales, recursos generados, bases locales, capturas, resultados de pruebas y dependencias; conservar herramientas locales ajenas a la entrega.
