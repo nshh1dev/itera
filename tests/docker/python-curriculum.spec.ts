@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { pythonCatalog } from "../../prisma/python-content";
 import { pythonCurriculumUnits } from "../../src/lib/python-curriculum";
+import { pythonModuleCopy } from "../../src/lib/python-route-copy";
 import { PrismaClient } from "../../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { openSimpleEditor } from "../workspace";
@@ -9,11 +10,12 @@ test("Python publicado ofrece sus puentes y otros lenguajes conservan su ruta", 
   await page.goto("/rutas/desde-cero?lenguaje=python");
   const count = pythonCatalog.filter(entry => entry.content.level === "INITIATION").length;
   await expect(page.getByText(`0 de ${count} completados`, { exact: false })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Nombres que expresan una constante/ })).toBeVisible();
+  const bridge = pythonModuleCopy["python-constantes"].title;
+  await expect(page.getByRole("button", { name: new RegExp(bridge) })).toBeVisible();
   for (const language of ["javascript", "typescript"]) {
     await page.goto(`/rutas/desde-cero?lenguaje=${language}`);
     await expect(page.getByText("0 de 30 completados", { exact: false })).toBeVisible();
-    await expect(page.getByRole("button", { name: /Nombres que expresan una constante/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: new RegExp(bridge) })).toHaveCount(0);
   }
 });
 

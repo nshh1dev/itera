@@ -52,17 +52,16 @@ for (const theme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
     await page.goto("/inicio");
     const next = page.getByRole("region", { name: "Tu siguiente paso", exact: true });
-    const progress = next.getByRole("link", { name: /^Progreso de / });
+    const progress = page.getByRole("link", { name: /^Progreso de / });
     const activity = page.getByRole("region", { name: "Actividad reciente", exact: true });
     await expect(next.getByRole("heading", { name: featured.exercise.versions[0].title, exact: true })).toBeVisible();
     await expect(next.getByRole("link", { name: "Continuar", exact: true })).toHaveAttribute("href", `/ejercicios/${featured.exercise.slug}?lenguaje=python&ruta=${route.slug}`);
-    await expect(next.getByText(`Python · ${route.title}`, { exact: true })).toBeVisible();
+    await expect(next.getByText(new RegExp(`^Python · ${route.title} · \\d+ min$`))).toBeVisible();
     await expect(progress).toHaveAttribute("href", "/progreso?lenguaje=python");
-    await expect(progress.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
-    await expect(progress.getByRole("progressbar")).toHaveAttribute("aria-valuemax", String(available.length));
+    await expect(progress).toHaveAttribute("aria-label", `Progreso de ${route.title}: 1 de ${available.length} ejercicios completados`);
     await expect(activity.getByText(featured.exercise.versions[0].title, { exact: true })).toHaveCount(0);
-    await expect(activity.getByRole("link", { name: `${solved.exercise.versions[0].title} Resuelto`, exact: true })).toBeVisible();
-    await expect(activity.getByRole("link", { name: `${pending.exercise.versions[0].title} Pendiente`, exact: true })).toBeVisible();
+    await expect(activity.getByText(solved.exercise.versions[0].title, { exact: true })).toBeVisible();
+    await expect(activity.getByText(pending.exercise.versions[0].title, { exact: true })).toBeVisible();
     await expect(activity.getByRole("link", { name: "Ver todo" })).toHaveAttribute("href", "/progreso?lenguaje=python");
     await expect(page.getByRole("link", { name: "Ajustar mi aprendizaje" })).toHaveCount(0);
     await expect(page.getByText("Nivel declarado", { exact: true })).toHaveCount(0);
@@ -85,7 +84,7 @@ for (const theme of ["light", "dark"] as const) {
     await page.goto("/inicio");
     await expect(next.getByRole("heading", { name: available[3].exercise.versions[0].title, exact: true })).toBeVisible();
     await expect(next.getByRole("link", { name: "Continuar", exact: true })).toHaveAttribute("href", `/ejercicios/${available[3].exercise.slug}?lenguaje=python&ruta=${route.slug}`);
-    await expect(progress.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "3");
+    await expect(progress).toHaveAttribute("aria-label", `Progreso de ${route.title}: 3 de ${available.length} ejercicios completados`);
   });
 }
 
@@ -101,5 +100,5 @@ test("dashboard sin actividad y catálogo completado no confunden empezar con re
   await expect(next.getByRole("heading", { name: "Todo el catálogo completado" })).toBeVisible();
   await expect(next.getByRole("link", { name: "Continuar", exact: true })).toHaveCount(0);
   await expect(next.getByRole("link", { name: "Explorar rutas", exact: true })).toBeVisible();
-  await expect(next.getByText("Ruta completada", { exact: true })).toBeVisible();
+  await expect(next.getByText("Puedes repasar una ruta o practicar en otro lenguaje.", { exact: true })).toBeVisible();
 });

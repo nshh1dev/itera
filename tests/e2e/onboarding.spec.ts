@@ -4,6 +4,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { PrismaClient } from "../../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { exerciseHref, learningPaths } from "../../src/lib/learning-paths";
+import { modulesForPath } from "../../src/lib/learning-modules";
 import { logicExercises } from "../../prisma/logic-content";
 import { languageNames, languages } from "../../src/lib/types";
 import { openLearningHelp, openSimpleEditor } from "../workspace";
@@ -21,19 +22,20 @@ async function registerInBrowser(page: Page, email: string) {
 
 // Requiere el catálogo nuevo activado. No publica contenido usando el doble HTTP.
 for (const path of learningPaths) for (const language of languages) {
+  const slugs = modulesForPath(path.slug, language).flatMap(module => module.slugs);
   test(`${path.title} mantiene todos sus pasos en orden en ${languageNames[language]}`, async ({ page }) => {
     await page.goto(`/rutas/${path.slug}?lenguaje=${language}`);
     await expect(page.getByRole("heading", { name: path.title, exact: true })).toBeVisible();
     for (const trigger of await page.locator(".route-module > div > h3 > button").all()) if (await trigger.getAttribute("aria-expanded") !== "true") await trigger.click();
     const steps = page.locator(".route-module").getByRole("link");
-    await expect(steps).toHaveCount(path.slugs!.length);
+    await expect(steps).toHaveCount(slugs.length);
     expect(await steps.evaluateAll(links => links.map(link => link.getAttribute("href"))))
-      .toEqual(path.slugs!.map(slug => exerciseHref(slug, language, path.slug)));
+      .toEqual(slugs.map(slug => exerciseHref(slug, language, path.slug)));
     await expect(page.locator('.exercise-row[aria-current="step"]'))
-      .toHaveAttribute("href", exerciseHref(path.slugs![0], language, path.slug));
+      .toHaveAttribute("href", exerciseHref(slugs[0], language, path.slug));
     // Acceso libre: el último reto se puede abrir sin resolver ninguno.
     await steps.last().click();
-    await expect(page.getByRole("heading", { level: 1, name: logicExercises.find(e => e.slug === path.slugs!.at(-1))!.title, exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: logicExercises.find(e => e.slug === slugs.at(-1))!.title, exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Volver a la ruta" })).toHaveAttribute("href", `/rutas/${path.slug}?lenguaje=${language}`);
   });
 }
