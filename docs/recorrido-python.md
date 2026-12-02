@@ -16,33 +16,31 @@ La secuencia está en `src/lib/python-curriculum.ts`. `prisma/python-content.ts`
 
 ## Estado de la revisión de experiencia y fuentes
 
-La revisión iniciada el 30 de octubre está implementada en
-`feat/experiencia-recorrido-python`, **sin fusión ni preparación/activación** de
-sus revisiones. Publicar código en GitHub no publica el catálogo en PostgreSQL.
-Este estado prevalece sobre los pendientes mencionados al describir lotes
-anteriores más abajo.
+La revisión iniciada el 30 de octubre está implementada, fusionada en `main`
+(`df2c86a`) y activada en la base Docker el 1 de diciembre. La base nativa
+conserva su publicación anterior y no se modificó. Publicar código en GitHub no
+publica el catálogo en PostgreSQL; las bases Docker y nativa son copias
+independientes.
 
 | Área | Evidencia vigente y límite |
 | --- | --- |
 | Fuentes y conservación de otros lenguajes | 224 identidades, niveles 32/74/82/36, 433 ejemplos explicados, cuatro rutas y 57 módulos revisados. Validación estructural y huella `52f83501a8b9a61a17383d1b91da85d5169da92e5780d0d6487de01e6c954da1` aprobadas; fuentes sin cambios posteriores. Las pruebas reconstruyen expectativas históricas sin reemplazarlas y protegen JS/TS. |
 | Evaluación educativa real | 225 pruebas sin omisiones, 224 referencias/plantillas y 977 casos en Piston Python 3.12.0, más límites de árboles y sondas editoriales de conservación. [Auditoría](auditoria-python.md#catálogo-completo-en-piston); no acredita activación ni certifica técnicas internas. |
 | Protocolo y progreso | Cuatro escenarios aislados aprobados con doble HTTP: ocultos filtrados, ejemplos/diagnóstico sin progreso, idempotencia y finalización por lenguaje, infraestructura/reintento. [Validación educativa](educational-validation.md#protocolo-integrado-python-con-doble-http); el doble no ejecuta código. |
-| Entrada, continuidad y cuenta | Registro/transferencia, bienvenida antigua/nueva, continuación y cuenta comprobados con datos temporales. Nueve pruebas de rutas instaladas siguen fallando: no se rebajaron expectativas. [Personalización](learning-personalization.md#comprobación-de-entrada-y-bienvenida-en-navegador). |
-| Versiones y borradores | Dos escenarios de cambio de contrato y doce de sincronización aprobados. Conservan registros antiguos y permiten consultar archivos históricos Python sin aplicarlos al contrato nuevo. [Proyectos](project-execution.md#consulta-de-instantáneas-históricas-python); no es comparación integral de la base real tras activar. |
+| Entrada, continuidad y cuenta | Registro/transferencia, bienvenida antigua/nueva, continuación y cuenta comprobados con datos temporales. La repetición contra la base instalada aprobó `onboarding` **18/18** y resolvió las nueve discrepancias de pasos por lenguaje. [Personalización](learning-personalization.md#comprobación-de-entrada-y-bienvenida-en-navegador). |
+| Versiones y borradores | Dos escenarios de cambio de contrato y doce de sincronización aprobados. Conservan registros antiguos y permiten consultar archivos históricos Python sin aplicarlos al contrato nuevo. La activación comparó las 22 tablas públicas y conservó cuentas, progreso, borradores y envíos. [Proyectos](project-execution.md#consulta-de-instantáneas-históricas-python); no es una auditoría externa. |
 | Presentación | F cerrada con alcance de muestras: cinco anchos/ambos temas, teclado, zoom real y tacto emulado con alcances distintos; Configuración y repaso instalado inspeccionados hasta su final. El bloque histórico completa los anchos intermedios y zoom real, también borrador/envío retirados. [Interacción](browser-interaction.md#balance-de-la-revisión-python); no certifica accesibilidad universal ni instalación. |
-| Comprobaciones del código | 587 unitarias sin omisiones, lint, tipos y build aprobados sobre la última corrección de producto (`7182494`). Las ampliaciones posteriores solo E2E/documentales reutilizan suite y build; no son nuevas ejecuciones de esas comprobaciones. |
+| Comprobaciones del código | 587 unitarias sin omisiones, lint, tipos, build y CI remota de `main` aprobados. No se ejecutó `tests/real/flows.spec.ts` completo por sus escrituras editoriales seriales sobre identidades del propietario; las demás comprobaciones de navegador se hicieron por archivos. Las ampliaciones posteriores solo E2E/documentales reutilizan suite y build. |
 
 La instalación nativa comprobada conserva 136 ejercicios y rutas comunes de
 28/36/36/36 elementos, distintas de las fuentes actuales. La activación Docker
 del 27 de octubre documentada al final es otra base y otra entrega: no demuestra
-que esta revisión esté instalada en modo nativo ni en Docker. Activar solo Python
-no resuelve automáticamente las diferencias de rutas JavaScript/TypeScript.
+que esta revisión esté instalada en modo nativo. Activar solo Python no resuelve
+automáticamente las diferencias de rutas JavaScript/TypeScript.
 
-Quedan pendientes, con autorización explícita, respaldo, preparación/activación,
-comparación integral de datos, comprobación de instalación y fusión/cierre.
-No se exige revisar exhaustivamente cada módulo en cada combinación visual: las
-muestras y sus límites deben quedar explícitos, sin confundir fuentes con catálogo
-publicado. No eliminar el plan mientras esos puntos permanezcan abiertos.
+El cierre incluyó respaldo, activación, comparación de datos y comprobaciones de
+instalación; el plan temporal se retiró. La base nativa sigue pendiente si se usa
+ese modo y requiere su propio respaldo y activación.
 
 ## Matriz de conceptos
 
@@ -372,4 +370,4 @@ La suite Docker completa produjo 47 aprobadas y tres fallidas: dos expectativas 
 
 Lint, tipos, suite unitaria completa (364/364, sin omisiones) y builds finales de Windows/Docker aprobados. Un build intermedio detectó una incompatibilidad de tipos en la comparación de huellas, corregida antes de cerrar; un intento Windows agotó su límite de 120 segundos y el reintento completo aprobó. La huella normalizada del catálogo publicado coincide con la entrega registrada, incluida la normalización del orden de propiedades JSON de PostgreSQL. Al terminar se detuvieron los servicios y Ubuntu quedó apagado, como al inicio; `docker-iniciar` recupera la imagen actualizada y el catálogo activado.
 
-Las revisiones de fuentes iniciadas el 30 de octubre, incluido el trabajo editorial y de evaluación posterior, quedaron preparadas y activadas en la base Docker el 1 de diciembre, con las comprobaciones de instalación anteriores. La base nativa no se preparó ni activó y conserva sus datos; si se usa ese modo, requiere su propio respaldo y `content:python -- --apply`. La activación Docker no acredita la instalación nativa ni autoriza fusionar en `main`. La entrega de fuentes se valida con `npm run content:python`; la activación requiere autorización explícita, Piston y el procedimiento de publicación atómica.
+Las revisiones de fuentes iniciadas el 30 de octubre, incluido el trabajo editorial y de evaluación posterior, quedaron preparadas y activadas en la base Docker el 1 de diciembre, con las comprobaciones de instalación anteriores. La base nativa no se preparó ni activó y conserva sus datos; si se usa ese modo, requiere su propio respaldo y `content:python -- --apply`. La entrega se fusionó en `main` el 1 de diciembre con autorización del propietario (`df2c86a`) y el plan temporal se retiró. La activación Docker no acredita la instalación nativa. La entrega de fuentes se valida con `npm run content:python`; la activación requiere autorización explícita, Piston y el procedimiento de publicación atómica.
