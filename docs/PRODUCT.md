@@ -92,8 +92,8 @@ sujetas a revisión caso por caso con el responsable del proyecto.
 
 ## Evidence on Hand
 
-- Contenido fuente: 176 actividades del currículo común y 224 en Python, en cuatro rutas, con tres
-  variantes por identidad, conservando las 136 identidades anteriores. La ampliación
+- Contenido fuente: 176 actividades del currículo común, con tres variantes por
+  identidad, y 224 en Python, en cuatro rutas; se conservan las 136 identidades anteriores. La ampliación
   se activó y validó con Piston real en una instalación Docker. Las referencias y plantillas se comprueban en la suite
   editorial; el catálogo de 63 ejercicios pertenece a una etapa histórica.
 - Documentación: `README.md`, `docs/roadmap.md` con los criterios pedagógicos,
