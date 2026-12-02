@@ -5,10 +5,10 @@ import { ArrowLeft } from "lucide-react";
 import { db } from "@/server/db";
 import { currentUser } from "@/server/auth";
 import { getCatalog } from "@/server/catalog";
-import { languageSchema } from "@/lib/validation";
 import { ExerciseRow } from "@/components/exercise-row";
 import { modulesForPath } from "@/lib/learning-modules";
-import { languages, languageNames, levelNames } from "@/lib/types";
+import { levelNames, publicLanguage } from "@/lib/types";
+import { LanguageNavigation } from "@/components/language-navigation";
 import { learningPaths } from "@/lib/learning-paths";
 import { Disclosure } from "@/components/arc/disclosure";
 import { activePathExercise } from "@/lib/practice-navigation";
@@ -19,7 +19,7 @@ import { hasPythonCurriculum } from "@/lib/python-curriculum";
 export default async function PathPage({ params, searchParams }: { params: Promise<{slug:string}>; searchParams: Promise<{lenguaje?:string}> }) {
   const {slug} = await params;
   const user = await currentUser();
-  const language = languageSchema.catch("python").parse((await searchParams).lenguaje ?? user?.preference?.language);
+  const language = publicLanguage((await searchParams).lenguaje ?? user?.preference?.language);
   const [path, catalog] = await Promise.all([
     db.learningPath.findUnique({ where: { slug }, include: { items: { orderBy: { position: "asc" } } } }),
     getCatalog(user?.id, language),
@@ -37,8 +37,8 @@ export default async function PathPage({ params, searchParams }: { params: Promi
     <h1 className="page-title mt-5">{path.title}</h1>
     {definition && <p className="mt-3 text-xs font-medium text-muted-foreground">{levelNames[definition.level]} · Fundamentos de programación y algoritmos</p>}
     <p className="page-description">{resolvedPath.description}</p>
-    <nav aria-label="Lenguaje de la ruta" className="segmented-control mt-5 flex-wrap">{languages.map(lang => <Link key={lang} href={`?lenguaje=${lang}`} aria-current={language === lang ? "page" : undefined} className="segment">{languageNames[lang]}</Link>)}</nav>
-    <Disclosure title="Sobre esta ruta" className="mt-3 max-w-prose"><p className="pb-3 text-sm leading-6 text-muted-foreground">{language === "python" && hasPythonCurriculum(catalog) ? "Python incluye prácticas propias y una secuencia gradual para aprender sus herramientas antes de combinarlas." : "JavaScript y TypeScript conservan sus retos y su orden común."} El progreso se guarda por lenguaje y todas las etapas tienen acceso libre. {language === "typescript" ? "Puedes empezar sin conocer JavaScript: los tipos se presentan gradualmente." : "Las ayudas disminuyen a medida que practicas."}</p></Disclosure>
+    <LanguageNavigation language={language} pathname={`/rutas/${encodeURIComponent(slug)}`} label="Lenguaje de la ruta" />
+    <Disclosure title="Sobre esta ruta" className="mt-3 max-w-prose"><p className="pb-3 text-sm leading-6 text-muted-foreground">{hasPythonCurriculum(catalog) ? "Python incluye prácticas propias y una secuencia gradual para aprender sus herramientas antes de combinarlas." : "Las ayudas disminuyen a medida que practicas."} El progreso se guarda por lenguaje y todas las etapas tienen acceso libre.</p></Disclosure>
     {completed && <PathCompletion language={language} count={exercises.length} />}
     <p className="mt-6 mb-3 px-3 text-xs text-muted-foreground">{exercises.filter(e => e.solved).length} de {exercises.length} completados · Sin prisa, sin bloqueos</p>
     <div className="route-content mt-6">

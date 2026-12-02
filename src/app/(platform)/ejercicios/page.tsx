@@ -2,8 +2,7 @@ import Link from "next/link";
 import { Search, ArrowLeft, ArrowRight, X } from "lucide-react";
 import { currentUser } from "@/server/auth";
 import { getCatalog } from "@/server/catalog";
-import { languageSchema } from "@/lib/validation";
-import { levelNames, type Language, type Level } from "@/lib/types";
+import { levelNames, publicLanguage, type Level } from "@/lib/types";
 import { searchNormalize } from "@/lib/utils";
 import { ExerciseRow } from "@/components/exercise-row";
 import { Button } from "@/components/ui/button";
@@ -18,7 +17,7 @@ export default async function ExercisesPage({ searchParams }: { searchParams: Pr
   const params = await searchParams;
   const user = await currentUser();
   const str = (key: string) => typeof params[key] === "string" ? params[key] as string : "";
-  const language = languageSchema.catch((user?.preference?.language ?? "python") as Language).parse(str("lenguaje"));
+  const language = publicLanguage(str("lenguaje") || user?.preference?.language);
   const catalog = await getCatalog(user?.id, language);
   const query = str("q").trim().slice(0, 100);
   const level = str("nivel");

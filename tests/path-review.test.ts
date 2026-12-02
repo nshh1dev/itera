@@ -93,13 +93,11 @@ test("el cierre de ruta depende del catálogo del usuario y lenguaje, sin escrib
       const published = new Set(catalog.map(entry => entry.slug));
       for (const match of html.matchAll(/href="\/ejercicios\/([^?"#]+)/g)) assert.ok(published.has(decodeURIComponent(match[1])), `Enlace a actividad no publicada: ${match[1]}`);
     });
-    await t.test("otros lenguajes y cuentas no heredan el cierre", async () => {
-      for (const language of ["javascript", "typescript"]) {
-        const html = await render(language);
-        assert.doesNotMatch(html, /Ruta completada en/);
-        assert.match(html, /aria-current="step"/);
-        assert.match(html, /Continuar con Construye tus bases/);
-      }
+    await t.test("los lenguajes no disponibles se sustituyen por Python y otra cuenta no hereda el cierre", async () => {
+      const html = await render("javascript");
+      assert.match(html, /Ruta completada en Python/);
+      assert.match(html, /JavaScript · Próximamente/);
+      assert.match(html, /TypeScript · Próximamente/);
       user = { id: "otra-cuenta", preference: { language: "python" } };
       assert.doesNotMatch(await render(), /Ruta completada en/);
     });
@@ -122,7 +120,7 @@ test("el cierre de ruta depende del catálogo del usuario y lenguaje, sin escrib
       pathSlug = "personalizada";
       assert.doesNotMatch(await render(), /Ruta completada en|href="#path-readiness"/);
     });
-    assert.equal(reads, 8);
+    assert.equal(reads, 7);
   } finally { hooks.deregister(); delete globals[key]; }
 });
 

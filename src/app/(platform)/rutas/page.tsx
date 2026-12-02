@@ -3,18 +3,16 @@ import { ArrowRight } from "lucide-react";
 import { db } from "@/server/db";
 import { currentUser } from "@/server/auth";
 import { getPracticeNavigation } from "@/server/practice-navigation";
-import { levelNames } from "@/lib/types";
+import { levelNames, publicLanguage } from "@/lib/types";
 import { learningPathLevel } from "@/lib/learning-paths";
 import { languagePaths } from "@/lib/language-curriculum";
 import { Badge } from "@/components/ui/badge";
-import { languageSchema } from "@/lib/validation";
 import { Progress } from "@/components/arc/progress";
 
 export const metadata = { title: "Rutas de aprendizaje" };
 export default async function PathsPage({ searchParams }: { searchParams: Promise<{ lenguaje?: string }> }) {
   const user = await currentUser();
-  const preferredLanguage = languageSchema.catch("python").parse(user?.preference?.language);
-  const language = languageSchema.catch(preferredLanguage).parse((await searchParams).lenguaje);
+  const language = publicLanguage((await searchParams).lenguaje ?? user?.preference?.language);
   const [storedPaths, { catalog, recommendation }] = await Promise.all([
     db.learningPath.findMany({ orderBy: { order: "asc" }, include: { items: { orderBy: { position: "asc" }, select: { exerciseId: true } } } }),
     getPracticeNavigation(user?.id, language),

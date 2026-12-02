@@ -6,7 +6,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { PracticeDemo } from "@/components/landing/practice-demo";
 import { Disclosure } from "@/components/arc/disclosure";
-import { languageNames, levelNames } from "@/lib/types";
+import { isLanguageAvailable, languages, languageOptionLabel, levelNames } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +31,7 @@ export default async function LandingPage() {
             <Button asChild size="lg"><Link href={user ? "/inicio" : "/rutas/desde-cero?lenguaje=python"}>{user ? "Continuar" : "Empezar"}<ArrowRight aria-hidden="true" /></Link></Button>
             <Link href="/rutas" className="landing-quiet-link">Elegir ruta<ArrowRight className="size-3.5" aria-hidden="true" /></Link>
           </div>
-          <p className="landing-hero-note">Python · JavaScript · TypeScript</p>
+          <p className="landing-hero-note">Python · JavaScript y TypeScript próximamente</p>
         </div>
         <div className="landing-hero-product">
           <PracticeDemo />
@@ -49,7 +49,7 @@ export default async function LandingPage() {
             <form action="/ejercicios" className="landing-finder" aria-label="Encuentra tu ejercicio">
               <fieldset><legend>¿Qué quieres practicar?</legend>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <div><label htmlFor="landing-language" className="field-label">Lenguaje</label><select id="landing-language" name="lenguaje" defaultValue="python" className="field">{Object.entries(languageNames).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div>
+                  <div><label htmlFor="landing-language" className="field-label">Lenguaje</label><select id="landing-language" name="lenguaje" defaultValue="python" className="field">{languages.map(value => <option key={value} value={value} disabled={!isLanguageAvailable(value)}>{languageOptionLabel(value)}</option>)}</select></div>
                   <div><label htmlFor="landing-level" className="field-label">Nivel</label><select id="landing-level" name="nivel" defaultValue="INITIATION" className="field">{Object.entries(levelNames).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div>
                 </div>
                 <Button type="submit" variant="outline" className="mt-5 w-full">Explorar ejercicios<ArrowRight aria-hidden="true" /></Button>

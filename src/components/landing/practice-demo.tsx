@@ -35,21 +35,20 @@ export function PracticeDemo() {
   }
 
   return <section className="landing-demo" aria-labelledby="demo-title">
-    <div className="landing-demo-toolbar"><span className="flex items-center gap-2"><Code2 className="size-4" aria-hidden="true" /> Prueba la idea</span><span className="text-muted-foreground">JavaScript · código fijo</span></div>
+    <div className="landing-demo-toolbar"><span className="flex items-center gap-2"><Code2 className="size-4" aria-hidden="true" /> Prueba la idea</span><span className="text-muted-foreground">Python · código fijo</span></div>
     <div className="landing-demo-problem">
       <h2 id="demo-title">Dos números, una suma.</h2>
       <p>Cambia los números y prueba.</p>
     </div>
     <div className="landing-demo-workbench">
     <div className="landing-demo-editor">
-      <div className="landing-file-label"><span>Código</span><span>solucion.js · Solo lectura</span></div>
+      <div className="landing-file-label"><span>Código</span><span>solucion.py · Solo lectura</span></div>
       <figure aria-labelledby="demo-code-label">
-        <figcaption id="demo-code-label" className="sr-only">Código de la solución en JavaScript</figcaption>
+        <figcaption id="demo-code-label" className="sr-only">Código de la solución en Python</figcaption>
         <pre className="landing-code"><code>
-          <span className="landing-code-line"><span className="landing-line-number" aria-hidden="true">1</span><span><span className="text-primary-text">function</span> solve(data) &#123;</span>{"\n"}</span>
-          <span className="landing-code-line"><span className="landing-line-number" aria-hidden="true">2</span><span className="text-muted-foreground">{"  // Una idea: sumar ambos valores."}</span>{"\n"}</span>
-          <span className="landing-code-line landing-code-active"><span className="landing-line-number" aria-hidden="true">3</span><span>{"  "}<span className="text-primary-text">return</span> data.a + data.b;</span>{"\n"}</span>
-          <span className="landing-code-line"><span className="landing-line-number" aria-hidden="true">4</span><span>&#125;</span></span>
+          <span className="landing-code-line"><span className="landing-line-number" aria-hidden="true">1</span><span><span className="text-primary-text">def</span> solve(data):</span>{"\n"}</span>
+          <span className="landing-code-line"><span className="landing-line-number" aria-hidden="true">2</span><span className="text-muted-foreground">{"    # Una idea: sumar ambos valores."}</span>{"\n"}</span>
+          <span className="landing-code-line landing-code-active"><span className="landing-line-number" aria-hidden="true">3</span><span>{"    "}<span className="text-primary-text">return</span>{" data[\"a\"] + data[\"b\"]"}</span></span>
         </code></pre>
       </figure>
       <div className="landing-demo-trace" aria-hidden="true">

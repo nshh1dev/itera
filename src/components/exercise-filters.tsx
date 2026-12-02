@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Search, SlidersHorizontal } from "lucide-react";
-import { languages, languageNames, levelNames, type Language } from "@/lib/types";
+import { isLanguageAvailable, languages, languageOptionLabel, levelNames, type Language } from "@/lib/types";
 import { Button } from "./ui/button";
 
 export function ExerciseFilters({ query, language, level, category, status, order, categories }: { query: string; language: Language; level: string; category: string; status: string; order: string; categories: string[] }) {
@@ -36,7 +36,7 @@ export function ExerciseFilters({ query, language, level, category, status, orde
   const count = [level, category, status].filter(Boolean).length;
   return <form ref={form} action="/ejercicios" className="exercise-filter-form catalog-filter-bar" aria-label="Filtrar ejercicios" onSubmit={event => { event.preventDefault(); clearTimeout(timer.current); apply(); }} onChange={event => { clearTimeout(timer.current); if (event.target instanceof HTMLInputElement) timer.current = setTimeout(apply, 300); else apply(); }}>
     <div className="catalog-filter-search"><label htmlFor="search" className="field-label">Palabra clave</label><div className="relative"><Search className="pointer-events-none absolute top-3.5 left-3 size-4 text-muted-foreground md:top-3" aria-hidden="true" /><input id="search" name="q" type="search" defaultValue={query} className="field pl-9" placeholder="Título o concepto…" maxLength={100} /></div></div>
-    <div><label htmlFor="language" className="field-label">Lenguaje</label><select id="language" name="lenguaje" defaultValue={language} className="field">{languages.map(item => <option key={item} value={item}>{languageNames[item]}</option>)}</select></div>
+    <div><label htmlFor="language" className="field-label">Lenguaje</label><select id="language" name="lenguaje" defaultValue={language} className="field">{languages.map(item => <option key={item} value={item} disabled={!isLanguageAvailable(item)}>{languageOptionLabel(item)}</option>)}</select></div>
     <Button type="button" variant="outline" className="self-end md:hidden" aria-expanded={expanded} aria-controls="exercise-filter-options" onClick={() => setExpanded(!expanded)}><SlidersHorizontal data-icon="inline-start" />Filtros{count > 0 && ` (${count})`}</Button>
     <div id="exercise-filter-options" className="catalog-filter-options" data-expanded={expanded}>
       <div><label htmlFor="level" className="field-label">Nivel</label><select id="level" name="nivel" defaultValue={level} className="field"><option value="">Todos los niveles</option>{Object.entries(levelNames).map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></div>

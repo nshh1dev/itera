@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { currentUser } from "@/server/auth";
 import { getPracticeNavigation } from "@/server/practice-navigation";
-import { languageNames, type Language } from "@/lib/types";
+import { languageNames, publicLanguage } from "@/lib/types";
 import { exerciseHref } from "@/lib/learning-paths";
 import { exerciseSkillSummary } from "@/lib/exercise-skills";
 import { ActivityDate } from "@/components/activity-date";
@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 export const metadata = { title: "Inicio" };
 export default async function DashboardPage() {
   const user = await currentUser();
-  const { recommendation, language, catalog, path, recent } = await getPracticeNavigation(user?.id, (user?.preference?.language ?? "python") as Language);
+  const { recommendation, language, catalog, path, recent } = await getPracticeNavigation(user?.id, publicLanguage(user?.preference?.language));
   const progressHref = `/progreso?lenguaje=${language}`;
   const complete = catalog.length > 0 && catalog.every(exercise => exercise.solved);
   return <div className="dashboard-page">
@@ -23,7 +23,7 @@ export default async function DashboardPage() {
         <Button asChild className="dashboard-continue"><Link href={exerciseHref(recommendation.exercise.slug, language, recommendation.pathSlug)}>Continuar</Link></Button>
       </> : <>
         <h1 className="dashboard-exercise-title">{complete ? "Todo el catálogo completado" : "Todavía no hay ejercicios"}</h1>
-        <p className="dashboard-description">{complete ? "Puedes repasar una ruta o practicar en otro lenguaje." : "Tu siguiente ejercicio aparecerá aquí cuando esté disponible."}</p>
+        <p className="dashboard-description">{complete ? "Puedes repasar una ruta y volver sobre lo aprendido." : "Tu siguiente ejercicio aparecerá aquí cuando esté disponible."}</p>
         <Button asChild className="dashboard-continue"><Link href="/rutas">Explorar rutas</Link></Button>
       </>}
     </section>

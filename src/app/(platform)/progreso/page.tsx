@@ -5,11 +5,10 @@ import { db } from "@/server/db";
 import { getHistoryGroups } from "@/server/progress-history";
 import { getPracticeNavigation } from "@/server/practice-navigation";
 import { exerciseHref } from "@/lib/learning-paths";
-import { languageNames, type Language } from "@/lib/types";
+import { languageNames, publicLanguage, type Language } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { ExerciseHistory } from "@/components/exercise-history";
 import { LanguageNavigation } from "@/components/language-navigation";
-import { languageSchema } from "@/lib/validation";
 import { Progress } from "@/components/arc/progress";
 import { Disclosure } from "@/components/arc/disclosure";
 import { languagePaths } from "@/lib/language-curriculum";
@@ -20,7 +19,7 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
   const user = await currentUser();
   if (!user) return <div className="page-container"><h1 className="page-title">Mi progreso</h1><div className="empty-state mt-6 rounded-xl bg-surface"><ChartNoAxesCombined className="size-7 text-muted-foreground" aria-hidden="true" /><h2 className="section-title">Entra para ver tu progreso</h2><p className="max-w-prose text-sm leading-6 text-muted-foreground">Inicia sesión para consultar tus intentos y ejercicios resueltos en cada lenguaje. Sin sesión, los borradores solo quedan en este navegador y no registran finalizaciones.</p><Button asChild className="mt-2"><Link href="/iniciar-sesion?volver=%2Fprogreso">Iniciar sesión<ArrowRight /></Link></Button><Link href="/registro?volver=%2Fprogreso" className="text-link text-sm">Crear una cuenta local</Link><Link href="/rutas" className="text-link text-sm">Explorar rutas sin cuenta</Link></div></div>;
   const params = await searchParams;
-  const language = languageSchema.catch((user.preference?.language ?? "python") as Language).parse(params.lenguaje);
+  const language = publicLanguage(params.lenguaje ?? user.preference?.language);
   const archivePage = Math.min(100000, Math.max(1, Number.parseInt(params.archivo ?? "1") || 1));
   const draftPage = Math.min(100000, Math.max(1, Number.parseInt(params.borradores ?? "1") || 1));
   const [{ catalog, recommendation }, history, storedPaths, help, archivedProgress, archivedDrafts, archivedSubmissions, currentVersions] = await Promise.all([

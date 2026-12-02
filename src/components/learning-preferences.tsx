@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { saveLearningPreferences, startDiagnostic } from "@/server/learning-actions";
 import { declaredLevelNames, levelDescriptions } from "@/lib/learning-profile";
-import { languages, languageNames, levels, type Language, type Level } from "@/lib/types";
+import { isLanguageAvailable, languages, languageNames, languageOptionLabel, levels, type Language, type Level } from "@/lib/types";
 import { Button } from "./ui/button";
 import { learningPaths } from "@/lib/learning-paths";
 
@@ -40,7 +40,7 @@ export function LearningPreferences({ language: initialLanguage, profiles, onboa
   }
   return <form onSubmit={submit} className="space-y-6" onChange={() => { setDirty(true); setMessage(""); }}>
     <fieldset disabled={busy} className="space-y-6">
-      <div><label htmlFor="learning-language" className="field-label">Lenguaje preferido</label><select id="learning-language" className="field" value={language} onChange={event => setLanguage(event.target.value as Language)}>{languages.map(value => <option key={value} value={value}>{languageNames[value]}</option>)}</select></div>
+      <div><label htmlFor="learning-language" className="field-label">Lenguaje preferido</label><select id="learning-language" className="field" value={language} onChange={event => setLanguage(event.target.value as Language)}>{languages.map(value => <option key={value} value={value} disabled={!isLanguageAvailable(value)}>{languageOptionLabel(value)}</option>)}</select></div>
       <fieldset><legend className="mb-3 text-sm font-medium">¿Qué nivel consideras tener en {languageNames[language]}?</legend><div className="learning-levels">{levels.map(value => <label key={value} className="learning-level"><input type="radio" name="level" value={value} checked={level === value} required onChange={() => setChoices(current => ({ ...current, [language]: value }))} /><span><span className="block text-sm font-medium">{declaredLevelNames[value]}</span><span className="mt-1 block text-sm leading-6 text-muted-foreground">{levelDescriptions[value]}</span></span></label>)}</div></fieldset>
     </fieldset>
     <p className="text-sm leading-6 text-muted-foreground">Puedes cambiarlo después. Cada lenguaje conserva su nivel y su progreso independiente; ninguna ruta está bloqueada.</p>
