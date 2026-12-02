@@ -132,8 +132,8 @@ falló al arrancar por conexión PostgreSQL interrumpida. Tras detener y arranca
 explícitamente solo el clúster privado, el archivo completo aprobó dos veces;
 la última incluye la captura del código de solución desplazado. No se cambió
 producto ni configuración para ocultar esos fallos. Los avisos de Motion sobre
-movimiento reducido no impidieron las comprobaciones. Logs locales en
-`C:\Users\Admin\AppData\Local\Temp\opencode\python-zoom-browser*.log`.
+movimiento reducido no impidieron las comprobaciones. Los logs locales
+(`python-zoom-browser*.log`) están en un directorio temporal fuera del repositorio.
 
 Limpieza verificada en base: cero ejercicios/cuentas con el prefijo temporal
 `python-zoom-`. Contextos y perfiles desechables cerrados/eliminados; Next y
@@ -224,7 +224,7 @@ Las 12 pruebas de `npm run test:runner` aprobaron sin omisiones con los tres
 runtimes, compilación TypeScript, veredictos, ocultación y persistencia entre
 procesos. No cubren por sí solas las 224 revisiones Python ni sus límites máximos.
 La primera llamada se omitió por falta de conexión con WSL; solo la repetición con
-la tarea manual `Docker-WSL` activa acredita Piston real.
+el entorno WSL activo acredita Piston real.
 
 Los cinco casos de `educational-validation.spec.ts` aprobaron sin omisiones.
 Los tres de evaluación usan una copia temporal de `logica-cambio` de las fuentes:
@@ -480,8 +480,8 @@ con la comprobación de flechas también aprobó 8/8. Lint y tipos aprobados;
 reutilizadas 587 unitarias/build de la última corrección de producto porque solo
 cambian E2E/documentación. Cero cuentas/ejercicios temporales de esos archivos y
 perfiles de zoom al terminar; Next/PostgreSQL apagados. No se inició Piston ni
-su doble HTTP, no se preparó ni activó catálogo. Log local:
-`C:\Users\Admin\AppData\Local\Temp\opencode\python-historical-zoom-final.log`.
+su doble HTTP, no se preparó ni activó catálogo. El log local
+(`python-historical-zoom-final.log`) está en un directorio temporal fuera del repositorio.
 
 Se cierra el hueco del bloque histórico añadido después de las matrices previas,
 y con ello la revisión de presentación de F con su alcance de muestras. La

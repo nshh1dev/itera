@@ -2,19 +2,23 @@
 
 ## Dos modos, una aplicación a la vez
 
+Los comandos de la tabla son lanzadores opcionales que instala
+`scripts/install-docker-launchers.ps1`; no vienen con el clon. Sin ellos, se usan los
+comandos Compose indicados en [Docker completo](docker.md).
+
 | Comando | Resultado |
 | --- | --- |
 | `docker-iniciar` | Ejecuta la última imagen compilada, `itera-local:docker`. |
 | `docker-desarrollar` | Construye/inicia `itera-local:development`, ejecuta Next.js dev y sincroniza el código. |
-| `docker-apagar` | Detiene los servicios y termina Ubuntu/WSL, conservando los datos. |
+| `docker-apagar` | Detiene los servicios y termina la distribución WSL, conservando los datos. |
 
 Ambos modos usan **http://127.0.0.1:3000** y el mismo servicio `app`: cambiar de modo reemplaza ese contenedor, no levanta otra aplicación en otro puerto. La imagen de desarrollo no sobrescribe la imagen compilada. Los modos comparten la base PostgreSQL, los paquetes de Piston y los correos locales: **las acciones sobre cuentas, ejercicios y progreso afectan a la misma base Docker**. No es una base de pruebas desechable.
 
-El código permanece en `D:\proyectos\itera`. No se mueve a Linux ni se montan las dependencias de Windows. El contenedor conserva su propio `node_modules`, Prisma generado, Monaco y `.next`. No se ejecutan seed, migraciones ni publicación al iniciar o guardar archivos.
+El código permanece en la carpeta del proyecto del host. No se mueve a Linux ni se montan las dependencias del host. El contenedor conserva su propio `node_modules`, Prisma generado, Monaco y `.next`. No se ejecutan seed, migraciones ni publicación al iniciar o guardar archivos.
 
 ## Preparación y uso diario en Windows
 
-Requiere el entorno Docker completo ya preparado, Ubuntu-24.04 y **Node.js 24 LTS en Windows** para el sincronizador. No necesita dependencias npm adicionales para seguir los archivos. El uso de la versión compilada sigue sin requerir Node en el host.
+Requiere el entorno Docker completo ya preparado, una distribución WSL2 con Docker y **Node.js 24 LTS en el host** para el sincronizador. No necesita dependencias npm adicionales para seguir los archivos. El uso de la versión compilada sigue sin requerir Node en el host.
 
 Reinstalar los lanzadores desde la raíz del proyecto una vez:
 
@@ -52,7 +56,7 @@ Nada arranca al iniciar Windows. Si ya hay un servidor nativo en 3000, cerrarlo 
 
 Se excluyen secretos `.env*`, `.local`, `.git`, `.next`, `node_modules`, `src/generated`, `public/monaco`, archivos temporales y enlaces simbólicos del seguimiento Windows. Los archivos generados dentro de Linux no se copian de vuelta al host. Los cambios en el propio sincronizador requieren cerrar y volver a ejecutar `docker-desarrollar`.
 
-Windows usa sondeo de contenido desde Node y copias mediante Docker: los eventos de archivos de Windows en `/mnt/d` no son fiables para Compose Watch ejecutado dentro de WSL. No necesita un puerto del motor Docker ni montar su socket dentro de la app. Un archivo de exclusión mutua en `.local/docker-development.lock` impide dos sincronizadores a la vez. Si un cierre forzado deja ese archivo, comprobar que ya no existe el proceso indicado antes de retirarlo; no eliminarlo con un seguimiento activo.
+Windows usa sondeo de contenido desde Node y copias mediante Docker: los eventos de archivos de Windows en sistemas de archivos montados no son fiables para Compose Watch ejecutado dentro de WSL. No necesita un puerto del motor Docker ni montar su socket dentro de la app. Un archivo de exclusión mutua en `.local/docker-development.lock` impide dos sincronizadores a la vez. Si un cierre forzado deja ese archivo, comprobar que ya no existe el proceso indicado antes de retirarlo; no eliminarlo con un seguimiento activo.
 
 En Linux, con el proyecto y Docker preparados, puede utilizarse Compose Watch directamente:
 
@@ -60,7 +64,7 @@ En Linux, con el proyecto y Docker preparados, puede utilizarse Compose Watch di
 docker compose --project-directory . --env-file .local/docker.env -f docker/compose.yaml -f docker/compose.app.yaml -f docker/compose.dev.yaml up --build --watch
 ```
 
-Las reglas están en `docker/compose.dev.yaml`. `--project-directory .` conserva las rutas de sincronización y el contexto de construcción en la raíz. El comando anterior no es el flujo recomendado para archivos guardados desde Windows en D:. No se ha verificado otra plataforma como equivalente al entorno Windows/WSL probado.
+Las reglas están en `docker/compose.dev.yaml`. `--project-directory .` conserva las rutas de sincronización y el contexto de construcción en la raíz. El comando anterior no es el flujo recomendado para archivos guardados desde Windows en una unidad distinta. No se ha verificado otra plataforma como equivalente al entorno Windows/WSL probado.
 
 ## Prisma y base de datos
 
@@ -105,6 +109,6 @@ La primera prueba crea una página temporal única, comprueba altas, cambios y r
 
 ### Verificación local y límites
 
-Verificado antes de reorganizar las rutas, en Windows x64 + Ubuntu-24.04/WSL2: construcción de ambas imágenes, recarga en Chromium, reconstrucción automática al editar el Dockerfile, reinicio de configuración, cambio de desarrollo a compilado y los ocho recorridos reales en cada modo. Typecheck y las 115 pruebas unitarias/editoriales aprobaron; lint mantenía 97 avisos de herramientas locales ajenas a aquella entrega, sin errores. Esto no equivale a repetir la verificación real tras mover las configuraciones.
+Verificado antes de reorganizar las rutas, en Windows x64 con Docker en WSL2: construcción de ambas imágenes, recarga en Chromium, reconstrucción automática al editar el Dockerfile, reinicio de configuración, cambio de desarrollo a compilado y los ocho recorridos reales en cada modo. Typecheck y las 115 pruebas unitarias/editoriales aprobaron; lint mantenía 97 avisos de herramientas locales ajenas a aquella entrega, sin errores. Esto no equivale a repetir la verificación real tras mover las configuraciones.
 
 Durante los recorridos en desarrollo se observaron un aviso de sistema de archivos lento, mensajes de stream interrumpido al navegar y una discrepancia de hidratación de las fechas de `/progreso` (UTC del contenedor frente a la zona local del navegador). Los recorridos aprobaron, pero no verifican ausencia de errores de consola. El formato de fechas pertenece a la aplicación existente y no se cambia en esta tarea de infraestructura. Compose Watch nativo de Linux no se ensayó en una instalación independiente. Las cinco vulnerabilidades altas notificadas por `npm ci` en dependencias de desarrollo tampoco se corrigen aquí.

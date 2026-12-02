@@ -65,8 +65,8 @@ primera suite integrada como aprobada ni se confunde esta prueba de interfaz con
 Piston real. La repetición posterior de `onboarding` contra la instalación Docker
 aprobó 18/18, como se describe arriba; `ux-polish`/`dashboard-catalog` conservan
 su 7/7 de la ejecución original.
-Logs locales: `python-integrated-flows.log` y `python-continuity-verified.log` en
-`C:\Users\Admin\AppData\Local\Temp\opencode\`.
+Logs locales: `python-integrated-flows.log` y `python-continuity-verified.log` en un
+directorio temporal fuera del repositorio.
 
 Las cuentas temporales `bienvenida-retorno-`, `bienvenida-nueva-`,
 `bienvenida-antigua-`, `catalogo-` y `pulido-` quedaron en cero por consulta de

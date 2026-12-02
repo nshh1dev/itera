@@ -79,7 +79,7 @@ npm run content:replace
 
 Después, con Docker/Piston y sus tres runtimes preparados:
 
-En el **modo Docker completo**, ejecuta primero `docker-iniciar` y usa `node scripts/docker.mjs exec -T app npm run content:replace -- --apply` para actuar sobre la base Docker. Al terminar puedes usar `docker-apagar`. La preparación de una instalación nueva está en [Docker completo](docker.md). Los comandos siguientes corresponden al modo nativo y actúan sobre su propia base; no mezclar ambos modos.
+En el **modo Docker completo**, arranca la aplicación con `npm run docker:up` (o con los lanzadores opcionales) y usa `node scripts/docker.mjs exec -T app npm run content:replace -- --apply` para actuar sobre la base Docker. Al terminar, `npm run docker:stop`. La preparación de una instalación nueva está en [Docker completo](docker.md). Los comandos siguientes corresponden al modo nativo y actúan sobre su propia base; no mezclar ambos modos.
 
 ```sh
 docker compose --project-directory . -f docker/compose.yaml up -d
