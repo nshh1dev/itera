@@ -38,11 +38,16 @@ registrarse desde ejercicio deja la bienvenida pendiente. Guardar nivel o saltar
 el diagnóstico completa la bienvenida sin crear diagnósticos ni progreso.
 Los estados antiguos se simulan solo en cuentas temporales, sin migraciones.
 
-El archivo completo **no aprobó**: nueve recorridos existentes comprobaron una
-instalación anterior (28/36/36 pasos frente a 30/57/53 de las fuentes comunes,
-en las tres primeras rutas y los tres lenguajes). Los otros nueve casos aprobaron.
-No se cambiaron esas expectativas ni se preparó contenido para eludir el fallo;
-no equivale a verificar el catálogo Python de 224 actividades instalado.
+La primera pasada sobre una instalación anterior **no aprobó**: nueve recorridos
+comprobaron 28/36/36 pasos frente a 30/57/53 de las fuentes comunes, en las tres
+primeras rutas y los tres lenguajes. Tras reconstruir la imagen Docker y activar
+las 224 revisiones Python, el archivo completo aprobó **18/18** contra la base
+instalada: Python usa su secuencia propia 32/74/82/36 y JavaScript/TypeScript
+mantienen 30/57/53/36. El test calcula los pasos con `modulesForPath` para cada
+lenguaje en vez de comparar todos con la secuencia común; no se rebajó ninguna
+comprobación ni se editó contenido para eludir el fallo. La comprobación del
+catálogo instalado y su evaluación real se detallan en
+[recorrido-python.md](recorrido-python.md#activación-de-las-revisiones-de-fuentes-1-de-diciembre-de-2026).
 
 También se ejecutaron completos `ux-polish.spec.ts` y `dashboard-catalog.spec.ts`:
 **7/7 aprobados** tras corregir en este último etiquetas antiguas de Inicio
@@ -55,8 +60,11 @@ la comparación de destinos concretos y recuentos; no se cambia producto.
 Balance de los tres archivos: **16 casos distintos aprobados y nueve fallidos
 por discrepancias de instalación**, sin omisiones automáticas. La primera pasada
 fue 15 aprobados/10 fallidos; el fallo adicional era la expectativa obsoleta de
-Inicio, corregida y repetida en el archivo completo. No se presenta la suite
-integrada como aprobada ni se confunde esta prueba de interfaz con Piston real.
+Inicio, corregida y repetida en el archivo completo. No se presenta aquella
+primera suite integrada como aprobada ni se confunde esta prueba de interfaz con
+Piston real. La repetición posterior de `onboarding` contra la instalación Docker
+aprobó 18/18, como se describe arriba; `ux-polish`/`dashboard-catalog` conservan
+su 7/7 de la ejecución original.
 Logs locales: `python-integrated-flows.log` y `python-continuity-verified.log` en
 `C:\Users\Admin\AppData\Local\Temp\opencode\`.
 
@@ -88,7 +96,9 @@ La matriz de configuración/cierre/repaso conserva las filas completas de progre
 simulado y preferencias de su cuenta, con cero envíos; no prueba evaluación ni
 conservación histórica integral. Alcance visual, corrección de separación de
 enlaces Python y límites en [browser-interaction.md](browser-interaction.md#configuración-cierre-y-repaso-comprobación-integrada).
-No resuelve las nueve discrepancias de instalación anteriores.
+La repetición posterior de `onboarding` contra la base Docker activada resolvió
+las nueve discrepancias anteriores (18/18), con los pasos por lenguaje descritos
+arriba; esta matriz de configuración no forma parte de ese recuento.
 
 ## Declaración, orientación y progreso
 

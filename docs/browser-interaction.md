@@ -42,10 +42,11 @@ y la consulta de instantáneas históricas Python, documentados abajo.
   verifican el bloque tras la lectura de `files`, también borradores/envíos de un
   ejercicio temporal retirado. Foco, teclado, datos y ausencia de desbordamiento
   de página aprobados; capturas y límites en la sección de consulta histórica.
-- Instalación: las nueve discrepancias de rutas permanecen abiertas. La muestra
-  instalada usa módulos comunes y no acredita la proyección Python revisada tras
-  activar. Esa comprobación pertenece a la instalación autorizada, no exige una
-  inspección exhaustiva de los 57 módulos en toda la matriz.
+- Instalación: la base Docker reconstruida y activada aprobó las rutas de los
+  tres lenguajes (18/18) con las secuencias por lenguaje, resolviendo las nueve
+  discrepancias anteriores. La proyección Python revisada también se comprobó en
+  el catálogo activo mediante navegador; no se inspeccionaron exhaustivamente los
+  57 módulos en toda la matriz ni se modificó la base nativa.
 
 La revisión de presentación implementada queda cerrada con estos alcances;
 el cierre de entrega requiere además comprobar la instalación. Las capturas con
@@ -340,10 +341,12 @@ sobre IP no se silenció ni se trató como fallo de producto.
 
 Al terminar quedaron cero cuentas `help-motion-` y `pulido-`; se detuvieron
 Next y PostgreSQL privado conservando datos. No se inició Piston ni se
-preparó/activó contenido. Los recuentos capturados (136 publicados; rutas
-28/36/36/36) corresponden a la instalación anterior, no a las 224 fuentes:
-las nueve discrepancias de onboarding siguen abiertas. Esta muestra amplía
-F, pero no cierra su revisión global. La comprobación siguiente incorpora
+preparó/activó contenido en aquella ejecución. Los recuentos capturados (136
+publicados; rutas 28/36/36/36) correspondían a la instalación anterior, no a las
+224 fuentes. La reconstrucción y activación Docker posteriores resolvieron esas
+nueve discrepancias y permitieron comprobar las rutas 32/74/82/36 en Python y
+30/57/53/36 en JavaScript/TypeScript; esta muestra amplía F, pero no cierra su
+revisión global. La comprobación siguiente incorpora
 repaso/cierre de ruta y configuración a la matriz integrada. Ninguna de las dos
 acredita conservación integral de la base, lectores de pantalla, contraste
 medido ni pruebas físicas.
@@ -430,7 +433,8 @@ desactivar/reactivar, sin atribuirlo a conservación integral de datos históric
 Los avisos de Better Auth de IP/credenciales de los casos negativos siguen
 visibles. Cero cuentas `python-superficies-`, `impeccable-` y `cuenta-` al terminar;
 Next/PostgreSQL apagados conservando datos. Sin Piston ni preparación/activación.
-Las nueve discrepancias de instalación de onboarding permanecen abiertas.
+La repetición posterior contra la base Docker activada resolvió las nueve
+discrepancias de instalación de onboarding (18/18).
 
 ## Consulta de archivos históricos Python
 
@@ -481,8 +485,10 @@ su doble HTTP, no se preparó ni activó catálogo. Log local:
 
 Se cierra el hueco del bloque histórico añadido después de las matrices previas,
 y con ello la revisión de presentación de F con su alcance de muestras. La
-proyección y contenido revisados aún deben comprobarse en la instalación tras
-activación autorizada; las nueve discrepancias existentes no se dan por resueltas.
+proyección y el contenido revisados se comprobaron después en la instalación
+Docker activada, que también resolvió las nueve discrepancias de rutas. La base
+nativa y la conservación integral de cualquier instalación real siguen fuera de
+este alcance visual.
 
 ## Interpretar fallos y límites
 

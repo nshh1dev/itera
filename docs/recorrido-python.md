@@ -87,7 +87,7 @@ La secuencia fuente se revisó sin cambiar las 224 identidades ni las variantes 
 - Las categorías visibles de Python se proyectan desde la secuencia (`Fundamentos`, `Colecciones`, `Proyectos`, `Algoritmos`, `Estructuras`, `Grafos`) sin escribir `Exercise.category`, que sigue siendo compartido. El catálogo, las tarjetas, las recomendaciones y el progreso usan la misma proyección.
 - Las cifras por nivel pasan a 32/74/82/36: la búsqueda lineal se reclasifica como principiante y su versión Python lo refleja.
 
-La huella de esta entrega de fuentes está registrada en `prisma/python-releases.ts`. La base activa no se ha modificado en esta revisión: la publicación atómica con `content:python -- --apply` sigue pendiente y debe coordinarse con el despliegue de las fuentes para no mostrar orden nuevo sobre contenido antiguo.
+La huella de esta entrega de fuentes está registrada en `prisma/python-releases.ts`. La base Docker se actualizó el 1 de diciembre con `content:python -- --prepare`/`--apply` y las comprobaciones de instalación posteriores; la base nativa no se modificó y conserva su publicación anterior. La activación completa, la conservación de datos y los límites están en [la sección del 1 de diciembre](#activación-de-las-revisiones-de-fuentes-1-de-diciembre-de-2026).
 
 ## Contratos y evaluación (revisión del 30 de octubre de 2026)
 
@@ -102,7 +102,15 @@ La revisión de contratos no cambia identidades ni el contenido de JavaScript/Ty
 
 El modelo de árboles de Python se unifica en `value`, `left` y `right` para `logica-altura`, `logica-preorden`, `logica-niveles` y `logica-arbol-busqueda`. `logica-cuenta-nodos` ya lo describía y `logica-ancestro` repite la forma de cada nodo. Las variantes JavaScript/TypeScript conservan `v`, `izq` y `der`. El cambio de entradas y referencias Python crea una revisión nueva; no reinterpreta envíos históricos. Los casos Python limitan los árboles a 500 nodos y profundidad 50, e incluyen una cadena sesgada y un árbol equilibrado; no se elevan límites globales del ejecutor.
 
-Las pruebas de resultado no certifican por sí solas el uso de `break`, `continue`, comprensiones, `map`, `filter`, generadores, aserciones o excepciones. En iteradores, listas nuevas por llamada e identidad, los resultados permiten observar efectos compatibles con la técnica, pero también pueden reproducirse con otras implementaciones. La técnica queda como objetivo de revisión humana. Tampoco se certifican complejidad, precisión decimal general ni dominio de un algoritmo. La auditoría individual de las **224 actividades** se registra en [auditoria-python.md](auditoria-python.md): 32 de iniciación, 74 de principiante, 82 intermedias y 36 avanzadas, con referencias, plantillas y un error representativo por actividad comprobados localmente. La validación real posterior de las fuentes aprobó **977 casos** en Piston Python 3.12.0, con sus 224 referencias/plantillas, 18 proyectos, 22 programas completos y 11 reglas conceptuales. También se contrastaron límites de árboles y observación editorial de mutación: esto último no añade una garantía universal al juez. La matriz y los límites de cada comprobación están en la auditoría; no acreditan instalación, conservación de datos ni activación. El reparto final de ayudas queda cerrado en [repeticiones-python.md](repeticiones-python.md#reparto-final-de-las-ayudas); solo se omite un respaldo genérico de condiciones en la presentación Python, sin modificar el catálogo. F está cerrada en presentación con el alcance de muestras de [browser-interaction.md](browser-interaction.md#balance-de-la-revisión-python), sin acreditar instalación. Los bloques siguientes describen la evolución de las comprobaciones locales, no sustituyen estos resultados reales posteriores.
+Las pruebas de resultado no certifican por sí solas el uso de `break`, `continue`, comprensiones, `map`, `filter`, generadores, aserciones o excepciones. En iteradores, listas nuevas por llamada e identidad, los resultados permiten observar efectos compatibles con la técnica, pero también pueden reproducirse con otras implementaciones. La técnica queda como objetivo de revisión humana. Tampoco se certifican complejidad, precisión decimal general ni dominio de un algoritmo. La auditoría individual de las **224 actividades** se registra en [auditoria-python.md](auditoria-python.md): 32 de iniciación, 74 de principiante, 82 intermedias y 36 avanzadas, con referencias, plantillas y un error representativo por actividad comprobados localmente. La validación real posterior de las fuentes aprobó **977 casos** en Piston Python 3.12.0, con sus 224 referencias/plantillas, 18 proyectos, 22 programas completos y 11 reglas conceptuales. También se contrastaron límites de árboles y observación editorial de mutación: esto último no añade una garantía universal al juez. La matriz y los límites de cada comprobación están en la auditoría; por sí solas
+no acreditaban instalación ni conservación. El reparto final de ayudas queda
+cerrado en [repeticiones-python.md](repeticiones-python.md#reparto-final-de-las-ayudas);
+solo se omite un respaldo genérico de condiciones en la presentación Python, sin
+modificar el catálogo. F está cerrada en presentación con el alcance de muestras
+de [browser-interaction.md](browser-interaction.md#balance-de-la-revisión-python).
+La instalación Docker se comprobó después; la nativa sigue sin actualizar. Los
+bloques siguientes describen la evolución de las comprobaciones locales, no
+sustituyen estos resultados reales posteriores.
 
 En principiante se conservan 59 actividades y se revisan 15. Doce casos ocultos adicionales cubren medias fraccionarias, varios artículos, acentos excluidos, emparejamiento, recuperación tras rechazo y conversiones. `logica-captura-conversion` y `logica-recupera-elementos` Python aceptan, tras `strip`, signo opcional y una o más cifras ASCII; usan `int` directamente y rechazan decimales, exponentes y guiones bajos. Los casos anteriores se conservan. Las dos actividades de alias que piden mutación intencional no se confunden con ejercicios que deben conservar la entrada. Esto no cambia la garantía del juez para código de alumnos. Las revisiones no están activadas en la base.
 
@@ -314,13 +322,43 @@ Las notas describen la referencia, no cualquier solución aceptada: distinguen r
 
 `pythonSharedCaseHelp`, en `prisma/python-help.ts`, contiene explicaciones editoriales para las revisiones Python de actividades compartidas. Se aplican por slug y orden del caso, solo a ejemplos visibles, sin modificar entradas, respuestas, visibilidad ni explicaciones de casos ocultos. Las fuentes y variantes de JavaScript/TypeScript permanecen intactas. Una prueba comprueba la correspondencia entre órdenes y ayudas y exige cobertura del bloque revisado; las explicaciones no se generan ejecutando soluciones.
 
-Los 433 ejemplos públicos de las 224 actividades tienen explicación (se completaron 278 antes vacíos). Se explican las operaciones concretas, límites, orden de visita, índices, efectos sobre las copias y estados iniciales de proyectos y persistencia. En los programas que imprimen `true`/`false`, se distingue ese texto de los valores Python `True`/`False`; en FUNCTION se aclara la representación JSON cuando resulta relevante. No se presenta la observación de una salida como certificación de la técnica interna. La prueba exige cobertura completa y conservación de los casos; no acredita la calidad pedagógica por sí sola. La revisión editorial de fuentes está cerrada en las auditorías individuales, [claridad-python.md](claridad-python.md) y [repeticiones-python.md](repeticiones-python.md); su instalación sigue pendiente.
+Los 433 ejemplos públicos de las 224 actividades tienen explicación (se completaron 278 antes vacíos). Se explican las operaciones concretas, límites, orden de visita, índices, efectos sobre las copias y estados iniciales de proyectos y persistencia. En los programas que imprimen `true`/`false`, se distingue ese texto de los valores Python `True`/`False`; en FUNCTION se aclara la representación JSON cuando resulta relevante. No se presenta la observación de una salida como certificación de la técnica interna. La prueba exige cobertura completa y conservación de los casos; no acredita la calidad pedagógica por sí sola. La revisión editorial de fuentes está cerrada en las auditorías individuales, [claridad-python.md](claridad-python.md) y [repeticiones-python.md](repeticiones-python.md); su instalación Docker se comprobó el 1 de diciembre, mientras que la base nativa no se modificó.
 
 - `tests/python-curriculum.test.ts`: identidades, orden, grupos, categorías proyectadas, prerrequisitos anteriores y sin ciclos, cobertura, compatibilidad, referencias fijas, contratos prioritarios, modelo de árboles y plantillas nuevas.
 - `tests/python-install.test.ts`: doble transaccional para idempotencia, conservación y conflictos; no sustituye PostgreSQL real.
 - `tests/catalog-loading.test.ts`: revisiones por lenguaje sin ocultar otros metadatos ni compartir actividad entre cuentas.
 - La validación real pasa por `src/server/execution/piston.ts`. Pruebas locales de referencias no acreditan publicación ni sandbox.
 - Las pruebas de resultado no certifican técnicas internas, complejidad, identidad ni presencia de aserciones. Las observaciones de salida fija requieren revisar el código; el modelo de árboles se comprueba con las entradas y referencias de la revisión Python.
+
+## Activación de las revisiones de fuentes (1 de diciembre de 2026)
+
+Con autorización del propietario, se respaldó la base Docker en
+`.local/backups/itera-1796169402439.dump`, se reconstruyó la imagen con la rama
+actual y `db:migrate` confirmó que no había migraciones pendientes.
+`content:python -- --prepare` creó **224 borradores** y `--apply` validó las
+224 actividades en Piston Python 3.12.0 antes de activar el lote atómicamente
+(«Recorrido Python activado atómicamente»). No se usó `content:replace`, seed ni
+reset.
+
+Las 22 tablas públicas conservaron sus huellas salvo las tres de contenido
+Python: `ExerciseVersion` pasó de 824 a 1048, `ExerciseVariant` de 2226 a 2450 y
+`TestCase` de 10161 a 11138. `Exercise`, rutas, auditoría y las 15 tablas de
+cuentas, sesiones, preferencias, diagnósticos, progreso, borradores, envíos,
+ayuda y contextos quedaron idénticas. Lectura final: **224 ejercicios Python
+publicados con 977 casos activos**; JavaScript y TypeScript no ganaron ni
+perdieron filas. Se conservaron 17 cuentas, 386 progresos, 53 borradores y 1114
+envíos sin cambios.
+
+La instalación aprobó el runner real **12/12**, `onboarding` **18/18** con las
+rutas por lenguaje (Python 32/74/82/36; JavaScript/TypeScript 30/57/53/36),
+`python-curriculum` **7/7** con una evaluación real que solo concedió progreso
+Python, y `dashboard` **3/3**. `account` y `motion` aprobaron en la ejecución
+conjunta; los tres casos de dashboard fallaron primero solo por expectativas
+obsoletas y aprobaron tras alinearlas con el título, los minutos, la actividad y
+la etiqueta accesible vigentes. No se cambió producto para ello. Lint y tipos
+aprobaron; se reutilizan las 587 unitarias y el build porque después solo
+cambiaron pruebas y documentación. Cero cuentas temporales al terminar y
+servicios apagados conservando volúmenes. La base nativa no se modificó.
 
 ## Activación anterior en la instalación Docker (27 de octubre)
 
@@ -334,4 +372,4 @@ La suite Docker completa produjo 47 aprobadas y tres fallidas: dos expectativas 
 
 Lint, tipos, suite unitaria completa (364/364, sin omisiones) y builds finales de Windows/Docker aprobados. Un build intermedio detectó una incompatibilidad de tipos en la comparación de huellas, corregida antes de cerrar; un intento Windows agotó su límite de 120 segundos y el reintento completo aprobó. La huella normalizada del catálogo publicado coincide con la entrega registrada, incluida la normalización del orden de propiedades JSON de PostgreSQL. Al terminar se detuvieron los servicios y Ubuntu quedó apagado, como al inicio; `docker-iniciar` recupera la imagen actualizada y el catálogo activado.
 
-Las revisiones de fuentes iniciadas el 30 de octubre, incluido el trabajo editorial y de evaluación posterior, no se han preparado ni activado en esta tarea. La publicación Docker anterior no acredita su instalación; tampoco describe la base nativa usada en las pruebas recientes. La entrega de fuentes se valida con `npm run content:python`; la activación requiere autorización explícita, Piston y el procedimiento de publicación atómica.
+Las revisiones de fuentes iniciadas el 30 de octubre, incluido el trabajo editorial y de evaluación posterior, quedaron preparadas y activadas en la base Docker el 1 de diciembre, con las comprobaciones de instalación anteriores. La base nativa no se preparó ni activó y conserva sus datos; si se usa ese modo, requiere su propio respaldo y `content:python -- --apply`. La activación Docker no acredita la instalación nativa ni autoriza fusionar en `main`. La entrega de fuentes se valida con `npm run content:python`; la activación requiere autorización explícita, Piston y el procedimiento de publicación atómica.

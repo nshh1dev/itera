@@ -240,6 +240,9 @@ Se comprobaron cero cuentas/ejercicios `python-evaluation-` al terminar; Next,
 doble HTTP y PostgreSQL privado apagados, sin iniciar Piston/WSL. No se ejecutó
 `flows.spec.ts`: es serial y sus pasos editoriales crean borradores sobre
 identidades instaladas del propietario. Este archivo aislado cubre el punto
-de evaluación/progreso sin ampliar esas escrituras. No acredita publicación,
-conservación integral de la base ni instalación/activación; las nueve
-discrepancias de onboarding siguen abiertas.
+de evaluación/progreso sin ampliar esas escrituras. No acredita publicación ni
+conservación integral de la base. La activación Docker posterior y sus
+comprobaciones de instalación se registran en
+[recorrido-python.md](recorrido-python.md#activación-de-las-revisiones-de-fuentes-1-de-diciembre-de-2026);
+las nueve discrepancias de onboarding quedaron resueltas allí, sin reutilizar
+este doble HTTP como Piston real.

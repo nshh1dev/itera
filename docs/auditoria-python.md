@@ -681,12 +681,16 @@ PostgreSQL, preparación o activación. El log local de esta ejecución reside e
   del catálogo acredita referencias/plantillas y casos actuales, no instalación.
 - Tiempos, vocabulario, inventarios y reparto final de ayudas están revisados
   en fuentes. El [balance visual](browser-interaction.md#balance-de-la-revisión-python)
-  reúne las matrices ejecutadas y la cobertura del bloque histórico; la instalación
-  de las revisiones sigue pendiente de autorización.
+  reúne las matrices ejecutadas y la cobertura del bloque histórico. Las
+  revisiones se activaron y comprobaron en la base Docker el 1 de diciembre,
+  conservando las tablas de estudiantes y el contenido ajeno; detalles y límites
+  en [recorrido-python.md](recorrido-python.md#activación-de-las-revisiones-de-fuentes-1-de-diciembre-de-2026).
 - La auditoría individual de las 224 actividades, límites de árboles y sondas de
   conservación cierran D2 con el catálogo completo validado en Piston. Evaluación
   y progreso también tienen [cuatro escenarios integrados con doble HTTP](educational-validation.md#protocolo-integrado-python-con-doble-http),
-  sin ejecución de código. No están cerradas las nueve discrepancias de rutas
-  instaladas ni la activación autorizada y conservación integral de la base real.
-- No eliminar el plan antes de la verificación integrada, activación autorizada
-  y cierre de sus puntos existentes.
+  sin ejecución de código. La instalación Docker aprobó las rutas por lenguaje
+  (18/18), el catálogo activo 224/977 con una evaluación real y 12/12 del runner;
+  no acredita la base nativa ni la conservación integral de toda instalación real.
+- El plan temporal se eliminó tras la activación autorizada, las comprobaciones
+  de instalación y la reconciliación documental; las decisiones permanentes viven
+  en las guías enlazadas.

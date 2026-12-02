@@ -161,8 +161,12 @@ cinco anchos/ambos temas y zoom real del bloque histórico: `browser-zoom` y
 `python-version-preservation` completos aprobaron 8/8, sin nuevas ejecuciones de
 programas. Procedimiento, capturas y límites en
 [browser-interaction.md](browser-interaction.md#consulta-de-archivos-históricos-python).
-La comparación del conjunto real de datos antes/después de activar continúa
-pendiente de autorización.
+La activación Docker posterior comparó antes/después las 22 tablas públicas:
+las 15 de estudiantes, rutas, auditoría y contenido compartido quedaron idénticas;
+solo crecieron las tres tablas Python (+224 versiones, +224 variantes y +977
+casos). Cuentas, progreso, borradores, envíos y versiones históricas se
+conservaron. Procedimiento, recuentos y comprobaciones de instalación en
+[recorrido-python.md](recorrido-python.md#activación-de-las-revisiones-de-fuentes-1-de-diciembre-de-2026).
 
 ## Alcance y límites
 

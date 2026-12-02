@@ -225,13 +225,31 @@ La imagen no incorpora secretos ni la base local. Las migraciones son explícita
 
 `docker-iniciar` sirve la compilación de producción: **no recarga al editar código**. Tras cambios terminados, reconstruye esa imagen y recrea la app con los comandos anteriores. Para editar con recarga automática dentro de Docker, usa `docker-desarrollar`: [guía de desarrollo](docker-development.md). El modo nativo sigue disponible con su propia base.
 
+### Publicar revisiones Python
+
+Para actualizar solo el recorrido Python, con la imagen ya reconstruida, Piston
+activo y un respaldo reciente:
+
+```powershell
+npm.cmd run docker:backup
+node scripts/docker.mjs exec -T app npm run content:python -- --prepare
+node scripts/docker.mjs exec -T app npm run content:python -- --apply
+```
+
+`--prepare` crea o reutiliza borradores; `--apply` valida las referencias y
+plantillas en Piston y publica el lote de forma atómica, conservando el resto de
+lenguajes y los datos. No usar `content:replace`, seed ni reset para esta
+ampliación. Un borrador ajeno o una versión local distinta bloquean el proceso:
+resolver la discrepancia explícitamente. Procedimiento y límites:
+[recorrido Python](recorrido-python.md#preparación-y-activación).
+
 Para los recorridos reales de navegador, bienvenida, cuenta y configuración, con Node, dependencias y Chromium instalados en el host, y la app Docker activa en 3000:
 
 ```powershell
 npm.cmd run docker:test:e2e
 ```
 
-El script publica PostgreSQL temporalmente en **127.0.0.1:55434**, ejecuta la secuencia real completa contra la base Docker y retira el puerto en `finally`. No inicia un servidor Next nativo. Las pruebas crean y limpian cuentas y ejercicios temporales. Las suites con doble HTTP siguen siendo distintas y no acreditan aislamiento.
+El script publica PostgreSQL temporalmente en **127.0.0.1:55434**, ejecuta la secuencia real completa contra la base Docker y retira el puerto en `finally`. No inicia un servidor Next nativo. La suite incluye `e2e/onboarding.spec.ts` y `docker/python-curriculum.spec.ts`: ambas requieren el catálogo activado y comprueban las rutas y el contenido instalados. Las pruebas crean y limpian cuentas y ejercicios temporales. Las suites con doble HTTP siguen siendo distintas y no acreditan aislamiento.
 
 Para comprobar únicamente cabeceras, registro, acceso y recuperación local, con
 los mismos requisitos y el entorno ya activo:
