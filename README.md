@@ -7,7 +7,7 @@ Aplicación personal, gratuita y sin servicios cloud. Las cuentas, los borradore
 ## Qué incluye
 
 - Landing, espacio personal, catálogo con filtros y cuatro rutas de aprendizaje.
-- Currículo fuente de 176 actividades en español: Iniciación (30), Principiante (57), Intermedio (53) y Avanzado (36). Una instalación existente conserva su catálogo publicado hasta validar y activar la ampliación.
+- Currículo de 176 actividades comunes en español para JavaScript y TypeScript: Iniciación (30), Principiante (57), Intermedio (53) y Avanzado (36). Python conserva esas identidades y añade 48 propias hasta 224 (32/74/82/36). Una instalación existente conserva su catálogo publicado hasta validar y activar la ampliación.
 - Ruta **Desde cero**: instrucciones, valores, variables, entrada y operaciones antes de introducir funciones, con plantillas propias por lenguaje.
 - Ruta **Construye tus bases**: condiciones, listas, cadenas, bucles, alcance, referencias, excepciones y pruebas antes de combinarlos en retos.
 - Los mismos ejercicios y el mismo orden en Python, JavaScript y TypeScript, con variantes propias y los mismos casos visibles y ocultos.
@@ -36,7 +36,7 @@ Aplicación personal, gratuita y sin servicios cloud. Las cuentas, los borradore
 
 Una instalación con el catálogo ya activado funciona sin Piston; el botón de ejecución informa si el sandbox está detenido. La primera activación valida las referencias en Piston antes de publicar. Nunca se ejecuta el código del usuario en Node o Python del servidor principal.
 
-**Ampliación de fundamentos:** el código añade migraciones aditivas para proyectos y persistencia. Antes de usar esta revisión con otra base existente, respalda la base del modo elegido y aplica sus migraciones explícitamente; generar Prisma o compilar no las aplica. La instalación Docker local ya tiene las migraciones y las 176 actividades activadas tras validar referencias y plantillas en Piston para los tres lenguajes. La base nativa es independiente y no se ha modificado. No resetear datos ni confundir ambas bases. Detalles: [currículo](docs/curriculum.md), [fundamentos](docs/fundamentos.md) y [ejecución de proyectos](docs/project-execution.md).
+**Catálogo y migraciones:** el código añade migraciones aditivas para proyectos y persistencia. Antes de usar esta revisión con otra base existente, respalda la base del modo elegido y aplica sus migraciones explícitamente; generar Prisma o compilar no las aplica. La activación publica 176 actividades comunes y, en Python, 224, tras validar referencias y plantillas en Piston. La base nativa y la Docker son independientes: no resetear datos ni confundir ambas bases. Detalles: [currículo](docs/curriculum.md), [fundamentos](docs/fundamentos.md) y [ejecución de proyectos](docs/project-execution.md).
 
 ## Primer inicio en modo nativo
 
