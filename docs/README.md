@@ -10,6 +10,8 @@ anteriores permanecen en el historial de Git.
   [desarrollo en Docker](docker-development.md).
 - [Sandbox de ejecución](execution-sandbox.md) y
   [contrato de los ejercicios](exercise-contract.md).
+- [Funciones](features.md), [arquitectura](architecture.md) y
+  [datos, respaldos y Git](data-and-git.md).
 - [Administración](administration.md) y [gestión de cuenta](account-management.md).
 - [Seguridad local](security.md) y [registro seguro de fallos](operational-logging.md).
 
