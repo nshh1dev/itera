@@ -74,7 +74,7 @@ son independientes de E2E y no usan su doble HTTP.
   **8 aprobadas, ninguna omitida**, con el subconjunto predeterminado de referencias
   Python, JavaScript y TypeScript, no el catálogo completo.
 - El primer intento de `test:runner` omitió siete pruebas por la interrupción de
-  WSL sin sesión mantenida. Se activó manualmente la tarea `Docker-WSL` existente
+  WSL sin sesión mantenida. Se activó manualmente el entorno WSL existente
   (sin cambiar sus disparadores) y se repitió la suite completa correctamente.
 - `docker inspect` confirmó el digest fijado en Compose, `privileged=true` y
   únicamente el volumen de paquetes montado, sin directorio del proyecto ni
@@ -86,7 +86,7 @@ son independientes de E2E y no usan su doble HTTP.
 - La configuración global del contenedor sigue sin techo Docker de memoria,
   CPU o PIDs (`Memory=0`, `NanoCpus=0`, `PidsLimit` sin valor). No se añadieron
   presupuestos a ciegas ni se ejecutaron bombas o pruebas de agotamiento.
-- Al terminar se detuvieron base/Piston y la tarea manual; Ubuntu-24.04 quedó
+- Al terminar se detuvieron base/Piston y la tarea manual; el entorno WSL quedó
   apagado, como al inicio. No se cambiaron permisos de Windows.
 
 **Interpretación:** se comprobaron estas sondas y los valores cargados en esta

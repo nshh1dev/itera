@@ -10,7 +10,7 @@ no es necesario recrear volúmenes, migrar ni preparar de nuevo la base.
 
 Versiones fijadas: Node 24.16.0 y PostgreSQL 18.3 con digest de imagen, Piston con digest, dependencias mediante `package-lock.json`; preparación de Python 3.12.0, Node 20.11.1 y TypeScript 5.0.3. Las actualizaciones son explícitas: no cambiar versiones mayores de PostgreSQL sin migrar datos. Las herramientas de mantenimiento se conservan en la imagen para ejecutar Prisma, importaciones y pruebas sin instalar dependencias en el host.
 
-Se verificó Windows x64 + Ubuntu/WSL2 con cgroup v2. No se promete soporte ARM/macOS sin comprobar la imagen y el aislamiento de Piston. No es un despliegue público: la aplicación escucha solo en loopback, Piston permanece en `127.0.0.1:2000` y PostgreSQL no publica puerto. Solo Piston necesita `privileged`; la app usa el usuario `node`, no tiene el socket Docker ni carpetas del host montadas.
+Se verificó Windows x64 con Docker en WSL2 y cgroup v2. No se promete soporte ARM/macOS sin comprobar la imagen y el aislamiento de Piston. No es un despliegue público: la aplicación escucha solo en loopback, Piston permanece en `127.0.0.1:2000` y PostgreSQL no publica puerto. Solo Piston necesita `privileged`; la app usa el usuario `node`, no tiene el socket Docker ni carpetas del host montadas.
 
 ## Instalación nueva
 
@@ -58,13 +58,13 @@ Abrir **http://127.0.0.1:3000**. La primera validación del catálogo puede tard
 
 ## Uso diario y lanzadores Windows
 
-En el PC con Ubuntu-24.04 y el motor ya instalados, preparar los lanzadores una vez desde PowerShell:
+En Windows con WSL2 y el motor ya instalados, preparar los lanzadores una vez desde PowerShell:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/install-docker-launchers.ps1
 ```
 
-Este comando instala `docker`, `docker-iniciar` y `docker-apagar` para el usuario actual y registra la tarea `Docker-WSL` **sin disparadores automáticos**. Conserva una copia de los lanzadores previos. El motor y la distribución deben existir antes; el instalador no los descarga. Si cambia el directorio del proyecto, repetirlo. Los scripts npm de mantenimiento en Windows usan Ubuntu-24.04.
+Este comando instala `docker`, `docker-iniciar` y `docker-apagar` para el usuario actual y registra la tarea `Docker-WSL` **sin disparadores automáticos**. Conserva una copia de los lanzadores previos. El motor y la distribución deben existir antes; el instalador no los descarga. Si cambia el directorio del proyecto, repetirlo. La distribución se puede indicar con `-Distribution`.
 
 Reabrir la terminal y usar:
 
@@ -74,7 +74,7 @@ docker-iniciar
 docker-apagar
 ```
 
-No hace falta `npm run dev`. Espera a que finalicen las evaluaciones antes de apagar. El apagado termina también otros procesos de esa distribución. Para comprobar que quedó apagada sin activarla: `wsl --list --verbose`. Véase [diagnóstico local](docker-local.md).
+No hace falta `npm run dev`. Espera a que finalicen las evaluaciones antes de apagar. El apagado termina también otros procesos de esa distribución. Para comprobar que quedó apagada sin activarla: `wsl --list --verbose`. Los detalles propios de un equipo concreto, si existen, se guardan en `.local/entorno-local.md`, que no se versiona.
 
 En Linux, o sin lanzadores, usar el comando Compose completo con `up -d --wait` y `stop`. Los atajos npm `docker:up`, `docker:stop`, `docker:status` y `docker:build` requieren Node en el host, pero no son necesarios para el uso normal. `docker:stop` detiene contenedores, no el motor/WSL.
 

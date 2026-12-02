@@ -671,8 +671,8 @@ modificaron fuentes educativas, contratos, casos, otros lenguajes o huellas.
 Lint y tipos aprobaron; se reutilizan las 582 pruebas unitarias y el build
 anteriores porque solo se añade una integración optativa y documentación.
 Solo se inició Piston/WSL, apagados después conservando volúmenes; sin Next,
-PostgreSQL, preparación o activación. El log local de esta ejecución reside en
-`C:\Users\Admin\AppData\Local\Temp\opencode\python-catalog-real.log`.
+PostgreSQL, preparación o activación. El log local de esta ejecución
+(`python-catalog-real.log`) se guardó en un directorio temporal fuera del repositorio.
 
 ## Límites y siguientes fases
 
