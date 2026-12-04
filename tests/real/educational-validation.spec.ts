@@ -5,7 +5,7 @@ import { hashPassword } from "better-auth/crypto";
 import { test, expect, type Page } from "@playwright/test";
 import { PrismaClient, Prisma } from "../../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { languages, languageNames } from "../../src/lib/types";
+import { languageNames } from "../../src/lib/types";
 import { postAuth } from "../e2e/auth-request";
 import { openSimpleEditor } from "../workspace";
 import { logicExercises } from "../../prisma/logic-content";
@@ -40,7 +40,7 @@ test.afterAll(async () => {
   await db.$disconnect();
 });
 
-for (const language of languages) test(`cambio: ejemplos no completan y una respuesta fija no aprueba en ${language}`, async ({ page }) => {
+for (const language of ["python"] as const) test(`cambio: ejemplos no completan y una respuesta fija no aprueba en ${language}`, async ({ page }) => {
   const userId = await account(page);
   await page.goto(`/ejercicios/${changeSlug}?lenguaje=${language}`);
   await openSimpleEditor(page);

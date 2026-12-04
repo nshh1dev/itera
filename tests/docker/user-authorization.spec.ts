@@ -38,8 +38,8 @@ test("dos cuentas no comparten intentos ni borradores aunque se falsifique el pr
   const title = `Autorización temporal ${run}`;
   const markerA = `PRIVADO_A_${run}`;
   const markerB = `PRIVADO_B_${run}`;
-  const codeA = `// ${markerA}\nfunction solve(data) { return data; }`;
-  const codeB = `// ${markerB}\nfunction solve(data) { return data; }`;
+  const codeA = `# ${markerA}\ndef solve(data):\n    return data\n`;
+  const codeB = `# ${markerB}\ndef solve(data):\n    return data\n`;
   const password = "cuatro faros iluminan el camino";
   const contexts: BrowserContext[] = [];
   try {
@@ -58,13 +58,13 @@ test("dos cuentas no comparten intentos ni borradores aunque se falsifique el pr
         published: true, title, description: "Prueba temporal de autorización", statement: "Devuelve el dato recibido.",
         level: "BEGINNER", minutes: 1, constraints: [], hints: [],
         variants: { create: {
-          id: variantId, language: "javascript", starter: "function solve(data) { return data; }",
-          solution: "function solve(data) { return data; }", explanation: "Prueba temporal.",
+          id: variantId, language: "python", starter: "def solve(data):\n    return data\n",
+          solution: "def solve(data):\n    return data\n", explanation: "Prueba temporal.",
           tests: { create: { input: 1, expected: 1, visible: true, order: 0 } },
         } },
       } },
     } });
-    await db.draft.create({ data: { userId: userIds[0], variantId, code: "// borrador inicial A", revision: 7 } });
+    await db.draft.create({ data: { userId: userIds[0], variantId, code: "# borrador inicial A", revision: 7 } });
     const attempt = await db.submission.create({ data: {
       userId: userIds[0], variantId, code: codeA, mode: "examples", status: "FAILED", idempotencyKey: randomUUID(),
       totalCount: 1, finishedAt: new Date(), results: [{ visible: true, syntheticDetail: "DETALLE_SOLO_ENDPOINT" }],
@@ -81,8 +81,8 @@ test("dos cuentas no comparten intentos ni borradores aunque se falsifique el pr
     const [a, b] = contexts;
     const pageA = await a.newPage();
     const pageB = await b.newPage();
-    const path = `/ejercicios/${slug}?lenguaje=javascript`;
-    const editor = (page: typeof pageA) => page.getByRole("textbox", { name: "Editor sencillo de JavaScript" });
+    const path = `/ejercicios/${slug}?lenguaje=python`;
+    const editor = (page: typeof pageA) => page.getByRole("textbox", { name: "Editor sencillo de Python" });
     const draftA = () => db.draft.findUniqueOrThrow({ where: { userId_variantId: { userId: userIds[0], variantId } } });
     const draftB = () => db.draft.findUnique({ where: { userId_variantId: { userId: userIds[1], variantId } } });
 
@@ -100,7 +100,7 @@ test("dos cuentas no comparten intentos ni borradores aunque se falsifique el pr
     });
 
     await test.step("el historial real ignora userId ajeno y solo devuelve el resumen propio", async () => {
-      await pageA.goto("/progreso?lenguaje=javascript");
+      await pageA.goto("/progreso?lenguaje=python");
       const captured = pageA.waitForRequest(request => request.method() === "POST" && (request.postData() ?? "").includes(exerciseId));
       await pageA.getByRole("button", { name: new RegExp(title) }).click();
       const history = await captured;
@@ -111,7 +111,7 @@ test("dos cuentas no comparten intentos ni borradores aunque se falsifique el pr
       expect(foreign).toContain('"entries":[]');
       expect(foreign).not.toContain(markerA);
       expect(foreign).not.toContain(attempt.id);
-      await pageB.goto("/progreso?lenguaje=javascript");
+      await pageB.goto("/progreso?lenguaje=python");
       await expect(pageB.getByRole("button", { name: new RegExp(title) })).toHaveCount(0);
     });
 
@@ -127,17 +127,17 @@ test("dos cuentas no comparten intentos ni borradores aunque se falsifique el pr
       const responseB = await pageB.goto(path);
       expect(await responseB!.text()).not.toContain(markerA);
       await openSimpleEditor(pageB);
-      await expect(editor(pageB)).toHaveValue("function solve(data) { return data; }");
+      await expect(editor(pageB)).toHaveValue("def solve(data):\n    return data\n");
     });
 
     await test.step("revisión ajena e invitado no escriben ni reciben el código del propietario", async () => {
       const baseline = await draftA();
-      const foreign = await replay(b.request, save, { userId: userIds[0], code: "// intrusión", revision: 8 });
+      const foreign = await replay(b.request, save, { userId: userIds[0], code: "# intrusión", revision: 8 });
       expect(foreign).toContain('"kind":"conflict"');
       expect(foreign).not.toContain(markerA);
       expect(await draftA()).toEqual(baseline);
       expect(await draftB()).toBeNull();
-      const guest = await replay(anonymous.request, save, { userId: userIds[0], code: "// invitado", revision: 0 });
+      const guest = await replay(anonymous.request, save, { userId: userIds[0], code: "# invitado", revision: 0 });
       expect(guest).toContain('"kind":"auth"');
       expect(guest).not.toContain(markerA);
       expect(await draftA()).toEqual(baseline);
@@ -148,11 +148,11 @@ test("dos cuentas no comparten intentos ni borradores aunque se falsifique el pr
       const created = await replay(b.request, save, { userId: userIds[0], code: codeB, revision: 0 });
       expect(created).toContain('"revision":1');
       expect(await draftB()).toMatchObject({ userId: userIds[1], code: codeB, revision: 1 });
-      const updated = await replay(b.request, save, { userId: userIds[0], code: `${codeB}\n// actualizado`, revision: 1 });
+      const updated = await replay(b.request, save, { userId: userIds[0], code: `${codeB}# actualizado\n`, revision: 1 });
       expect(updated).toContain('"revision":2');
       const baselineB = await draftB();
-      expect(baselineB).toMatchObject({ code: `${codeB}\n// actualizado`, revision: 2 });
-      const stale = await replay(b.request, save, { userId: userIds[0], code: "// obsoleto", revision: 1 });
+      expect(baselineB).toMatchObject({ code: `${codeB}# actualizado\n`, revision: 2 });
+      const stale = await replay(b.request, save, { userId: userIds[0], code: "# obsoleto", revision: 1 });
       expect(stale).toContain('"kind":"conflict"');
       expect(await draftB()).toEqual(baselineB);
       expect(await draftA()).toEqual(baseline);
@@ -176,7 +176,7 @@ test("dos cuentas no comparten intentos ni borradores aunque se falsifique el pr
       expect((await b.request.get(`/api/executions/${other.id}`)).status()).toBe(200);
       expect((await a.request.get(`/api/executions/${other.id}?userId=${userIds[1]}`)).status()).toBe(404);
       // Capturar de nuevo desde la interfaz: no se conservan IDs de acción entre builds.
-      await pageA.goto("/progreso?lenguaje=javascript");
+      await pageA.goto("/progreso?lenguaje=python");
       const pending = pageA.waitForRequest(request => request.method() === "POST" && (request.postData() ?? "").includes(exerciseId));
       await pageA.getByRole("button", { name: new RegExp(title) }).click();
       const history = await pending;

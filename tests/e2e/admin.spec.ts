@@ -6,7 +6,7 @@ import { test, expect, type APIRequestContext, type Page } from "@playwright/tes
 import { PrismaClient } from "../../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { postAuth } from "./auth-request";
-import { languages, languageNames } from "../../src/lib/types";
+
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 const ids: string[] = [];
@@ -143,20 +143,22 @@ test("perfiles locales inician sesión y muestran progreso coherente en las cuat
       if (account.key !== "multilenguaje") continue;
       const page = await context.newPage();
       const total = await db.exercise.count({ where: { published: true, versions: { some: { published: true } } } });
-      for (const language of languages) {
-        const done = await db.progress.count({ where: { userId: account.id, language, firstPassedAt: { not: null }, exercise: { published: true, versions: { some: { published: true } } } } });
-        await page.goto(`/ejercicios?lenguaje=${language}&estado=resueltos`);
-        await expect(page.getByRole("region", { name: "Resultados de ejercicios" }).getByRole("status")).toHaveText(`${done} ejercicios`);
-        await page.goto(`/progreso?lenguaje=${language}`);
-        await expect(page.getByText(`Resueltos en ${languageNames[language]}`, { exact: true }).locator("..").locator("dd")).toContainText(String(done));
-        await page.goto(`/rutas?lenguaje=${language}`);
-        const paths = await db.learningPath.findMany({ select: { title: true, items: { select: { exerciseId: true } } } });
-        for (const path of paths) {
-          const count = await db.progress.count({ where: { userId: account.id, language, firstPassedAt: { not: null }, exerciseId: { in: path.items.map(item => item.exerciseId) } } });
-          await expect(page.getByRole("progressbar", { name: `Progreso en ${path.title}`, exact: true })).toHaveAttribute("aria-valuenow", String(count));
-        }
-        if (language === "python") { await page.goto("/inicio"); await expect(page.getByRole("heading", { name: `${done} de ${total} resueltos`, exact: true })).toBeVisible(); }
+      const done = await db.progress.count({ where: { userId: account.id, language: "python", firstPassedAt: { not: null }, exercise: { published: true, versions: { some: { published: true } } } } });
+      await page.goto("/ejercicios?lenguaje=python&estado=resueltos");
+      await expect(page.getByRole("region", { name: "Resultados de ejercicios" }).getByRole("status")).toHaveText(`${done} ejercicios`);
+      await page.goto("/progreso?lenguaje=python");
+      await expect(page.getByText("Resueltos en Python", { exact: true }).locator("..").locator("dd")).toContainText(String(done));
+      await page.goto("/rutas?lenguaje=python");
+      const paths = await db.learningPath.findMany({ select: { title: true, items: { select: { exerciseId: true } } } });
+      for (const path of paths) {
+        const count = await db.progress.count({ where: { userId: account.id, language: "python", firstPassedAt: { not: null }, exerciseId: { in: path.items.map(item => item.exerciseId) } } });
+        await expect(page.getByRole("progressbar", { name: `Progreso en ${path.title}`, exact: true })).toHaveAttribute("aria-valuenow", String(count));
       }
+      // Las URLs de lenguajes próximos muestran el mismo progreso de Python.
+      await page.goto("/progreso?lenguaje=javascript");
+      await expect(page.getByText("Resueltos en Python", { exact: true }).locator("..").locator("dd")).toContainText(String(done));
+      await page.goto("/inicio");
+      await expect(page.getByRole("heading", { name: `${done} de ${total} resueltos`, exact: true })).toBeVisible();
     } finally { await postAuth(context.request, "/api/auth/sign-out", {}); await context.close(); }
   }
 });

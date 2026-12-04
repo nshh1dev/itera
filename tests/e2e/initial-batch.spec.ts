@@ -39,7 +39,7 @@ test.afterAll(async () => {
   await db.$disconnect();
 });
 
-for (const language of ["python", "javascript"] as const) {
+for (const language of ["python"] as const) {
   test(`los doce ejercicios R1 presentan guía, ejemplos y plantilla en ${language}`, async ({ page }) => {
     for (const exercise of batch) {
       const href = `/ejercicios/${prefix}-${exercise.slug}?lenguaje=${language}`;
@@ -58,7 +58,7 @@ for (const language of ["python", "javascript"] as const) {
         for (const slug of exercise.prerequisiteSlugs!) await expect(previous.locator(`a[href="/ejercicios/${prefix}-${slug}?lenguaje=${language}"]`)).toBeVisible();
       } else await expect(previous).toHaveCount(0);
       await openSimpleEditor(page);
-      const editor = page.getByRole("textbox", { name: `Editor sencillo de ${language === "python" ? "Python" : "JavaScript"}` });
+      const editor = page.getByRole("textbox", { name: "Editor sencillo de Python" });
       await expect(editor).toHaveValue(exercise.starters![language]);
       // Comprueba también el payload del servidor, no solo elementos visibles.
       const response = await page.request.get(href);
@@ -96,15 +96,15 @@ for (const theme of ["light", "dark"] as const) {
 test("la solución explica cada lenguaje sin conceder progreso por consultarla", async ({ page }) => {
   const signup = await page.request.post("/api/auth/sign-up/email", { data: { name: "Prueba R1", email, password: "Itera-R1-local-12345" }, headers: { origin: "http://127.0.0.1:3000" } });
   expect(signup.ok()).toBe(true);
-  for (const language of ["python", "javascript"] as const) {
+  for (const language of ["python"] as const) {
     await page.goto(`/ejercicios/${prefix}-suma-de-dos-numeros?lenguaje=${language}`);
     await page.getByRole("button", { name: "Ver solución explicada", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Solución explicada", exact: true });
     await expect(dialog.getByText(/Razonamiento\s/)).toBeVisible();
     await expect(dialog.getByText(/Leerla no marca el ejercicio como resuelto\./)).toBeVisible();
-    await expect(dialog.getByText("Leer una solución no marca el ejercicio como resuelto.", { exact: true })).toHaveCount(language === "python" ? 0 : 1);
+    await expect(dialog.getByText("Leer una solución no marca el ejercicio como resuelto.", { exact: true })).toHaveCount(0);
     await expect(dialog.getByText(/Errores comunes\s/)).toBeVisible();
-    await expect(dialog.getByText(language === "python" ? /En Python\s/ : /En JavaScript\s/)).toBeVisible();
+    await expect(dialog.getByText(/En Python\s/)).toBeVisible();
     expect(await dialog.locator("p.whitespace-pre-line").evaluate(element => getComputedStyle(element).whiteSpace)).toBe("pre-line");
     await expect(dialog.locator("pre")).toHaveText(batch.find(exercise => exercise.slug === "suma-de-dos-numeros")![language]);
   }

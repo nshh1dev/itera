@@ -191,13 +191,14 @@ test("ayudas progresivas, solución explícita y autorización administrativa",a
 
 test("workspace móvil conserva el código al cambiar de panel",async({page})=>{
   await page.setViewportSize({width:390,height:844});
-  await page.goto("/ejercicios/logica-dos-parametros?lenguaje=javascript");
+  await page.goto("/ejercicios/logica-dos-parametros?lenguaje=python");
   await page.getByRole("button",{name:"Código",exact:true}).click();
   await openSimpleEditor(page);
-  await page.getByRole("textbox",{name:"Editor sencillo de JavaScript"}).fill("function solve(data) { return data.a + data.b; }");
+  const code = "def solve(data):\n    return data['a'] + data['b']\n";
+  await page.getByRole("textbox",{name:"Editor sencillo de Python"}).fill(code);
   await page.getByRole("button",{name:"Enunciado",exact:true}).click();
   await page.getByRole("button",{name:"Código",exact:true}).click();
-  await expect(page.getByRole("textbox",{name:"Editor sencillo de JavaScript"})).toHaveValue("function solve(data) { return data.a + data.b; }");
+  await expect(page.getByRole("textbox",{name:"Editor sencillo de Python"})).toHaveValue(code);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
   await page.screenshot({path:".local/screenshots/mobile-workspace.png",fullPage:true});
 });
@@ -221,11 +222,11 @@ test("el borrador detecta cambios de otra pestaña sin sobrescribirlos",async({p
   await second.close();
 });
 
-test("fallos del proveedor no crean aprobados y los lenguajes tienen progreso independiente",async({page})=>{
+test("fallos del proveedor no crean aprobados",async({page})=>{
   await page.context().addCookies(authCookies);
-  await page.goto("/ejercicios/logica-dos-parametros?lenguaje=javascript");
+  await page.goto("/ejercicios/logica-dos-parametros?lenguaje=python");
   await openSimpleEditor(page);
-  await page.getByRole("textbox",{name:"Editor sencillo de JavaScript"}).fill("function solve(data) { return 999; }");
+  await page.getByRole("textbox",{name:"Editor sencillo de Python"}).fill("def solve(data):\n    return 999\n");
   const user=await db.user.findUniqueOrThrow({where:{email}});
   const before=await db.submission.count({where:{userId:user.id}});
   providerOnline=false;
@@ -236,8 +237,7 @@ test("fallos del proveedor no crean aprobados y los lenguajes tienen progreso in
   }finally{providerOnline=true;}
   await page.getByRole("button",{name:"Comprobar solución",exact:true}).click();
   await expect(page.getByText("Tu solución todavía puede mejorar.")).toBeVisible();
-  expect(await db.progress.count({where:{userId:user.id,language:"javascript",firstPassedAt:{not:null}}})).toBe(0);
-  expect(await db.progress.count({where:{userId:user.id,language:"python",firstPassedAt:{not:null}}})).toBe(1);
+  expect(await db.progress.count({where:{userId:user.id,exercise:{slug:"logica-dos-parametros"},language:"python",firstPassedAt:{not:null}}})).toBe(1);
 });
 
 test("recuperación local, rechazo de roles enviados por cliente y privacidad de intentos",async({page})=>{
@@ -324,7 +324,7 @@ test("administración guarda borradores privados y publica tras validar las refe
   await expect(page).toHaveURL(/lenguaje=javascript/);
   await openLearningHelp(page);
   await expect(guide.getByText("Sumar dos propiedades numéricas.",{exact:true})).toBeVisible();
-  await expect(guide.getByRole("link",{name:"Calcula con dos parámetros",exact:true})).toHaveAttribute("href","/ejercicios/logica-dos-parametros?lenguaje=javascript");
+  await expect(guide.getByRole("link",{name:"Calcula con dos parámetros",exact:true})).toHaveAttribute("href","/ejercicios/logica-dos-parametros?lenguaje=python");
   // Un objetivo nuevo en borrador no se filtra al catálogo ni reescribe el anterior.
   await page.goto(`/admin/ejercicios/${editorialSlug}`);
   const draftObjective="Practicar una revisión distinta que todavía no debe verse públicamente.";

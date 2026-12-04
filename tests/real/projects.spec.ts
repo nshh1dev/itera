@@ -21,7 +21,7 @@ test.afterEach(async () => {
 });
 test.afterAll(async () => { await db.$disconnect(); });
 
-for (const language of languages) test(`proyecto ${language}: archivos, recarga, pruebas propias y persistencia oficial`, async ({ page }) => {
+for (const language of ["python"] as const) test(`proyecto ${language}: archivos, recarga, pruebas propias y persistencia oficial`, async ({ page }) => {
   test.setTimeout(180000);
   const id = randomUUID(), email = `proyecto-${id}@example.test`, password = "Itera-proyectos-12345";
   users.push(id);
@@ -31,7 +31,7 @@ for (const language of languages) test(`proyecto ${language}: archivos, recarga,
   const variant = await db.exerciseVariant.findFirstOrThrow({ where: { language, version: { published: true, exercise: { slug: "logica-inventario-persistente" } } }, orderBy: { version: { number: "desc" } } });
   const project = validateProjectDefinition(variant.project);
   const files = validateProjectSolution(project, variant.solutionFiles);
-  await page.emulateMedia({ colorScheme: language === "javascript" ? "dark" : "light", reducedMotion: "reduce" });
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   await page.goto(`/ejercicios/logica-inventario-persistente?lenguaje=${language}`);
   await openSimpleEditor(page);
   const picker = page.getByLabel("Archivo del proyecto", { exact: true });

@@ -86,11 +86,11 @@ for (const theme of ["light", "dark"] as const) {
           await expect(page.locator("html")).toHaveClass(new RegExp(theme));
           await fits(page, `${theme} ${path} ${width / 2}px útiles`);
         }
-        await page.goto("/ejercicios/logica-dos-parametros?lenguaje=typescript&ruta=desde-cero");
+        await page.goto("/ejercicios/logica-dos-parametros?lenguaje=python&ruta=desde-cero");
         await page.getByRole("button", { name: "Código", exact: true }).click();
         await openSimpleEditor(page);
-        const editor = page.getByRole("textbox", { name: "Editor sencillo de TypeScript" });
-        const code = "function solve(data: { a: number; b: number }): number { return data.a + data.b; }";
+        const editor = page.getByRole("textbox", { name: "Editor sencillo de Python" });
+        const code = "def solve(data):\n    return data['a'] + data['b']\n";
         await editor.fill(code);
         await page.getByRole("button", { name: "Resultados", exact: true }).click();
         await page.getByRole("button", { name: "Código", exact: true }).click();
@@ -143,9 +143,9 @@ for (const theme of ["light", "dark"] as const) {
       await expect(page.getByText(modulesForPath("desde-cero")[0].readiness[0], { exact: true })).toBeVisible();
       await fits(page, `cierre ${theme}`);
       await capture(page, `.local/screenshots/global-zoom-path-${theme}.png`);
-      await page.getByRole("navigation", { name: "Lenguaje de la ruta" }).getByRole("link", { name: "JavaScript", exact: true }).click();
-      await expect(page.getByRole("heading", { name: /Ruta completada en/ })).toHaveCount(0);
-      await expect(page.getByRole("link", { name: "Continuar con Construye tus bases", exact: true })).toBeVisible();
+      const languageNav = page.getByRole("navigation", { name: "Lenguaje de la ruta" });
+      await expect(languageNav.getByText("JavaScript · Próximamente", { exact: true })).toBeVisible();
+      await expect(languageNav.getByRole("link", { name: "JavaScript", exact: true })).toHaveCount(0);
       expect(await db.progress.count({ where: { userId: user.id } })).toBe(count);
 
       for (const path of ["/inicio", "/progreso", "/configuracion", "/configuracion?seccion=aprendizaje", "/configuracion?seccion=seguridad"]) {

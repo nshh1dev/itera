@@ -120,12 +120,6 @@ for (const project of [false, true]) {
     await expect(history).toContainText(oldTitle);
     await expect(history).toContainText("Resuelto");
     await history.getByRole("button", { name: "Cerrar", exact: true }).click();
-    for (const language of ["javascript", "typescript"]) {
-      await page.goto(`/ejercicios/${slug}?lenguaje=${language}`);
-      await expect(page.getByRole("heading", { level: 1, name: oldTitle, exact: true })).toBeVisible();
-      await openSimpleEditor(page);
-      await expect(page.getByRole("textbox", { name: `Editor sencillo de ${language === "javascript" ? "JavaScript" : "TypeScript"}`, exact: true })).toHaveValue(before.drafts.find(draft => draft.variantId === oldVersion.variants.find(variant => variant.language === language)!.id)!.code);
-    }
     await page.goto("/progreso?lenguaje=python");
     const archive = page.getByRole("button", { name: "Borradores de versiones anteriores", exact: true });
     await archive.focus(); await archive.press("Enter");

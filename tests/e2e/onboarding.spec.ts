@@ -6,7 +6,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { exerciseHref, learningPaths } from "../../src/lib/learning-paths";
 import { modulesForPath } from "../../src/lib/learning-modules";
 import { logicExercises } from "../../prisma/logic-content";
-import { languageNames, languages } from "../../src/lib/types";
+
 import { openLearningHelp, openSimpleEditor } from "../workspace";
 import { postAuth } from "./auth-request";
 
@@ -21,9 +21,10 @@ async function registerInBrowser(page: Page, email: string) {
 }
 
 // Requiere el catálogo nuevo activado. No publica contenido usando el doble HTTP.
-for (const path of learningPaths) for (const language of languages) {
+for (const path of learningPaths) {
+  const language = "python" as const;
   const slugs = modulesForPath(path.slug, language).flatMap(module => module.slugs);
-  test(`${path.title} mantiene todos sus pasos en orden en ${languageNames[language]}`, async ({ page }) => {
+  test(`${path.title} mantiene todos sus pasos en orden en Python`, async ({ page }) => {
     await page.goto(`/rutas/${path.slug}?lenguaje=${language}`);
     await expect(page.getByRole("heading", { name: path.title, exact: true })).toBeVisible();
     for (const trigger of await page.locator(".route-module > div > h3 > button").all()) if (await trigger.getAttribute("aria-expanded") !== "true") await trigger.click();
@@ -52,28 +53,30 @@ test("Desde cero es Iniciación y comienza con un programa completo", async ({ p
   await expect(page.getByRole("textbox", { name: "Editor sencillo de Python" })).toHaveValue(logicExercises[0].starters!.python);
 });
 
-test("el lenguaje se elige en la ruta y permanece fijo en el editor", async ({ page }) => {
+test("el lenguaje permanece fijo en Python y los próximos no son enlaces", async ({ page }) => {
   const slug = "logica-dos-parametros";
   const exercise = logicExercises.find(e => e.slug === slug)!;
-  for (const language of languages) {
-    await page.goto("/rutas/desde-cero?lenguaje=python");
-    await page.getByRole("navigation", { name: "Lenguaje de la ruta", exact: true }).getByRole("link", { name: languageNames[language], exact: true }).click();
-    await expect(page).toHaveURL(`/rutas/desde-cero?lenguaje=${language}`);
-    const exerciseLink = page.locator(".route-module").getByRole("link", { name: new RegExp(exercise.title) });
-    for (const trigger of await page.locator(".route-module > div > h3 > button").all()) if (await trigger.getAttribute("aria-expanded") !== "true") await trigger.click();
-    await exerciseLink.click();
-    await expect(page).toHaveURL(exerciseHref(slug, language, "desde-cero"));
-    await expect(page.getByText(`Lenguaje del ejercicio: ${languageNames[language]}`, { exact: true })).toBeVisible();
-    await expect(page.getByRole("combobox", { name: "Lenguaje del ejercicio", exact: true })).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: exercise.title, exact: true })).toBeVisible();
-    await openSimpleEditor(page);
-    await expect(page.getByRole("textbox", { name: `Editor sencillo de ${languageNames[language]}` })).toHaveValue(exercise.starters![language]!);
-    await expect(page.getByRole("link", { name: "Ejercicio siguiente", exact: true })).toHaveAttribute("href", exerciseHref("logica-imprimir-devolver", language, "desde-cero"));
+  await page.goto("/rutas/desde-cero?lenguaje=python");
+  const languageNav = page.getByRole("navigation", { name: "Lenguaje de la ruta", exact: true });
+  await expect(languageNav.getByRole("link", { name: "Python", exact: true })).toHaveAttribute("aria-current", "page");
+  for (const name of ["JavaScript", "TypeScript"]) {
+    await expect(languageNav.getByText(`${name} · Próximamente`, { exact: true })).toBeVisible();
+    await expect(languageNav.getByRole("link", { name, exact: true })).toHaveCount(0);
   }
+  const exerciseLink = page.locator(".route-module").getByRole("link", { name: new RegExp(exercise.title) });
+  for (const trigger of await page.locator(".route-module > div > h3 > button").all()) if (await trigger.getAttribute("aria-expanded") !== "true") await trigger.click();
+  await exerciseLink.click();
+  await expect(page).toHaveURL(exerciseHref(slug, "python", "desde-cero"));
+  await expect(page.getByText("Lenguaje del ejercicio: Python", { exact: true })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Lenguaje del ejercicio", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: exercise.title, exact: true })).toBeVisible();
+  await openSimpleEditor(page);
+  await expect(page.getByRole("textbox", { name: "Editor sencillo de Python" })).toHaveValue(exercise.starters!.python!);
+  await expect(page.getByRole("link", { name: "Ejercicio siguiente", exact: true })).toHaveAttribute("href", exerciseHref("logica-imprimir-devolver", "python", "desde-cero"));
 });
 
 test("comprobar como invitado conserva el ejercicio y lenguaje al pedir iniciar sesión", async ({ page }) => {
-  const href = exerciseHref("logica-elige-mensaje", "typescript", "primeros-pasos");
+  const href = exerciseHref("logica-elige-mensaje", "python", "primeros-pasos");
   await page.goto(href);
   await page.getByRole("button", { name: "Comprobar solución", exact: true }).click();
   await expect(page).toHaveURL(/iniciar-sesion/);
