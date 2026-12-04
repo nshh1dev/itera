@@ -6,16 +6,21 @@ import { PrismaClient } from "../../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { openSimpleEditor } from "../workspace";
 
-test("Python publicado ofrece sus puentes y otros lenguajes conservan su ruta", async ({ page }) => {
+test("Python publicado ofrece sus puentes y los lenguajes próximos se muestran como tales", async ({ page }) => {
   await page.goto("/rutas/desde-cero?lenguaje=python");
   const count = pythonCatalog.filter(entry => entry.content.level === "INITIATION").length;
   await expect(page.getByText(`0 de ${count} completados`, { exact: false })).toBeVisible();
   const bridge = pythonModuleCopy["python-constantes"].title;
   await expect(page.getByRole("button", { name: new RegExp(bridge) })).toBeVisible();
+  const languageNav = page.getByRole("navigation", { name: "Lenguaje de la ruta" });
+  for (const name of ["JavaScript", "TypeScript"]) {
+    await expect(languageNav.getByText(`${name} · Próximamente`, { exact: true })).toBeVisible();
+    await expect(languageNav.getByRole("link", { name, exact: true })).toHaveCount(0);
+  }
   for (const language of ["javascript", "typescript"]) {
     await page.goto(`/rutas/desde-cero?lenguaje=${language}`);
-    await expect(page.getByText("0 de 30 completados", { exact: false })).toBeVisible();
-    await expect(page.getByRole("button", { name: new RegExp(bridge) })).toHaveCount(0);
+    await expect(page.getByText(`0 de ${count} completados`, { exact: false })).toBeVisible();
+    await expect(page.getByRole("button", { name: new RegExp(bridge) })).toBeVisible();
   }
 });
 
@@ -24,10 +29,11 @@ test("las rutas y el espacio Python presentan el orden anterior/siguiente correc
   await expect(page.getByRole("heading", { name: "Calcula con una equivalencia constante", exact: true })).toBeVisible();
   await expect(page.locator('a[href*="/ejercicios/logica-parentesis"]').first()).toBeVisible();
   await expect(page.locator('a[href*="/ejercicios/logica-lee-nombre"]').first()).toBeVisible();
-  await expect(page.getByRole("link", { name: "JavaScript · ir a su ruta", exact: true })).toHaveAttribute("href", "/rutas/desde-cero?lenguaje=javascript");
+  await expect(page.getByText("Lenguaje del ejercicio: Python", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "JavaScript · ir a su ruta", exact: true })).toHaveCount(0);
   await page.goto("/ejercicios/python-constante?lenguaje=javascript&ruta=desde-cero");
-  await expect(page.getByRole("heading", { name: /no está disponible en JavaScript/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Python", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Calcula con una equivalencia constante", exact: true })).toBeVisible();
+  await expect(page.getByText("Lenguaje del ejercicio: Python", { exact: true })).toBeVisible();
 });
 
 test("una actividad exclusiva reanuda borrador y ruta y solo el envío correcto concede progreso Python", async ({ page, baseURL }) => {

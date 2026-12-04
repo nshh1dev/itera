@@ -84,13 +84,12 @@ test("las acciones fijan reglas por sesión y nunca reinterpretan un diagnóstic
       await finishDiagnostic("antigua");
       assert.equal(updates, beforeUpdates);
     });
-    await t.test("JavaScript y TypeScript conservan selección y promoción v1", async () => {
+    await t.test("JavaScript y TypeScript quedan fuera de la selección pública", async () => {
       for (const language of ["javascript", "typescript"] as const) {
         session = null;
         const result = await startDiagnostic(language);
-        assert.equal((session as Session | null)?.rulesVersion, 1);
-        await finishDiagnostic(result.id);
-        assert.equal(recommendation?.suggestedLevel, "INTERMEDIATE");
+        assert.ok("error" in result);
+        assert.equal(session, null);
       }
     });
   } finally { hooks.deregister(); delete globals[key]; }

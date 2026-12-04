@@ -46,10 +46,11 @@ test("registro y preferencias con el ejecutor real disponible",async({page})=>{
   await page.getByLabel("Contraseña",{exact:true}).fill(password);
   await page.getByRole("button",{name:"Crear cuenta",exact:true}).click();
   await expect(page.getByRole("heading",{name:"Aprende a tu manera"})).toBeVisible();
-  await page.getByLabel("Lenguaje preferido",{exact:true}).selectOption("typescript");
+  await expect(page.getByLabel("Lenguaje preferido",{exact:true}).locator('option[value="typescript"]')).toBeDisabled();
+  await page.getByLabel("Lenguaje preferido",{exact:true}).selectOption("python");
   await page.getByRole("radio",{name:/Principiante/}).check();
   await page.getByRole("button",{name:"Guardar y empezar mi ruta"}).click();
-  await expect(page).toHaveURL(/\/rutas\/primeros-pasos\?lenguaje=typescript/);
+  await expect(page).toHaveURL(/\/rutas\/primeros-pasos\?lenguaje=python/);
   authCookies=await page.context().cookies();
 });
 
@@ -86,44 +87,16 @@ test("un resultado distinto y un bucle infinito no aprueban",async({page})=>{
   expect(await db.progress.count({where:{userId:user.id,language:"python",exercise:{slug:"logica-vocales"},firstPassedAt:{not:null}}})).toBe(0);
 });
 
-test("JavaScript registra un progreso independiente del de Python",async({page})=>{
+test("las URLs de lenguajes próximos abren Python y no crean progreso ajeno",async({page})=>{
   await page.context().addCookies(authCookies);
-  await solve(page,"logica-dos-requisitos","javascript","function solve(data) {\n  return data % 3 === 0 && data % 5 === 0;\n}\n");
+  await page.goto("/ejercicios/logica-dos-requisitos?lenguaje=typescript");
+  await openSimpleEditor(page);
+  await page.getByRole("textbox",{name:"Editor sencillo de Python",exact:true}).fill("def solve(data):\n    return False\n");
   await page.getByRole("button",{name:"Comprobar solución",exact:true}).click();
-  await expect(page.getByText("Un paso más. Ejercicio resuelto.")).toBeVisible({timeout:40000});
+  await expect(page.getByText("Tu solución todavía puede mejorar.")).toBeVisible({timeout:40000});
   const user=await db.user.findUniqueOrThrow({where:{email}});
-  const progress=await db.progress.findMany({where:{userId:user.id,exercise:{slug:"logica-dos-requisitos"}}});
-  expect(progress.map((p:{language:string})=>p.language).sort()).toEqual(["javascript","python"]);
-});
-
-test("TypeScript rechaza errores de tipos sin conceder progreso y luego aprueba una función",async({page})=>{
-  await page.context().addCookies(authCookies);
-  await solve(page,"logica-opcional","typescript",'function solve(data: {cantidad?: number}): number { const incorrecto: number = "error"; return data.cantidad ?? 1; }');
-  await page.getByRole("button",{name:"Comprobar solución",exact:true}).click();
-  await expect(page.getByText("Error de ejecución").first()).toBeVisible({timeout:60000});
-  await page.getByRole("button",{name:"Detalle del error",exact:true}).first().click();
-  await expect(page.getByText(/TS2322/).first()).toBeVisible();
-  const user=await db.user.findUniqueOrThrow({where:{email}});
+  expect(await db.progress.count({where:{userId:user.id,language:"javascript",firstPassedAt:{not:null}}})).toBe(0);
   expect(await db.progress.count({where:{userId:user.id,language:"typescript",firstPassedAt:{not:null}}})).toBe(0);
-  const submission=await db.submission.findFirstOrThrow({where:{userId:user.id,variant:{language:"typescript"}},orderBy:{createdAt:"desc"}});
-  const response=await page.request.get(`/api/executions/${submission.id}`);
-  for(const hidden of (await response.json()).results.filter((result:{visible:boolean})=>!result.visible)) {
-    expect(hidden).not.toHaveProperty("input"); expect(hidden).not.toHaveProperty("expected");
-    expect(hidden).not.toHaveProperty("error"); expect(hidden).not.toHaveProperty("output");
-  }
-  await page.getByRole("textbox",{name:"Editor sencillo de TypeScript",exact:true}).fill('function solve(data: {cantidad?: number}): number { return data.cantidad ?? 1; }');
-  await page.getByRole("button",{name:"Comprobar solución",exact:true}).click();
-  await expect(page.getByText("Un paso más. Ejercicio resuelto.")).toBeVisible({timeout:60000});
-  expect(await db.progress.count({where:{userId:user.id,language:"typescript",exercise:{slug:"logica-opcional"},firstPassedAt:{not:null}}})).toBe(1);
-});
-
-test("TypeScript ejecuta un programa completo con entrada y salida",async({page})=>{
-  await page.context().addCookies(authCookies);
-  await solve(page,"logica-lee-suma","typescript","const lineas: string[] = require('fs').readFileSync(0, 'utf8').trim().split('\\n');\nconsole.log(Number(lineas[0]) + Number(lineas[1]));");
-  await page.getByRole("button",{name:"Comprobar solución",exact:true}).click();
-  await expect(page.getByText("Un paso más. Ejercicio resuelto.")).toBeVisible({timeout:60000});
-  const user=await db.user.findUniqueOrThrow({where:{email}});
-  expect(await db.progress.count({where:{userId:user.id,language:"typescript",exercise:{slug:"logica-lee-suma"},firstPassedAt:{not:null}}})).toBe(1);
 });
 
 test("el progreso publica el ejercicio como resuelto en el catálogo",async({page})=>{

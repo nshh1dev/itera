@@ -5,18 +5,20 @@ import { z } from "zod";
 import { requireUser } from "./auth";
 import { db } from "./db";
 import { languageSchema } from "@/lib/validation";
-import { levels } from "@/lib/types";
+import { isLanguageAvailable, levels } from "@/lib/types";
 import { diagnosticExercises, diagnosticRecommendation, diagnosticRulesVersion } from "@/lib/learning-profile";
 import { getLearningSummary } from "@/server/learning";
 
 const learningSchema = z.object({ language: languageSchema, level: z.enum(levels), finishOnboarding: z.boolean().optional() });
 const idSchema = z.string().min(1).max(100);
+const unavailableLanguageMessage = "Ese lenguaje estará disponible próximamente. Elige Python.";
 
 export async function saveLearningPreferences(input: unknown) {
   const user = await requireUser();
   const parsed = learningSchema.safeParse(input);
   if (!parsed.success) return { error: "Elige un lenguaje y un nivel." };
   const { language, level, finishOnboarding } = parsed.data;
+  if (!isLanguageAvailable(language)) return { error: unavailableLanguageMessage };
   await db.$transaction([
     db.learningProfile.upsert({ where: { userId_language: { userId: user.id, language } }, create: { userId: user.id, language, declaredLevel: level }, update: { declaredLevel: level } }),
     db.userPreference.upsert({ where: { userId: user.id }, create: { userId: user.id, language, level }, update: { language, level } }),
@@ -53,6 +55,7 @@ export async function startDiagnostic(input: unknown) {
   const parsed = languageSchema.safeParse(input);
   if (!parsed.success) return { error: "Elige un lenguaje válido." };
   const language = parsed.data;
+  if (!isLanguageAvailable(language)) return { error: unavailableLanguageMessage };
   const profile = await db.learningProfile.findUnique({ where: { userId_language: { userId: user.id, language } } });
   if (!profile) return { error: "Guarda primero tu nivel para este lenguaje." };
   const slugs = diagnosticExercises[profile.declaredLevel];

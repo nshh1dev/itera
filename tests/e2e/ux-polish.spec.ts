@@ -47,7 +47,7 @@ test("la recuperación y el inicio de sesión devuelven al ejercicio y lenguaje 
   const signup = await postAuth(page.request, "/api/auth/sign-up/email", { name: "Prueba de pulido", email, password });
   expect(signup.ok(), await signup.text()).toBe(true);
   await page.context().clearCookies();
-  const target = exerciseHref("logica-dos-parametros", "typescript", "desde-cero");
+  const target = exerciseHref("logica-dos-parametros", "python", "desde-cero");
   await page.goto(target);
   await page.getByRole("button", { name: "Comprobar solución", exact: true }).click();
   await expect(page.getByRole("link", { name: "Volver al ejercicio", exact: true })).toHaveAttribute("href", target);
@@ -78,7 +78,7 @@ test("la recuperación y el inicio de sesión devuelven al ejercicio y lenguaje 
   await page.getByLabel("Correo electrónico").fill(email);
   await page.getByLabel("Contraseña", { exact: true }).fill(`${password}-nueva`);
   await page.getByRole("button", { name: "Iniciar sesión", exact: true }).click();
-  await expect(page).toHaveURL(new RegExp(`logica-dos-parametros\\?lenguaje=typescript&ruta=desde-cero`));
+  await expect(page).toHaveURL(new RegExp(`logica-dos-parametros\\?lenguaje=python&ruta=desde-cero`));
 });
 
 test("el módulo activo retoma el borrador y los integradores no duplican filas", async ({ page }) => {

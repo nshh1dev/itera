@@ -54,13 +54,14 @@ test("los filtros móviles muestran la selección y se pueden quitar sin cambiar
   await page.goto("/ejercicios?lenguaje=javascript");
   await expect(page.getByLabel("Nivel", { exact: true })).not.toBeVisible();
   await page.getByRole("button", { name: "Filtros", exact: true }).click();
+  await expect(page.getByLabel("Lenguaje", { exact: true }).locator('option[value="javascript"]')).toBeDisabled();
   await page.getByLabel("Nivel", { exact: true }).selectOption("ADVANCED");
   await expect(page).toHaveURL(/nivel=ADVANCED/);
   await expect(page.getByRole("link", { name: "Quitar filtro: Avanzado", exact: true })).toBeVisible();
-  await expect(page.getByLabel("Lenguaje", { exact: true })).toHaveValue("javascript");
+  await expect(page.getByLabel("Lenguaje", { exact: true })).toHaveValue("python");
   await page.getByRole("link", { name: "Quitar filtro: Avanzado", exact: true }).click();
   await expect(page.getByRole("link", { name: "Quitar filtro: Avanzado", exact: true })).toHaveCount(0);
-  await expect(page.getByLabel("Lenguaje", { exact: true })).toHaveValue("javascript");
+  await expect(page.getByLabel("Lenguaje", { exact: true })).toHaveValue("python");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
 });
 
@@ -134,13 +135,14 @@ test("las pantallas se adaptan sin desbordamientos y conservan el editor entre p
     await expect(page.getByRole("heading", { name: "Calcula con dos parámetros", exact: true })).toBeVisible();
     if (width < 1200) await page.getByRole("button", { name: "Código", exact: true }).click();
     await openSimpleEditor(page);
-    const editor = page.getByRole("textbox", { name: "Editor sencillo de JavaScript" });
-    await editor.fill("function solve(data) { return data.a + data.b; }");
+    const editor = page.getByRole("textbox", { name: "Editor sencillo de Python" });
+    const code = "def solve(data):\n    return data['a'] + data['b']\n";
+    await editor.fill(code);
     if (width < 1200) {
       await page.getByRole("button", { name: "Resultados", exact: true }).click();
       await page.getByRole("button", { name: "Código", exact: true }).click();
     }
-    await expect(editor).toHaveValue("function solve(data) { return data.a + data.b; }");
+    await expect(editor).toHaveValue(code);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Editor a ${width}px`).toBeTruthy();
     if (width === 320) await page.screenshot({ path: ".local/screenshots/ui-workspace-mobile.png", fullPage: true, animations: "disabled" });
   }

@@ -51,13 +51,11 @@ for (const [theme, width] of [["light", 1440], ["dark", 390]] as const) {
     await page.goto("/configuracion?seccion=aprendizaje");
     await expect(page.getByRole("dialog")).toHaveCount(0);
     const sections = page.getByRole("navigation", { name: "Secciones de configuración" });
-    await page.getByLabel("Lenguaje preferido").selectOption("typescript");
-    await expect(page.getByRole("radio", { name: /Intermedio/ })).not.toBeChecked();
+    await expect(page.getByLabel("Lenguaje preferido").locator('option[value="typescript"]')).toBeDisabled();
+    await expect(page.getByRole("radio", { name: /Intermedio/ })).toBeChecked();
     await page.getByRole("radio", { name: /Nunca he programado/ }).check();
     await page.getByRole("button", { name: "Guardar preferencias" }).click();
     await expect(page.getByRole("status")).toContainText("Tu progreso no ha cambiado");
-    await page.getByLabel("Lenguaje preferido").selectOption("python");
-    await expect(page.getByRole("radio", { name: /Intermedio/ })).toBeChecked();
     await sections.getByRole("link", { name: "Mi cuenta", exact: true }).click();
     await page.getByLabel("Nombre", { exact: true }).fill("Cambio pendiente");
     await sections.getByRole("link", { name: "Apariencia", exact: true }).click();
@@ -69,9 +67,9 @@ for (const [theme, width] of [["light", 1440], ["dark", 390]] as const) {
     await page.screenshot({ path: `.local/screenshots/settings-${theme}-${width}.png`, fullPage: true, animations: "disabled" });
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
     const profiles = await db.learningProfile.findMany({ where: { userId }, orderBy: { language: "asc" } });
-    expect(profiles.map(profile => [profile.language, profile.declaredLevel])).toEqual([["python", "INTERMEDIATE"], ["typescript", "INITIATION"]]);
+    expect(profiles.map(profile => [profile.language, profile.declaredLevel])).toEqual([["python", "INITIATION"]]);
     await page.reload();
-    await expect(page.getByLabel("Lenguaje preferido")).toHaveValue("typescript");
+    await expect(page.getByLabel("Lenguaje preferido")).toHaveValue("python");
     await page.goto("/bienvenida");
     await expect(page).toHaveURL(/\/configuracion\?seccion=aprendizaje/);
   });

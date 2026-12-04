@@ -25,7 +25,7 @@ test("diagnósticos: lectura, borradores, finalización y ejecución respetan al
         assert.equal(where.userId, user?.id);
         if (include?.items.include.variant) assert.deepEqual(include.items.include.variant.include.tests.where, { visible: true });
         if (where.id !== "diagnostico-a" || where.userId !== "cuenta-a") return null;
-        return { id: where.id, language: "javascript", declaredLevel: "BEGINNER", finishedAt, items: [{
+        return { id: where.id, language: "python", declaredLevel: "BEGINNER", finishedAt, items: [{
           id: "item-a", variantId: "variante", code, revision, submissions: [],
           variant: { statement: "", version: { title: "Prueba", statement: "Prueba", runtimeMode: "FUNCTION" }, tests: [{ input: 1, expected: 1 }] },
         }] };

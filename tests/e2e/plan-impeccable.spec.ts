@@ -65,10 +65,10 @@ for (const width of [390, 1440]) {
 }
 
 test("el recorrido conserva el lenguaje elegido al regresar al índice", async ({ page }) => {
-  await page.goto("/rutas/desde-cero?lenguaje=typescript");
+  await page.goto("/rutas/desde-cero?lenguaje=python");
   await page.getByRole("link", { name: "Todas las rutas" }).click();
-  await expect(page).toHaveURL(/\/rutas\?lenguaje=typescript$/);
-  await expect(page.locator('a.path-map-entry[href^="/rutas/desde-cero?"]')).toHaveAttribute("href", /lenguaje=typescript/);
+  await expect(page).toHaveURL(/\/rutas\?lenguaje=python$/);
+  await expect(page.locator('a.path-map-entry[href^="/rutas/desde-cero?"]')).toHaveAttribute("href", /lenguaje=python/);
 });
 
 test("una cuenta nueva entiende el progreso y distingue cambios pendientes de preferencias guardadas", async ({ page }) => {
@@ -91,7 +91,8 @@ test("una cuenta nueva entiende el progreso y distingue cambios pendientes de pr
   await expect(panel.getByText("Cambios sin guardar", { exact: true })).toBeVisible();
   await panel.getByRole("button", { name: "Guardar preferencias", exact: true }).click();
   await expect(panel.getByRole("status")).toHaveText("Tus preferencias están guardadas. Tu progreso no ha cambiado.");
-  await panel.getByLabel("Lenguaje preferido", { exact: true }).selectOption("javascript");
+  await expect(panel.getByLabel("Lenguaje preferido", { exact: true }).locator('option[value="javascript"]')).toBeDisabled();
+  await panel.getByRole("radio").last().check();
   await expect(panel.getByRole("status")).toHaveCount(0);
   await expect(panel.getByText("Cambios sin guardar", { exact: true })).toBeVisible();
   await page.getByRole("navigation", { name: "Navegación principal" }).getByRole("link", { name: "Progreso", exact: true }).click();
@@ -183,8 +184,9 @@ test("configuración, cierre y repaso Python conservan reflujo, teclado y progre
     await review.press("Enter");
     await expect(review).toHaveAttribute("aria-expanded", "false");
     await expect(review).toBeFocused();
-    await page.getByRole("navigation", { name: "Lenguaje de la ruta" }).getByRole("link", { name: "JavaScript", exact: true }).click();
-    await expect(page.getByRole("heading", { name: /Ruta completada en/ })).toHaveCount(0);
+    const languageNav = page.getByRole("navigation", { name: "Lenguaje de la ruta" });
+    await expect(languageNav.getByText("JavaScript · Próximamente", { exact: true })).toBeVisible();
+    await expect(languageNav.getByRole("link", { name: "JavaScript", exact: true })).toHaveCount(0);
     expect(await snapshot()).toEqual(before);
   }
   expect(await db.userPreference.findUnique({ where: { userId: user.id } })).toEqual(preferences);

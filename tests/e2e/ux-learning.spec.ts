@@ -39,24 +39,24 @@ async function variant(index: number, language = "python", number = 2) {
   return db.exerciseVariant.findFirstOrThrow({ where: { language, version: { exerciseId: exercises[index].id, number } } });
 }
 
-test("retoma el último pendiente entre lenguajes y conserva su origen en otro navegador", async ({ page, browser, baseURL }) => {
+test("retoma el último pendiente y conserva su origen en otro navegador", async ({ page, browser, baseURL }) => {
   const user = await signup(page, "continuar");
-  const python = await variant(0);
-  const javascript = await variant(1, "javascript");
-  await db.draft.create({ data: { userId: user.id, variantId: python.id, code: "# anterior", updatedAt: new Date("2026-01-01") } });
-  await db.draft.create({ data: { userId: user.id, variantId: javascript.id, code: "function solve(data) { return 1; }" } });
-  await db.practiceContext.create({ data: { userId: user.id, exerciseId: exercises[1].id, language: "javascript", pathSlug: prefix } });
+  const first = await variant(0);
+  const second = await variant(1, "python");
+  await db.draft.create({ data: { userId: user.id, variantId: first.id, code: "# anterior", updatedAt: new Date("2026-01-01") } });
+  await db.draft.create({ data: { userId: user.id, variantId: second.id, code: "def solve(data):\n    return 1\n" } });
+  await db.practiceContext.create({ data: { userId: user.id, exerciseId: exercises[1].id, language: "python", pathSlug: prefix } });
   await page.goto("/inicio");
-  await expect(page.getByRole("link", { name: "Continuar ejercicio", exact: true })).toHaveAttribute("href", `/ejercicios/${exercises[1].slug}?lenguaje=javascript&ruta=${prefix}`);
+  await expect(page.getByRole("link", { name: "Continuar ejercicio", exact: true })).toHaveAttribute("href", `/ejercicios/${exercises[1].slug}?lenguaje=python&ruta=${prefix}`);
   const context = await browser.newContext({ baseURL, storageState: await page.context().storageState() });
   try {
     const other = await context.newPage();
     await other.goto("/inicio");
     await other.getByRole("link", { name: "Continuar ejercicio", exact: true }).click();
-    await expect(other.getByRole("link", { name: "Volver a la ruta" })).toHaveAttribute("href", `/rutas/${prefix}?lenguaje=javascript`);
-    await expect.poll(async () => (await db.practiceContext.findUniqueOrThrow({ where: { userId_exerciseId_language: { userId: user.id, exerciseId: exercises[1].id, language: "javascript" } } })).pathSlug).toBe(prefix);
-    await other.goto(`/ejercicios/${exercises[1].slug}?lenguaje=javascript`);
-    await expect.poll(async () => (await db.practiceContext.findUniqueOrThrow({ where: { userId_exerciseId_language: { userId: user.id, exerciseId: exercises[1].id, language: "javascript" } } })).pathSlug).toBeNull();
+    await expect(other.getByRole("link", { name: "Volver a la ruta" })).toHaveAttribute("href", `/rutas/${prefix}?lenguaje=python`);
+    await expect.poll(async () => (await db.practiceContext.findUniqueOrThrow({ where: { userId_exerciseId_language: { userId: user.id, exerciseId: exercises[1].id, language: "python" } } })).pathSlug).toBe(prefix);
+    await other.goto(`/ejercicios/${exercises[1].slug}?lenguaje=python`);
+    await expect.poll(async () => (await db.practiceContext.findUniqueOrThrow({ where: { userId_exerciseId_language: { userId: user.id, exerciseId: exercises[1].id, language: "python" } } })).pathSlug).toBeNull();
     expect(await db.progress.count({ where: { userId: user.id } })).toBe(0);
   } finally { await context.close(); }
 });
@@ -111,10 +111,9 @@ test("el historial agrupa versiones, pagina intentos y no mezcla lenguajes ni us
   await expect(history.getByRole("code")).toHaveText("# intento propio 11");
   expect(await page.content()).not.toContain("SOLO_JAVASCRIPT");
   await expect(page.locator("dl dd").first()).toHaveText(/1\s*\/\s*\d+/);
-  await page.getByRole("navigation", { name: "Lenguaje del progreso" }).getByRole("link", { name: "JavaScript", exact: true }).click();
-  await expect(history.locator("article")).toHaveCount(1);
-  await expect(history.getByRole("button", { name: /Prueba UX 1.*En progreso.*1 intento/ })).toBeVisible();
-  await expect(page.locator("dl dd").first()).toHaveText(/0\s*\/\s*\d+/);
+  const languageNav = page.getByRole("navigation", { name: "Lenguaje del progreso" });
+  await expect(languageNav.getByText("JavaScript · Próximamente", { exact: true })).toBeVisible();
+  await expect(languageNav.getByRole("link", { name: "JavaScript", exact: true })).toHaveCount(0);
   await page.screenshot({ path: ".local/screenshots/ux-progress-desktop.png", fullPage: true });
 });
 
@@ -122,7 +121,7 @@ for (const theme of ["light", "dark"] as const) test(`jerarquía, acordeones y r
   await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto("/rutas/desde-cero?lenguaje=typescript");
+    await page.goto("/rutas/desde-cero?lenguaje=python");
     await expect(page.locator(".route-outline")).toHaveCount(0);
     const modules = page.locator(".route-module > div > h3 > button");
     await expect(modules.first()).toHaveAttribute("aria-expanded", "true");

@@ -80,17 +80,6 @@ for (const theme of ["light", "dark"] as const) {
   }
 }
 
-for (const language of ["javascript", "typescript"] as const) {
-  test(`los ejemplos de ${language} mantienen el JSON compacto`, async ({ page }) => {
-    await page.goto(`/ejercicios/${matrixSlug}?lenguaje=${language}`);
-    const input = page.locator(".example-panel").first().locator("pre").first();
-    await expect(input).toBeVisible();
-    await expect(page.getByRole("region", { name: "Condiciones del ejercicio", exact: true }).getByText(genericCondition, { exact: true })).toBeVisible();
-    const text = (await input.textContent())!;
-    expect(text).toBe(JSON.stringify(JSON.parse(text)));
-  });
-}
-
 test("PROGRAM Python conserva salida literal sin comillas ni formato JSON", async ({ page }) => {
   await page.goto(`/ejercicios/${programSlug}?lenguaje=python`);
   const output = page.getByRole("region", { name: "Salida esperada", exact: true }).locator("pre");
