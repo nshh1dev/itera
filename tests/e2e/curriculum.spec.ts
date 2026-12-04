@@ -6,7 +6,7 @@ import { openLearningHelp } from "../workspace";
 for (const path of learningPaths) {
   test(`${path.title} presenta módulos y permite continuar sin bloqueos`, async ({ page }) => {
     await page.goto(`/rutas/${path.slug}?lenguaje=python`);
-    for (const unit of modulesForPath(path.slug)) await expect(page.getByRole("button", { name: new RegExp(unit.title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) })).toBeVisible();
+    for (const unit of modulesForPath(path.slug, "python")) await expect(page.getByRole("button", { name: new RegExp(unit.title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Pon en práctica lo aprendido", exact: true })).toBeVisible();
     await expect(page.getByRole("checkbox")).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Abrir primer integrador", exact: true })).toBeVisible();
