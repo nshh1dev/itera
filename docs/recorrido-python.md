@@ -21,3 +21,15 @@ fuentes, orden, niveles, versiones publicadas y casos.
   visibles. Las reglas conceptuales se limitan a las prácticas guiadas existentes.
 - La revisión editorial y las mediciones históricas están en el historial de Git,
   no en documentos duplicados.
+
+## Preparación y activación
+
+Sin opciones, `npm run content:python` valida las fuentes sin conectarse a la base.
+`npm run content:python -- --prepare` crea o reutiliza borradores. `--apply`
+requiere Piston con Python, valida las referencias y plantillas y publica el lote
+de forma atómica; un fallo conserva la publicación anterior. Ningún código de
+estudiantes se ejecuta en el host.
+
+En Docker, seguir [docker.md](docker.md#publicar-revisiones-python): respaldar,
+ejecutar `--prepare` y `--apply` dentro del contenedor. No usar `content:replace`,
+seed ni reset para esta ampliación.

@@ -18,12 +18,14 @@ Playwright crea o elimina resultados.
 ## Suites con servicios
 
 Iniciar servicios requiere autorización previa. El usuario controla el arranque
-normal; no detener su servidor para liberar un puerto.
+normal; no detener su servidor para liberar un puerto. Las dos suites de
+navegador inician su propio Next y no reutilizan uno existente: el puerto 3000
+debe estar libre.
 
 | Comando | Preparación y alcance |
 | --- | --- |
-| `npm run test:e2e` | PostgreSQL, Chromium y puertos 3000/2001. Doble HTTP de Piston; no ejecuta código ni verifica aislamiento. |
-| `npm run test:e2e:real` | PostgreSQL, puerto 3000 y Piston real en 2000. Se omite si el sandbox está apagado. |
+| `npm run test:e2e` | PostgreSQL, Chromium y puertos 3000/2001 libres. Doble HTTP de Piston; no ejecuta código ni verifica aislamiento. |
+| `npm run test:e2e:real` | PostgreSQL, puerto 3000 libre y Piston real en 2000. Se omite si el sandbox está apagado. |
 | `npm run test:runner` | Adaptador real; se omite si Piston está detenido. |
 | `npm run docker:test:e2e` | App Docker activa; expone PostgreSQL temporalmente. |
 | `npm run test:runner:security` | Sondas optativas con `ITERA_RUNNER_SECURITY=1`. |
@@ -38,7 +40,8 @@ aplazada.
 ejecutarlo con `tsx --conditions=react-server` y mantenerlo fuera de
 `tests/*.test.ts`. `tests/runner-timing.integration.ts` mide duración real solo con
 `ITERA_RUNNER_TIMING=1` y falla si falta Piston; ejecutarlo con
-`tsx --conditions=react-server --test`, sin otras suites del sandbox en paralelo.
+`tsx --conditions=react-server --test tests/runner-timing.integration.ts`, sin
+otras suites del sandbox en paralelo.
 
 Las suites pueden regenerar `test-results/`, `.local/screenshots/` e informes. No
 borrar `.local` completa: contiene la base nativa, respaldos, correo y secretos.

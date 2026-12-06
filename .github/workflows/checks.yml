@@ -15,22 +15,6 @@ env:
   BETTER_AUTH_SECRET: ci-only-not-a-real-secret-at-least-32-characters
 
 jobs:
-  pr-body:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Comprobar las secciones de la PR
-        env:
-          BODY: ${{ github.event.pull_request.body }}
-        run: |
-          for section in "## Resumen" "## Verificación" "## Limitaciones"; do
-            if ! grep -qF "$section" <<< "$BODY"; then
-              echo "Falta la sección: $section"
-              exit 1
-            fi
-          done
-
   lint:
     runs-on: ubuntu-latest
     timeout-minutes: 15

@@ -58,7 +58,9 @@ test("la PR conserva las secciones exigidas y su comprobación en CI", () => {
   for (const section of ["## Resumen", "## Verificación", "## Limitaciones"]) {
     assert.ok(template.includes(section), `Falta ${section} en la plantilla de PR`);
   }
-  assert.ok(read(".github/workflows/checks.yml").includes("pr-body"), "CI debe comprobar el cuerpo de la PR");
+  const workflow = read(".github/workflows/pr-body.yml");
+  assert.ok(workflow.includes("types: [opened, synchronize, reopened, edited]"), "El contrato debe reevaluarse al editar el cuerpo");
+  assert.ok(workflow.includes("grep -qxF"), "El contrato debe exigir encabezados exactos");
 });
 
 test("las acciones administrativas conservan autorización y registro seguro", () => {
