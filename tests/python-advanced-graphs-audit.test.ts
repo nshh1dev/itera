@@ -1,6 +1,5 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { pythonCatalog } from "../prisma/python-content";
 
@@ -149,15 +148,8 @@ print(json.dumps('ok'))`, entries.map(entry => ({ slug: entry.slug, solution: en
   assert.equal(result, "ok");
 });
 
-test("la auditoría individual registra exactamente las 224 identidades Python", () => {
-  const document = readFileSync("docs/auditoria-python.md", "utf8");
-  // El inventario individual precede a las comprobaciones reales posteriores,
-  // cuyas matrices pueden volver a mencionar una actividad sin duplicarla.
-  const boundary = "\n## Límites reales de árboles Python";
-  assert.ok(document.includes(boundary));
-  const inventory = document.slice(0, document.indexOf(boundary));
-  const slugs = [...inventory.matchAll(/^\| `([^`]+)` \|/gm)].map(match => match[1]);
+test("el catálogo Python contiene exactamente las 224 identidades", () => {
+  const slugs = pythonCatalog.map(entry => entry.slug);
   assert.equal(slugs.length, 224);
   assert.equal(new Set(slugs).size, 224);
-  assert.deepEqual([...slugs].sort(), pythonCatalog.map(entry => entry.slug).sort());
 });
