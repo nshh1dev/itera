@@ -58,6 +58,28 @@ test("safeReturnTo rechaza barras fuera del query y del fragmento", () => {
   }
 });
 
+test("safeReturnTo rechaza caracteres de control en la ruta", () => {
+  for (const value of [
+    "/\u0009/evil.example",
+    "/\u000a/evil.example",
+    "/\u000d/evil.example",
+    "/%09/evil.example",
+    "/%0A/evil.example",
+    "/%0D/evil.example",
+    "/a/%00b",
+    "/a/%7Fb",
+    "/%2509/evil.example",
+  ]) {
+    assert.equal(safeReturnTo(value), "/inicio");
+  }
+});
+
+test("safeReturnTo conserva caracteres de control codificados en query y fragmento", () => {
+  for (const route of ["/a?x=%09", "/a#%0A", "/a?x=%7F"]) {
+    assert.equal(safeReturnTo(route), route);
+  }
+});
+
 test("safeReturnTo rechaza la codificación múltiple de barras", () => {
   for (const value of [
     "/%252F%252Fevil.example",

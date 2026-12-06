@@ -32,5 +32,8 @@ export function safeReturnTo(value: string | null | undefined) {
   const path = value.split(/[?#]/, 1)[0];
   const decoded = decodeFully(path);
   if (!decoded || !decoded.startsWith("/") || decoded.includes("//") || decoded.includes("\\")) return FALLBACK_RETURN_TO;
+  // El navegador elimina tabuladores y saltos de línea al resolver la URL:
+  // "/\t/evil.example" acabaría siendo "//evil.example". Rechazarlos en la ruta.
+  if (/[\u0000-\u001f\u007f]/.test(decoded)) return FALLBACK_RETURN_TO;
   return value;
 }
