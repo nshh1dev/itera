@@ -34,6 +34,30 @@ test("safeReturnTo rechaza barras decodificadas que saldrían del sitio", () => 
   }
 });
 
+test("safeReturnTo conserva query y fragmento aunque contengan barras", () => {
+  for (const route of [
+    "/buscar?q=https%3A%2F%2Fexample.com",
+    "/ejercicios?volver=%2Fejercicios%2Fsuma",
+    "/a?x=//evil.example",
+    "/a#//evil.example",
+    "/a?x=%5Cevil.example",
+  ]) {
+    assert.equal(safeReturnTo(route), route);
+  }
+});
+
+test("safeReturnTo rechaza barras fuera del query y del fragmento", () => {
+  for (const value of [
+    "//evil.example?x=1",
+    "/%2F%2Fevil.example?x=1",
+    "/%5Cevil.example#x",
+    "/a//b?x=1",
+    "/a/%2F/b#x",
+  ]) {
+    assert.equal(safeReturnTo(value), "/inicio");
+  }
+});
+
 test("safeReturnTo rechaza la codificación múltiple de barras", () => {
   for (const value of [
     "/%252F%252Fevil.example",

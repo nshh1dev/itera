@@ -27,7 +27,10 @@ function decodeFully(value: string) {
 
 export function safeReturnTo(value: string | null | undefined) {
   if (!value || !value.startsWith("/")) return FALLBACK_RETURN_TO;
-  const decoded = decodeFully(value);
+  // El query y el fragmento son opacos: una URL absoluta codificada dentro de
+  // ellos no cambia el destino. Solo se valida la ruta.
+  const path = value.split(/[?#]/, 1)[0];
+  const decoded = decodeFully(path);
   if (!decoded || !decoded.startsWith("/") || decoded.includes("//") || decoded.includes("\\")) return FALLBACK_RETURN_TO;
   return value;
 }
