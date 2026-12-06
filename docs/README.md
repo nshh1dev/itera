@@ -17,8 +17,9 @@ anteriores permanecen en el historial de Git.
 
 ## Contenido y aprendizaje
 
-- [Currículo y actualización](curriculum.md), [fundamentos y miniproyectos](fundamentos.md)
-  y [contrato de proyectos multarchivo](project-execution.md).
+- [Currículo y actualización](curriculum.md), [recorrido específico de Python](recorrido-python.md),
+  [fundamentos y miniproyectos](fundamentos.md) y
+  [contrato de proyectos multarchivo](project-execution.md).
 - [Validación educativa](educational-validation.md), [continuidad de práctica](learning-experience.md),
   [personalización](learning-personalization.md) y [ayuda del editor](editor-help.md).
 - [Prioridades vigentes](roadmap.md) y [protocolo con principiantes](beginner-validation.md),
@@ -39,3 +40,11 @@ Las herramientas locales de agentes no son parte de la aplicación. Retirarlas
 no elimina estas decisiones ni las pruebas funcionales, aunque algunas conserven
 nombres de iniciativas anteriores. Las capturas y registros temporales pueden
 regenerarse al ejecutar pruebas; no se versionan ni sustituyen una guía vigente.
+
+## Contexto para agentes
+
+Las reglas operativas viven en [`AGENTS.md`](../AGENTS.md) y se limitan a lo que
+no puede comprobarse mecánicamente. La brevedad y los enlaces del archivo, la
+higiene de archivos generados, los contratos de las suites y la autorización
+administrativa se comprueban en `tests/agent-instructions.test.ts`; la integridad
+de los enlaces de esta documentación, en `tests/docs-links.test.ts`.

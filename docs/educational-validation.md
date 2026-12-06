@@ -121,8 +121,8 @@ que una solución use recursión, un montículo o una complejidad concreta.
 Los límites declarados de las seis referencias de árboles Python se contrastaron
 en Piston real, incluidos 100/500 nodos y profundidad 50 simultáneos, serialización
 y sondas de memoria. No se elevaron presupuestos ni se certifica cualquier
-implementación o no mutación. Procedimiento, cifras y límites de la medición en
-[auditoria-python.md](auditoria-python.md#límites-reales-de-árboles-python).
+implementación o no mutación. El procedimiento, las cifras y los límites de la
+medición se conservan en el historial de Git.
 
 ### Qué significa conservar la entrada en Python
 
@@ -150,8 +150,8 @@ tampoco prueban por sí solos identidad.
 Las nueve pruebas reales de `python-mutation-contract.integration.ts` aprobaron
 29 casos con observación de referencia y contraejemplos que el juez acepta o
 rechaza por su retorno. La sonda pertenece solo a la verificación editorial: no
-se inserta en envíos de alumnos ni modifica contratos históricos. Procedimiento
-y matriz: [auditoria-python.md](auditoria-python.md#conservación-de-entrada-observada-en-piston).
+se inserta en envíos de alumnos ni modifica contratos históricos. El procedimiento
+y la matriz se conservan en el historial de Git.
 
 ## Actualización y conservación
 
@@ -204,7 +204,7 @@ visible y uno oculto), tres variantes y una cuenta nueva por escenario. No
 prepara revisiones de identidades del propietario ni modifica sus rutas.
 El proveedor HTTP de 2001 **no ejecuta, compila ni interpreta código**: entrega
 respuestas fijas según marcadores. No sustituye la validación de las 224 fuentes
-en Piston real registrada en [auditoria-python.md](auditoria-python.md).
+en Piston real, registrada en el historial de Git.
 
 Los **cuatro casos completos aprobaron**, sin omisiones:
 
