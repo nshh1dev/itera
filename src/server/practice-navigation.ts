@@ -20,7 +20,7 @@ export async function getPracticeNavigation(userId: string | undefined, preferen
     const language = preferred;
     const context = contexts.find(item => item.exerciseId === exercise.id && item.language === language);
     const routes = routesForPython.filter(path => path.items.some(item => item.exerciseId === exercise.id)).map(path => path.slug);
-    return { exercise, language, pathSlug: context?.pathSlug && routes.includes(context.pathSlug) ? context.pathSlug : undefined, routes, date: [exercise.lastActivityAt, context?.visitedAt.toISOString()].filter(Boolean).sort().at(-1) };
+    return { exercise, language, pathSlug: context?.pathSlug && routes.includes(context.pathSlug) ? context.pathSlug : undefined, routes, date: [exercise.continuationAt, context?.visitedAt.toISOString()].filter(Boolean).sort().at(-1) };
   });
   const recommendation = personalizedPractice(entries, preferred, learning?.path.slug);
   if (recommendation && !entries.some(entry => entry.language === preferred && entry.date)) recommendation.pathSlug ??= entries.find(entry => entry.language === recommendation.language && entry.exercise.id === recommendation.exercise.id)?.routes[0];

@@ -29,12 +29,16 @@ export async function getCatalogs(userId?: string, requestedLanguages: readonly 
     return rank(a.slug) - rank(b.slug);
   });
   return requestedLanguages.map((language, languageIndex) => {
-    const activityDates = new Map<string, string>();
+    const drafts = new Map<string, string>();
+    const submissions = new Map<string, string>();
+    function remember(dates: Map<string, string>, id: string, date: Date) {
+      const value = date.toISOString();
+      if (value > (dates.get(id) ?? "")) dates.set(id, value);
+    }
     for (const variant of activities[languageIndex]) {
-      for (const date of [...variant.drafts.map(draft => draft.updatedAt), ...variant.submissions.map(submission => submission.createdAt)]) {
-        const value = date.toISOString();
-        if (value > (activityDates.get(variant.version.exerciseId) ?? "")) activityDates.set(variant.version.exerciseId, value);
-      }
+      const id = variant.version.exerciseId;
+      for (const draft of variant.drafts) remember(drafts, id, draft.updatedAt);
+      for (const submission of variant.submissions) remember(submissions, id, submission.createdAt);
     }
     const entries = exercises.flatMap(e => {
       const version = e.versions.find(version => version.variants.some(variant => variant.language === language));
@@ -43,7 +47,14 @@ export async function getCatalogs(userId?: string, requestedLanguages: readonly 
       void _variants; // No enviar metadatos internos de variantes al catálogo público.
       const active = e.progress.find(item => item.language === language);
       const other = e.progress.find(item => item.language !== language && item.firstPassedAt);
-      return [{ id: e.id, slug: e.slug, category: e.category, order: 0, ...metadata, solved: !!active?.firstPassedAt, started: activityDates.has(e.id) || (active?.attempts ?? 0) > 0, solvedOther: !!other?.firstPassedAt, lastActivityAt: activityDates.get(e.id) }];
+      const lastSubmissionAt = submissions.get(e.id);
+      const draft = drafts.get(e.id);
+      const lastActivityAt = [draft, lastSubmissionAt].filter(Boolean).sort().at(-1);
+      // Una vez resuelto, practicar desde la plantilla no desplaza la continuación.
+      // Las visitas normales siguen contando a través de PracticeContext.
+      const completed = active?.firstPassedAt?.toISOString();
+      const continuationAt = completed ? [draft, completed].filter(Boolean).sort().at(-1) : lastActivityAt;
+      return [{ id: e.id, slug: e.slug, category: e.category, order: 0, ...metadata, solved: !!active?.firstPassedAt, started: !!lastActivityAt || (active?.attempts ?? 0) > 0, solvedOther: !!other?.firstPassedAt, lastActivityAt, lastSubmissionAt, continuationAt }];
     });
     return orderLanguageCatalog(entries, language).map((entry, order) => {
       const category = language === "python" && hasPythonCurriculum(entries) ? pythonStepMetadata(entry.slug)?.category ?? entry.category : entry.category;

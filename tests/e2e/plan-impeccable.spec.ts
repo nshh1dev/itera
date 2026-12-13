@@ -41,7 +41,14 @@ test("la demo muestra la sustitución numérica sin evaluar código ni repetir a
   await expect(page.locator(".landing-demo-trace")).toHaveText("La misma idea, con tus números-2 + 7 → 5");
   await expect(page.locator("output")).toHaveText("5");
   await expect(page.locator(".landing-demo-trace p")).toHaveCSS("animation-duration", "0s");
-  await page.getByLabel("Mi predicción").fill("5");
+  const guess = page.getByLabel("Mi predicción");
+  await guess.fill("dos");
+  await page.getByRole("button", { name: "Probar", exact: true }).click();
+  await expect(guess).toHaveAttribute("aria-invalid", "true");
+  await expect(page.locator("#demo-a")).toHaveAttribute("aria-invalid", "false");
+  await expect(page.locator("#demo-b")).toHaveAttribute("aria-invalid", "false");
+  await guess.fill("5");
+  await expect(guess).toHaveAttribute("aria-invalid", "false");
   await page.locator("#demo-a").fill("3");
   await page.locator("#demo-b").fill("2");
   await page.getByRole("button", { name: "Probar", exact: true }).click();

@@ -90,9 +90,15 @@ conocimientos.
 Inicio sugiere un repaso y Progreso muestra hasta tres. Un ejercicio resuelto
 puede reaparecer al cabo de 24 horas si hubo ayudas o al menos tres intentos,
 o al cabo de siete días en los demás casos. Se prioriza la antigüedad desde el
-último intento, con siete puntos adicionales por ayuda y tres por intentos.
+último envío de práctica, incluidos ejemplos, pruebas propias y casos personales.
+Solo las comprobaciones completas cuentan para el umbral de tres intentos.
+La prioridad suma siete puntos por ayuda y tres por alcanzar ese umbral.
 «Reintentar desde cero» abre la plantilla en una sesión temporal. Al salir se
 descartan las ediciones del repaso. El borrador original y los envíos se conservan.
+Si queda un envío en curso, se puede recuperar también desde el editor habitual.
+En ejercicios resueltos, la primera resolución, las visitas al editor habitual y
+las ediciones guardadas guían la continuación. Los envíos posteriores siguen en
+el historial y en la actividad reciente sin desplazar por sí solos esa continuación.
 
 Con sesión iniciada se puede probar un caso personal en ejercicios de un archivo
 fuera del diagnóstico. Las funciones reciben datos y predicción en JSON y los
