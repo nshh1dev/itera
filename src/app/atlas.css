@@ -58,6 +58,46 @@
 .trail-count strong { font: 520 1.65rem var(--book); color: var(--foreground); margin-right: 6px; }
 .trail-syllabus .segmented-control { margin-top: 0; }
 .trail-syllabus .route-content { margin-top: 20px; border-top: 1px solid; }
+.trail-syllabus .route-stage {
+  display: block;
+  font: 700 .825rem/1.5 var(--font-sans, inherit);
+  letter-spacing: .01em;
+  margin-bottom: 4px;
+  color: var(--muted-foreground);
+}
+.trail-syllabus .route-module { position: relative; }
+.trail-syllabus .route-toggle .path-index-number {
+  display: inline-grid;
+  place-items: center;
+  width: 2.35rem;
+  height: 2.35rem;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  font-size: .95rem;
+  flex-shrink: 0;
+}
+.trail-syllabus .route-module-active .path-index-number { outline: 2px solid var(--primary-text); outline-offset: 3px; }
+.trail-syllabus .route-done .path-index-number { background: var(--foreground); color: var(--background); }
+.trail-syllabus :is(.route-done, .route-module-active) .route-stage { color: var(--primary-text); }
+@media (min-width: 1024px) {
+  .trail-syllabus .route-module::before {
+    content: "";
+    position: absolute;
+    left: calc(4px + 1.175rem);
+    inset-block: 0;
+    width: 1px;
+    background: var(--border-soft);
+    pointer-events: none;
+  }
+  .trail-syllabus .route-toggle .path-index-number { position: relative; background-color: var(--background); }
+  .trail-syllabus .route-done .route-toggle .path-index-number { background-color: var(--foreground); }
+  .trail-syllabus .route-content .route-module section { padding-left: calc(2.35rem + 4px + var(--module-gap)); }
+}
+.landing .landing-demo-inputs .demo-guess { grid-column: 1 / -1; font-family: inherit; }
+.landing .demo-guess span { white-space: nowrap; }
+.landing .landing-demo-inputs > button { grid-column: 1 / -1; }
+.landing .landing-demo-inputs { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+.landing .landing-demo-console fieldset { min-width: 0; }
 .trail-syllabus .route-module section { padding-inline: 0; }
 .trail-syllabus .exercise-row[aria-current] { padding-inline: 12px; background: var(--surface-secondary); box-shadow: inset 3px 0 var(--primary); }
 .trail-syllabus .exercise-row-level { display: none; }

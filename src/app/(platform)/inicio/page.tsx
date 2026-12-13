@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { currentUser } from "@/server/auth";
 import { getPracticeNavigation } from "@/server/practice-navigation";
+import { getReviews } from "@/server/reviews";
 import { levelNames, languageNames, publicLanguage } from "@/lib/types";
 import { exerciseHref } from "@/lib/learning-paths";
 import { exerciseSkillSummary } from "@/lib/exercise-skills";
@@ -13,6 +14,7 @@ export const metadata = { title: "Inicio" };
 export default async function DashboardPage() {
   const user = await currentUser();
   const { recommendation, language, catalog, path, recent } = await getPracticeNavigation(user?.id, publicLanguage(user?.preference?.language));
+  const review = user ? (await getReviews(user.id, language, catalog)).reviews[0] : undefined;
   const progressHref = `/progreso?lenguaje=${language}`;
   const complete = catalog.length > 0 && catalog.every(exercise => exercise.solved);
   const solved = catalog.filter(exercise => exercise.solved).length;
@@ -31,7 +33,7 @@ export default async function DashboardPage() {
       </p>
       {recommendation ? <>
         <h1 className="home-title">{recommendation.exercise.title}</h1>
-        <p className="home-lead">{exerciseSkillSummary(recommendation.exercise) || recommendation.exercise.description}</p>
+        <p className="home-lead"><span className="block text-sm font-bold text-primary-text">Objetivo de esta sesión</span>{exerciseSkillSummary(recommendation.exercise) || recommendation.exercise.description}</p>
         <div className="home-actions">
           <Button asChild size="lg" className="home-cta"><Link href={exerciseHref(recommendation.exercise.slug, language, recommendation.pathSlug)}>{recommendation.resume ? "Continuar" : "Empezar"}<ArrowRight aria-hidden="true" /></Link></Button>
           {recommendation.pathSlug && <Link href={`/rutas/${recommendation.pathSlug}?lenguaje=${language}`} className="home-text-link">Ver la ruta completa</Link>}
@@ -46,6 +48,11 @@ export default async function DashboardPage() {
 
     <Panorama />
     </div>
+    {review && <Link className="home-next-row mt-6 border-t" href={exerciseHref(review.exercise.slug, language) + "&repaso=1"}>
+      <span className="home-next-copy"><span className="text-sm font-bold text-primary-text">Repaso sugerido · {review.reason}</span>
+        <span className="home-next-name">{review.exercise.title}</span></span>
+      <span className="home-next-meta">{review.exercise.minutes} min</span><ArrowRight aria-hidden="true" className="home-next-arrow" />
+    </Link>}
     <dl className="home-stats">
       <div><dt>Resueltos</dt><dd>{solved}<span> / {catalog.length}</span></dd></div>
       <div><dt>En progreso</dt><dd>{started}</dd></div>
@@ -55,10 +62,10 @@ export default async function DashboardPage() {
     <div className="home-sections">
       <section aria-labelledby="home-next-title">
         <div className="home-section-heading"><h2 id="home-next-title">A continuación</h2>{catalog.length > 0 && <Link href={`/ejercicios?lenguaje=${language}`} className="home-text-link">Ver catálogo<ArrowUpRight aria-hidden="true" /></Link>}</div>
-        {nextExercises.length ? <ol className="home-next-list">{nextExercises.map((exercise, index) => (
+        {nextExercises.length ? <ol className="home-next-list">{nextExercises.map((exercise) => (
           <li key={exercise.id}>
             <Link href={exerciseHref(exercise.slug, language, recommendation?.pathSlug)} className="home-next-row">
-              <span className="home-next-number" aria-hidden="true">{String(recIndex + index + 2).padStart(2, "0")}</span>
+              <span className="home-next-number" aria-hidden="true">{String(exercise.order + 1).padStart(2, "0")}</span>
               <span className="home-next-copy"><span className="home-next-name">{exercise.title}</span><span className="home-next-desc">{exerciseSkillSummary(exercise)}</span></span>
               <span className="home-next-meta">{exercise.minutes} min</span>
               <ArrowRight className="home-next-arrow" aria-hidden="true" />

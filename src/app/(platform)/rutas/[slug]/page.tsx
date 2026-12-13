@@ -10,7 +10,7 @@ import { getCatalog } from "@/server/catalog";
 import { ExerciseRow } from "@/components/exercise-row";
 import { modulesForPath } from "@/lib/learning-modules";
 import { levelNames, publicLanguage } from "@/lib/types";
-import { learningPaths } from "@/lib/learning-paths";
+import { exerciseHref, learningPaths } from "@/lib/learning-paths";
 import { Disclosure } from "@/components/arc/disclosure";
 import { activePathExercise } from "@/lib/practice-navigation";
 import { PathCompletion, PathReview } from "@/components/path-review";
@@ -43,6 +43,9 @@ export default async function PathPage({ params, searchParams }: { params: Promi
       </div>
       <Panorama />
       <div className="trail-count"><strong>{done} / {exercises.length}</strong> completados</div>
+      {nextExercise && <Link className="text-link mt-3" href={exerciseHref(nextExercise.slug, language, slug)}>
+        {nextExercise.started ? "Retomar" : "Empezar"} · {nextExercise.title}
+      </Link>}
     </header>
     <div className="trail-syllabus">
     {completed && <PathCompletion language={language} count={exercises.length} />}
@@ -51,15 +54,17 @@ export default async function PathPage({ params, searchParams }: { params: Promi
       const entries = module.slugs.flatMap(slug => exercises.filter(exercise => exercise.slug === slug));
       if (!entries.length) return null;
       const active = entries.some(exercise => exercise.id === nextExercise?.id);
+      const count = entries.filter(exercise => exercise.solved).length;
+      const state = count === entries.length ? "Completado" : active ? "Siguiente paso" : entries.some(e => e.started || e.solved) ? "En curso" : "Pendiente";
       const group = module.group && module.group !== modules[index - 1]?.group ? module.group : undefined;
       return <Fragment key={`${language}-${module.slug}-${active}`}>
         {group && <h2 className="route-group">{group}</h2>}
-        <Disclosure defaultOpen={active} className={`route-module${active ? " route-module-active" : ""}`}
+        <Disclosure defaultOpen={active} className={`route-module${count === entries.length ? " route-done" : ""}${active ? " route-module-active" : ""}`}
           triggerClassName="route-toggle"
           title={<>
             <span className="path-index-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
-            <span className="route-module-name">{module.title.replace(/^\d+\.\s*/, "")}</span>
-            <span className="route-module-count">{entries.filter(exercise => exercise.solved).length} / {entries.length}</span>
+            <span className="route-module-name"><span className="route-stage">{state}</span>{module.title.replace(/^\d+\.\s*/, "")}</span>
+            <span className="route-module-count">{count} / {entries.length}</span>
           </>}>
         <section id={`module-${module.slug}`} aria-label={module.title}>
         <p className="learning-copy mb-4 text-muted-foreground">{module.objective.charAt(0).toUpperCase()}{module.objective.slice(1).replace(/\.\s*·\s*/g, ". ")}</p>
