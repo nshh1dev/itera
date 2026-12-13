@@ -10,6 +10,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Cómo trabajar
 
+- Trabajar siempre desde la carpeta principal `itera`, cambiando de rama según corresponda. No crear worktrees, clones ni carpetas adicionales del proyecto sin autorización explícita del usuario.
 - Resolver con el menor cambio necesario. Acordar antes renombrados, reestructuraciones, dependencias nuevas o arreglos independientes que no sean necesarios para la tarea.
 - Preservar el trabajo ajeno, incluidos archivos sin seguimiento. Investigar cambios desconocidos antes de sobrescribirlos o eliminarlos.
 - El usuario inicia y controla el servidor. No iniciar, reiniciar ni dejar `next dev` / `next start`, E2E o Docker sin permiso explícito; no detener su servidor para liberar puertos.
