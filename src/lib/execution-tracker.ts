@@ -77,6 +77,7 @@ export function createExecutionTracker(options: Context & { key: string; storage
       const pending = state.pending;
       if (!pending || inFlight) return;
       inFlight = true;
+      let feedback = "No pudimos confirmar el estado de tu intento.";
       try {
         const response = pending.id
           ? await options.fetch(`/api/executions/${encodeURIComponent(pending.id)}`, { cache: "no-store", signal: AbortSignal.timeout(8000) })
@@ -88,7 +89,8 @@ export function createExecutionTracker(options: Context & { key: string; storage
           if (!pending.id && !pending.uncertain && [400, 401, 403, 404, 409, 413, 429, 503].includes(response.status)) {
             finish({ error: typeof payload.error === "string" ? payload.error : "No se pudo iniciar la ejecución." }); return;
           }
-          throw new Error(typeof payload.error === "string" ? payload.error : "No pudimos consultar el intento.");
+          if (response.status === 401) feedback = "Inicia sesión para consultar tu intento.";
+          throw new Error(feedback);
         }
         if (!pending.id) {
           if (typeof payload.id !== "string" || !/^[\w-]{1,100}$/.test(payload.id)) throw new Error("Respuesta de inicio incompleta.");
@@ -100,13 +102,13 @@ export function createExecutionTracker(options: Context & { key: string; storage
           update({ error: "" });
         }
         failures = 0;
-      } catch (error) {
+      } catch {
         failures++;
         if (!pending.id && !pending.uncertain) {
           const uncertain = { ...pending, uncertain: true };
           update({ pending: uncertain }); persist(uncertain);
         }
-        update({ error: `${error instanceof Error ? error.message : "Se perdió la conexión."} Conservamos el intento y reintentaremos automáticamente, sin enviar otra solución.` });
+        update({ error: `${feedback} Conservamos el intento y reintentaremos automáticamente, sin enviar otra solución.` });
       } finally { inFlight = false; }
     },
   };

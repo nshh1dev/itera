@@ -39,6 +39,7 @@ test("una respuesta perdida se reintenta con el mismo cuerpo tras recargar", asy
   });
   tracker.start("instantánea", "examples"); await tracker.step();
   assert.match(tracker.getSnapshot().error, /reintentaremos automáticamente/);
+  assert.match(tracker.getSnapshot().error, /No pudimos confirmar el estado/);
   assert.ok(tracker.getSnapshot().pending);
   const reloaded = createExecutionTracker(options);
   assert.equal(reloaded.start("nuevo código", "submit"), false);

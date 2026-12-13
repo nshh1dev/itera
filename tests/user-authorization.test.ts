@@ -42,7 +42,7 @@ test("intentos y borradores usan la identidad de sesión, nunca la enviada por e
           assert.equal(where.userId, user?.id);
           assert.deepEqual(Object.keys(select).sort(), ["id", "status", "mode", "passedCount", "totalCount", "results", "message"].sort());
           return where.id === "intento-a" && where.userId === "cuenta-a"
-            ? { id: "intento-a", status: "COMPLETED", mode: "submit", passedCount: 1, totalCount: 1, results: null, message: null }
+            ? { id: "intento-a", status: "ERROR", mode: "submit", passedCount: 0, totalCount: 1, results: null, message: "Detalle técnico antiguo" }
             : null;
         },
         findMany: async ({ where, select, skip, take }: { where: { userId: string; diagnosticItemId: null; variant: unknown }; select: Record<string, unknown>; skip: number; take: number }) => {
@@ -82,7 +82,7 @@ test("intentos y borradores usan la identidad de sesión, nunca la enviada por e
       const sources: Record<string, string> = {
         "itera-test:auth": "export const {currentUser, requireUser} = state;",
         "itera-test:db": "export const {db} = state;",
-        "itera-test:service": "export const {expireInterruptedSubmissions} = state;",
+        "itera-test:service": "export const {expireInterruptedSubmissions} = state; export const interrupted = { message: 'Evaluación interrumpida' };",
         "itera-test:cache": "export function revalidatePath() { throw new Error('revalidación inesperada'); }",
       };
       return { format: "module", source: prelude + sources[url], shortCircuit: true };
@@ -103,7 +103,9 @@ test("intentos y borradores usan la identidad de sesión, nunca la enviada por e
       const own = await query("intento-a");
       assert.equal(own.status, 200);
       assert.equal(own.headers.get("Cache-Control"), "no-store");
-      assert.deepEqual((await own.json()).results, []);
+      const attempt = await own.json();
+      assert.deepEqual(attempt.results, []);
+      assert.equal(attempt.message, "Evaluación interrumpida");
       user = { id: "cuenta-b" };
     });
 

@@ -11,7 +11,7 @@ test.afterAll(async () => { await db.$disconnect(); });
 
 // Solicita dos enlaces para comparar cuentas. Para repetir sin esperar la ventana
 // del limitador real, usar procesos/servidores de prueba independientes, no desactivarlo.
-test("recuperación explica ambos modos, no revela cuentas y permite volver a entrar", async ({ page }) => {
+test("recuperación orienta al usuario, no revela cuentas y permite volver a entrar", async ({ page }) => {
   const email = `recuperacion-${randomUUID()}@example.test`;
   const unknown = `sin-cuenta-${randomUUID()}@example.test`;
   const password = "Itera-recuperacion-local-76342";
@@ -22,16 +22,8 @@ test("recuperación explica ambos modos, no revela cuentas y permite volver a en
     await page.context().clearCookies();
     const url = "/recuperar-cuenta?volver=%2Fconfiguracion%3Fseccion%3Dseguridad";
     await page.goto(url);
-    await expect(page.getByText("El enlace solo se guarda en esta instalación. No se envía por correo.")).toBeVisible();
-    const summary = page.getByText("Dónde encontrar el enlace", { exact: true });
-    await expect(page.getByText("Instalación con Docker", { exact: true })).not.toBeVisible();
-    await summary.focus(); await page.keyboard.press("Enter");
-    await expect(summary).toBeFocused();
-    await expect(page.getByText("Instalación nativa", { exact: true })).toBeVisible();
-    await expect(page.getByText("Instalación con Docker", { exact: true })).toBeVisible();
-    await expect(page.locator("pre").first()).toHaveText("node scripts/docker.mjs exec -T app ls -t .local/mail");
-    await expect(page.locator("pre").last()).toHaveText("node scripts/docker.mjs exec -T app cat .local/mail/ARCHIVO.txt");
-    const commands = await page.locator("pre").allTextContents();
+    await expect(page.getByText(/Itera no envía el enlace por correo/)).toBeVisible();
+    await expect(page.getByText(/Docker|\.local\/mail/)).toHaveCount(0);
     await mkdir(".local/screenshots", { recursive: true });
     for (const [theme, width] of [["light", 1440], ["dark", 390]] as const) {
       await page.setViewportSize({ width, height: 1000 });
@@ -56,7 +48,7 @@ test("recuperación explica ambos modos, no revela cuentas y permite volver a en
         expect(await page.getByRole("status").innerText()).toBe(message);
         expect(body).toEqual(responseBody);
       } else { message = await page.getByRole("status").innerText(); responseBody = body; }
-      await expect(page.getByText("Dónde encontrar el enlace", { exact: true })).toBeVisible();
+      await expect(page.getByText(/quien administra Itera/)).toBeVisible();
     }
     let link = "";
     await expect.poll(async () => {
@@ -77,9 +69,8 @@ test("recuperación explica ambos modos, no revela cuentas y permite volver a en
     await page.getByLabel("Contraseña", { exact: true }).fill(newPassword);
     await page.getByRole("button", { name: "Iniciar sesión", exact: true }).click();
     await expect(page).toHaveURL("/configuracion?seccion=seguridad");
-    await page.getByText("Dónde encontrar el enlace", { exact: true }).click();
-    await expect(page.getByText("Instalación con Docker", { exact: true })).toBeVisible();
-    expect(await page.locator("pre").allTextContents()).toEqual(commands);
+    await expect(page.getByText(/quien administra Itera/)).toBeVisible();
+    await expect(page.getByText(/Docker|\.local\/mail/)).toHaveCount(0);
   } finally {
     await db.user.deleteMany({ where: { email } });
     for (const file of files) await unlink(`.local/mail/${file}`);

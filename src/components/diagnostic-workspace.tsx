@@ -108,7 +108,7 @@ function DiagnosticEditor({ id, userId, language, backHref, item, index, onNavig
     try {
       if (!await save()) { setError("Guarda o recupera tu borrador antes de evaluar."); return; }
       execution.start(codeRef.current, mode);
-    } catch (failure) { setError(failure instanceof Error ? failure.message : "No se pudo conectar con el ejecutor."); }
+    } catch { setError("No pudimos iniciar la evaluación. Vuelve a intentarlo."); }
     finally { busyRef.current = false; setBusy(false); }
   }
   async function navigate(next: number) {

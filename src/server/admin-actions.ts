@@ -5,7 +5,7 @@ import { requireAdmin } from "./auth";
 import { db } from "./db";
 import { Prisma } from "@/generated/prisma/client";
 import type { Json, Language, RuntimeMode } from "@/lib/types";
-import { availableRuntime, runCode, RunnerUnavailable } from "./execution/piston";
+import { availableRuntime, runCode } from "./execution/piston";
 import { judge, judgeProgram, judgeProject } from "./execution/judge";
 import { catalogRevision, catalogRevisionDecision, seedVersionContent } from "../../prisma/editorial-revision";
 import { editorialSchema as schema, publicationMetadataSchema } from "@/lib/editorial";
@@ -115,7 +115,7 @@ export async function publishExerciseVersion(versionId: string) {
       db.auditLog.create({data:{userId:user.id,action:"exercise.version.published",resource:version.id}}),
     ]);
     revalidatePath("/", "layout"); return {success:true};
-  } catch(error) { reportOperationalFailure("editorial.publish"); return {error:error instanceof RunnerUnavailable ? error.message : "No se pudo completar la validación. La versión sigue guardada."}; }
+  } catch { reportOperationalFailure("editorial.publish"); return {error:"No se pudo completar la validación. La versión sigue guardada."}; }
 }
 
 export async function hideExercise(id: string) {
