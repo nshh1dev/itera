@@ -1,6 +1,7 @@
 import type { VersionContent } from "../prisma/editorial-revision";
 import { logicExercises } from "../prisma/logic-content";
 import { pythonAdvancedHelp } from "../prisma/python-advanced-help";
+import { beforePythonProgression } from "./python-progression-baseline";
 
 export const previousAdvancedCounts: Record<string, number> = {
   "logica-cuenta-nodos": 5, "logica-altura": 7, "logica-preorden": 6, "logica-niveles": 6,
@@ -15,6 +16,7 @@ export const previousAdvancedCounts: Record<string, number> = {
 };
 
 export function beforePythonAdvancedLogic(slug: string, content: VersionContent): VersionContent {
+  content = beforePythonProgression(slug, content);
   if (content.level !== "ADVANCED") return content;
   const count = previousAdvancedCounts[slug];
   if (count) content = { ...content, variants: content.variants.map(v => ({ ...v, tests: v.tests.slice(0, count) })) };

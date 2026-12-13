@@ -29,7 +29,8 @@ test("la teoría local llega a 168 actividades: 24 comunes revisadas y una pista
 test("la pista de lectura evita normalizar índices que Python ya admite y conserva el resto", () => {
   assert.match(content("logica-lee-archivo").hints[2], /en Python, -1 apunta a la última línea/);
   assert.doesNotMatch(content("logica-lee-archivo").hints[2], /tu lenguaje/);
-  assert.deepEqual(content("logica-lee-archivo").hints.slice(0, 2), ["Abre datos.txt dentro de solve.", "Separa las líneas y elimina el salto final."]);
+  assert.match(content("logica-lee-archivo").hints[0], /posición.*texto/);
+  assert.match(content("logica-lee-archivo").hints[1], /línea.*último salto/);
   assert.match(content("logica-repara-importacion").statement, /nombre no exportado.*no sustituyas un módulo local por un paquete/s);
   assert.match(content("logica-valida-json").statement, /Un booleano no es un límite válido, aunque bool sea subclase de int/);
   assert.match(content("logica-guarda-recupera").statement, /mismo proceso, no una prueba de persistencia entre procesos o envíos/);

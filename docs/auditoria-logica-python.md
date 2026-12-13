@@ -1,5 +1,9 @@
 # Auditoría de lógica en Python
 
+Las fichas y puntuaciones recogen el estado anterior a la
+[revisión de la progresión](progresion-python.md), que incluye los cambios
+en las ayudas y el contraste de los cinco ejercicios mejorables.
+
 **Alcance:** revisión individual de las 224 actividades de los cuatro niveles.
 El catálogo pasa de 977 a 1.099 casos: conserva los 433 ejemplos públicos y
 añade 122 casos ocultos. La publicación en una instalación es un
@@ -398,8 +402,8 @@ En parámetro exterior solo prepara la firma. En pruebas de límites sí hay una
 función defectuosa: el objetivo es probarla, diagnosticarla y repararla. Conviene
 observar si el alumno logra separar esas tres acciones sin consultar la solución.
 
-**Siguiente revisión:** contrastar la progresión entre módulos y la experiencia
-del estudiante. En Avanzado, pedir una traza que muestre qué se conserva en
+Queda pendiente contrastar el recorrido con estudiantes.
+En Avanzado, pedir una traza que muestre qué se conserva en
 el montículo del paso 198, qué llamadas se ahorran en el 207 y cuándo se da
 por definitivo un coste en el 218.
 En Intermedio conviene observar el paso de listas a iteradores, la separación

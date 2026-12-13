@@ -183,7 +183,7 @@ export const pythonIntroCopyRevisions: Record<string, VocabularyRevision> = {
 
 // Prerrequisitos textuales: no cambia prerequisiteSlugs ni el orden del recorrido.
 export const pythonPrerequisiteVocabulary: Record<string, string[]> = {
-  "logica-dos-parametros": ["Consultar claves de un diccionario", "Sumar números", "Utilizar variables y return"],
+  "logica-dos-parametros": ["Seguir dos asignaciones. La plantilla ya consulta las claves de un diccionario.", "Sumar números", "Utilizar variables y return"],
   "logica-opcional": ["Consultar claves de un diccionario y distinguir una clave ausente de un valor presente."],
   "logica-ventana-fija": ["Tramos consecutivos de una lista", "Actualización incremental"],
   "logica-mochila": ["Programación dinámica", "Listas"],

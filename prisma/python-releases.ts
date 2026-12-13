@@ -132,4 +132,6 @@ export const knownPythonReleases: readonly string[] = [
   "2e893efcbdbd4bc96e0913c6fc1706ce5433ccf5ab79c88ff1ad4a912d1c4ed2",
   // Avanzado: ayudas, límites y 34 contrastes de estructuras, optimización y grafos.
   "971d359632353302fb429d60b7e179a50134b160d2dcf11b28ee887105c9f561",
+  // Progresión entre módulos, retirada de pistas y cinco comprobaciones de transferencia.
+  "6e50b35e54bbaf625c1406e2628c05329962605100417c26fb285040f63473d9",
 ];

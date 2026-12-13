@@ -12,6 +12,7 @@ import { pythonIntermediateCases } from "./python-intermediate-cases";
 import { pythonIntermediateHelp } from "./python-intermediate-help";
 import { pythonAdvancedCases } from "./python-advanced-cases";
 import { pythonAdvancedHelp } from "./python-advanced-help";
+import { pythonProgressionHelp } from "./python-progression";
 import type { ConceptRule } from "../src/lib/concept-validation";
 import { pythonCosts } from "./python-costs";
 import { pythonEditorialRevisions } from "./python-editorial";
@@ -581,6 +582,8 @@ export const pythonCatalog = pythonCurriculumUnits.flatMap(unit => unit.steps.ma
     ...test,
     explanation: test.visible ? exampleHelp[test.order] ?? test.explanation : test.explanation,
   }));
+  const progression = pythonProgressionHelp[slug];
+  if (progression) content = { ...content, ...progression };
   // `Exercise.category` se persiste con un valor del catálogo compartido para no
   // romper el editor; la categoría visible de Python se proyecta en el catálogo.
   return { slug, category: existing?.category ?? "Fundamentos", content, baseline };
