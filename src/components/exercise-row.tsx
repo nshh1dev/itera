@@ -8,7 +8,7 @@ import { exerciseSkillSummary } from "@/lib/exercise-skills";
 
 export function ExerciseRow({ exercise: e, language = "python", pathSlug, recommended = false }: { exercise: ExerciseCard; language?: Language; pathSlug?: string; recommended?: boolean }) {
   const summary = exerciseSkillSummary(e);
-  return <Link href={exerciseHref(e.slug, language, pathSlug)} className="list-entry exercise-row group" aria-current={recommended ? "step" : undefined}>
+  return <Link href={exerciseHref(e.slug, language, pathSlug)} className="list-entry exercise-row group" aria-current={recommended ? "step" : undefined} data-state={e.solved ? "done" : e.started ? "started" : "new"}>
     {pathSlug && <span className="exercise-row-number" aria-hidden="true">{String(e.order + 1).padStart(2, "0")}</span>}
     <span className="exercise-row-main">
       <span className="exercise-row-title">{e.title}</span>

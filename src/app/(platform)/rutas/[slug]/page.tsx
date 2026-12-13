@@ -32,13 +32,23 @@ export default async function PathPage({ params, searchParams }: { params: Promi
   const next = definition ? learningPaths.find(path => path.order > definition.order) : undefined;
   const nextExercise = activePathExercise(exercises);
   const completed = Boolean(user) && modules.length > 0 && exercises.length > 0 && exercises.every(exercise => exercise.solved);
-  return <div className="page-container">
-    <Link href={`/rutas?lenguaje=${language}`} className="text-link min-h-11 text-base"><ArrowLeft className="size-4" aria-hidden="true" />Todas las rutas</Link>
-    <div className="page-heading-row mt-3">
-      <h1 className="page-title">{path.title}</h1>
-      <p className="page-heading-count">{exercises.filter(e => e.solved).length} de {exercises.length} completados</p>
-    </div>
-    {definition && <p className="mt-3 text-muted-foreground">{levelNames[definition.level]}</p>}
+  const done = exercises.filter(e => e.solved).length;
+  return <div className="poster-page">
+    <header className="poster-cover">
+      <Link href={`/rutas?lenguaje=${language}`}><ArrowLeft aria-hidden="true" />Todas las rutas</Link>
+      <div>
+        {definition && <p>{levelNames[definition.level]}</p>}
+        <h1>{path.title}</h1>
+      </div>
+      <svg viewBox="0 0 360 180" fill="currentColor" aria-hidden="true">
+        <path d="M0 180A180 180 0 0 1 180 0v60A120 120 0 0 0 60 180ZM90 180a90 90 0 0 1 90-90v90Z"/>
+        <g transform={`rotate(${(definition?.order ?? 1) * 90} 270 90)`}>
+          <path d="M180 0h90v90a90 90 0 0 1-90-90ZM360 0v90h-90a90 90 0 0 1 90-90ZM360 180h-90V90a90 90 0 0 1 90 90ZM180 180V90h90a90 90 0 0 1-90 90Z"/>
+        </g>
+      </svg>
+      <div className="poster-count"><strong>{done} / {exercises.length}</strong> completados</div>
+    </header>
+    <div className="poster-syllabus">
     <LanguageNavigation language={language} pathname={`/rutas/${encodeURIComponent(slug)}`} label="Lenguaje de la ruta" />
     {completed && <PathCompletion language={language} count={exercises.length} />}
     <div className="route-content">
@@ -65,6 +75,7 @@ export default async function PathPage({ params, searchParams }: { params: Promi
     })}
     {exercises.filter(exercise => !modules.some(module => module.slugs.includes(exercise.slug))).map(exercise => <ExerciseRow key={exercise.id} exercise={exercise} language={language} pathSlug={slug} />)}
     {modules.length > 0 && <PathReview pathSlug={slug} language={language} modules={modules} exercises={exercises} next={next} />}
+    </div>
     </div>
   </div>;
 }

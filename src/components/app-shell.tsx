@@ -24,6 +24,12 @@ function isActive(pathname: string, href: string) {
 
 export function AppShell({ children, user, workspace = false, header }: { children: React.ReactNode; user: ShellUser | null; workspace?: boolean; header?: React.ReactNode }) {
   const pathname = usePathname();
+  const variant = workspace ? undefined
+    : pathname === "/ejercicios" ? "terminal"
+    : pathname === "/progreso" ? "orbit"
+    : pathname === "/rutas" ? "atlas"
+    : pathname.startsWith("/rutas/") ? "poster" : undefined;
+  const horizontal = variant && variant !== "terminal";
   const [signingOut, setSigningOut] = useState(false);
   const [logoutError, setLogoutError] = useState(false);
 
@@ -44,23 +50,26 @@ export function AppShell({ children, user, workspace = false, header }: { childr
     </Link>;
   }
 
-  return <div className="shell" data-workspace={workspace || undefined}>
-    <aside className="shell-sidebar" aria-label="Navegación principal">
+  return <div className="shell" data-design={variant} data-workspace={workspace || undefined}>
+    {!horizontal && <aside className="shell-sidebar" aria-label="Navegación principal">
       <div className="shell-brand"><Logo href="/inicio" /></div>
       <nav className="shell-nav" aria-label="Secciones">{navigation.map(link)}</nav>
       <div className="shell-nav-footer">
         {user?.role === "ADMIN" && link({ href: "/admin", label: "Administración", icon: Shield })}
         {link({ href: "/configuracion", label: "Configuración", icon: Settings2 })}
       </div>
-    </aside>
+    </aside>}
 
     <div className="shell-main">
       <header className="shell-topbar">
         <div className="shell-topbar-context">
-          <Logo href="/inicio" className="shell-mobile-brand" />
+          <Logo href="/inicio" className={horizontal ? "design-brand" : "shell-mobile-brand"} />
           {header}
         </div>
+        {horizontal && <nav className="design-nav" aria-label="Secciones">{navigation.map(link)}</nav>}
         <div className="shell-topbar-actions">
+          {horizontal && user?.role === "ADMIN" && link({ href: "/admin", label: "Administración", icon: Shield })}
+          {horizontal && !user && link({ href: "/configuracion", label: "Configuración", icon: Settings2 })}
           <ThemeToggle />
           {user ? <AccountMenu user={user} signingOut={signingOut} onSignOut={signOut} /> : !workspace && <Button asChild variant="outline" size="sm"><Link href="/registro">Crear cuenta</Link></Button>}
         </div>
