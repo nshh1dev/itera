@@ -2,7 +2,7 @@
 
 **Un intento más cerca.**
 
-Aprende a programar en español con **Python, JavaScript o TypeScript**. Escribe
+Aprende a programar en **Python** con ejercicios y explicaciones en español. Escribe
 código en el navegador, comprueba qué resultado produce y usa las pistas para
 decidir qué cambiar en tu próximo intento.
 
@@ -20,7 +20,7 @@ decidir qué cambiar en tu próximo intento.
 3. **Comprueba tu código.** Ejecuta los ejemplos y compara tu resultado con el
    esperado. Cuando estés listo, comprueba la solución con pruebas adicionales.
 4. **Retoma tu trabajo.** Con una cuenta local puedes recuperar borradores,
-   revisar intentos anteriores y seguir tu progreso por separado en cada lenguaje.
+   revisar intentos anteriores y seguir tu progreso en cada ruta.
 
 ## Rutas de aprendizaje
 
@@ -31,16 +31,16 @@ decidir qué cambiar en tu próximo intento.
 | **Conecta las ideas** | Organizar un programa en varios archivos, buscar datos y construir una agenda. |
 | **Ve un paso más allá** | Recorrer árboles y grafos, comparar algoritmos y elegir una estrategia para resolver un problema. |
 
-Los tres lenguajes comparten [176 actividades](docs/curriculum.md). El
-[recorrido ampliado de Python](docs/recorrido-python.md) añade 48 y llega a
-**224 pasos**. Puedes activarlo después de la primera instalación.
+El catálogo inicial incluye **176 actividades de Python**. Después de la
+instalación puedes [activar el recorrido completo de Python](docs/recorrido-python.md)
+para llegar a **224 pasos**.
 
 ## Cómo probar Itera
 
 Recomendamos usar **Docker** con Compose y contenedores Linux. También necesitas
 **Git** y **Node.js**. En Windows puedes usar Docker Desktop con WSL2.
 La primera preparación requiere conexión a internet y puede tardar varios minutos
-mientras se descargan los lenguajes y se comprueba el catálogo.
+mientras se prepara el entorno de ejecución y se comprueba el catálogo.
 
 **[Seguir la guía de instalación con Docker](docs/local-setup.md#docker-completo)**
 
@@ -59,8 +59,8 @@ usan bases de datos independientes.
 
 ## Para quienes desarrollan Itera
 
-La interfaz usa Next.js, React y TypeScript. Monaco proporciona el editor,
-Piston ejecuta el código y PostgreSQL almacena los datos mediante Prisma.
+Monaco proporciona el editor, Piston ejecuta el código de Python y PostgreSQL
+almacena los datos mediante Prisma.
 
 - [Instalación en modo nativo](docs/local-setup.md#modo-nativo) · [Arquitectura](docs/architecture.md) · [Sistema visual](docs/DESIGN.md)
 - [Ejecución de código](docs/execution-sandbox.md) · [Cómo se definen los ejercicios](docs/exercise-contract.md)
