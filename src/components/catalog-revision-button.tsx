@@ -17,7 +17,7 @@ export function CatalogRevisionButton({ slug, versionId }: { slug: string; versi
         const result = await prepareCatalogRevision({ slug, versionId });
         if ("error" in result) setMessage(result.error ?? "No se pudo preparar la revisión.");
         else {
-          setMessage(result.created ? `Versión ${result.number} preparada en borrador. Revísala y valídala en Piston antes de publicar.` : "La última versión ya contiene esta revisión. No se ha creado otro borrador.");
+          setMessage(result.created ? `Versión ${result.number} preparada en borrador. Revísala y valídala antes de publicar.` : "La última versión ya contiene esta revisión. No se ha creado otro borrador.");
         }
       } catch { setMessage("No se pudo preparar la revisión. Recarga y comprueba tu sesión administrativa."); }
       setOpen(false);
@@ -31,7 +31,7 @@ export function CatalogRevisionButton({ slug, versionId }: { slug: string; versi
       <DialogTrigger asChild><Button type="button" variant="outline" className="mt-3">Preparar revisión didáctica</Button></DialogTrigger>
       <DialogContent>
         <DialogTitle>¿Preparar la revisión del catálogo?</DialogTitle>
-        <DialogDescription className="mt-3 text-sm leading-7">Se creará una versión nueva, nunca se reemplazarán versiones anteriores. Si ya hay un borrador distinto, no se importará nada. Guarda o copia los cambios sin guardar de este formulario antes de continuar. La publicación seguirá requiriendo Piston.</DialogDescription>
+        <DialogDescription className="mt-3 text-sm leading-7">Se creará una versión nueva, nunca se reemplazarán versiones anteriores. Si ya hay un borrador distinto, no se importará nada. Guarda o copia los cambios sin guardar de este formulario antes de continuar. Antes de publicar se ejecutarán las pruebas.</DialogDescription>
         <div className="mt-5 flex justify-end gap-2"><Button type="button" variant="outline" disabled={pending} onClick={() => setOpen(false)}>Cancelar</Button><Button type="button" disabled={pending} onClick={prepare}>{pending ? "Preparando…" : "Crear borrador didáctico"}</Button></div>
       </DialogContent>
     </Dialog>

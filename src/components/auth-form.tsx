@@ -31,38 +31,38 @@ export function AuthForm({ mode }: { mode: "login" | "register" | "forgot" | "re
     try {
       if (register || reset) {
         const issue = newPasswordIssue(password);
-        if (issue) throw new Error(issue);
+        if (issue) return setError(issue);
       }
       if (forgot) {
         const result = await authClient.requestPasswordReset({ email, redirectTo: `${window.location.origin}/restablecer-contrasena?volver=${encodeURIComponent(returnTo)}` });
-        if (result.error) throw new Error("No se pudo solicitar el enlace. Vuelve a intentarlo en un momento.");
+        if (result.error) return setError("No se pudo solicitar el enlace. Vuelve a intentarlo en un momento.");
         setSuccess(true); return;
       }
       if (reset) {
         const token = search.get("token");
-        if (!token) throw new Error("El enlace no es válido. Solicita uno nuevo.");
+        if (!token) return setError("El enlace no es válido. Solicita uno nuevo.");
         const result = await authClient.resetPassword({ newPassword: password, token });
-        if (result.error?.code === "WEAK_PASSWORD") throw new Error(passwordPolicyMessage);
-        if (result.error) throw new Error("El enlace expiró o no es válido. Solicita uno nuevo.");
+        if (result.error?.code === "WEAK_PASSWORD") return setError(passwordPolicyMessage);
+        if (result.error) return setError("El enlace expiró o no es válido. Solicita uno nuevo.");
         setSuccess(true); return;
       }
       const result = register ? await authClient.signUp.email({ email, password, name: String(data.get("name") || "").trim() }) : await authClient.signIn.email({ email, password });
-      if (result.error?.code === "WEAK_PASSWORD") throw new Error(passwordPolicyMessage);
-      if (result.error?.status === 429) throw new Error("Has realizado varios intentos seguidos. Espera un momento antes de volver a intentarlo.");
-      if (result.error?.code === "ACCOUNT_DISABLED") throw new Error("Esta cuenta está desactivada. Contacta con un administrador para reactivarla.");
-      if (result.error) throw new Error(register ? "No pudimos crear la cuenta. Comprueba el correo y usa una contraseña de al menos 10 caracteres; si ya tienes cuenta, inicia sesión." : "El correo o la contraseña no coinciden. Revisa los datos e inténtalo de nuevo.");
+      if (result.error?.code === "WEAK_PASSWORD") return setError(passwordPolicyMessage);
+      if (result.error?.status === 429) return setError("Has realizado varios intentos seguidos. Espera un momento antes de volver a intentarlo.");
+      if (result.error?.code === "ACCOUNT_DISABLED") return setError("Esta cuenta está desactivada. Contacta con un administrador para reactivarla.");
+      if (result.error) return setError(register ? "No pudimos crear la cuenta. Comprueba el correo y usa una contraseña de al menos 10 caracteres; si ya tienes cuenta, inicia sesión." : "El correo o la contraseña no coinciden. Revisa los datos e inténtalo de nuevo.");
       if (register) { router.push(returnTo.startsWith("/ejercicios/") ? returnTo : `/bienvenida?volver=${encodeURIComponent(returnTo)}`); router.refresh(); return; }
       router.push(returnTo);
       router.refresh();
-    } catch (error) { setError(error instanceof Error ? error.message : "No se pudo conectar con Itera."); }
+    } catch { setError("No pudimos completar la solicitud. Inténtalo de nuevo en unos momentos."); }
     finally { setBusy(false); }
   }
 
   return <div className="w-full min-w-0 max-w-[420px]">
     {register && <OnboardingProgress step={1} />}
     <h1 className="text-[2rem] leading-tight font-semibold tracking-[-0.04em]">{register ? "Crear cuenta" : forgot ? "Recuperar cuenta" : reset ? "Cambiar contraseña" : "Iniciar sesión"}</h1>
-    {(register || forgot || reset) && <p className="mt-4 text-sm leading-6 text-muted-foreground">{register ? "Retoma tus borradores e intentos al entrar en esta instalación de Itera." : forgot ? "Solicita un enlace para elegir una nueva contraseña en esta instalación de Itera." : "Usa al menos 10 caracteres."}</p>}
-    {success ? <div className="mt-8 rounded-xl bg-surface p-5" role="status"><p className="text-sm font-medium">{reset ? "Tu contraseña fue actualizada." : "Solicitud recibida."}</p><p className="mt-2 text-base leading-7 text-muted-foreground">{reset ? "Ya puedes iniciar sesión con tu nueva contraseña." : "Si el correo está registrado, se habrá guardado un enlace. Consulta las instrucciones de esta página para encontrarlo."}</p><Link href={loginHref} className="text-link mt-4">Volver a iniciar sesión <ArrowRight className="size-4" /></Link></div> : <form onSubmit={submit} className="mt-8 space-y-5" aria-describedby={error ? "auth-error" : undefined}>
+    {(register || forgot || reset) && <p className="mt-4 text-sm leading-6 text-muted-foreground">{register ? "Retoma tus borradores e intentos al iniciar sesión." : forgot ? "Solicita un enlace para elegir una nueva contraseña." : "Usa al menos 10 caracteres."}</p>}
+    {success ? <div className="mt-8 rounded-xl bg-surface p-5" role="status"><p className="text-sm font-medium">{reset ? "Tu contraseña fue actualizada." : "Solicitud recibida."}</p><p className="mt-2 text-base leading-7 text-muted-foreground">{reset ? "Ya puedes iniciar sesión con tu nueva contraseña." : "Si el correo está registrado, se habrá guardado un enlace."}</p><Link href={loginHref} className="text-link mt-4">Volver a iniciar sesión <ArrowRight className="size-4" /></Link></div> : <form onSubmit={submit} className="mt-8 space-y-5" aria-describedby={error ? "auth-error" : undefined}>
       {register && <div><label htmlFor="name" className="field-label">Tu nombre</label><input id="name" name="name" autoComplete="name" className="field" placeholder="¿Cómo te llamas?" required minLength={2} maxLength={60} /></div>}
       {!reset && <div><label htmlFor="email" className="field-label">Correo electrónico</label><input id="email" name="email" type="email" autoComplete="email" className="field" placeholder="tu@correo.com" required maxLength={254} /></div>}
       {!forgot && <div><div className="mb-2 flex items-center justify-between"><label htmlFor="password" className="text-sm font-medium">Contraseña</label>{!register && !reset && <Link href={`/recuperar-cuenta?volver=${encodeURIComponent(returnTo)}`} className="text-xs text-muted-foreground hover:text-primary-text">¿La olvidaste?</Link>}</div><div className="relative"><input id="password" name="password" type={visible ? "text" : "password"} autoComplete={register || reset ? "new-password" : "current-password"} className="field pr-12" placeholder={register || reset ? "Al menos 10 caracteres" : "Tu contraseña"} required minLength={register || reset ? 10 : 1} maxLength={128} /><button type="button" className="absolute top-0 right-0 flex size-11 items-center justify-center text-muted-foreground" aria-label={visible ? "Ocultar contraseña" : "Mostrar contraseña"} onClick={() => setVisible(!visible)}>{visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</button></div></div>}

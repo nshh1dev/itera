@@ -8,7 +8,7 @@ import { minimumSubmissionBudgetMs, submissionBudgetMs } from "@/lib/execution-l
 import { reportOperationalFailure, type OperationalPhase } from "@/server/operational-failure";
 import { validateExpectedProjectFiles, validateProjectDefinition, validateProjectPersistence, validateProjectSnapshot } from "@/lib/project";
 
-const interrupted = { status: "ERROR" as const, message: "La evaluación se interrumpió. No cuenta como un resultado incorrecto; puedes volver a intentarlo." };
+export const interrupted = { status: "ERROR" as const, message: "La evaluación se interrumpió. No cuenta como un resultado incorrecto; puedes volver a intentarlo." };
 
 export async function evaluateSubmission(id: string) {
   const submission = await db.submission.findUnique({ where: { id }, include: { variant: { include: { tests: { orderBy: { order: "asc" } }, version: { select: { exerciseId: true, runtimeMode: true, conceptRule: true } } } } } }).catch(error => {
@@ -82,9 +82,9 @@ export async function evaluateSubmission(id: string) {
       return true;
     });
     if (!completed) await expireOwn();
-  } catch (error) {
+  } catch {
     reportOperationalFailure(phase, id);
-    await db.submission.updateMany({ where: { id, status: "RUNNING" }, data: { status: "ERROR", finishedAt: new Date(), message: error instanceof RunnerUnavailable ? error.message : "No pudimos terminar la evaluación. Tu código está a salvo; vuelve a intentarlo." } }).catch(persistenceError => {
+    await db.submission.updateMany({ where: { id, status: "RUNNING" }, data: { ...interrupted, finishedAt: new Date() } }).catch(persistenceError => {
       reportOperationalFailure("execution.error.persist", id);
       throw persistenceError;
     });

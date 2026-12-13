@@ -2,7 +2,8 @@ import { after, NextResponse } from "next/server";
 import { currentUser } from "@/server/auth";
 import { db } from "@/server/db";
 import { executionSchema } from "@/lib/validation";
-import { availableRuntime, RunnerUnavailable } from "@/server/execution/piston";
+import { reportOperationalFailure } from "@/server/operational-failure";
+import { availableRuntime } from "@/server/execution/piston";
 import { evaluateSubmission, expireInterruptedSubmissions } from "@/server/execution/service";
 import type { Language } from "@/lib/types";
 import { readLimitedJson, RequestBodyTooLarge } from "@/lib/request-body";
@@ -30,7 +31,7 @@ export async function POST(request: Request) {
   const input = parsed.data;
   const existing = await db.submission.findUnique({ where: { userId_idempotencyKey: { userId: user.id, idempotencyKey: input.idempotencyKey } }, select: { id: true, variantId: true, code: true, files: true, mode: true, diagnosticItemId: true } });
   if (existing) {
-    if (existing.variantId !== input.variantId || existing.code !== (input.code ?? "") || !sameSubmissionFiles(existing.files, input.files) || existing.mode !== input.mode || existing.diagnosticItemId !== (input.diagnosticItemId ?? null)) return NextResponse.json({ error: "La clave del intento ya fue utilizada con otro programa." }, { status: 409 });
+    if (existing.variantId !== input.variantId || existing.code !== (input.code ?? "") || !sameSubmissionFiles(existing.files, input.files) || existing.mode !== input.mode || existing.diagnosticItemId !== (input.diagnosticItemId ?? null)) return NextResponse.json({ error: "No pudimos registrar este intento. Vuelve a enviar tu código." }, { status: 409 });
     return NextResponse.json({ id: existing.id }, { status: 202 });
   }
   const diagnosticWhere = { id: input.diagnosticItemId, variantId: input.variantId, diagnostic: { userId: user.id, finishedAt: null } };
@@ -45,15 +46,18 @@ export async function POST(request: Request) {
       projectFiles = validateProjectSnapshot(validateProjectDefinition(variant.project), input.files);
       if (input.mode === "tests" && !validateProjectDefinition(variant.project).testEntrypoint) return NextResponse.json({ error: "Este proyecto no tiene un archivo de pruebas propias." }, { status: 400 });
     } else if (input.files || !input.code) return NextResponse.json({ error: "Este ejercicio requiere código de un archivo." }, { status: 400 });
-  } catch { return NextResponse.json({ error: "Los archivos del proyecto no coinciden con su manifiesto publicado." }, { status: 400 }); }
+  } catch { return NextResponse.json({ error: "Los archivos no coinciden con la versión actual del proyecto. Revisa los archivos antes de volver a intentarlo." }, { status: 400 }); }
   try { await availableRuntime(variant.language as Language); }
-  catch (error) { return NextResponse.json({ error: error instanceof RunnerUnavailable ? error.message : "El ejecutor no está disponible." }, { status: 503 }); }
+  catch {
+    reportOperationalFailure("execution.runtime");
+    return NextResponse.json({ error: "No pudimos iniciar la evaluación. Inténtalo de nuevo en unos momentos." }, { status: 503 });
+  }
   await expireInterruptedSubmissions();
   const result = await db.$transaction(async tx => {
     // Un bloqueo corto serializa las reservas. Nunca se mantiene durante la ejecución.
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(742901)`;
     const duplicate = await tx.submission.findUnique({ where: { userId_idempotencyKey: { userId: user.id, idempotencyKey: input.idempotencyKey } } });
-     if (duplicate) return duplicate.code === (input.code ?? "") && sameSubmissionFiles(duplicate.files, input.files) && duplicate.variantId === input.variantId && duplicate.mode === input.mode && duplicate.diagnosticItemId === (input.diagnosticItemId ?? null) ? { id: duplicate.id, created: false } : { error: "La clave del intento ya fue utilizada." };
+     if (duplicate) return duplicate.code === (input.code ?? "") && sameSubmissionFiles(duplicate.files, input.files) && duplicate.variantId === input.variantId && duplicate.mode === input.mode && duplicate.diagnosticItemId === (input.diagnosticItemId ?? null) ? { id: duplicate.id, created: false } : { error: "No pudimos registrar este intento. Vuelve a enviar tu código." };
     if (input.diagnosticItemId && !await tx.diagnosticItem.findFirst({ where: diagnosticWhere })) return { error: "El diagnóstico ya terminó. Vuelve a Aprendizaje." };
     const active = await tx.submission.count({ where: { status: "RUNNING" } });
     const userActive = await tx.submission.count({ where: { userId: user.id, status: "RUNNING" } });
