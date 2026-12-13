@@ -1,10 +1,10 @@
 import type { Language, Level } from "./types";
 import { stepsForPath } from "./learning-modules";
 
-export const introductorySteps = stepsForPath("desde-cero");
-export const foundationSteps = stepsForPath("primeros-pasos");
-export const intermediateSteps = stepsForPath("pensar-en-soluciones");
-export const advancedSteps = stepsForPath("un-paso-mas");
+const introductorySteps = stepsForPath("desde-cero");
+const foundationSteps = stepsForPath("primeros-pasos");
+const intermediateSteps = stepsForPath("pensar-en-soluciones");
+const advancedSteps = stepsForPath("un-paso-mas");
 
 // No deducir el nivel a partir de la posición: puede haber varias rutas del mismo nivel.
 export const learningPaths: { slug: string; title: string; description: string; level: Level; order: number; slugs?: string[] }[] = [

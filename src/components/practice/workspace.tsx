@@ -34,11 +34,10 @@ import { useDraftRecovery } from "./use-draft-recovery";
 import { DraftRecovery } from "./draft-recovery";
 import type { DraftCopy } from "@/lib/draft-recovery";
 import { useExecution } from "./use-execution";
-import type { ProjectDefinition, ProjectFile } from "@/lib/project";
+import { cloneProjectFiles, projectLimits, type ProjectDefinition, type ProjectFile } from "@/lib/project";
 import { parseStoredProjectDraft, projectEditorSelection, sameProjectFiles, type ProjectDraftCopy } from "@/lib/project-draft-recovery";
 import { useProjectDraftRecovery } from "./use-project-draft-recovery";
-import { ProjectDraftRecovery, cloneProjectFiles } from "./project-draft-recovery";
-import { projectLimits } from "@/lib/project";
+import { ProjectDraftRecovery } from "./project-draft-recovery";
 
 const CodeEditor = dynamic(() => import("./code-editor"), { ssr: false, loading: () => <div className="flex h-full items-center justify-center text-sm text-muted-foreground">Preparando tu editor…</div> });
 const subscribe = () => () => {};

@@ -1,7 +1,6 @@
 "use client";
 
 import { uniqueProjectCopies, type ProjectDraftCopy } from "@/lib/project-draft-recovery";
-import type { ProjectFile } from "@/lib/project";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 
@@ -34,5 +33,3 @@ export function ProjectDraftRecovery({ pending, copies, current, unknownRaw, onC
     </>}
   </section>;
 }
-
-export function cloneProjectFiles(files: readonly ProjectFile[]) { return files.map(file => ({ ...file })); }

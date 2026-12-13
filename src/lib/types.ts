@@ -2,10 +2,9 @@ export const languages = ["python", "javascript", "typescript"] as const;
 export type Language = (typeof languages)[number];
 // Lenguajes con catálogo y práctica habilitados en la interfaz. Los demás se
 // muestran como «Próximamente» y las rutas públicas los sustituyen por Python.
-export const availableLanguages = ["python"] as const satisfies readonly Language[];
+const availableLanguages = ["python"] as const satisfies readonly Language[];
 export type AvailableLanguage = (typeof availableLanguages)[number];
-export const upcomingLanguages = ["javascript", "typescript"] as const satisfies readonly Exclude<Language, AvailableLanguage>[];
-export const defaultLanguage: AvailableLanguage = "python";
+const defaultLanguage: AvailableLanguage = "python";
 export function isLanguageAvailable(language: Language): language is AvailableLanguage {
   return (availableLanguages as readonly Language[]).includes(language);
 }

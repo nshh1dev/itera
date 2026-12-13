@@ -1,6 +1,6 @@
 import type { Json } from "./types";
 
-export type FirstDifference = { path: string; kind: "type" | "value" | "length" | "key"; message: string };
+type FirstDifference = { path: string; kind: "type" | "value" | "length" | "key"; message: string };
 
 function typeOf(value: Json): string {
   if (value === null) return "null";
@@ -49,7 +49,7 @@ export function firstDifference(expected: Json, actual: Json): FirstDifference |
   return null;
 }
 
-export type FirstTextDifference = { line: number; column: number; message: string };
+type FirstTextDifference = { line: number; column: number; message: string };
 
 function describeCharacter(character: string | undefined): string {
   if (character === undefined) return "el final de la salida";

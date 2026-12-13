@@ -2,7 +2,7 @@ import type { ExerciseCard } from "./types";
 import type { PracticeEntry } from "./practice-navigation";
 
 export type DashboardPath = { slug: string; title: string; items: { exerciseId: string }[] };
-export type DashboardRecommendation = PracticeEntry & { resume: boolean };
+type DashboardRecommendation = PracticeEntry & { resume: boolean };
 
 export function dashboardOverview({ catalog, paths, recommendation, currentPathSlug }: {
   catalog: ExerciseCard[];
