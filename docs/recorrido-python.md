@@ -1,14 +1,10 @@
 # Recorrido específico de Python
 
-Python conserva las 176 identidades comunes y añade 48 propias: 224 pasos
-(32/74/82/36 por nivel) en las cuatro rutas. Las identidades nuevas usan slugs
-`python-*` y no heredan completados. JavaScript y TypeScript conservan sus
-fuentes, orden, niveles, versiones publicadas y casos.
+Las instalaciones nuevas publican 224 pasos de Python (32/74/82/36). Las 176 identidades anteriores conservan su progreso. Las 48 nuevas tienen identificadores propios. Los datos históricos de otros lenguajes se conservan sin ofrecerlos en la práctica.
 
 - La secuencia vive en `src/lib/python-curriculum.ts`; el contenido en
   `prisma/python-content.ts`, `prisma/python-lessons.ts` y `prisma/python-help.ts`.
-- No hay migración: una versión puede contener solo Python. Cada lenguaje elige
-  su última versión publicada que contenga ese lenguaje.
+- La activación crea las rutas que falten y conserva las existentes. Se usa la última versión publicada que contenga Python.
 - La proyección se activa solo cuando el catálogo publicado contiene
   `python-constante`. Preparar borradores no cambia la experiencia; la activación
   es atómica y conserva datos de estudiantes y contenido personalizado.

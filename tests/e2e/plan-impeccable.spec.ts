@@ -91,7 +91,7 @@ test("una cuenta nueva entiende el progreso y distingue cambios pendientes de pr
   await expect(panel.getByText("Cambios sin guardar", { exact: true })).toBeVisible();
   await panel.getByRole("button", { name: "Guardar preferencias", exact: true }).click();
   await expect(panel.getByRole("status")).toHaveText("Tus preferencias están guardadas. Tu progreso no ha cambiado.");
-  await expect(panel.getByLabel("Lenguaje preferido", { exact: true }).locator('option[value="javascript"]')).toBeDisabled();
+  await expect(panel.getByLabel("Lenguaje preferido", { exact: true })).toHaveCount(0);
   await panel.getByRole("radio").last().check();
   await expect(panel.getByRole("status")).toHaveCount(0);
   await expect(panel.getByText("Cambios sin guardar", { exact: true })).toBeVisible();
@@ -153,7 +153,7 @@ test("configuración, cierre y repaso Python conservan reflujo, teclado y progre
 
     await page.goto("/rutas/desde-cero?lenguaje=python");
     const completion = page.getByRole("region", { name: "Ruta completada en Python", exact: true });
-    await expect(completion).toContainText("El progreso en los otros lenguajes es independiente.");
+    await expect(completion).not.toContainText("otros lenguajes");
     await expect(completion.getByRole("link", { name: "Cómo interpretar tu progreso", exact: true })).toHaveAttribute("href", "/progreso?lenguaje=python");
     await completion.scrollIntoViewIfNeeded();
     const interpretationBounds = (await completion.getByRole("link", { name: "Cómo interpretar tu progreso", exact: true }).boundingBox())!;
@@ -184,9 +184,7 @@ test("configuración, cierre y repaso Python conservan reflujo, teclado y progre
     await review.press("Enter");
     await expect(review).toHaveAttribute("aria-expanded", "false");
     await expect(review).toBeFocused();
-    const languageNav = page.getByRole("navigation", { name: "Lenguaje de la ruta" });
-    await expect(languageNav.getByText("JavaScript · Próximamente", { exact: true })).toBeVisible();
-    await expect(languageNav.getByRole("link", { name: "JavaScript", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("navigation", { name: "Lenguaje de la ruta" })).toHaveCount(0);
     expect(await snapshot()).toEqual(before);
   }
   expect(await db.userPreference.findUnique({ where: { userId: user.id } })).toEqual(preferences);

@@ -14,7 +14,6 @@ export function ExerciseRow({ exercise: e, language = "python", pathSlug, recomm
       <span className="exercise-row-title">{e.title}</span>
       {summary && <span className="exercise-row-summary">{summary}</span>}
       <span className="exercise-row-mobile-meta">{levelNames[e.level]} · {e.minutes} min</span>
-      {e.solvedOther && <span className="exercise-row-summary">Resuelto en otro lenguaje</span>}
     </span>
     <span className="exercise-row-state">{e.solved && <Check className="size-5 text-success-text" aria-hidden="true" />}<span className={recommended ? "exercise-row-cta" : undefined}>{recommended ? e.started ? "Continuar" : "Empezar" : exerciseState(e)}</span></span>
     <span className="exercise-row-level">{levelNames[e.level]}</span>

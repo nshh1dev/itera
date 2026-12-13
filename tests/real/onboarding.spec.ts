@@ -51,7 +51,7 @@ for (const [theme, width] of [["light", 1440], ["dark", 390]] as const) {
     await page.goto("/configuracion?seccion=aprendizaje");
     await expect(page.getByRole("dialog")).toHaveCount(0);
     const sections = page.getByRole("navigation", { name: "Secciones de configuración" });
-    await expect(page.getByLabel("Lenguaje preferido").locator('option[value="typescript"]')).toBeDisabled();
+    await expect(page.getByLabel("Lenguaje preferido")).toHaveCount(0);
     await expect(page.getByRole("radio", { name: /Intermedio/ })).toBeChecked();
     await page.getByRole("radio", { name: /Nunca he programado/ }).check();
     await page.getByRole("button", { name: "Guardar preferencias" }).click();
@@ -63,13 +63,13 @@ for (const [theme, width] of [["light", 1440], ["dark", 390]] as const) {
     await sections.getByRole("link", { name: "Mi cuenta", exact: true }).click();
     await expect(page.getByLabel("Nombre", { exact: true })).toHaveValue("Cambio pendiente");
     await sections.getByRole("link", { name: "Aprendizaje", exact: true }).click();
-    await expect(page.getByLabel("Lenguaje preferido")).toHaveValue("python");
+    await expect(page.getByLabel("Lenguaje preferido")).toHaveCount(0);
     await page.screenshot({ path: `.local/screenshots/settings-${theme}-${width}.png`, fullPage: true, animations: "disabled" });
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
     const profiles = await db.learningProfile.findMany({ where: { userId }, orderBy: { language: "asc" } });
     expect(profiles.map(profile => [profile.language, profile.declaredLevel])).toEqual([["python", "INITIATION"]]);
     await page.reload();
-    await expect(page.getByLabel("Lenguaje preferido")).toHaveValue("python");
+    await expect(page.getByLabel("Lenguaje preferido")).toHaveCount(0);
     await page.goto("/bienvenida");
     await expect(page).toHaveURL(/\/configuracion\?seccion=aprendizaje/);
   });

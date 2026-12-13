@@ -13,7 +13,7 @@ async function main() {
   const args = process.argv.slice(2);
   if (args.length > 1 || args.some(arg => !["--prepare", "--apply"].includes(arg))) throw new Error("Uso: npm run content:python -- [--prepare | --apply]");
   validatePythonCatalog();
-  console.log(`Python: ${pythonCatalog.length} actividades; ${pythonCatalog.filter(entry => !entry.baseline).length} nuevas. JavaScript y TypeScript no cambian.`);
+  console.log(`Python: ${pythonCatalog.length} actividades; ${pythonCatalog.filter(entry => !entry.baseline).length} nuevas.`);
   if (!args.length) { console.log("Vista previa sin conexión a base de datos ni escrituras. --prepare crea borradores; --apply valida en Piston y activa el lote Python."); return; }
   const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
   try {
@@ -46,7 +46,7 @@ async function main() {
       console.log(`Validado en Piston Python: ${entry.slug}`);
     }
     await activatePythonCatalog(db, snapshot);
-    console.log("Recorrido Python activado atómicamente. Rutas comunes, otros lenguajes e historial conservados.");
+    console.log("Recorrido Python activado atómicamente. Se conservan el historial y las rutas existentes.");
   } finally { await db.$disconnect(); }
 }
 main().catch(error => { console.error(error instanceof Error ? error.message : "No se pudo completar el catálogo Python."); process.exitCode = 1; });

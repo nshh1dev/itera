@@ -111,9 +111,7 @@ test("el historial agrupa versiones, pagina intentos y no mezcla lenguajes ni us
   await expect(history.getByRole("code")).toHaveText("# intento propio 11");
   expect(await page.content()).not.toContain("SOLO_JAVASCRIPT");
   await expect(page.locator("dl dd").first()).toHaveText(/1\s*\/\s*\d+/);
-  const languageNav = page.getByRole("navigation", { name: "Lenguaje del progreso" });
-  await expect(languageNav.getByText("JavaScript · Próximamente", { exact: true })).toBeVisible();
-  await expect(languageNav.getByRole("link", { name: "JavaScript", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Lenguaje del progreso" })).toHaveCount(0);
   await page.screenshot({ path: ".local/screenshots/ux-progress-desktop.png", fullPage: true });
 });
 

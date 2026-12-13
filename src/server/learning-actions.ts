@@ -11,12 +11,12 @@ import { getLearningSummary } from "@/server/learning";
 
 const learningSchema = z.object({ language: languageSchema, level: z.enum(levels), finishOnboarding: z.boolean().optional() });
 const idSchema = z.string().min(1).max(100);
-const unavailableLanguageMessage = "Ese lenguaje estará disponible próximamente. Elige Python.";
+const unavailableLanguageMessage = "El diagnóstico y las rutas están disponibles en Python.";
 
 export async function saveLearningPreferences(input: unknown) {
   const user = await requireUser();
   const parsed = learningSchema.safeParse(input);
-  if (!parsed.success) return { error: "Elige un lenguaje y un nivel." };
+  if (!parsed.success) return { error: "Elige un nivel para empezar." };
   const { language, level, finishOnboarding } = parsed.data;
   if (!isLanguageAvailable(language)) return { error: unavailableLanguageMessage };
   await db.$transaction([

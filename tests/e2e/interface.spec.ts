@@ -37,14 +37,14 @@ test("los filtros móviles muestran la selección y se pueden quitar sin cambiar
   await page.goto("/ejercicios?lenguaje=javascript");
   await expect(page.getByLabel("Nivel", { exact: true })).not.toBeVisible();
   await page.getByRole("button", { name: "Filtros", exact: true }).click();
-  await expect(page.getByLabel("Lenguaje", { exact: true }).locator('option[value="javascript"]')).toBeDisabled();
+  await expect(page.getByLabel("Lenguaje", { exact: true })).toHaveCount(0);
   await page.getByLabel("Nivel", { exact: true }).selectOption("ADVANCED");
   await expect(page).toHaveURL(/nivel=ADVANCED/);
   await expect(page.getByRole("link", { name: "Quitar filtro: Avanzado", exact: true })).toBeVisible();
-  await expect(page.getByLabel("Lenguaje", { exact: true })).toHaveValue("python");
+  await expect(page.getByLabel("Lenguaje", { exact: true })).toHaveCount(0);
   await page.getByRole("link", { name: "Quitar filtro: Avanzado", exact: true }).click();
   await expect(page.getByRole("link", { name: "Quitar filtro: Avanzado", exact: true })).toHaveCount(0);
-  await expect(page.getByLabel("Lenguaje", { exact: true })).toHaveValue("python");
+  await expect(page.getByLabel("Lenguaje", { exact: true })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
 });
 

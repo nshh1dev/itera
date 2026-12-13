@@ -5,12 +5,12 @@ export const devProfiles: { key: string; name: string; level: Level; languages: 
   { key: "nuevo", name: "Nora · Nuevo", level: "INITIATION", languages: ["python"], fractions: [0, 0, 0, 0] },
   { key: "iniciacion", name: "Inés · Iniciación", level: "INITIATION", languages: ["python"], fractions: [.25, 0, 0, 0] },
   { key: "principiante", name: "Pablo · Principiante", level: "BEGINNER", languages: ["python"], fractions: [1, .25, 0, 0] },
-  { key: "intermedio", name: "Irene · Intermedio", level: "INTERMEDIATE", languages: ["javascript"], fractions: [.75, .55, .35, 0] },
-  { key: "avanzado", name: "Álex · Avanzado", level: "ADVANCED", languages: ["typescript"], fractions: [1, 1, .8, .65] },
-  { key: "multilenguaje", name: "Mar · Multilenguaje", level: "INTERMEDIATE", languages: ["python", "javascript", "typescript"], fractions: [.5, .3, .15, 0] },
-  { key: "practica", name: "Luca · En práctica", level: "INITIATION", languages: ["javascript"], fractions: [0, 0, 0, 0], practice: true },
+  { key: "intermedio", name: "Irene · Intermedio", level: "INTERMEDIATE", languages: ["python"], fractions: [.75, .55, .35, 0] },
+  { key: "avanzado", name: "Álex · Avanzado", level: "ADVANCED", languages: ["python"], fractions: [1, 1, .8, .65] },
+  { key: "multilenguaje", name: "Mar · Repaso", level: "INTERMEDIATE", languages: ["python"], fractions: [.5, .3, .15, 0] },
+  { key: "practica", name: "Luca · En práctica", level: "INITIATION", languages: ["python"], fractions: [0, 0, 0, 0], practice: true },
   { key: "inactivo", name: "Olivia · Sin actividad reciente", level: "BEGINNER", languages: ["python"], fractions: [.6, .15, 0, 0], inactive: true },
-  { key: "desactivado", name: "Dani · Cuenta desactivada", level: "INTERMEDIATE", languages: ["python", "typescript"], fractions: [.5, .2, .1, 0], disabled: true },
+  { key: "desactivado", name: "Dani · Cuenta desactivada", level: "INTERMEDIATE", languages: ["python"], fractions: [.5, .2, .1, 0], disabled: true },
   { key: "admin", name: "Ada · Administración", level: "BEGINNER", languages: ["python"], fractions: [.3, .1, 0, 0], admin: true },
 ];
 

@@ -1,8 +1,7 @@
 export const languages = ["python", "javascript", "typescript"] as const;
 export type Language = (typeof languages)[number];
-// Lenguajes con catálogo y práctica habilitados en la interfaz. Los demás se
-// muestran como «Próximamente» y las rutas públicas los sustituyen por Python.
-const availableLanguages = ["python"] as const satisfies readonly Language[];
+// Las variantes históricas se conservan para leer catálogos anteriores.
+export const availableLanguages = ["python"] as const satisfies readonly Language[];
 export type AvailableLanguage = (typeof availableLanguages)[number];
 const defaultLanguage: AvailableLanguage = "python";
 export function isLanguageAvailable(language: Language): language is AvailableLanguage {
@@ -12,9 +11,6 @@ export function publicLanguage(value: string | null | undefined): AvailableLangu
   return isLanguageAvailable((value ?? "") as Language) ? (value as AvailableLanguage) : defaultLanguage;
 }
 export const languageNames: Record<Language, string> = { python: "Python", javascript: "JavaScript", typescript: "TypeScript" };
-export function languageOptionLabel(language: Language): string {
-  return isLanguageAvailable(language) ? languageNames[language] : `${languageNames[language]} · Próximamente`;
-}
 export const levels = ["INITIATION", "BEGINNER", "INTERMEDIATE", "ADVANCED"] as const;
 export type Level = (typeof levels)[number];
 export const categories = ["Fundamentos", "Cadenas", "Arreglos", "Algoritmos", "Estructuras", "Grafos"] as const;

@@ -4,7 +4,6 @@ import Editor, { loader, type Monaco } from "@monaco-editor/react";
 import type { editor } from "monaco-editor";
 import { useTheme } from "next-themes";
 import type { Language } from "@/lib/types";
-import { typescriptNodeDeclarations, type ProjectFile } from "@/lib/project";
 import { languageNames } from "@/lib/types";
 import { registerPythonCompletions } from "./python-completions";
 
@@ -54,7 +53,7 @@ function applyTheme(monaco: Monaco, dark: boolean) {
   monaco.editor.setTheme("itera");
 }
 
-export default function CodeEditor({ code, onChange, language, fontSize, onRun, onSubmit, readOnly = false, autocomplete, modelPath, projectFiles = [] }: { code: string; onChange: (value: string) => void; language: Language; fontSize: number; onRun: () => void; onSubmit: () => void; readOnly?: boolean; autocomplete?: boolean; modelPath?: string; projectFiles?: ProjectFile[] }) {
+export default function CodeEditor({ code, onChange, language, fontSize, onRun, onSubmit, readOnly = false, autocomplete, modelPath }: { code: string; onChange: (value: string) => void; language: Language; fontSize: number; onRun: () => void; onSubmit: () => void; readOnly?: boolean; autocomplete?: boolean; modelPath?: string; }) {
   const { resolvedTheme } = useTheme();
   const monacoRef = useRef<Monaco | null>(null);
   const [mountedMonaco, setMountedMonaco] = useState<Monaco | null>(null);
@@ -65,19 +64,10 @@ export default function CodeEditor({ code, onChange, language, fontSize, onRun, 
     const provider = registerPythonCompletions(mountedMonaco, editorRef.current);
     return () => provider.dispose();
   }, [mountedMonaco, suggest]);
-  const projectLibs = useRef<{ dispose(): void }[]>([]);
   const modelFolder = modelPath?.split("/")[0];
   const callbacks = useRef({ onRun, onSubmit });
   useEffect(() => { callbacks.current = { onRun, onSubmit }; }, [onRun, onSubmit]);
   useEffect(() => { if (monacoRef.current) applyTheme(monacoRef.current, resolvedTheme === "dark"); }, [resolvedTheme]);
-  useEffect(() => {
-    if (!mountedMonaco || language !== "typescript" || !modelPath) return;
-    projectLibs.current.forEach(lib => lib.dispose());
-    projectLibs.current = projectFiles.filter(file => file.path !== modelPath.split("/").at(-1) && file.path.toLowerCase().endsWith(".ts")).map(file =>
-      mountedMonaco.typescript.typescriptDefaults.addExtraLib(file.content, `file:///itera/${modelPath.split("/")[0]}/${file.path}`),
-    );
-    return () => { projectLibs.current.forEach(lib => lib.dispose()); projectLibs.current = []; };
-  }, [mountedMonaco, language, modelPath, projectFiles]);
   useEffect(() => {
     if (!mountedMonaco || !modelFolder) return;
     const prefix = `file:///itera/${encodeURIComponent(modelFolder)}/`;
@@ -98,8 +88,6 @@ export default function CodeEditor({ code, onChange, language, fontSize, onRun, 
     beforeMount={monaco => {
       monacoRef.current = monaco;
       applyTheme(monaco, resolvedTheme === "dark");
-      monaco.typescript.typescriptDefaults.setCompilerOptions({ strict: true, target: monaco.typescript.ScriptTarget.ES2022, module: monaco.typescript.ModuleKind.CommonJS, moduleResolution: monaco.typescript.ModuleResolutionKind.NodeJs, noEmit: true, allowNonTsExtensions: true });
-      monaco.typescript.typescriptDefaults.addExtraLib(typescriptNodeDeclarations, "file:///itera-node-fs.d.ts");
     }}
     onMount={(editor, monaco) => {
       editorRef.current = editor;
@@ -108,7 +96,7 @@ export default function CodeEditor({ code, onChange, language, fontSize, onRun, 
       editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.Enter, () => callbacks.current.onSubmit());
     }}
     onChange={value => onChange(value ?? "")}
-    options={{ readOnly, fontFamily: "Geist Mono, monospace", fontSize, lineHeight: Math.round(fontSize * 1.8), minimap: { enabled: false }, padding: { top: 20, bottom: 20 }, scrollBeyondLastLine: false, automaticLayout: true, tabSize: language === "python" ? 4 : 2, insertSpaces: true, wordWrap: "on", bracketPairColorization: { enabled: false }, renderLineHighlight: "line", overviewRulerLanes: 0, hideCursorInOverviewRuler: true, lineNumbersMinChars: 3, folding: false, glyphMargin: false, contextmenu: false, ariaLabel: `Editor de código ${languageNames[language]}`, accessibilitySupport: "auto", scrollbar: { verticalScrollbarSize: 8, horizontalScrollbarSize: 8 },
+    options={{ readOnly, fontFamily: "Geist Mono, monospace", fontSize, lineHeight: Math.round(fontSize * 1.8), minimap: { enabled: false }, padding: { top: 20, bottom: 20 }, scrollBeyondLastLine: false, automaticLayout: true, tabSize: 4, insertSpaces: true, wordWrap: "on", bracketPairColorization: { enabled: false }, renderLineHighlight: "line", overviewRulerLanes: 0, hideCursorInOverviewRuler: true, lineNumbersMinChars: 3, folding: false, glyphMargin: false, contextmenu: false, ariaLabel: `Editor de código ${languageNames[language]}`, accessibilitySupport: "auto", scrollbar: { verticalScrollbarSize: 8, horizontalScrollbarSize: 8 },
       quickSuggestions: suggest ? { other: true, comments: false, strings: false } : false,
       ...(language === "python" && autocomplete !== undefined && { wordBasedSuggestions: "off" as const }),
       ...(suggest && {

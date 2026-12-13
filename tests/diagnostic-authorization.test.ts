@@ -16,6 +16,7 @@ test("diagnósticos: lectura, borradores, finalización y ejecución respetan al
   let closeDuringReservation = false;
   const scheduled: unknown[] = [];
   const queries: Record<string, unknown>[] = [];
+  let variantLanguage = "python";
   type ItemWhere = { id: string; variantId: string; diagnostic: { userId: string; finishedAt: null } };
   const db = {
     $executeRaw: async () => {},
@@ -51,7 +52,7 @@ test("diagnósticos: lectura, borradores, finalización y ejecución respetan al
         return where.id === "item-a" && where.variantId === "variante" && where.diagnostic.userId === "cuenta-a" && !finishedAt ? { id: "item-a" } : null;
       },
     },
-    exerciseVariant: { findFirst: async () => ({ id: "variante", language: "javascript", tests: [{ visible: true }] }) },
+    exerciseVariant: { findFirst: async () => ({ id: "variante", language: variantLanguage, tests: [{ visible: true }] }) },
     submission: {
       findUnique: async ({ where }: { where: { userId_idempotencyKey: { userId: string } } }) => {
         queries.push(where);
@@ -177,6 +178,9 @@ test("diagnósticos: lectura, borradores, finalización y ejecución respetan al
       assert.equal((await execute()).status, 404);
       user = { id: "cuenta-a", onboardingStep: 0 };
       assert.equal((await execute({ variantId: "otra-variante" })).status, 404);
+      variantLanguage = "javascript";
+      assert.equal((await execute()).status, 404);
+      variantLanguage = "python";
       finishedAt = new Date();
       assert.equal((await execute()).status, 404);
       finishedAt = null;

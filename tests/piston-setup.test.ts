@@ -4,7 +4,7 @@ import { createServer } from "node:http";
 import { spawn } from "node:child_process";
 import type { AddressInfo } from "node:net";
 
-test("prepara runtimes usando language_version del contrato real de Piston", async () => {
+test("prepara únicamente Python usando language_version del contrato real de Piston", async () => {
   const installations: {language:string;version:string}[]=[];
   const server=createServer(async(req,res)=>{
     res.setHeader("Content-Type","application/json");
@@ -28,6 +28,6 @@ test("prepara runtimes usando language_version del contrato real de Piston", asy
     let stderr="";child.stderr.on("data",chunk=>stderr+=chunk);
     const status=await new Promise<number|null>((resolve,reject)=>{child.on("error",reject);child.on("close",resolve);});
     assert.equal(status,0,stderr);
-    assert.deepEqual(installations,[{language:"python",version:"3.12.0"},{language:"typescript",version:"5.0.3"}]);
+    assert.deepEqual(installations,[{language:"python",version:"3.12.0"}]);
   }finally{await new Promise<void>(resolve=>server.close(()=>resolve()));}
 });

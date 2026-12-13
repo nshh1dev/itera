@@ -24,7 +24,7 @@ export const editorialSchema = educationalMetadataSchema.extend({
   constraints: z.array(editorialTextSchema.min(1).max(500)).max(10),
   runtimeMode: z.enum(runtimeModes).default("FUNCTION"),
   conceptRule: z.union([z.literal(""), z.enum(conceptRules)]).default(""),
-  python: variantSchema, javascript: variantSchema, typescript: variantSchema,
+  python: variantSchema, javascript: variantSchema.optional(), typescript: variantSchema.optional(),
   projects: projectMapSchema, projectSolutions: projectSolutionMapSchema,
    tests: z.array(z.object({ input: z.json(), expected: z.json(), expectedFiles: z.array(z.object({ path: z.string(), content: z.string() }).strict()).optional(), expectedPersistence: z.json().optional(), visible: z.boolean(), explanation: editorialTextSchema.max(1000).default("") })).min(1).max(10),
 }).superRefine((data, context) => {
@@ -49,8 +49,8 @@ export const editorialSchema = educationalMetadataSchema.extend({
     }
   }
   const projects = Object.values(data.projects ?? {}).filter((project): project is NonNullable<typeof project> => !!project);
-  if (projects.some(project => project.verifyPersistence) && (projects.length !== 3 || projects.some(project => !project.verifyPersistence))) {
-    context.addIssue({ code: "custom", path: ["projects"], message: "La persistencia debe activarse en las tres variantes del ejercicio." });
+  if (projects.some(project => project.verifyPersistence) && (projects.length !== (data.javascript || data.typescript ? 3 : 1) || projects.some(project => !project.verifyPersistence))) {
+    context.addIssue({ code: "custom", path: ["projects"], message: "La persistencia debe activarse en todas las variantes del ejercicio." });
   }
   for (const [index, test] of data.tests.entries()) {
     if (projects.length) {

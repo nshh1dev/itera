@@ -4,8 +4,8 @@ import { editorialHasChanges, readEditorialDraft } from "../src/lib/editorial-dr
 import type { EditorialData } from "../src/components/admin-editor";
 
 const variant = { starter: "código", solution: "referencia", explanation: "explicación" };
-const emptyLanguageJson = { python: "", javascript: "", typescript: "" };
-const initial: EditorialData = { id: "ejercicio", versionId: "version-2", versionNumber: 2, published: true, slug: "ejercicio", title: "Título", description: "Descripción", statement: "Enunciado", objective: "Objetivo", prerequisites: [], practiceGoals: [], prerequisiteSlugs: [], complexity: "", commonErrors: [], activityType: "PRACTICE", runtimeMode: "FUNCTION", category: "Fundamentos", level: "BEGINNER", minutes: 10, hints: [], constraints: [], python: variant, javascript: variant, typescript: variant, projects: emptyLanguageJson, projectSolutions: emptyLanguageJson, tests: "[]" };
+const emptyLanguageJson = { python: "" };
+const initial: EditorialData = { id: "ejercicio", versionId: "version-2", versionNumber: 2, published: true, slug: "ejercicio", title: "Título", description: "Descripción", statement: "Enunciado", objective: "Objetivo", prerequisites: [], practiceGoals: [], prerequisiteSlugs: [], complexity: "", commonErrors: [], activityType: "PRACTICE", runtimeMode: "FUNCTION", category: "Fundamentos", level: "BEGINNER", minutes: 10, hints: [], constraints: [], python: variant, projects: emptyLanguageJson, projectSolutions: emptyLanguageJson, tests: "[]" };
 
 test("los cambios pendientes dependen del contenido, no de los estados devueltos por el servidor", () => {
   assert.equal(editorialHasChanges({ ...initial, published: false, versionNumber: 3 }, initial), false);
@@ -59,5 +59,5 @@ test("en una ficha nueva se recupera también el slug todavía sin guardar", () 
 });
 
 test("rechaza copias dañadas, demasiado grandes o con campos de tipos distintos", () => {
-  for (const value of [null, "{", "null", "[]", JSON.stringify({ ...initial, title: 1 }), JSON.stringify({ ...initial, hints: [null] }), JSON.stringify({ ...initial, minutes: null }), JSON.stringify({ ...initial, python: null }), JSON.stringify({ ...initial, javascript: { ...variant, typeContract: 123 } }), JSON.stringify({ ...initial, tests: "x".repeat(10_000_001) })]) assert.equal(readEditorialDraft(value, initial), null);
+  for (const value of [null, "{", "null", "[]", JSON.stringify({ ...initial, title: 1 }), JSON.stringify({ ...initial, hints: [null] }), JSON.stringify({ ...initial, minutes: null }), JSON.stringify({ ...initial, python: null }), JSON.stringify({ ...initial, python: { ...variant, typeContract: 123 } }), JSON.stringify({ ...initial, tests: "x".repeat(10_000_001) })]) assert.equal(readEditorialDraft(value, initial), null);
 });

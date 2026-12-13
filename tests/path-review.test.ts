@@ -96,8 +96,7 @@ test("el cierre de ruta depende del catálogo del usuario y lenguaje, sin escrib
     await t.test("los lenguajes no disponibles se sustituyen por Python y otra cuenta no hereda el cierre", async () => {
       const html = await render("javascript");
       assert.match(html, /Ruta completada en Python/);
-      assert.match(html, /JavaScript · Próximamente/);
-      assert.match(html, /TypeScript · Próximamente/);
+      assert.doesNotMatch(html, /JavaScript|TypeScript|Próximamente/);
       user = { id: "otra-cuenta", preference: { language: "python" } };
       assert.doesNotMatch(await render(), /Ruta completada en/);
     });
@@ -129,7 +128,7 @@ test("Python remite a Progreso sin duplicar advertencias; los otros lenguajes co
     const completion = renderToStaticMarkup(createElement(PathCompletion, { language, count: 1 }));
     const review = renderToStaticMarkup(createElement(PathReview, { pathSlug: "desde-cero", language, modules: [], exercises: [] }));
     assert.match(completion, /el ejercicio publicado/);
-    assert.match(completion, /El progreso en los otros lenguajes es independiente/);
+    assert.doesNotMatch(completion, /otros lenguajes/);
     assert.match(completion, /href="#path-readiness"/);
     if (language === "python") {
       assert.doesNotMatch(completion + review, /dominio/);

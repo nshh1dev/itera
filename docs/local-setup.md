@@ -26,7 +26,7 @@ npm run docker:configure
 npm run docker:build
 node scripts/docker.mjs up -d --wait database piston
 npm run docker:prepare
-node scripts/docker.mjs run --rm --no-deps app npm run content:replace -- --apply
+node scripts/docker.mjs run --rm --no-deps app npm run content:python -- --apply
 npm run docker:up
 ```
 
@@ -34,15 +34,7 @@ Abre **http://127.0.0.1:3000**. La primera activación puede tardar varios minut
 descarga la imagen de Piston, prepara sus runtimes y valida referencias y plantillas
 antes de publicar. Sin Piston no se publica el catálogo nuevo.
 
-`content:replace` activa las 176 actividades comunes. Para el recorrido completo de
-Python (224 pasos), ejecuta después:
-
-```sh
-node scripts/docker.mjs exec -T app npm run content:python -- --apply
-```
-
-No uses `content:replace` para esa ampliación; su procedimiento y sus límites están en
-[recorrido-python.md](recorrido-python.md).
+La activación publica los 224 pasos de Python en cuatro rutas. Si ya tenías una instalación, sigue la [guía de actualización](recorrido-python.md).
 
 `npm run docker:configure` crea `.local/docker.env` con secretos aleatorios; no usa ni
 modifica el `.env` del modo nativo. Respalda ese archivo de forma privada: contiene la
@@ -70,13 +62,10 @@ Los detalles propios de un equipo concreto, si existen, se guardan en
 ### Actualizar el catálogo
 
 ```sh
-node scripts/docker.mjs exec -T app npm run content:replace -- --apply
+node scripts/docker.mjs exec -T app npm run content:python -- --apply
 ```
 
-Las revisiones posteriores usan `content:revisions -- --apply`; el recorrido Python
-tiene su propio procedimiento en [recorrido-python.md](recorrido-python.md). No hace
-falta resetear la base: se conservan cuentas, intentos, borradores y progreso. Detalles
-en [currículo](curriculum.md).
+Respalda los datos antes de actualizar. El [recorrido de Python](recorrido-python.md) conserva los identificadores, intentos y borradores. Si hay revisiones locales incompatibles, la operación se detiene sin sobrescribirlas.
 
 ## Modo nativo
 
@@ -128,12 +117,10 @@ no lo inicia ni lo detiene.
 Con Piston preparado:
 
 ```sh
-npm run content:replace -- --apply
+npm run content:python -- --apply
 ```
 
-La validación publica 176 actividades comunes. Para el recorrido completo de Python
-(224 pasos) sigue [recorrido-python.md](recorrido-python.md). Sin Piston no se publica
-el catálogo nuevo ni se retira el anterior.
+La validación publica las 224 actividades de Python. Si falla, se conserva la publicación anterior.
 
 ### Inicios siguientes y cierre
 
@@ -153,7 +140,7 @@ Para terminar:
 - `npm run db:stop` detiene solo el clúster privado del proyecto; no una base externa ni
   la base Docker.
 
-`npm run doctor` comprueba configuración, base, editor, Docker y lenguajes del ejecutor
+`npm run doctor` comprueba configuración, base, editor, Docker y el entorno de ejecución
 sin mostrar credenciales. Si necesitas investigar PostgreSQL, consulta
 `.local/postgres.log`.
 
@@ -168,9 +155,8 @@ sin mostrar credenciales. Si necesitas investigar PostgreSQL, consulta
 | `npm run db:migrate` / `npm run db:seed` | Migraciones y catálogo en borrador. |
 | `npm run db:seed:users -- --apply` | Crear perfiles ficticios sin sobrescribir cuentas. |
 | `npm run db:studio` | Inspección local mediante Prisma Studio. |
-| `npm run content:replace` | Previsualizar la sustitución; `-- --apply` valida en Piston y activa. |
-| `npm run content:python` | Preparar o activar el recorrido Python; ver su guía. |
-| `npm run content:revisions` | Preparar revisiones sin publicar ni modificar versiones existentes. |
+| `npm run content:python` | Validar las fuentes de Python; `-- --apply` valida en Piston y activa. |
+| `npm run content:revisions` | Validar fuentes de Python. Con `-- --apply` prepara borradores sin publicar. |
 | `npm run content:paths` / `npm run content:metadata` | Actualizar navegación o metadatos de forma explícita. |
 | `npm run content:audit` | Auditar el catálogo y sus reglas conceptuales. |
 | `npm run doctor` | Estado de dependencias locales. |

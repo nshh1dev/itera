@@ -5,7 +5,6 @@ import { executionSchema } from "@/lib/validation";
 import { reportOperationalFailure } from "@/server/operational-failure";
 import { availableRuntime } from "@/server/execution/piston";
 import { evaluateSubmission, expireInterruptedSubmissions } from "@/server/execution/service";
-import type { Language } from "@/lib/types";
 import { readLimitedJson, RequestBodyTooLarge } from "@/lib/request-body";
 import { maximumExecutionBodyBytes } from "@/lib/execution-limits";
 import { sameSubmissionFiles } from "@/lib/project-request";
@@ -37,7 +36,7 @@ export async function POST(request: Request) {
   const diagnosticWhere = { id: input.diagnosticItemId, variantId: input.variantId, diagnostic: { userId: user.id, finishedAt: null } };
   if (input.diagnosticItemId && !await db.diagnosticItem.findFirst({ where: diagnosticWhere })) return NextResponse.json({ error: "Diagnóstico no disponible." }, { status: 404 });
   const variant = await db.exerciseVariant.findFirst({ where: { id: input.variantId, ...(!input.diagnosticItemId ? { version: { published: true, exercise: { published: true } } } : {}) }, select: { id: true, language: true, project: true, tests: { select: { visible: true } } } });
-  if (!variant) return NextResponse.json({ error: "Ejercicio no disponible." }, { status: 404 });
+  if (variant?.language !== "python") return NextResponse.json({ error: "Ejercicio no disponible." }, { status: 404 });
   let projectFiles: ReturnType<typeof validateProjectSnapshot> | undefined;
   try {
     if (input.mode === "tests" && (input.diagnosticItemId || !variant.project)) return NextResponse.json({ error: "Las pruebas propias solo están disponibles en proyectos publicados." }, { status: 400 });
@@ -47,7 +46,7 @@ export async function POST(request: Request) {
       if (input.mode === "tests" && !validateProjectDefinition(variant.project).testEntrypoint) return NextResponse.json({ error: "Este proyecto no tiene un archivo de pruebas propias." }, { status: 400 });
     } else if (input.files || !input.code) return NextResponse.json({ error: "Este ejercicio requiere código de un archivo." }, { status: 400 });
   } catch { return NextResponse.json({ error: "Los archivos no coinciden con la versión actual del proyecto. Revisa los archivos antes de volver a intentarlo." }, { status: 400 }); }
-  try { await availableRuntime(variant.language as Language); }
+  try { await availableRuntime(variant.language); }
   catch {
     reportOperationalFailure("execution.runtime");
     return NextResponse.json({ error: "No pudimos iniciar la evaluación. Inténtalo de nuevo en unos momentos." }, { status: 503 });

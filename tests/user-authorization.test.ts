@@ -49,7 +49,7 @@ test("intentos y borradores usan la identidad de sesión, nunca la enviada por e
           calls++;
           assert.equal(where.userId, user?.id);
           assert.equal(where.diagnosticItemId, null);
-          assert.deepEqual(where.variant, { language: "javascript", version: { exerciseId: "ejercicio", exercise: { published: true } } });
+          assert.deepEqual(where.variant, { language: "python", version: { exerciseId: "ejercicio", exercise: { published: true } } });
           assert.equal(skip, 10);
           assert.equal(take, 11);
           assert.deepEqual(Object.keys(select).sort(), ["id", "code", "files", "status", "mode", "passedCount", "totalCount", "createdAt", "variant"].sort());
@@ -111,7 +111,7 @@ test("intentos y borradores usan la identidad de sesión, nunca la enviada por e
 
     await t.test("el historial multarchivo conserva la instantánea propia sin exponer el manifiesto ni casos", async () => {
       projectHistory = true;
-      const input = { exerciseId: "ejercicio", language: "javascript", page: 1, userId: "cuenta-a" };
+      const input = { exerciseId: "ejercicio", language: "python", page: 1, userId: "cuenta-a" };
       assert.deepEqual(await getExerciseAttempts(input), { entries: [], more: false });
       user = { id: "cuenta-a" };
       const own = await getExerciseAttempts(input);
@@ -123,7 +123,7 @@ test("intentos y borradores usan la identidad de sesión, nunca la enviada por e
     });
 
     await t.test("historial ignora un userId falsificado y no selecciona resultados de casos", async () => {
-      const input = { exerciseId: "ejercicio", language: "javascript", page: 1, userId: "cuenta-a" };
+      const input = { exerciseId: "ejercicio", language: "python", page: 1, userId: "cuenta-a" };
       assert.deepEqual(await getExerciseAttempts(input), { entries: [], more: false });
       user = { id: "cuenta-a" };
       const own = await getExerciseAttempts(input);
@@ -162,11 +162,11 @@ test("intentos y borradores usan la identidad de sesión, nunca la enviada por e
       assert.equal((await query("intento-a")).status, 401);
       const draft = await saveDraft({ variantId: "variante", code: "intrusión", revision: 0 });
       assert.equal("kind" in draft && draft.kind, "auth");
-      await assert.rejects(getExerciseAttempts({ exerciseId: "ejercicio", language: "javascript", page: 1 }), /sin sesión/);
+      await assert.rejects(getExerciseAttempts({ exerciseId: "ejercicio", language: "python", page: 1 }), /sin sesión/);
       assert.equal(calls, before);
       user = { id: "cuenta-b" };
       assert.equal((await query("x".repeat(101))).status, 400);
-      assert.deepEqual(await getExerciseAttempts({ exerciseId: "ejercicio", language: "javascript", page: -1 }), { error: "No pudimos identificar el historial.", entries: [], more: false });
+      assert.deepEqual(await getExerciseAttempts({ exerciseId: "ejercicio", language: "python", page: -1 }), { error: "No pudimos identificar el historial.", entries: [], more: false });
       const invalid = await saveDraft({ variantId: "variante", code: "intrusión", revision: -1 });
       assert.equal("kind" in invalid && invalid.kind, "invalid");
       assert.equal(calls, before);
