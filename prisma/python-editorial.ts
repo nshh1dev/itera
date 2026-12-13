@@ -629,9 +629,9 @@ export const pythonEditorialRevisions: Record<string, EditorialRevision> = {
   ) },
   "logica-vocales": { statement: statement(
     "Completa el recorrido y su condición para contar vocales. La plantilla ya prepara la conversión a minúsculas y el contador.",
-    "data es un texto ASCII de hasta 1000 caracteres; puede estar vacío.",
+    "data es un texto de hasta 1000 caracteres. Puede estar vacío y contener caracteres ASCII y vocales con tilde (á, é, í, ó, ú y sus mayúsculas).",
     "Devuelve cuántas apariciones de a, e, i, o, u contiene, tanto en mayúsculas como en minúsculas. No cuentes otras letras ni vocales acentuadas. El texto vacío devuelve 0.",
-  ) },
+  ), constraints: [] },
   "logica-invierte": { statement: statement(
     "Corrige cómo se construye el resultado de la plantilla: ya recorre los caracteres, pero los añade en el orden original.",
     "data es un texto ASCII de hasta 1000 caracteres; puede estar vacío.",

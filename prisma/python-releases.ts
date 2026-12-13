@@ -126,4 +126,6 @@ export const knownPythonReleases: readonly string[] = [
   "52f83501a8b9a61a17383d1b91da85d5169da92e5780d0d6487de01e6c954da1",
   // Ayudas de Iniciación, multiplicación con constante y catorce casos de contraste.
   "c36418cbc5e9d202ccd37bae9382a2e33cbf0046139fd019d9b10daa43167ee2",
+  // Principiante: ayudas, contrato de vocales y 23 casos de contraste.
+  "de875cb84ec4db439f06d13ee0d68552a3d4d209b693291866d9c37d01ca5f19",
 ];

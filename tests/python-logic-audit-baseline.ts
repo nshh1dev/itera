@@ -1,5 +1,6 @@
 import type { VersionContent } from "../prisma/editorial-revision";
 import { logicExercises } from "../prisma/logic-content";
+import { beforePythonBeginnerLogic } from "./python-beginner-logic-baseline";
 
 // Reconstrucción de la entrega previa para las huellas editoriales históricas.
 export const previousCaseCounts: Record<string, number> = {
@@ -10,6 +11,7 @@ export const previousCaseCounts: Record<string, number> = {
 };
 
 export function beforePythonLogicAudit(slug: string, content: VersionContent): VersionContent {
+  content = beforePythonBeginnerLogic(slug, content);
   const count = previousCaseCounts[slug];
   if (count) content = { ...content, variants: content.variants.map(v => ({ ...v, tests: v.tests.slice(0, count) })) };
   if (content.level !== "INITIATION") return content;

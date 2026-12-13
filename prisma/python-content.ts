@@ -7,6 +7,7 @@ import { editorialTestsIssue } from "../src/lib/editorial-tests";
 import { prerequisiteIssue } from "../src/lib/curriculum";
 import type { Json } from "../src/lib/types";
 import { pythonMistakes, pythonCaseHelp, pythonSharedCaseHelp, pythonIntroHelp } from "./python-help";
+import { pythonBeginnerHelp } from "./python-beginner-help";
 import type { ConceptRule } from "../src/lib/concept-validation";
 import { pythonCosts } from "./python-costs";
 import { pythonEditorialRevisions } from "./python-editorial";
@@ -80,10 +81,27 @@ const pythonOverrides: Record<string, PythonOverride> = {
     input: "8\n3\n", expected: "false\n",
     explanation: "El primer valor es mayor que el segundo, pero no igual. Cambiar el orden de dos valores distintos no cambia la respuesta.",
   }] },
-  "logica-mayor-tres": { extraTests: [{
-    input: { a: 12, b: 4, c: 7 }, expected: 12,
-    explanation: "El primer valor supera a los dos siguientes y sigue siendo el mayor aunque el tercero supere al segundo.",
-  }] },
+  "logica-mayor-tres": { extraTests: [
+    { input: { a: 12, b: 4, c: 7 }, expected: 12, explanation: "El primer valor supera a los dos siguientes y sigue siendo el mayor aunque el tercero supere al segundo." },
+    { input: { a: 1, b: 3, c: 6 }, expected: 6, explanation: "El máximo cambia dos veces. Aunque b supere a a, todavía hay que comparar c con el nuevo candidato." },
+  ] },
+  "logica-dos-requisitos": { extraTests: [{ input: 30, expected: true, explanation: "30 es divisible por 3 y por 5. No solo el primer múltiplo común positivo cumple ambos requisitos." }] },
+  "logica-multiplos": { extraTests: [{ input: { n: 11, divisor: 3 }, expected: 3, explanation: "Solo cuentan 3, 6 y 9. Redondear 11 / 3 al entero más cercano incluiría un cuarto múltiplo fuera del intervalo." }] },
+  "python-omite-negativos": { extraTests: [{ input: [5, -1, 0, -2, 5, 1], expected: [5, 0, 5, 1], explanation: "Omitir negativos no ordena los demás valores: el cero queda entre las dos apariciones de 5." }] },
+  "logica-suma-lista": { extraTests: [{ input: [4, -1, 4], expected: 7, explanation: "Cada posición aporta su valor: el segundo 4 también se suma." }] },
+  "logica-cuenta-condicion": { extraTests: [{ input: [2, 2, -2, 0, 2], expected: 3, explanation: "Hay tres posiciones positivas aunque todas contengan el mismo número." }] },
+  "logica-filtra-lista": { extraTests: [{ input: { values: [-1, -3, 4, -1], minimo: -1 }, expected: [-1, 4, -1], explanation: "Ambas apariciones del límite negativo se conservan, una antes del 4 y otra después." }] },
+  "logica-minusculas": { extraTests: [{ input: "  A! B  ", expected: "  a! b  ", explanation: "Solo cambian las letras. Los dos espacios de cada extremo forman parte del texto." }] },
+  "logica-invierte": { extraTests: [{ input: " Ab!", expected: "!bA ", explanation: "El espacio inicial se convierte en el último carácter; la exclamación pasa al principio." }] },
+  "logica-palabras": { extraTests: [{ input: "sol  sol luz", expected: 3, explanation: "Las dos apariciones de sol cuentan por separado; los espacios intermedios no son una palabra." }] },
+  "python-recorta": { extraTests: [{ input: { valores: [7, 0, -2, 9, 5], inicio: 1, fin: 3 }, expected: [0, -2], explanation: "El tramo es interior: comienza en el índice 1 y excluye tanto el índice 3 como todo lo posterior." }] },
+  "python-desempaqueta": { extraTests: [{ input: [9, -1], expected: [-1, 9], explanation: "El segundo valor pasa al primer lugar aunque sea el menor. Intercambiar no es ordenar de mayor a menor." }] },
+  "python-enumera": { extraTests: [{ input: ["sol", "a", "sol"], expected: [[1, "sol"], [2, "a"], [3, "sol"]], explanation: "Dos apariciones de sol ocupan posiciones diferentes. Las palabras conservan su orden de llegada." }] },
+  "python-actualiza-diccionario": { extraTests: [{ input: { valores: { a: 0, b: 4, c: 2 }, clave: "b", nuevo: -5 }, expected: { a: 0, b: -5, c: 2 }, explanation: "Sustituir b conserva a con valor cero y c con valor dos." }] },
+  "python-borra-clave": { extraTests: [{ input: { valores: { a: 5, b: 5, c: 0 }, clave: "b" }, expected: { a: 5, c: 0 }, explanation: "Se elimina la clave b, no todas las parejas que tengan su mismo valor." }] },
+  "python-recorre-pares": { extraTests: [{ input: { z: -5, ab: 1, a: 9 }, expected: ["a: 9", "ab: 1", "z: -5"], explanation: "Las claves se ordenan alfabéticamente, con a antes de ab, sin ordenar por las cantidades." }] },
+  "python-lista-registros": { extraTests: [{ input: [{ nombre: "sal", cantidad: 4 }, { nombre: "sal", cantidad: 4 }, { nombre: "pan", cantidad: 1 }], expected: 9, explanation: "Incluso dos fichas idénticas representan dos aportaciones: 4 + 4 + 1." }] },
+  "logica-localiza-error": { extraTests: [{ input: { valores: [5, 8, 0], indice: 2 }, expected: 0, explanation: "La última posición aún es válida y contiene cero. Hay que comprobar el índice, no el valor obtenido." }] },
   "python-centinela": { extraTests: [{
     input: [-3, -3, 0, 5, 0, 8], expected: [-3, -3],
     explanation: "El primer cero termina el recorrido. Conserva las dos apariciones anteriores de -3 e ignora incluso el segundo cero.",
@@ -265,6 +283,7 @@ const pythonOverrides: Record<string, PythonOverride> = {
     statement: "data es un diccionario con cantidad, un entero entre -1000 y 1000 o None (null en JSON). Devuelve el texto 'ausente' si es None, 'invalido' si es negativo y 'valido' en los demás casos, incluido cero. La clave siempre existe: distingue su valor ausente de una clave que falta.",
   },
   "logica-sin-estado-global": {
+    extraTests: [{ input: { base: 3, tasas: [5, -4, 5] }, expected: [8, -1, 8], explanation: "Las tres tasas se aplican sobre 3 en el orden recibido, incluida la tasa repetida." }],
     statement: "Construye una auxiliar que reciba base y tasa como argumentos, sin depender de una tasa exterior fija. data es un diccionario con base y tasas, una lista de hasta 100 enteros. Los enteros están entre -1000 y 1000. Devuelve una lista con base + tasa para cada tasa en orden, usando siempre la misma base. La plantilla no contiene aún la auxiliar. La comprobación evalúa los resultados, no la organización interna.",
   },
   "logica-registro-compartido": {
@@ -300,11 +319,15 @@ const pythonOverrides: Record<string, PythonOverride> = {
   "python-empareja": { extraTests: [
     { input: { a: [1, 2], b: [] }, expected: [], explanation: "Sin valores en b no se puede completar ninguna pareja." },
     { input: { a: [1, 2], b: [3, 4] }, expected: [[1, 3], [2, 4]], explanation: "Con igual longitud se emparejan todas las posiciones, sin perder la última." },
+    { input: { a: [9, 1, 7], b: [6, 4] }, expected: [[9, 6], [1, 4]], explanation: "Cada posición empareja valores sin ordenarlos antes. El 7 no tiene pareja." },
   ] },
-  "logica-vocales": { extraTests: [{ input: "áéíóú AE", expected: 2, explanation: "Solo A y E cuentan; las vocales acentuadas quedan fuera del contrato." }] },
+  "logica-vocales": { extraTests: [{ input: "áéíóú AE", expected: 2, explanation: "Solo A y E cuentan; las vocales acentuadas no se suman." }] },
   "logica-carrito": { extraTests: [{ input: { items: [{ precio: 3, cantidad: 2 }, { precio: 5, cantidad: 1 }], descuento: 50 }, expected: 5.5, explanation: "Los subtotales 6 y 5 suman 11; descontar el 50 % deja 5.5." }] },
   "logica-notas": { extraTests: [{ input: [4, 5], expected: { aprobados: 1, media: 4.5 }, explanation: "Solo 5 aprueba; la media de ambas notas es 9 / 2, sin truncar a 4." }] },
-  "logica-gastos-validacion": { extraTests: [{ input: [{ categoria: "otra", importe: 9 }, { categoria: "casa", importe: 2 }], expected: { total: 2, porCategoria: { casa: 2 }, rechazados: 1 }, explanation: "Rechazar otra no debe impedir aceptar los 2 céntimos de casa posteriores." }] },
+  "logica-gastos-validacion": { extraTests: [
+    { input: [{ categoria: "otra", importe: 9 }, { categoria: "casa", importe: 2 }], expected: { total: 2, porCategoria: { casa: 2 }, rechazados: 1 }, explanation: "Rechazar otra no debe impedir aceptar los 2 céntimos de casa posteriores." },
+    { input: [{ categoria: "ocio", importe: 7 }, { categoria: "otra", importe: -2 }, { categoria: "ocio", importe: 4 }], expected: { total: 11, porCategoria: { ocio: 11 }, rechazados: 1 }, explanation: "El movimiento central incumple dos condiciones pero se rechaza una sola vez. Los dos gastos de ocio se acumulan." },
+  ] },
   "logica-booleano": {
     statement: "Cambia el valor de listo a True, el booleano verdadero de Python, no el texto 'True'. Conserva la impresión preparada: convierte el valor a texto en minúsculas para mostrar true. No necesitas modificar str ni lower.",
   },
@@ -332,6 +355,7 @@ const pythonOverrides: Record<string, PythonOverride> = {
   },
   "logica-busqueda-lineal": { level: "BEGINNER", minutes: 12, description: "Recorre una lista sin ordenar y devuelve la primera posición que coincide." },
   "logica-pruebas-limites": {
+    extraTests: [{ input: [-2, -8, -5], expected: -2, explanation: "El primer elemento es el mayor. No se puede omitir al recorrer la lista ni introducir un cero que no está presente." }],
     description: "Reproduce con pruebas los defectos de vacío y negativos y corrige la función.",
     objective: "Elegir casos que distingan supuestos y corregir una implementación a partir de ellos.",
     statement: "La función mayor debe devolver el mayor de una lista o None si está vacía. La plantilla contiene un defecto. Escribe aserciones para [], [-4] y [-8,-2], localiza qué supuesto falla, corrige la implementación y devuelve el resultado. Las pruebas oficiales cambian la entrada y comparan el resultado; no cuentan aserciones ni mensajes que declares.",
@@ -342,6 +366,7 @@ const pythonOverrides: Record<string, PythonOverride> = {
     },
   },
   "logica-reproduce-fallo": {
+    extraTests: [{ input: [3, 3, 0, -1], expected: 2, explanation: "Cada aparición de 3 aporta una unidad, aunque el valor se repita. Ni cero ni el negativo cuentan." }],
     description: "Investiga y corrige un contador que no cumple su contrato.",
     objective: "Investigar un fallo con un caso mínimo y conservar una regresión.",
     statement: "Un contador debe devolver cuántos elementos de una lista son estrictamente positivos. La implementación de la plantilla no cumple el contrato. Reproduce el fallo con un caso mínimo, explica qué supuesto es incorrecto y corrígelo. Las pruebas oficiales incluyen listas vacías, ceros y negativos; un mensaje que declare que las pruebas pasan no acredita la corrección.",
@@ -511,6 +536,8 @@ export const pythonCatalog = pythonCurriculumUnits.flatMap(unit => unit.steps.ma
   if (introCopy) content = { ...content, ...introCopy };
   const introHelp = pythonIntroHelp[slug];
   if (introHelp) content = { ...content, ...introHelp };
+  const beginnerHelp = pythonBeginnerHelp[slug];
+  if (beginnerHelp) content = { ...content, ...beginnerHelp };
   const flowCopy = pythonFlowCopyRevisions[slug];
   if (flowCopy) content = { ...content, ...flowCopy };
   const referenceCopy = pythonReferenceCopyRevisions[slug];
