@@ -1,5 +1,18 @@
 # Ayuda del editor
 
+En el editor avanzado de práctica de Python, escribe `pri` y acepta `print` con
+**Tab** o **Enter** para colocar el cursor dentro de `print()`. **Ctrl + Espacio**
+solicita sugerencias y **Esc** las descarta. Usa las flechas para elegir y Tab
+para recorrer los campos de una plantilla como `def` o `for`. Las funciones
+incluyen una firma y una breve ayuda en español en los detalles de la sugerencia.
+
+El autocompletado se activa por defecto y se puede desmarcar en **Opciones del
+editor → Autocompletado**. La preferencia se guarda en este navegador. Las
+sugerencias se calculan localmente a partir de una lista de Python y del texto
+anterior al cursor en el archivo actual. Reconocen definiciones y asignaciones
+sencillas, sin inferir tipos ni consultar soluciones. El editor sencillo y el
+diagnóstico no usan estas sugerencias.
+
 La columna de enunciado muestra directamente las instrucciones, los ejemplos y la teoría esencial:
 
 - **Guía visible:** habilidades concretas (o el objetivo general si no hay habilidades), teoría y ejemplo del módulo para el lenguaje seleccionado y coste orientativo. «Antes de empezar» conserva el repaso opcional plegado. Se omiten campos vacíos, relleno conocido y duplicados literales; no se deducen conocimientos previos inexistentes.
