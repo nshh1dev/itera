@@ -1,4 +1,4 @@
-// Requiere docker-desarrollar activo. No forma parte de npm test ni inicia servidores.
+// Requiere docker-iniciar --dev activo. No forma parte de npm test ni inicia servidores.
 import { chromium, expect } from "@playwright/test";
 import { mkdir, writeFile, unlink, rmdir } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
@@ -8,7 +8,7 @@ const [executable, args] = dockerCommand(composeArgs(["exec", "-T", "app", "node
 await expect.poll(() => {
   const mode = spawnSync(executable, args, { encoding: "utf8", timeout: 10000 });
   return mode.status === 0 ? mode.stdout.trim() : "no disponible";
-}, { timeout: 120000, message: "Primero inicia docker-desarrollar; la app debe entrar en desarrollo." }).toBe("development");
+}, { timeout: 120000, message: "Primero inicia docker-iniciar --dev; la app debe entrar en desarrollo." }).toBe("development");
 const slug = `docker-dev-check-${Date.now()}`;
 const directory = `src/app/${slug}`;
 const file = `${directory}/page.tsx`;

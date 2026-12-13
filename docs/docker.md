@@ -64,7 +64,7 @@ En Windows con WSL2 y el motor ya instalados, preparar los lanzadores una vez de
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/install-docker-launchers.ps1
 ```
 
-Este comando instala `docker`, `docker-iniciar` y `docker-apagar` para el usuario actual y registra la tarea `Docker-WSL` **sin disparadores automáticos**. Conserva una copia de los lanzadores previos. El motor y la distribución deben existir antes; el instalador no los descarga. Si cambia el directorio del proyecto, repetirlo. La distribución se puede indicar con `-Distribution`.
+Este comando instala `docker`, `docker-iniciar` y `docker-apagar` para el usuario actual y registra la tarea `Docker-WSL` **sin disparadores automáticos**. También instala `docker-desarrollar` como alias de `docker-iniciar --dev`. Conserva una copia de los lanzadores previos. El motor y la distribución deben existir antes; el instalador no los descarga. Si cambia el directorio del proyecto, repetirlo. La distribución se puede indicar con `-Distribution`.
 
 Reabrir la terminal y usar:
 
@@ -223,7 +223,7 @@ node scripts/docker.mjs exec -T app npm run test:runner
 
 La imagen no incorpora secretos ni la base local. Las migraciones son explícitas y no se ejecutan durante el build. Los datos viven en `database-data`, los runtimes en `piston-packages` y la recuperación local en `local-mail`.
 
-`docker-iniciar` sirve la compilación de producción: **no recarga al editar código**. Tras cambios terminados, reconstruye esa imagen y recrea la app con los comandos anteriores. Para editar con recarga automática dentro de Docker, usa `docker-desarrollar`: [guía de desarrollo](docker-development.md). El modo nativo sigue disponible con su propia base.
+`docker-iniciar` sirve la compilación de producción: **no recarga al editar código**. Tras cambios terminados, reconstruye esa imagen y recrea la app con los comandos anteriores. Para editar con recarga automática dentro de Docker, usa `docker-iniciar --dev`: [guía de desarrollo](docker-development.md). El modo nativo sigue disponible con su propia base.
 
 ### Publicar revisiones Python
 

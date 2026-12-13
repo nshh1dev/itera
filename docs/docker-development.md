@@ -9,8 +9,10 @@ comandos Compose indicados en [Docker completo](docker.md).
 | Comando | Resultado |
 | --- | --- |
 | `docker-iniciar` | Ejecuta la última imagen compilada, `itera-local:docker`. |
-| `docker-desarrollar` | Construye/inicia `itera-local:development`, ejecuta Next.js dev y sincroniza el código. |
+| `docker-iniciar --dev` | Construye/inicia `itera-local:development`, ejecuta Next.js dev y sincroniza el código. |
 | `docker-apagar` | Detiene los servicios y termina la distribución WSL, conservando los datos. |
+
+El comando anterior `docker-desarrollar` sigue disponible como alias de `docker-iniciar --dev`.
 
 Ambos modos usan **http://127.0.0.1:3000** y el mismo servicio `app`: cambiar de modo reemplaza ese contenedor, no levanta otra aplicación en otro puerto. La imagen de desarrollo no sobrescribe la imagen compilada. Los modos comparten la base PostgreSQL, los paquetes de Piston y los correos locales: **las acciones sobre cuentas, ejercicios y progreso afectan a la misma base Docker**. No es una base de pruebas desechable.
 
@@ -29,7 +31,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/install-docker-l
 Después, en una terminal nueva:
 
 ```powershell
-docker-desarrollar
+docker-iniciar --dev
 ```
 
 Esperar al mensaje de disponibilidad y abrir **http://127.0.0.1:3000**. Dejar esa terminal abierta: muestra el seguimiento, las reconstrucciones y los registros iniciales de Next.js. Editar los archivos con el editor habitual en Windows. Los cambios se sincronizan aproximadamente cada segundo y Next.js actualiza el navegador; algunas modificaciones requieren una recarga completa que el propio servidor realiza.
@@ -54,7 +56,7 @@ Nada arranca al iniciar Windows. Si ya hay un servidor nativo en 3000, cerrarlo 
 | `prisma/` | Sincronizar y avisar; no ejecutar migraciones ni regenerar el cliente automáticamente. |
 | Documentación y otros archivos fuera de la lista | No se sincronizan: no afectan a la aplicación en ejecución. |
 
-Se excluyen secretos `.env*`, `.local`, `.git`, `.next`, `node_modules`, `src/generated`, `public/monaco`, archivos temporales y enlaces simbólicos del seguimiento Windows. Los archivos generados dentro de Linux no se copian de vuelta al host. Los cambios en el propio sincronizador requieren cerrar y volver a ejecutar `docker-desarrollar`.
+Se excluyen secretos `.env*`, `.local`, `.git`, `.next`, `node_modules`, `src/generated`, `public/monaco`, archivos temporales y enlaces simbólicos del seguimiento Windows. Los archivos generados dentro de Linux no se copian de vuelta al host. Los cambios en el propio sincronizador requieren cerrar y volver a ejecutar `docker-iniciar --dev`.
 
 Windows usa sondeo de contenido desde Node y copias mediante Docker: los eventos de archivos de Windows en sistemas de archivos montados no son fiables para Compose Watch ejecutado dentro de WSL. No necesita un puerto del motor Docker ni montar su socket dentro de la app. Un archivo de exclusión mutua en `.local/docker-development.lock` impide dos sincronizadores a la vez. Si un cierre forzado deja ese archivo, comprobar que ya no existe el proceso indicado antes de retirarlo; no eliminarlo con un seguimiento activo.
 
@@ -98,7 +100,7 @@ docker-iniciar
 
 ## Comprobaciones
 
-Con `docker-desarrollar` activo y las dependencias/Chromium de pruebas instalados en Windows:
+Con `docker-iniciar --dev` activo y las dependencias/Chromium de pruebas instalados en Windows:
 
 ```powershell
 node tests/docker-development.integration.mjs
