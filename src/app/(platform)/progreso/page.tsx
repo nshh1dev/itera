@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getReviews } from "@/server/reviews";
 import { ArrowRight, Check, CircleDashed, Trees, Mountain, LifeBuoy, Tent, Flag, LockKeyhole } from "lucide-react";
 import { currentUser } from "@/server/auth";
 import { db } from "@/server/db";
@@ -35,11 +36,11 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
   const language = publicLanguage(params.lenguaje ?? user.preference?.language);
   const archivePage = Math.min(100000, Math.max(1, Number.parseInt(params.archivo ?? "1") || 1));
   const draftPage = Math.min(100000, Math.max(1, Number.parseInt(params.borradores ?? "1") || 1));
-  const [{ catalog, recommendation }, history, storedPaths, help, archivedProgress, archivedDrafts, archivedSubmissions, currentVersions] = await Promise.all([
+  const [{ catalog, recommendation }, history, storedPaths, archivedProgress, archivedDrafts, archivedSubmissions, currentVersions] = await Promise.all([
     getPracticeNavigation(user.id, language),
     getHistoryGroups(user.id, language),
     db.learningPath.findMany({ orderBy: { order: "asc" }, select: { slug: true, title: true, items: { select: { exerciseId: true } } } }),
-    db.helpUsage.findMany({ where: { userId: user.id, language }, select: { exerciseId: true, kind: true } }),
+
     db.progress.count({ where: { userId: user.id, language, firstPassedAt: { not: null }, exercise: { published: false } } }),
     db.draft.findMany({ where: { userId: user.id, variant: { language, version: { exercise: { published: false } } } }, orderBy: [{ updatedAt: "desc" }, { id: "desc" }], skip: (archivePage - 1) * 20, take: 21, select: { id: true, code: true, files: language === "python", variant: { select: { language: true, version: { select: { title: true } } } } } }),
     db.submission.findMany({ where: { userId: user.id, diagnosticItemId: null, variant: { language, version: { exercise: { published: false } } } }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: (archivePage - 1) * 20, take: 21, select: { id: true, code: true, files: language === "python", status: true, variant: { select: { language: true, version: { select: { title: true } } } } } }),
@@ -51,7 +52,7 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
   const pages = Math.max(1, Math.ceil(history.length / 10));
   const page = Math.min(pages, Math.max(1, Number.parseInt(params.pagina ?? "1") || 1));
   const toReview = catalog.filter(exercise => exercise.started && !exercise.solved);
-  const helped = catalog.filter(e => e.solved && help.some(h => h.exerciseId === e.id)).length;
+  const { helped, reviews } = await getReviews(user.id, language, catalog);
   return <div className="page-container journal">
     <header className="page-heading-row"><h1 className="page-title">Progreso</h1></header>
     <div className="journal-grid">
@@ -78,6 +79,13 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
     </section>
     </div>
 
+    {reviews.length > 0 && <section className="progress-section" aria-labelledby="review-heading">
+      <h2 id="review-heading" className="progress-section-title">Para repasar</h2>
+      <p className="mb-3 text-sm text-muted-foreground">Prueba desde la plantilla. Tu borrador y tus logros se conservan.</p>
+      {reviews.slice(0, 3).map(({ exercise, reason }) => <Link key={exercise.id} href={exerciseHref(exercise.slug, language) + "&repaso=1"} className="flex flex-wrap items-center justify-between gap-2 border-b py-3 hover:text-primary-text">
+        <strong>{exercise.title}</strong><span className="text-sm">{reason} · {exercise.minutes} min</span>
+      </Link>)}
+    </section>}
     <section className="activity-journal progress-section" aria-labelledby="history-title"><h2 id="history-title" className="progress-section-title">Historial por ejercicio</h2>
       {history.length ? <>{history.slice((page - 1) * 10, page * 10).map(group => { const exercise = catalog.find(item => item.id === group.exerciseId); return exercise ? <ExerciseHistory key={`${language}-${group.exerciseId}`} {...group} title={exercise.title} slug={exercise.slug} language={language} solved={exercise.solved} /> : null; })}{pages > 1 && <nav aria-label="Paginación del historial" className="mt-4 flex flex-wrap items-center justify-between gap-3">{page > 1 ? <Link className="text-link" href={`/progreso?lenguaje=${language}&pagina=${page - 1}`}>Anterior</Link> : <span />}<span className="text-muted-foreground">{page} de {pages}</span>{page < pages && <Link className="text-link" href={`/progreso?lenguaje=${language}&pagina=${page + 1}`}>Siguiente</Link>}</nav>}</>
       : <div className="progress-empty"><p>{toReview.length ? "Tienes borradores guardados, sin intentos todavía." : `Aún no hay intentos en ${languageNames[language]}.`}</p>{!recommendation && <Link href={`/ejercicios?lenguaje=${language}${toReview.length ? "&estado=en-progreso" : ""}`} className="progress-text-link">{toReview.length ? "Retomar un borrador" : "Explorar ejercicios"}<ArrowRight className="size-5" aria-hidden="true" /></Link>}</div>}
