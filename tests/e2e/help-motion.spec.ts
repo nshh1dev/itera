@@ -52,6 +52,12 @@ for (const { width, height, theme } of [
     const firstHint = panel.getByRole("heading", { name: "Pista 1", exact: true });
     await expect(firstHint).toBeVisible();
     await firstHint.evaluate(node => node.setAttribute("data-preserved-hint", "true"));
+    const toggleHints = panel.getByRole("button", { name: "Pistas", exact: true });
+    await toggleHints.click();
+    await expect(firstHint).toBeHidden();
+    await toggleHints.click();
+    await expect(firstHint).toHaveAttribute("data-preserved-hint", "true");
+    await expect(panel.getByRole("heading", { name: "Pista 2", exact: true })).toHaveCount(0);
     await panel.getByRole("button", { name: "Mostrar otra pista", exact: true }).click();
     await expect(panel.getByRole("heading", { name: "Pista 2", exact: true })).toBeVisible();
     const review = panel.getByRole("button", { name: "Revisar errores comunes", exact: true });
@@ -59,6 +65,8 @@ for (const { width, height, theme } of [
       await expect(panel.getByRole("heading", { name: "Errores comunes", exact: true })).toHaveCount(0);
       await review.click();
       await expect(panel.getByRole("heading", { name: "Errores comunes", exact: true })).toBeVisible();
+      await review.click();
+      await expect(review).toHaveAttribute("aria-expanded", "false");
     }
     await solution.click();
     const solutionPanel = page.getByRole("dialog", { name: "Solución explicada", exact: true });

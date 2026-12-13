@@ -3,7 +3,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { memo, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ArrowLeft, ArrowRight, ChevronLeft, Play, Check, Lightbulb, PanelLeftOpen, PanelLeftClose, Clock3, ChevronRight, BookOpen, GripVertical, GripHorizontal } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronLeft, Play, Check, Lightbulb, PanelLeftOpen, PanelLeftClose, Clock3, ChevronRight, FileCode2, CircleAlert, Plus, GripVertical, GripHorizontal } from "lucide-react";
 import type { Language, Level, RuntimeMode } from "@/lib/types";
 import { activityNames, type ActivityType } from "@/lib/types";
 import { languages, languageNames, isLanguageAvailable, levelNames } from "@/lib/types";
@@ -72,7 +72,6 @@ export function Workspace(props: Props) {
 function WorkspaceReady(props: Props) {
   const router = useRouter();
   const singleAction = props.level === "INITIATION" && !props.project;
-  const [showCommonErrors, setShowCommonErrors] = useState(false);
   const commonErrors = uniqueHelp(props.commonErrors, props.hints);
   const storageKey = `itera:draft:${props.userId ?? "guest"}:${props.variantId}`;
   const executionKey = `itera:execution:${props.userId ?? "guest"}:${props.variantId}`;
@@ -120,6 +119,10 @@ function WorkspaceReady(props: Props) {
   const executionNotice = [busy ? execution.error : "", execution.storageError].filter(Boolean).join(" ");
   const [executedCode, setExecutedCode] = useState<string | null>(execution.pending?.request?.files ? JSON.stringify(execution.pending.request.files) : execution.pending?.request?.code ?? null);
   const [hintCount, setHintCount] = useState(0);
+  function revealHint() {
+    setHintCount(hintCount + 1);
+    recordHint(props.variantId, hintCount).catch(() => setSaveError("No se pudo registrar el uso de la pista."));
+  }
   const [solution, setSolution] = useState<{ code?: string; files?: ProjectFile[]; explanation?: string; error?: string } | null>(null);
   const [solutionBusy, setSolutionBusy] = useState(false);
   const saveNotice = [saveError, syncError, recovery.error, projectRecovery.error].filter(Boolean).join(" ");
@@ -291,13 +294,34 @@ function WorkspaceReady(props: Props) {
             {props.lesson && <ModuleLesson lesson={props.lesson} language={props.language} />}
             {props.complexity.trim() && <ExerciseNotes complexity={props.complexity} commonErrors={[]} />}
           </LearningGuide>
-                  <section className="py-5" aria-label="Pistas">
-                    {hintCount === 0 && props.hints.length > 0 && <p className="py-4 text-base leading-7 text-muted-foreground">Descubre una pista cada vez, solo si la necesitas.</p>}
-                    {props.hints.slice(0,hintCount).map((hint,index)=><MotionReveal key={index}><div className="mb-3 rounded-lg bg-surface p-4"><h3 className="text-sm font-medium">Pista {index+1}</h3><p className="mt-2 text-base leading-7">{hint}</p></div></MotionReveal>)}
-                    {hintCount < props.hints.length ? <Button variant="secondary" onClick={()=>{setHintCount(n=>n+1); recordHint(props.variantId,hintCount).catch(()=>setSaveError("No se pudo registrar el uso de la pista."));}}><Lightbulb />{hintCount === 0 ? "Mostrar una pista" : "Mostrar otra pista"}</Button> : <p className="mt-4 text-sm text-muted-foreground">{props.hints.length ? "Ya tienes todas las pistas. Prueba tu idea en el código." : "Esta versión no tiene pistas publicadas. Puedes consultar la teoría o la solución explicada."}</p>}
-                    {commonErrors.length > 0 && (showCommonErrors ? <ExerciseNotes complexity="" commonErrors={commonErrors} /> : <Button variant="ghost" className="mt-3" onClick={() => setShowCommonErrors(true)}>Revisar errores comunes</Button>)}
-                  </section>
-                  <Dialog><DialogTrigger asChild><Button variant="ghost" onClick={() => void loadSolution()}><BookOpen />Ver solución explicada</Button></DialogTrigger><DialogContent><DialogTitle className="pr-7 text-lg font-semibold">Solución explicada</DialogTitle><DialogDescription className="mt-2 mb-4 text-sm text-muted-foreground">Una posible solución para {props.title} en {languageNames[props.language]}. Leerla no marca el ejercicio como resuelto.</DialogDescription>
+          {(props.hints.length > 0 || commonErrors.length > 0) && <section aria-label="Pistas">
+            {props.hints.length > 0 && <Disclosure
+              triggerClassName="help-row"
+              title={<><Lightbulb aria-hidden="true" />{hintCount ? "Pistas" : "Mostrar una pista"}
+                <span aria-hidden="true" className="ml-auto text-sm tabular-nums text-muted-foreground">{hintCount} / {props.hints.length}</span>
+              </>}
+              onOpenChange={open => { if (open && !hintCount) revealHint(); }}
+            >
+              <div className="help-hints">
+                <div aria-live="polite">
+                  {props.hints.slice(0, hintCount).map((hint, index) => <MotionReveal key={index}>
+                    <h3 className="text-sm font-bold text-primary-text">Pista {index + 1}</h3>
+                    <p className="mt-1 mb-3 leading-7">{hint}</p>
+                  </MotionReveal>)}
+                </div>
+                {hintCount < props.hints.length && <Button variant="outline" size="sm" onClick={revealHint}><Plus />Mostrar otra pista</Button>}
+              </div>
+            </Disclosure>}
+            {commonErrors.length > 0 && <Disclosure triggerClassName="help-row" title={<><CircleAlert aria-hidden="true" />Revisar errores comunes</>}>
+              <div className="help-errors"><ExerciseNotes complexity="" commonErrors={commonErrors} /></div>
+            </Disclosure>}
+          </section>}
+          <Dialog>
+            <DialogTrigger className="help-row" onClick={() => void loadSolution()}>
+              <span><FileCode2 aria-hidden="true" />Ver solución explicada</span>
+              <ArrowUpRight aria-hidden="true" />
+            </DialogTrigger>
+            <DialogContent><DialogTitle className="pr-7 text-lg font-semibold">Solución explicada</DialogTitle><DialogDescription className="mt-2 mb-4 text-sm text-muted-foreground">Una posible solución para {props.title} en {languageNames[props.language]}. Leerla no marca el ejercicio como resuelto.</DialogDescription>
                     {solution?.code || solution?.files ? <><p className="whitespace-pre-line text-base leading-7 text-muted-foreground">{solution.explanation}</p>{solution.files ? solution.files.map(file=><div key={file.path} className="mt-4"><h3 className="text-xs font-medium">{file.path}</h3><pre className="code-block mt-2 max-h-80">{file.content}</pre><CopySolutionButton code={file.content} filename={file.path} /></div>) : <><pre className="code-block mt-5 max-h-80">{solution.code}</pre><CopySolutionButton code={solution.code!} /></>}{props.language !== "python" && <p className="mt-4 text-sm text-muted-foreground">Leer una solución no marca el ejercicio como resuelto.</p>}</> : solution?.error ? <><p role="alert" className="text-sm text-destructive">{solution.error}</p><Button className="mt-4" variant="secondary" loading={solutionBusy} onClick={() => void loadSolution()}>Reintentar</Button></> : <p role="status" className="text-sm text-muted-foreground">Cargando la solución…</p>}
                   </DialogContent></Dialog>
           </div>
