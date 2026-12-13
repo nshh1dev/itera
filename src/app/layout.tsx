@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { ThemeProvider } from "@/components/theme-provider";
 import "./globals.css";
+import "./atlas.css";
 import "@/components/arc/motion.css";
 import { MotionProvider } from "@/components/arc/motion-provider";
 

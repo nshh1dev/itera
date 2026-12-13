@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Check, CircleDashed, Eclipse, Orbit, Sparkles, Telescope, Rocket, LockKeyhole } from "lucide-react";
+import { ArrowRight, Check, CircleDashed, Trees, Mountain, LifeBuoy, Tent, Flag, LockKeyhole } from "lucide-react";
 import { currentUser } from "@/server/auth";
 import { db } from "@/server/db";
 import { getHistoryGroups } from "@/server/progress-history";
@@ -15,34 +15,15 @@ import { languagePaths } from "@/lib/language-curriculum";
 import { historicalCode } from "@/lib/historical-code";
 
 export const metadata = { title: "Mi progreso" };
-const planets = [Orbit, Rocket, Eclipse, Telescope];
-
-function Dial({ solved, total }: { solved: number; total: number }) {
-  const fraction = total ? solved / total : 0;
-  return <div className="orbit-dial" aria-hidden="true">
-    <svg viewBox="0 0 300 300" fill="none">
-      <defs>
-        <linearGradient id="spectrum"><stop stopColor="#80f3eb"/><stop offset="1" stopColor="#be92ff"/></linearGradient>
-      </defs>
-      <circle cx="150" cy="150" r="132" stroke="currentColor" strokeWidth="7" strokeDasharray="1 5" pathLength="360"/>
-      <circle cx="150" cy="150" r="111" stroke="currentColor" strokeWidth="15" opacity=".32"/>
-      <circle cx="150" cy="150" r="94" stroke="currentColor" opacity=".32"/>
-      <g transform="rotate(-90 150 150)">
-        <circle cx="150" cy="150" r="111" stroke="url(#spectrum)" strokeWidth="15" pathLength="1" strokeDasharray={`${fraction} 1`}/>
-        <circle cx="261" cy="150" r="9" fill="#8dfff3" transform={`rotate(${fraction * 360} 150 150)`}/>
-      </g>
-    </svg>
-    <strong>{fraction === 1 ? 100 : Math.floor(fraction * 100)}<small>%</small></strong>
-  </div>;
-}
+const landmarks = [Tent, Trees, Mountain, Flag];
 
 export default async function ProgressPage({ searchParams }: { searchParams: Promise<{ lenguaje?: string; pagina?: string; archivo?: string; borradores?: string }> }) {
   const user = await currentUser();
-  if (!user) return <div className="orbit-page">
-    <h1>Mi progreso</h1>
-    <div className="orbit-overview">
-      <div className="orbit-dial"><LockKeyhole size={56} aria-hidden="true" /></div>
-      <section className="orbit-guest">
+  if (!user) return <div className="page-container journal">
+    <h1 className="page-title">Mi progreso</h1>
+    <div className="journal-overview">
+      <div className="journal-lock"><LockKeyhole size={56} aria-hidden="true" /></div>
+      <section className="journal-guest">
         <h2>Entra para ver tu progreso</h2>
         <p>Sin sesión, los borradores solo se guardan en este navegador.</p>
         <Button asChild><Link href="/iniciar-sesion?volver=%2Fprogreso">Iniciar sesión<ArrowRight /></Link></Button>
@@ -72,25 +53,25 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
   const page = Math.min(pages, Math.max(1, Number.parseInt(params.pagina ?? "1") || 1));
   const toReview = catalog.filter(exercise => exercise.started && !exercise.solved);
   const helped = catalog.filter(e => e.solved && help.some(h => h.exerciseId === e.id)).length;
-  return <div className="orbit-page">
-    <header><h1>Progreso</h1><LanguageNavigation language={language} pathname="/progreso" /></header>
-    <div className="orbit-grid">
-    <section className="orbit-overview" aria-label="Resumen">
-    <Dial solved={solved} total={catalog.length} />
-    <dl className="orbit-stats">
+  return <div className="page-container journal">
+    <header className="page-heading-row"><h1 className="page-title">Progreso</h1><LanguageNavigation language={language} pathname="/progreso" /></header>
+    <div className="journal-grid">
+    <section className="journal-overview" aria-label="Resumen">
+    <Progress label="Progreso general" value={solved} max={catalog.length} />
+    <dl className="journal-stats">
       <div><dt><Check/>Resueltos en {languageNames[language]}</dt><dd>{solved}<span> / {catalog.length}</span></dd></div>
       <div><dt><CircleDashed/>En progreso</dt><dd>{toReview.length}</dd></div>
-      <div><dt><Sparkles/>Resueltos con ayuda</dt><dd>{helped}</dd></div>
+      <div><dt><LifeBuoy/>Resueltos con ayuda</dt><dd>{helped}</dd></div>
     </dl>
     {recommendation && <p className="progress-next"><Button asChild size="lg"><Link href={exerciseHref(recommendation.exercise.slug, language, recommendation.pathSlug)}>{recommendation.resume ? "Retomar" : "Continuar con"}: {recommendation.exercise.title}<ArrowRight aria-hidden="true" /></Link></Button></p>}
     </section>
-    <section className="orbit-paths" aria-labelledby="by-route-title">
+    <section className="journal-paths" aria-labelledby="by-route-title">
       <h2 id="by-route-title" className="progress-section-title">Por ruta</h2>
       {paths.map((path, index) => {
         const items = catalog.filter(exercise => path.items.some(item => item.exerciseId === exercise.id));
         const done = items.filter(exercise => exercise.solved).length;
-        const Icon = planets[index % planets.length];
-        return <Link className="orbit-path" key={path.slug} href={`/rutas/${path.slug}?lenguaje=${language}`}>
+        const Icon = landmarks[index % landmarks.length];
+        return <Link className="journal-path" key={path.slug} href={`/rutas/${path.slug}?lenguaje=${language}`}>
           <Icon aria-hidden="true"/><strong>{path.title}</strong><span>{done} / {items.length}</span>
           <Progress label={path.title} value={done} max={items.length} />
         </Link>;

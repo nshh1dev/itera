@@ -1,3 +1,4 @@
+import { Panorama } from "@/components/panorama";
 import Link from "next/link";
 import { ArrowRight, Code2, Route } from "lucide-react";
 import { currentUser } from "@/server/auth";
@@ -24,6 +25,7 @@ export default async function LandingPage() {
     </header>
     <main id="main-content">
       <section className="landing-hero landing-container" aria-labelledby="landing-title">
+        <div className="landing-spread">
         <div className="landing-hero-copy">
           <h1 id="landing-title">Menos teoría.<br />Más intentos.</h1>
           <p className="landing-lead">Aprende lógica escribiendo código.</p>
@@ -32,6 +34,8 @@ export default async function LandingPage() {
             <Link href="/rutas" className="landing-quiet-link">Elegir ruta<ArrowRight className="size-3.5" aria-hidden="true" /></Link>
           </div>
           <p className="landing-hero-note">Python · JavaScript y TypeScript próximamente</p>
+        </div>
+        <Panorama />
         </div>
         <div className="landing-hero-product">
           <PracticeDemo />

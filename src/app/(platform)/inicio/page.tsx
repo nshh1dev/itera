@@ -1,3 +1,4 @@
+import { Panorama } from "@/components/panorama";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { currentUser } from "@/server/auth";
@@ -21,6 +22,7 @@ export default async function DashboardPage() {
   const position = path && recommendation && path.total > 0 ? `${path.completed} de ${path.total}` : undefined;
 
   return <div className="page-container home-page">
+    <div className="home-spread">
     <section className="home-hero" aria-label="Tu siguiente paso">
       <p className="home-eyebrow">
         {user ? `Hola, ${user.name.split(" ")[0]}` : "Empieza a practicar"}
@@ -42,6 +44,8 @@ export default async function DashboardPage() {
       </>}
     </section>
 
+    <Panorama />
+    </div>
     <dl className="home-stats">
       <div><dt>Resueltos</dt><dd>{solved}<span> / {catalog.length}</span></dd></div>
       <div><dt>En progreso</dt><dd>{started}</dd></div>

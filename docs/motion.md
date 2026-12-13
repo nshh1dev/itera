@@ -71,11 +71,11 @@ sin retirar el foco.
 
 ## Optimización posterior
 
-La barra lateral es fija y no cambia su ancho: Monaco no tiene que recalcular
-su disposición al navegar. Los botones conservan la pulsación y el cambio de
+Atlas usa una cabecera compacta sin barra lateral. Los ajustes del área de
+código no animan el ancho de Monaco. Los botones conservan la pulsación y el cambio de
 etiqueta, pero sin el filtro de desenfoque.
 
-Medición local en Chromium, desarrollo, mismo ejercicio y expansión de la
+Medición histórica anterior a Atlas en Chromium, desarrollo, mismo ejercicio y expansión de la
 navegación (`tests/e2e/performance.spec.ts`):
 
 | Trabajo observado | Antes | Después |

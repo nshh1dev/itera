@@ -85,10 +85,9 @@ sin bloquear ni conceder progreso.
 
 ## Brand Commitments
 
-No hay compromisos de marca declarados como fijos. El nombre Itera, el lema «Un
-intento más cerca», el español como idioma único y la paleta monocromática con
-azul para acciones y verde solo para éxito son decisiones vigentes en el código,
-sujetas a revisión caso por caso con el responsable del proyecto.
+Itera usa el español y la identidad [Atlas](DESIGN.md) en todas sus pantallas.
+La guía de rutas es la referencia visual. En la práctica, la legibilidad y
+el espacio para programar tienen prioridad sobre la ilustración.
 
 ## Evidence on Hand
 

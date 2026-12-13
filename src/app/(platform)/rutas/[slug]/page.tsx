@@ -1,3 +1,4 @@
+import { Panorama } from "@/components/panorama";
 import Link from "next/link";
 import { Fragment } from "react";
 import { notFound } from "next/navigation";
@@ -33,22 +34,17 @@ export default async function PathPage({ params, searchParams }: { params: Promi
   const nextExercise = activePathExercise(exercises);
   const completed = Boolean(user) && modules.length > 0 && exercises.length > 0 && exercises.every(exercise => exercise.solved);
   const done = exercises.filter(e => e.solved).length;
-  return <div className="poster-page">
-    <header className="poster-cover">
+  return <div className="trail-page">
+    <header className="trail-cover">
       <Link href={`/rutas?lenguaje=${language}`}><ArrowLeft aria-hidden="true" />Todas las rutas</Link>
       <div>
         {definition && <p>{levelNames[definition.level]}</p>}
         <h1>{path.title}</h1>
       </div>
-      <svg viewBox="0 0 360 180" fill="currentColor" aria-hidden="true">
-        <path d="M0 180A180 180 0 0 1 180 0v60A120 120 0 0 0 60 180ZM90 180a90 90 0 0 1 90-90v90Z"/>
-        <g transform={`rotate(${(definition?.order ?? 1) * 90} 270 90)`}>
-          <path d="M180 0h90v90a90 90 0 0 1-90-90ZM360 0v90h-90a90 90 0 0 1 90-90ZM360 180h-90V90a90 90 0 0 1 90 90ZM180 180V90h90a90 90 0 0 1-90 90Z"/>
-        </g>
-      </svg>
-      <div className="poster-count"><strong>{done} / {exercises.length}</strong> completados</div>
+      <Panorama />
+      <div className="trail-count"><strong>{done} / {exercises.length}</strong> completados</div>
     </header>
-    <div className="poster-syllabus">
+    <div className="trail-syllabus">
     <LanguageNavigation language={language} pathname={`/rutas/${encodeURIComponent(slug)}`} label="Lenguaje de la ruta" />
     {completed && <PathCompletion language={language} count={exercises.length} />}
     <div className="route-content">

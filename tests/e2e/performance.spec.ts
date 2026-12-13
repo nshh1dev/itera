@@ -27,7 +27,7 @@ test("el movimiento no multiplica suscripciones ni redimensiona el editor por fo
   await page.goto("/ejercicios/logica-dos-parametros?lenguaje=python");
   const editor = page.locator(".monaco-editor");
   await expect(editor).toBeVisible();
-  await expect(page.locator(".shell-sidebar")).toHaveCSS("width", "232px");
+  expect(await page.locator(".workspace-grid").evaluate(node => node.clientWidth >= document.documentElement.clientWidth - 1)).toBeTruthy();
   await page.locator(".editor-region").evaluate(node => {
     const metrics = { changes: 0 };
     const observer = new ResizeObserver(() => metrics.changes++);

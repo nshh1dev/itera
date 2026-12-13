@@ -19,8 +19,8 @@ function applyTheme(monaco: Monaco, dark: boolean) {
       { token: "", foreground: token("foreground") },
       { token: "comment", foreground: token("muted-foreground"), fontStyle: "italic" },
       { token: "keyword", foreground: token("primary-text") },
-      { token: "string", foreground: token("foreground") },
-      { token: "number", foreground: token("muted-foreground") },
+      { token: "string", foreground: token("syntax-string") },
+      { token: "number", foreground: token("syntax-number") },
       { token: "delimiter", foreground: token("muted-foreground") },
     ],
     colors: {

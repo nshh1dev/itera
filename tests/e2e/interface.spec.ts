@@ -1,22 +1,22 @@
 import { test, expect } from "@playwright/test";
 import { openSimpleEditor } from "../workspace";
 
-test("la barra lateral es fija con etiquetas y mantiene navegación accesible", async ({ page }) => {
+test("la cabecera de Atlas mantiene la navegación accesible", async ({ page }) => {
   await page.goto("/inicio");
-  const sidebar = page.locator(".shell-sidebar");
-  await expect(sidebar).toHaveCSS("width", "232px");
+  const sections = page.getByRole("navigation", { name: "Secciones", exact: true });
+  await expect(sections).toBeVisible();
   await expect(page.getByRole("button", { name: "Contraer navegación", exact: true })).toHaveCount(0);
   const paths = page.getByRole("navigation", { name: "Secciones" }).getByRole("link", { name: "Rutas", exact: true });
   await paths.focus();
   await paths.click();
   await expect(page).toHaveURL(/\/rutas$/);
   await page.reload();
-  await expect(sidebar).toHaveCSS("width", "232px");
+  await expect(sections).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Secciones" }).getByRole("link", { name: "Rutas", exact: true })).toHaveAttribute("aria-current", "page");
   await page.setViewportSize({ width: 1024, height: 900 });
-  await expect(sidebar).toHaveCSS("width", "232px");
+  await expect(sections).toBeVisible();
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await expect(sidebar).toHaveCSS("width", "232px");
+  await expect(sections).toBeVisible();
 });
 
 test("la navegación móvil inferior navega sin cajón ni desbordamiento", async ({ page }) => {
@@ -51,15 +51,21 @@ test("los filtros móviles muestran la selección y se pueden quitar sin cambiar
 test("el IDE permite ajustar paneles por teclado y colapsar los resultados", async ({ page }) => {
   await page.goto("/ejercicios/logica-dos-parametros?lenguaje=python");
   await expect(page.locator(".monaco-editor")).toBeVisible();
-  await expect(page.locator(".monaco-editor-background").first()).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(page.locator(".monaco-editor-background").first()).toHaveCSS("background-color", "rgb(255, 253, 246)");
   const width = page.getByRole("separator", { name: "Ajustar ancho de los paneles" });
   await width.focus();
   await page.keyboard.press("ArrowRight");
   await expect(width).toHaveAttribute("aria-valuenow", "36");
+  const editorBefore = await page.locator(".editor-region").boundingBox();
+  await page.getByRole("button", { name: "Ocultar enunciado" }).click();
+  await expect(page.locator("#workspace-statement")).toBeHidden();
+  await expect.poll(async () => (await page.locator(".editor-region").boundingBox())!.width).toBeGreaterThan(editorBefore!.width);
+  await page.getByRole("button", { name: "Ver enunciado" }).click();
+  await expect(width).toHaveAttribute("aria-valuenow", "36");
   const height = page.getByRole("separator", { name: "Ajustar altura de resultados" });
   await height.focus();
   await page.keyboard.press("ArrowUp");
-  await expect(height).toHaveAttribute("aria-valuenow", "260");
+  await expect(height).toHaveAttribute("aria-valuenow", "200");
   await page.getByRole("button", { name: "Contraer resultados", exact: true }).click();
   await expect(page.getByText("Aquí verás el resultado de tu código.", { exact: true })).not.toBeVisible();
   await page.getByRole("button", { name: "Expandir resultados", exact: true }).click();
@@ -69,11 +75,11 @@ test("el IDE permite ajustar paneles por teclado y colapsar los resultados", asy
   await page.screenshot({ path: ".local/screenshots/ui-workspace-light.png", fullPage: true, animations: "disabled" });
   await page.getByRole("button", { name: "Cambiar tema claro u oscuro" }).click();
   await expect(page.locator("html")).toHaveClass(/dark/);
-  await expect(page.locator(".workspace-statement")).toHaveCSS("background-color", "rgb(22, 22, 24)");
-  await expect(page.locator(".monaco-editor-background").first()).toHaveCSS("background-color", "rgb(28, 28, 30)");
+  await expect(page.locator(".workspace-statement")).toHaveCSS("background-color", "rgb(14, 41, 40)");
+  await expect(page.locator(".monaco-editor-background").first()).toHaveCSS("background-color", "rgb(16, 39, 37)");
   await page.screenshot({ path: ".local/screenshots/ui-workspace-dark.png", fullPage: true, animations: "disabled" });
   await page.getByRole("button", { name: "Cambiar tema claro u oscuro" }).click();
-  await expect(page.locator(".monaco-editor-background").first()).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(page.locator(".monaco-editor-background").first()).toHaveCSS("background-color", "rgb(255, 253, 246)");
 });
 
 test("las opciones del editor y la confirmación conservan el código y restauran el foco", async ({ page }) => {
@@ -85,7 +91,7 @@ test("las opciones del editor y la confirmación conservan el código y restaura
   const options = page.locator('summary[aria-label="Opciones del editor"]');
   await options.click();
   await page.getByRole("button", { name: "Aumentar tamaño del código" }).click();
-  await expect(editor).toHaveCSS("font-size", "15px");
+  await expect(editor).toHaveCSS("font-size", "17px");
   await page.keyboard.press("Escape");
   await expect(options).toBeFocused();
   await options.click();
@@ -99,14 +105,14 @@ test("las opciones del editor y la confirmación conservan el código y restaura
   await page.getByRole("button", { name: "Cambiar tema claro u oscuro" }).click();
   await options.click();
   await page.getByRole("button", { name: "Restablecer plantilla", exact: true }).click();
-  await expect(page.getByRole("dialog")).toHaveCSS("background-color", "rgb(36, 36, 38)");
+  await expect(page.getByRole("dialog")).toHaveCSS("background-color", "rgb(27, 59, 55)");
   await page.screenshot({ path: ".local/screenshots/ui-confirmation-dark.png", fullPage: true, animations: "disabled" });
   await page.getByRole("button", { name: "Cancelar", exact: true }).click();
   await expect(editor).toHaveValue(code);
   await page.reload();
   await expect(page.getByRole("button", { name: "Usar editor avanzado", exact: true })).toBeVisible();
   await expect(editor).toHaveValue(code);
-  await expect(editor).toHaveCSS("font-size", "15px");
+  await expect(editor).toHaveCSS("font-size", "17px");
 });
 
 test("las pantallas se adaptan sin desbordamientos y conservan el editor entre paneles", async ({ page }) => {
@@ -138,7 +144,7 @@ test("las pantallas se adaptan sin desbordamientos y conservan el editor entre p
 
 test("las superficies y listas mantienen su jerarquía en ambos temas y tamaños", async ({ page }) => {
   const screens = [
-    { path: "/inicio", title: "Empieza a practicar.", name: "home" },
+    { path: "/inicio", title: undefined, name: "home" },
     { path: "/ejercicios", title: "Ejercicios", name: "catalog" },
     { path: "/rutas", title: "Rutas", name: "paths" },
     { path: "/rutas/desde-cero", title: "Desde cero", name: "path" },
@@ -150,8 +156,8 @@ test("las superficies y listas mantienen su jerarquía en ambos temas y tamaños
       for (const width of [1440, 390]) {
         await page.setViewportSize({ width, height: 900 });
         await page.goto(screen.path);
-        await expect(page.getByRole("heading", { name: screen.title, exact: true })).toBeVisible();
-        await expect(page.locator(".app-shell")).toHaveCSS("background-color", theme === "dark" ? "rgb(17, 17, 19)" : "rgb(240, 240, 243)");
+        await expect(page.getByRole("heading", { level: 1, name: screen.title, exact: true })).toBeVisible();
+        await expect(page.locator(".shell")).toHaveCSS("background-color", theme === "dark" ? "rgb(16, 46, 44)" : "rgb(250, 245, 230)");
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${screen.path} ${theme} ${width}px`).toBeTruthy();
         await page.screenshot({ path: `.local/screenshots/ui-${screen.name}-${theme}-${width}.png`, fullPage: true, animations: "disabled" });
       }
