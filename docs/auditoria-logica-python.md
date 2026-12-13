@@ -1,10 +1,9 @@
 # Auditoría de lógica en Python
 
-**Alcance:** revisión individual de los 32 ejercicios de Iniciación, los 74 de
-Principiante y los 82 de Intermedio. Se comprueban automáticamente las 224
-actividades. En Avanzado se revisó también la evaluación del conteo de caminos.
-La publicación en una instalación
-es un [paso separado](recorrido-python.md#preparación-y-activación).
+**Alcance:** revisión individual de las 224 actividades de los cuatro niveles.
+El catálogo pasa de 977 a 1.099 casos: conserva los 433 ejemplos públicos y
+añade 122 casos ocultos. La publicación en una instalación es un
+[paso separado](recorrido-python.md#preparación-y-activación).
 
 ## Cómo repetir la revisión
 
@@ -26,7 +25,8 @@ y errores escritos para las pruebas. Solo se usa código fijo del repositorio.
 | Iniciación | 32 | 49 | 57 | 0 | 0 |
 | Principiante | 74 | 148 | 200 | 0 | 0 |
 | Intermedio | 82 | 164 | 246 | 0 | 0 |
-| Avanzado | 36 | 72 | 129 | 4 | 13 |
+| Avanzado | 36 | 72 | 163 | 0 | 0 |
+| Total | 224 | 433 | 666 | 0 | 0 |
 
 ## Criterios de las fichas
 
@@ -48,6 +48,19 @@ el aspecto que requiere más evidencia o una mejora:
 de 60: rediseñar. Una respuesta que contradiga el resultado exigido y supere
 todos los casos tiene prioridad sobre la puntuación. Las notas no miden el
 aprendizaje de personas reales ni se usan para conceder progreso.
+
+| Nivel | Excelente | Adecuado | Mejorable | Menos de 70 |
+| --- | ---: | ---: | ---: | ---: |
+| Iniciación | 22 | 10 | 0 | 0 |
+| Principiante | 35 | 39 | 0 | 0 |
+| Intermedio | 35 | 44 | 3 | 0 |
+| Avanzado | 19 | 15 | 2 | 0 |
+| Total | 111 | 108 | 5 | 0 |
+
+Los cinco pasos con mayor margen de mejora son 124, 134, 139, 201 y 213.
+En los tres primeros, pedir una segunda ejecución cambiando el consumo del
+iterador, la regla importada o el archivo de entrada. En los otros dos, seguir
+las variables de la potencia y comparar la lista de aristas antes y después.
 
 ## Iniciación: 32 fichas en orden de ruta
 
@@ -299,12 +312,75 @@ se comprueban también los archivos y la recuperación desde otro proceso.
 | 187 · Sin repeticiones **+** | 90 E H | Mayúsculas, signos y espacios son caracteres distintos. Una repetición anterior al inicio no lo hace retroceder. | ¿Qué posición de la última aparición sigue siendo relevante? |
 | 188 · Ranking **+** | 90 E H | Una frecuencia mayor domina el orden. En empate, 2 debe ir antes que 10 por valor numérico. | ¿Qué cambia si solo crece la frecuencia de uno de los empatados? |
 
+## Avanzado: 36 fichas en orden de ruta
+
+**+** señala un caso oculto añadido en esta fase. En los pasos 207 y 208 se
+refuerzan las pistas con trazas: obtener el término correcto no muestra si se
+reutilizaron resultados ni cómo se eligieron las condiciones iniciales.
+Las pruebas de [estructuras](../tests/python-advanced-structures-audit.test.ts),
+[combinatoria y programación dinámica](../tests/python-advanced-dynamic-audit.test.ts)
+y [grafos y optimización](../tests/python-advanced-graphs-audit.test.ts)
+ejecutan las 36 referencias y plantillas. Incluyen comprobaciones locales de
+límites que no forman parte de la evaluación de una entrega.
+
+### Árboles, montículos y decisiones locales
+
+| Paso | Nota y reservas | Evidencia y límite de la evaluación | Pregunta de transferencia |
+| --- | --- | --- | --- |
+| 189 · Contar nodos **+** | 90 P E | Falta el hijo derecho de un nodo que sí tiene hijo izquierdo. Tratarlo como hoja pierde un descendiente. | ¿Por qué cambiar todos los valores a cero no cambia el total? |
+| 190 · Altura **+** | 90 E H | El camino más largo cambia de dirección dos veces. Medir solo los bordes subestima la altura. | ¿Cuándo puede crecer el número de nodos sin cambiar la altura? |
+| 191 · Preorden **+** | 90 E H | Un nieto repite el valor de la raíz. Su posición en la rama izquierda exige visitarlo antes que al hijo derecho. | Con una pila, ¿qué hijo dejarías para sacar después? |
+| 192 · Por niveles **+** | 90 E H | Con el mismo árbol del paso 191, el hijo derecho se visita antes del nieto. Ambos ochos deben aparecer. | ¿Qué ocurre si marcas como visitados los valores en vez de los nodos? |
+| 193 · Árbol de búsqueda **+** | 95 E | Un 8 a la izquierda de 15 cumple la comparación local, pero viola el límite inferior de 10 heredado de la raíz. | ¿Qué límite debes conservar al bajar dos veces a la izquierda? |
+| 194 · Ancestro común **+** | 90 E H | El candidato que sube por la derecha vale cero. Descartarlo por su valor lógico pierde la respuesta. | ¿Cuándo es correcto devolver un objetivo sin recorrer sus hijos? |
+| 195 · Insertar en el montículo **+** | 85 P E H | El índice 8 debe pasar a 3, luego a 1 y a 0. Actualizarlo con división entera entre dos lleva a otra rama. | ¿En qué índices coinciden `i // 2` y `(i - 1) // 2`? |
+| 196 · Extraer el mínimo **+** | 90 E H | El reemplazo baja dos niveles. Se exige la representación exacta, incluido el desempate entre hijos. | ¿Qué comprobación cambia si queda un solo hijo? |
+| 197 · Prioridades **+** | 85 R E H | Las dos claves son numéricas. En empate, el identificador 2 precede al 10. | ¿Qué dato guardarías para desempatar por llegada? |
+| 198 · Los k mayores **+** | 80 E H V | Un empate en la última plaza no amplía la salida. Ordenar toda la lista también pasa; conviene observar cuántos candidatos se conservan. | ¿Por qué interesa tener a mano el menor de los elegidos? |
+| 199 · Actividades compatibles **+** | 80 E H V | La primera actividad ocupa el tiempo de otras tres. El total no distingue ordenar una copia de modificar la entrada. | ¿Qué cambia si dos actividades no pueden compartir un extremo? |
+| 200 · Combinar archivos **+** | 90 E H | Cuatro tamaños iguales distinguen combinar por parejas de encadenar siempre el último resultado. | ¿Cuántas veces contribuye cada tamaño al coste de una cadena? |
+
+### División, exploración y reutilización de resultados
+
+| Paso | Nota y reservas | Evidencia y límite de la evaluación | Pregunta de transferencia |
+| --- | --- | --- | --- |
+| 201 · Potencia **+** | 75 P E H V | El exponente uno conserva la base. El operador de potencia también pasa; se propone trazar base, exponente y producto para un exponente impar. | ¿Qué cantidad se conserva al cuadrar la base y dividir un exponente par por dos? |
+| 202 · Ordenación por mezcla **+** | 80 E H V | Tras resolver un empate pueden quedar varios elementos por copiar. El resultado no prueba la división en mitades ni la independencia de la lista. | ¿Qué tramo falta si agotas antes la mitad derecha? |
+| 203 · Subconjuntos **+** | 90 E H | El orden de construcción para 2 y 10 cambia si se ordena la entrada como texto. Se incluye el vacío una sola vez. | ¿Por qué se duplica la cantidad en cada paso? |
+| 204 · Permutaciones **+** | 90 E H | Cero es una elección válida en cualquier posición. El orden numérico ya se contrasta con números de dos cifras. | ¿Qué opciones deben quedar disponibles al volver de una rama? |
+| 205 · Combinaciones **+** | 90 E H | Un mismo objetivo admite una terna, una pareja y un elemento solo. Buscar como máximo parejas deja una solución fuera. | ¿Qué permite descartar una rama que ya supera el objetivo? |
+| 206 · Reinas **+** | 85 P E H | Un tablero impar con soluciones exige contar también la columna central al aprovechar simetrías. Los ocho tamaños se contrastan localmente. | ¿Por qué duplicar la mitad izquierda no cubre todas las primeras posiciones? |
+| 207 · Fibonacci | 85 E V | Se incluyen ambos casos base y el índice 40. Para distinguir cálculo de consulta, se pide marcar las veces que se necesita F(2) al obtener F(4). | ¿Qué perderías al crear un diccionario en cada llamada? |
+| 208 · Escalera | 95 E | Los ejemplos visibles son casos base. Agrupar los recorridos de tres escalones por su último paso explica por qué se suman dos cantidades. | ¿Qué nuevo grupo aparecería si pudieras subir tres de una vez? |
+| 209 · Caminos con obstáculos **+** | 90 E H | Una fila bloqueada no recupera caminos al encontrar otra celda libre. Las matrices rectangulares ya distinguen filas y columnas. | ¿Cuándo puede volver a ser alcanzable una celda a la derecha de un obstáculo? |
+| 210 · Monedas **+** | 95 E | Sin denominaciones, un importe positivo es imposible, pero el importe cero necesita cero monedas. | ¿Por qué un importe imposible no debe competir como si costara cero piezas? |
+| 211 · Mochila **+** | 85 E V | Dos objetos idénticos pueden caber juntos. Eliminar duplicados pierde valor. El máximo no acredita que se conservaran las listas originales. | ¿Cómo cambia la capacidad disponible al elegir un objeto de peso cero? |
+| 212 · Subsecuencia común **+** | 95 E | Solo coincide la letra central al distinguir mayúsculas. Los casos anteriores ya separan orden, continuidad y repeticiones. | Si las últimas letras difieren, ¿por qué no eliminar ambas a la vez? |
+
+### Grafos y optimización
+
+| Paso | Nota y reservas | Evidencia y límite de la evaluación | Pregunta de transferencia |
+| --- | --- | --- | --- |
+| 213 · Adyacencia **+** | 75 P E H V | El vecino 2 precede al 10 y los aislados conservan su posición. Comparar la salida no certifica que se haya respetado la entrada. | ¿Qué cambia si la misma arista se recibe al revés? |
+| 214 · Alcanzables **+** | 80 E H V | Al descubrir un vecino se necesita una arista ya leída. La lista ordenada no distingue una pila de una cola. | ¿Qué cambia al invertir el orden de todas las aristas? |
+| 215 · Distancias **+** | 80 E H V | Las conexiones llegan en orden inverso al avance desde el origen. Las distancias no demuestran que se haya usado una cola. | ¿Por qué descubrir un nodo por primera vez basta si todos los pasos cuestan lo mismo? |
+| 216 · Ciclo dirigido **+** | 85 P E H | Las aristas pueden apuntar a índices menores y compartir destino sin cerrar un ciclo. | ¿Qué diferencia hay entre llegar a una llamada activa y llegar a una terminada? |
+| 217 · Dependencias **+** | 85 P E S | Un ciclo invalida incluso el prefijo realizable. Conviene trazar las tareas disponibles antes y después de liberar una de menor índice. | ¿Qué problema resuelve una cola de prioridad que no resuelve una cola por llegada? |
+| 218 · Dijkstra **+** | 80 P E V | El destino es interior y mejora al pasar por el último nodo. Otro algoritmo de caminos mínimos también puede devolver ese coste. | ¿Qué propiedad de los pesos permite dar por definitivo el menor coste pendiente? |
+| 219 · Islas **+** | 85 E V | Una isla queda fuera de las dos primeras columnas de una matriz de dos filas. El total no revela si se borró la tierra al explorar. | ¿Qué posiciones quedarían sin revisar al usar una sola dimensión? |
+| 220 · Laberinto **+** | 95 E | En un rectángulo la meta no tiene por qué estar en la diagonal. Otro caso exige retroceder para rodear un muro. | ¿Cuándo se puede detener el recorrido sin explorar todas las celdas libres? |
+| 221 · Capacidad mínima **+** | 80 P E V | Varios paquetes en un día obligan a admitir la suma como límite alcanzable. Probar capacidades consecutivas también puede pasar. | Si una capacidad basta, ¿qué sabes de todas las mayores? |
+| 222 · Distancia de edición **+** | 90 E H | Invertir dos letras distintas cuesta dos operaciones. Un intercambio directo no está permitido. | ¿Qué representa la primera fila de la tabla de costes? |
+| 223 · Subsecuencia creciente **+** | 90 E H | La mejor longitud puede terminar antes del último valor. Se compara el máximo global, sin exigir reconstruir la secuencia. | ¿Qué información extra guardarías para recuperar una secuencia óptima? |
+| 224 · Tareas paralelas **+** | 95 E | Una cadena termina con normalidad, pero un ciclo de duración cero impide completar el conjunto. | ¿Por qué el tiempo transcurrido no indica cuántas tareas se pudieron procesar? |
+
 ## Casos de contraste y seguimiento
 
-Las [regresiones de lógica](../tests/python-logic-audit.test.ts) reproducen los
-43 errores de funciones de Intermedio, los 23 de Principiante y otros doce de la primera fase.
-Los ocho contrastes de proyectos se ejecutan con la suite de proyectos y registros.
-De esos doce, cuatro corresponden a Iniciación
+Las [regresiones de lógica](../tests/python-logic-audit.test.ts) reproducen 34
+errores de Avanzado, 43 de funciones de Intermedio, 23 de Principiante y doce
+de la primera fase. Con los ocho proyectos de Intermedio son 120 respuestas
+incorrectas que superaban todos los casos previos a su respectiva revisión.
+De los doce errores de la primera fase, cuatro corresponden a Iniciación
 (14, 17, 21 y 32). En los otros niveles se comprueba:
 
 - **Principiante:** que el primer candidato pueda ser el máximo, que el acceso
@@ -322,8 +398,10 @@ En parámetro exterior solo prepara la firma. En pruebas de límites sí hay una
 función defectuosa: el objetivo es probarla, diagnosticarla y repararla. Conviene
 observar si el alumno logra separar esas tres acciones sin consultar la solución.
 
-**Siguiente revisión:** los 36 ejercicios de Avanzado, empezando por las cuatro
-listas de errores ausentes, las 13 repetidas y los casos de límites y desempates.
+**Siguiente revisión:** contrastar la progresión entre módulos y la experiencia
+del estudiante. En Avanzado, pedir una traza que muestre qué se conserva en
+el montículo del paso 198, qué llamadas se ahorran en el 207 y cuándo se da
+por definitivo un coste en el 218.
 En Intermedio conviene observar el paso de listas a iteradores, la separación
 entre reglas y archivos y la justificación de los límites de cada búsqueda.
 Con el [protocolo de principiantes](beginner-validation.md), contrastar el salto

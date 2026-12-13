@@ -66,14 +66,15 @@ test("las condiciones Python omiten solo el respaldo genérico y conservan regla
   assert.deepEqual(exerciseConditions([`${generic} No uses entrada estándar.`], "", "python"), [`${generic} No uses entrada estándar.`]);
 });
 
-test("las 224 actividades conservan todas las condiciones salvo 52 respaldos sin regla propia", () => {
+test("las 224 actividades conservan todas las condiciones salvo 39 respaldos sin regla propia", () => {
   let omitted = 0;
   for (const { content } of pythonCatalog) {
     const statement = content.variants[0].statement || content.statement;
     const previous = uniqueHelp(content.constraints, statement.split(/\n+/));
     const current = exerciseConditions(content.constraints, statement, "python");
+    if (content.level === "ADVANCED") assert.deepEqual(current, previous);
     omitted += previous.length - current.length;
     assert.deepEqual(current, previous.filter(item => item !== "Usa únicamente los datos y límites descritos en el enunciado."));
   }
-  assert.equal(omitted, 52);
+  assert.equal(omitted, 39);
 });

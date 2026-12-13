@@ -61,8 +61,9 @@ print(json.dumps(results,allow_nan=False))`, fixtures);
     assert.notDeepEqual(values[index][2], expected, `${entry.slug}: error no detectado`);
     if (entry.slug in previousCounts) {
       const count = previousCounts[entry.slug];
-      assert.equal(expected.length, count + (entry.slug === "logica-subsecuencia-comun" ? 2 : 1));
+      const end = count + (entry.slug === "logica-subsecuencia-comun" ? 2 : 1);
       assert.deepEqual(values[index][2].slice(0, count), expected.slice(0, count), `${entry.slug}: antes aceptado`);
+      assert.notDeepEqual(values[index][2].slice(count, end), expected.slice(count, end), entry.slug);
       for (const fixture of entry.content.variants[0].tests.slice(count)) assert.equal(fixture.visible, false);
     }
     for (const original of entry.baseline!.variants[0].tests) {

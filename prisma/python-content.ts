@@ -10,6 +10,8 @@ import { pythonMistakes, pythonCaseHelp, pythonSharedCaseHelp, pythonIntroHelp }
 import { pythonBeginnerHelp } from "./python-beginner-help";
 import { pythonIntermediateCases } from "./python-intermediate-cases";
 import { pythonIntermediateHelp } from "./python-intermediate-help";
+import { pythonAdvancedCases } from "./python-advanced-cases";
+import { pythonAdvancedHelp } from "./python-advanced-help";
 import type { ConceptRule } from "../src/lib/concept-validation";
 import { pythonCosts } from "./python-costs";
 import { pythonEditorialRevisions } from "./python-editorial";
@@ -542,6 +544,8 @@ export const pythonCatalog = pythonCurriculumUnits.flatMap(unit => unit.steps.ma
   if (beginnerHelp) content = { ...content, ...beginnerHelp };
   const intermediateHelp = pythonIntermediateHelp[slug];
   if (intermediateHelp) content = { ...content, ...intermediateHelp };
+  const advancedHelp = pythonAdvancedHelp[slug];
+  if (advancedHelp) content = { ...content, ...advancedHelp };
   const flowCopy = pythonFlowCopyRevisions[slug];
   if (flowCopy) content = { ...content, ...flowCopy };
   const referenceCopy = pythonReferenceCopyRevisions[slug];
@@ -567,7 +571,7 @@ export const pythonCatalog = pythonCurriculumUnits.flatMap(unit => unit.steps.ma
   if (slug in pythonPathExplanations) content.variants[0].explanation = pythonPathExplanations[slug];
   if (slug in pythonTimingRevisions) content.minutes = pythonTimingRevisions[slug].minutes;
   if (slug in pythonCosts) content.complexity = pythonCosts[slug];
-  const contrast = pythonIntermediateCases[slug];
+  const contrast = pythonIntermediateCases[slug] ?? pythonAdvancedCases[slug];
   if (contrast) {
     const variant = content.variants[0];
     variant.tests = [...variant.tests, { ...contrast, order: variant.tests.length, visible: false }];

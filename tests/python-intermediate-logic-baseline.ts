@@ -1,6 +1,7 @@
 import type { VersionContent } from "../prisma/editorial-revision";
 import { logicExercises } from "../prisma/logic-content";
 import { pythonIntermediateHelp } from "../prisma/python-intermediate-help";
+import { beforePythonAdvancedLogic } from "./python-advanced-logic-baseline";
 
 export const previousFunctionCounts: Record<string, number> = {
   "python-conjunto-seguro": 3, "python-interseccion": 3, "python-diferencia": 3, "python-simetrica": 3,
@@ -25,6 +26,7 @@ export const previousProjectCounts: Record<string, number> = {
 export const previousIntermediateCounts = { ...previousFunctionCounts, ...previousProjectCounts };
 
 export function beforePythonIntermediateLogic(slug: string, content: VersionContent): VersionContent {
+  content = beforePythonAdvancedLogic(slug, content);
   if (content.level !== "INTERMEDIATE") return content;
   const count = previousIntermediateCounts[slug];
   if (count) content = { ...content, variants: content.variants.map(v => ({ ...v, tests: v.tests.slice(0, count) })) };

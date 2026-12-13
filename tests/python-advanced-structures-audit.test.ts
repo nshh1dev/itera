@@ -61,9 +61,9 @@ print(json.dumps(results,allow_nan=False))`, fixtures);
     assert.notDeepEqual(values[index][2], expected, `${entry.slug}: error no detectado`);
     if (entry.slug in previousCounts) {
       const count = previousCounts[entry.slug];
-      assert.equal(expected.length, count + 1, entry.slug);
       assert.deepEqual(values[index][2].slice(0, count), expected.slice(0, count), `${entry.slug}: antes aceptado`);
-      assert.equal(entry.content.variants[0].tests.at(-1)!.visible, false);
+      assert.notDeepEqual(values[index][2][count], expected[count], entry.slug);
+      assert.equal(entry.content.variants[0].tests[count].visible, false);
     }
   }
 });

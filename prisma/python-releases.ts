@@ -130,4 +130,6 @@ export const knownPythonReleases: readonly string[] = [
   "de875cb84ec4db439f06d13ee0d68552a3d4d209b693291866d9c37d01ca5f19",
   // Intermedio: ayudas, 43 contrastes de funciones y ocho de proyectos.
   "2e893efcbdbd4bc96e0913c6fc1706ce5433ccf5ab79c88ff1ad4a912d1c4ed2",
+  // Avanzado: ayudas, límites y 34 contrastes de estructuras, optimización y grafos.
+  "971d359632353302fb429d60b7e179a50134b160d2dcf11b28ee887105c9f561",
 ];

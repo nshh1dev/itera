@@ -8,6 +8,7 @@ import type { Json } from "../src/lib/types";
 import { beforePythonLogicAudit, previousCaseCounts } from "./python-logic-audit-baseline";
 import { beforePythonBeginnerLogic, previousBeginnerCounts } from "./python-beginner-logic-baseline";
 import { beforePythonIntermediateLogic, previousIntermediateCounts, previousFunctionCounts } from "./python-intermediate-logic-baseline";
+import { beforePythonAdvancedLogic, previousAdvancedCounts } from "./python-advanced-logic-baseline";
 import { uniqueHelp } from "../src/lib/learning-help";
 
 test("se conservan la entrega anterior y los ejemplos públicos al ampliar los casos de lógica", () => {
@@ -35,7 +36,13 @@ test("Intermedio conserva la entrega previa y añade contrastes ocultos con ayud
   checkHelpAndCases("INTERMEDIATE", previousIntermediateCounts);
 });
 
-function checkHelpAndCases(level: "BEGINNER" | "INTERMEDIATE", counts: Record<string, number>) {
+test("Avanzado conserva la entrega previa y añade contrastes ocultos con ayudas específicas", () => {
+  const previous = pythonCatalog.map(entry => ({ ...entry, content: beforePythonAdvancedLogic(entry.slug, entry.content) }));
+  assert.equal(pythonReleaseFingerprint(previous), "2e893efcbdbd4bc96e0913c6fc1706ce5433ccf5ab79c88ff1ad4a912d1c4ed2");
+  checkHelpAndCases("ADVANCED", previousAdvancedCounts);
+});
+
+function checkHelpAndCases(level: "BEGINNER" | "INTERMEDIATE" | "ADVANCED", counts: Record<string, number>) {
   const seen = new Set<string>();
   for (const { slug, content } of pythonCatalog.filter(entry => entry.content.level === level)) {
     const errors = uniqueHelp(content.commonErrors, content.hints);
@@ -240,6 +247,250 @@ errores = {
     'logica-segundo-maximo': lambda a: sorted(set(a),key=str)[-2] if len(set(a))>1 else None,
     'logica-sin-repeticiones': lambda s: max(j-i for i in range(len(s)+1) for j in range(i,len(s)+1) if len(set(s[i:j].lower()))==j-i),
     'logica-ranking': lambda a: sorted(set(a), key=lambda n: (-a.count(n), str(n))),
+}`);
+});
+
+test("Avanzado: los 34 contrastes rechazan errores que antes aceptaba el comparador", () => {
+  checkMistakes(previousAdvancedCounts, `
+from itertools import combinations, permutations
+from functools import lru_cache
+
+def contar(n):
+    if not n: return 0
+    if not n['right']: return 1
+    return 1 + contar(n['left']) + contar(n['right'])
+
+def borde(n, lado):
+    return 0 if not n else 1 + borde(n[lado], lado)
+
+def visitas(n, pila):
+    pendientes, resultado = [n], []
+    while pendientes:
+        actual = pendientes.pop(-1 if pila else 0)
+        if actual and actual['value'] not in resultado:
+            resultado.append(actual['value'])
+            hijos = [actual['left'], actual['right']]
+            pendientes.extend(hijos[::-1] if pila else hijos)
+    return resultado
+
+def arbol(n, bajo=-float('inf'), alto=float('inf')):
+    if not n: return True
+    v = n['value']
+    return bajo < v < alto and arbol(n['left'], -float('inf'), v) and arbol(n['right'], v, alto)
+
+def ancestro(d):
+    def buscar(n):
+        if not n: return None
+        if n['value'] in (d['a'], d['b']): return n['value']
+        a, b = buscar(n['left']), buscar(n['right'])
+        if a is not None and b is not None: return n['value']
+        return a or b or None
+    return buscar(d['tree'])
+
+def insertar(d):
+    h = d['heap'] + [d['value']]
+    i = len(h)-1
+    while i and h[i] < h[(i-1)//2]:
+        p = (i-1)//2
+        h[i], h[p] = h[p], h[i]
+        i //= 2
+    return h
+
+def extraer(h):
+    minimo = h[0] if h else None
+    if h:
+        ultimo = h.pop()
+        if h:
+            h[0] = ultimo
+            i = h.index(min(h[:3]))
+            h[0], h[i] = h[i], h[0]
+    return {'minimo': minimo, 'heap': h}
+
+def mayores(d):
+    ns, k = sorted(d['numbers'], reverse=True), d['k']
+    return [x for x in ns if x >= ns[k-1]] if k else []
+
+def actividades(xs):
+    fin, total = -float('inf'), 0
+    for a, b in xs:
+        if a >= fin: fin, total = b, total+1
+    return total
+
+def archivos(xs):
+    total = acumulado = 0
+    for i, x in enumerate(sorted(xs)):
+        acumulado += x
+        if i: total += acumulado
+    return total
+
+def mezcla(xs):
+    if len(xs) < 2: return xs
+    m = len(xs)//2
+    a, b, r = mezcla(xs[:m]), mezcla(xs[m:]), []
+    while a and b:
+        r.append((a if a[0] < b[0] else b).pop(0))
+    return r + (a or b)[:1]
+
+def subconjuntos(xs):
+    r = [[]]
+    for x in sorted(xs, key=str): r += [s+[x] for s in r]
+    return r
+
+def reinas(n):
+    if n == 1: return 1
+    return 2 * sum(p[0] < n//2 and len({i-x for i,x in enumerate(p)}) == n and
+                   len({i+x for i,x in enumerate(p)}) == n for p in permutations(range(n)))
+
+def caminos(m):
+    fila = [1-x for x in m[0]]
+    for xs in m[1:]:
+        for i, x in enumerate(xs):
+            if x: fila[i] = 0
+            elif i: fila[i] += fila[i-1]
+    return fila[-1]
+
+def monedas(d):
+    if not d['coins']: return -1
+    dp = [0]
+    for i in range(1, d['amount']+1):
+        dp.append(1 + min((dp[i-c] for c in d['coins'] if c<=i), default=float('inf')))
+    return -1 if dp[-1] == float('inf') else dp[-1]
+
+def mochila(d):
+    objetos = set(zip(d['pesos'], d['valores']))
+    return max(sum(v for p,v in grupo) for k in range(len(objetos)+1)
+               for grupo in combinations(objetos,k) if sum(p for p,v in grupo)<=d['capacidad'])
+
+def comun(a,b):
+    if not a or not b: return 0
+    if a[0].lower()==b[0].lower(): return 1+comun(a[1:],b[1:])
+    return max(comun(a[1:],b), comun(a,b[1:]))
+
+def vecinos(d):
+    listas = [set() for _ in range(d['n'])]
+    for a,b in d['aristas']:
+        listas[a].add(b)
+        listas[b].add(a)
+    return [sorted(v,key=str) for v in listas]
+
+def pasada(d):
+    dist = [-1]*d['n']
+    dist[d['inicio']] = 0
+    for a,b in d['aristas']:
+        for u,v in [(a,b),(b,a)]:
+            if dist[u]>=0 and (dist[v]<0 or dist[u]+1<dist[v]): dist[v] = dist[u]+1
+    return dist
+
+def orden(d):
+    hechos = []
+    while len(hechos)<d['n']:
+        for i in range(d['n']):
+            if i not in hechos and all(a in hechos for a,b in d['dependencies'] if b==i):
+                hechos.append(i)
+                break
+        else: break
+    return hechos
+
+def ultimo(d):
+    dist = [0]+[float('inf')]*(d['n']-1)
+    for _ in range(d['n']-1):
+        for a,b,p in d['aristas']:
+            dist[a] = min(dist[a], dist[b]+p)
+            dist[b] = min(dist[b], dist[a]+p)
+    return -1 if dist[-1]==float('inf') else dist[-1]
+
+def contiguas(i,j):
+    return {(i+1,j),(i-1,j),(i,j+1),(i,j-1)}
+
+def islas(m):
+    tierra = {(i,j) for i,f in enumerate(m) for j,x in enumerate(f[:len(m)]) if x}
+    total = 0
+    while tierra:
+        total += 1
+        pila = [tierra.pop()]
+        while pila:
+            nuevas = contiguas(*pila.pop()) & tierra
+            tierra -= nuevas
+            pila.extend(nuevas)
+    return total
+
+def laberinto(m):
+    libres = {(i,j) for i,f in enumerate(m) for j,x in enumerate(f) if not x}
+    cola = [(0,0,0)] if (0,0) in libres else []
+    for i,j,pasos in cola:
+        if i == j == len(m)-1: return pasos
+        for a,b in contiguas(i,j) & libres:
+            libres.remove((a,b))
+            cola.append((a,b,pasos+1))
+    return -1
+
+def capacidad(d):
+    xs = d['pesos']
+    for c in range(max(xs),sum(xs)):
+        dias, peso = 1, 0
+        for x in xs:
+            if peso+x>c: dias, peso = dias+1, 0
+            peso += x
+        if dias<=d['dias']: return c
+    return max(xs)
+
+@lru_cache(None)
+def edicion(a,b):
+    if not a or not b: return len(a)+len(b)
+    coste = min(edicion(a[1:],b[1:])+(a[0]!=b[0]), 1+edicion(a[1:],b), 1+edicion(a,b[1:]))
+    if len(a)>=2 and a[:2]==b[:2][::-1]: coste = min(coste,1+edicion(a[2:],b[2:]))
+    return coste
+
+def creciente(xs):
+    dp = []
+    for i,x in enumerate(xs):
+        dp.append(1+max((dp[j] for j in range(i) if xs[j]<x), default=0))
+    return dp[-1] if dp else 0
+
+def planifica(d):
+    tiempos = d['duraciones']
+    fin = {}
+    for _ in tiempos:
+        for i,t in enumerate(tiempos):
+            previos = [a for a,b in d['dependencias'] if b==i and tiempos[a]>0]
+            if all(a in fin for a in previos): fin[i] = t+max((fin[a] for a in previos),default=0)
+    return max(fin.values(),default=0) if len(fin)==len(tiempos) else -1
+
+errores = {
+    'logica-cuenta-nodos': contar,
+    'logica-altura': lambda n: max(borde(n,'left'),borde(n,'right')),
+    'logica-preorden': lambda n: visitas(n,True),
+    'logica-niveles': lambda n: visitas(n,False),
+    'logica-arbol-busqueda': arbol,
+    'logica-ancestro': ancestro,
+    'logica-monticulo-inserta': insertar,
+    'logica-monticulo-extrae': extraer,
+    'logica-prioridad': lambda xs: [x['id'] for x in sorted(xs,key=lambda x:(x['prioridad'],str(x['id'])))],
+    'logica-k-mayores': mayores,
+    'logica-actividades': actividades,
+    'logica-combina-archivos': archivos,
+    'logica-potencia': lambda d: 1 if d['exponente']<=1 else d['base']**d['exponente'],
+    'logica-mezcla': mezcla,
+    'logica-subconjuntos': subconjuntos,
+    'logica-permutaciones': lambda xs: [list(p) for p in permutations(filter(bool,xs))],
+    'logica-combinaciones': lambda d: sorted([list(c) for k in range(3) for c in combinations(sorted(d['numbers']),k) if sum(c)==d['target']]),
+    'logica-reinas': reinas,
+    'logica-caminos-obstaculos': caminos,
+    'logica-monedas': monedas,
+    'logica-mochila': mochila,
+    'logica-subsecuencia-comun': lambda d: comun(d['a'],d['b']),
+    'logica-adyacencia': vecinos,
+    'logica-alcanzables': lambda d: [i for i,x in enumerate(pasada(d)) if x>=0],
+    'logica-distancias': pasada,
+    'logica-ciclo-dirigido': lambda d: any(a>=b for a,b in d['aristas']),
+    'logica-dependencias': orden,
+    'logica-dijkstra': ultimo,
+    'logica-islas': islas,
+    'logica-laberinto': laberinto,
+    'logica-capacidad': capacidad,
+    'logica-edicion': lambda d: edicion(d['a'],d['b']),
+    'logica-subsecuencia-creciente': creciente,
+    'logica-planifica-tareas': planifica,
 }`);
 });
 
