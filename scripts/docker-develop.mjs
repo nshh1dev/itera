@@ -81,7 +81,7 @@ try {
     }
     previous = current;
   }
-  console.log("Seguimiento terminado. Usa docker-desarrollar para retomarlo o docker-apagar para liberar WSL.");
+  console.log("Seguimiento terminado. Usa docker-iniciar --dev para retomarlo o docker-apagar para liberar WSL.");
 } finally {
   logs?.kill();
   await lock.close();

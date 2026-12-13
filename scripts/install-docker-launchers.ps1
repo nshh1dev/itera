@@ -13,15 +13,42 @@ Register-ScheduledTask -TaskName 'Docker-WSL' -Action $action -Principal $princi
 $compose = 'docker compose --project-directory . --env-file .local/docker.env -f docker/compose.yaml -f docker/compose.app.yaml'
 $start = @"
 @echo off
+if not "%~2"=="" goto usage
+if "%~1"=="--dev" goto check_node
+if not "%~1"=="" goto usage
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$root\scripts\stop-docker-development.ps1"
 if errorlevel 1 exit /b %ERRORLEVEL%
+goto start_docker
+
+:check_node
+where node >nul 2>&1
+if errorlevel 1 (
+    echo Este modo necesita Node.js 24 LTS en Windows.
+    exit /b 1
+)
+
+:start_docker
 powershell.exe -NoProfile -Command "Start-ScheduledTask -TaskName 'Docker-WSL' -ErrorAction Stop"
 if errorlevel 1 exit /b %ERRORLEVEL%
 wsl.exe -d $Distribution -u root --exec systemctl start docker
 if errorlevel 1 exit /b %ERRORLEVEL%
+if "%~1"=="--dev" goto develop
 wsl.exe -d $Distribution -u root --cd "$root" --exec $compose up -d --wait
 if errorlevel 1 exit /b %ERRORLEVEL%
 echo Itera disponible en http://127.0.0.1:3000
+exit /b 0
+
+:develop
+pushd "$root"
+if errorlevel 1 exit /b %ERRORLEVEL%
+node scripts/docker-develop.mjs
+set "result=%ERRORLEVEL%"
+popd
+exit /b %result%
+
+:usage
+echo Uso: docker-iniciar [--dev]
+exit /b 1
 "@
 $stop = @"
 @echo off
@@ -35,17 +62,8 @@ wsl.exe --terminate $Distribution
 "@
 $develop = @"
 @echo off
-where node >nul 2>&1
-if errorlevel 1 (echo Este modo necesita Node.js 24 LTS en Windows. & exit /b 1)
-powershell.exe -NoProfile -Command "Start-ScheduledTask -TaskName 'Docker-WSL' -ErrorAction Stop"
-if errorlevel 1 exit /b %ERRORLEVEL%
-wsl.exe -d $Distribution -u root --exec systemctl start docker
-if errorlevel 1 exit /b %ERRORLEVEL%
-pushd "$root"
-node scripts/docker-develop.mjs
-set "result=%ERRORLEVEL%"
-popd
-exit /b %result%
+call "%~dp0docker-iniciar.cmd" --dev
+exit /b %ERRORLEVEL%
 "@
 $cli = "@echo off`r`nwsl.exe -d $Distribution -u root --cd `"%CD%`" --exec docker %*`r`nexit /b %ERRORLEVEL%`r`n"
 foreach ($item in @(@('docker-iniciar.cmd', $start), @('docker-desarrollar.cmd', $develop), @('docker-apagar.cmd', $stop), @('docker.cmd', $cli))) {
