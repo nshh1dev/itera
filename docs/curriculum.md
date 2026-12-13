@@ -1,5 +1,8 @@
 # Currículo común
 
+Esta guía describe las fuentes históricas de los 176 ejercicios compartidos. El
+[recorrido activo de Python](recorrido-python.md) usa 224 actividades.
+
 El currículo enseña programación y resolución de problemas, no desarrollo web,
 frameworks ni todas las bibliotecas de cada lenguaje. `src/lib/curriculum-v2.ts`
 compone 176 ejercicios en 36 bloques; `src/lib/fundamentals-curriculum.ts` define
@@ -68,11 +71,11 @@ Con PostgreSQL preparado, sin iniciar Next:
 npm run db:migrate
 npx prisma generate
 npm run db:seed
-npm run content:replace
+npm run content:python
 ```
 
 `db:seed` prepara borradores: no publica ni modifica las rutas activas.
-`content:replace` sin argumentos es una vista previa; `-- --prepare` prepara el
+`content:python` sin argumentos es una vista previa; `-- --prepare` prepara el
 catálogo de forma idempotente. Un borrador distinto impide importar el lote y se
 conserva. La activación requiere Piston y sus runtimes preparados; detalles en
 [local-setup.md](local-setup.md) y [docker.md](docker.md).

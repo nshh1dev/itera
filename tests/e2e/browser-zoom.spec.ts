@@ -143,9 +143,7 @@ for (const theme of ["light", "dark"] as const) {
       await expect(page.getByText(modulesForPath("desde-cero")[0].readiness[0], { exact: true })).toBeVisible();
       await fits(page, `cierre ${theme}`);
       await capture(page, `.local/screenshots/global-zoom-path-${theme}.png`);
-      const languageNav = page.getByRole("navigation", { name: "Lenguaje de la ruta" });
-      await expect(languageNav.getByText("JavaScript · Próximamente", { exact: true })).toBeVisible();
-      await expect(languageNav.getByRole("link", { name: "JavaScript", exact: true })).toHaveCount(0);
+      await expect(page.getByRole("navigation", { name: "Lenguaje de la ruta" })).toHaveCount(0);
       expect(await db.progress.count({ where: { userId: user.id } })).toBe(count);
 
       for (const path of ["/inicio", "/progreso", "/configuracion", "/configuracion?seccion=aprendizaje", "/configuracion?seccion=seguridad"]) {

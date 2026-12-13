@@ -10,16 +10,14 @@ test("el seed rechaza producción, activación implícita y bases remotas", () =
   for (const change of [{ NODE_ENV: "production" }, { ITERA_DEV_USERS: "0" }, { DATABASE_URL: "postgresql://local:secret@db.example.com/itera" }, { DATABASE_URL: "https://localhost/itera" }, { DATABASE_URL: `${env.DATABASE_URL}?host=db.example.com` }, { DATABASE_URL: `${env.DATABASE_URL}?port=5432` }, { DATABASE_URL: `${env.DATABASE_URL}?options=-csearch_path=other` }]) assert.throws(() => assertDevelopmentDatabase({ ...env, ...change }));
 });
 
-test("diez perfiles distintos cubren niveles, desactivación y progreso independiente", () => {
+test("diez perfiles distintos cubren niveles, desactivación y progreso en Python", () => {
   assert.equal(devProfiles.length, 10);
   assert.equal(new Set(devProfiles.map(profile => profile.key)).size, 10);
   const nuevo = devProfiles.find(profile => profile.key === "nuevo")!;
   assert.deepEqual(profileSlugs(nuevo, "python"), []);
   const advanced = devProfiles.find(profile => profile.key === "avanzado")!;
-  assert.ok(profileSlugs(advanced, "typescript").some(slug => learningPaths[3].slugs?.includes(slug)));
-  const multi = devProfiles.find(profile => profile.key === "multilenguaje")!;
-  assert.equal(multi.languages.length, 3);
-  assert.ok(profileSlugs(multi, "python").length > profileSlugs(multi, "typescript").length);
+  assert.ok(profileSlugs(advanced, "python").some(slug => learningPaths[3].slugs?.includes(slug)));
+  for (const profile of devProfiles) assert.deepEqual(profile.languages, ["python"]);
   assert.equal(devProfiles.filter(profile => profile.disabled).length, 1);
   assert.equal(devProfiles.filter(profile => profile.admin).length, 1);
   for (const profile of devProfiles) for (const language of profile.languages) {

@@ -46,8 +46,7 @@ test("registro y preferencias con el ejecutor real disponible",async({page})=>{
   await page.getByLabel("Contraseña",{exact:true}).fill(password);
   await page.getByRole("button",{name:"Crear cuenta",exact:true}).click();
   await expect(page.getByRole("heading",{name:"Aprende a tu manera"})).toBeVisible();
-  await expect(page.getByLabel("Lenguaje preferido",{exact:true}).locator('option[value="typescript"]')).toBeDisabled();
-  await page.getByLabel("Lenguaje preferido",{exact:true}).selectOption("python");
+  await expect(page.getByLabel("Lenguaje preferido",{exact:true})).toHaveCount(0);
   await page.getByRole("radio",{name:/Principiante/}).check();
   await page.getByRole("button",{name:"Guardar y empezar mi ruta"}).click();
   await expect(page).toHaveURL(/\/rutas\/primeros-pasos\?lenguaje=python/);

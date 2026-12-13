@@ -72,14 +72,14 @@ test("Inicio comparte metadatos sin compartir actividad o progreso entre lenguaj
   try {
     const { getPracticeNavigation } = await import("../src/server/practice-navigation");
     const { getCatalog } = await import("../src/server/catalog");
-    await t.test("Inicio lee una vez el catálogo común y una actividad por lenguaje", async () => {
+    await t.test("Inicio ignora preferencias y actividad antiguas de otros lenguajes", async () => {
       reset();
       const result = await getPracticeNavigation("cuenta", "javascript");
       assert.equal(catalogReads, 1);
-      assert.deepEqual(activityReads, languages);
+      assert.deepEqual(activityReads, ["python"]);
       assert.equal(result.recommendation?.exercise.id, "signo");
-      assert.equal(result.recommendation?.resume, true);
-      assert.equal(result.language, "javascript");
+      assert.equal(result.recommendation?.resume, false);
+      assert.equal(result.language, "python");
     });
     await t.test("cada lenguaje conserva sus completados, intentos y fecha máxima entre versiones", async () => {
       const python = await getCatalog("cuenta", "python");
@@ -97,10 +97,10 @@ test("Inicio comparte metadatos sin compartir actividad o progreso entre lenguaj
       reset(); await getCatalog("cuenta", "typescript");
       assert.equal(catalogReads, 1); assert.deepEqual(activityReads, ["typescript"]);
     });
-    await t.test("la carga compartida devuelve el mismo catálogo que la individual en cada lenguaje", async () => {
+    await t.test("Inicio conserva Python aunque el perfil anterior indique otro lenguaje", async () => {
       for (const language of languages) {
         const result = await getPracticeNavigation("cuenta", language);
-        assert.deepEqual(result.catalog, await getCatalog("cuenta", language));
+        assert.deepEqual(result.catalog, await getCatalog("cuenta", "python"));
       }
     });
     await t.test("otra cuenta no hereda progreso ni fechas de una lectura anterior", async () => {

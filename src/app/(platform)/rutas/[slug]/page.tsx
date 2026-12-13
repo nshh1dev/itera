@@ -9,7 +9,6 @@ import { getCatalog } from "@/server/catalog";
 import { ExerciseRow } from "@/components/exercise-row";
 import { modulesForPath } from "@/lib/learning-modules";
 import { levelNames, publicLanguage } from "@/lib/types";
-import { LanguageNavigation } from "@/components/language-navigation";
 import { learningPaths } from "@/lib/learning-paths";
 import { Disclosure } from "@/components/arc/disclosure";
 import { activePathExercise } from "@/lib/practice-navigation";
@@ -45,7 +44,6 @@ export default async function PathPage({ params, searchParams }: { params: Promi
       <div className="trail-count"><strong>{done} / {exercises.length}</strong> completados</div>
     </header>
     <div className="trail-syllabus">
-    <LanguageNavigation language={language} pathname={`/rutas/${encodeURIComponent(slug)}`} label="Lenguaje de la ruta" />
     {completed && <PathCompletion language={language} count={exercises.length} />}
     <div className="route-content">
     {modules.map((module, index) => {

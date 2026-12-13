@@ -8,7 +8,6 @@ import { exerciseHref } from "@/lib/learning-paths";
 import { languageNames, publicLanguage, type Language } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { ExerciseHistory } from "@/components/exercise-history";
-import { LanguageNavigation } from "@/components/language-navigation";
 import { Progress } from "@/components/arc/progress";
 import { Disclosure } from "@/components/arc/disclosure";
 import { languagePaths } from "@/lib/language-curriculum";
@@ -54,7 +53,7 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
   const toReview = catalog.filter(exercise => exercise.started && !exercise.solved);
   const helped = catalog.filter(e => e.solved && help.some(h => h.exerciseId === e.id)).length;
   return <div className="page-container journal">
-    <header className="page-heading-row"><h1 className="page-title">Progreso</h1><LanguageNavigation language={language} pathname="/progreso" /></header>
+    <header className="page-heading-row"><h1 className="page-title">Progreso</h1></header>
     <div className="journal-grid">
     <section className="journal-overview" aria-label="Resumen">
     <Progress label="Progreso general" value={solved} max={catalog.length} />
@@ -85,7 +84,7 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
     </section>
 
     <Disclosure title="Por categoría" className="progress-section progress-disclosure"><div className="progress-rows">{[...new Set(catalog.map(e => e.category))].map(category => { const items = catalog.filter(e => e.category === category); const done = items.filter(e => e.solved).length; return <div className="progress-row" key={category}><span className="progress-row-name-static">{category}</span><span className="progress-row-count">{done} / {items.length}</span><Progress label={category} value={done} max={items.length} /></div>; })}</div></Disclosure>
-    <p className="progress-note">Un ejercicio cuenta como resuelto solo al superar la comprobación completa. Cada ejercicio cuenta una vez por lenguaje.</p>
+    <p className="progress-note">Un ejercicio cuenta como resuelto solo al superar la comprobación completa.</p>
     {toReview.length > 0 && <p className="progress-retake"><Link href={`/ejercicios?lenguaje=${language}&estado=en-progreso`} className="progress-text-link">Ver los {toReview.length} ejercicios en progreso<ArrowRight className="size-5" aria-hidden="true" /></Link></p>}
     {(historicalDrafts.length > 0 || draftPage > 1) && <Disclosure key={`drafts-${language}-${draftPage}`} defaultOpen={draftPage > 1} title="Borradores de versiones anteriores" className="mt-10"><p className="text-sm leading-6 text-muted-foreground">Borradores históricos en {languageNames[language]}, en páginas de 20. Puedes copiar su código para consultarlo; no reemplazan el borrador de la versión actual.</p>{historicalDrafts.slice(0, 20).map(draft => <Disclosure key={draft.id} title={`${draft.variant.version.title} · Versión ${draft.variant.version.number}`}><time dateTime={draft.updatedAt.toISOString()} className="text-xs text-muted-foreground">{new Intl.DateTimeFormat("es", { dateStyle: "medium", timeZone: "UTC" }).format(draft.updatedAt)}</time><pre tabIndex={0} className="code-block mt-3" aria-label={`Borrador de ${draft.variant.version.title}, versión ${draft.variant.version.number}`}><code>{historicalCode(language, draft.code, draft.files)}</code></pre></Disclosure>)}<ArchivePagination language={language} page={draftPage} more={historicalDrafts.length > 20} parameter="borradores" /></Disclosure>}
     {(archivedProgress > 0 || archivedDrafts.length > 0 || archivedSubmissions.length > 0 || archivePage > 1) && <section id="historial-anterior" className="mt-10" aria-labelledby="archive-title">

@@ -7,7 +7,7 @@ import { getLearningSummary } from "@/server/learning";
 import { DiagnosticWorkspace } from "@/components/diagnostic-workspace";
 import { StartingPoint } from "@/components/starting-point";
 import { Button } from "@/components/ui/button";
-import { isLanguageAvailable, languageNames, type ExecutionResult, type Json, type Language } from "@/lib/types";
+import { isLanguageAvailable, type ExecutionResult, type Json, type Language } from "@/lib/types";
 import { safeReturnTo } from "@/lib/utils";
 
 export const metadata = { title: "Encuentra un punto de partida" };
@@ -18,7 +18,7 @@ export default async function DiagnosticPage({ params, searchParams }: { params:
   if (!diagnostic) notFound();
   const backHref = query.bienvenida === "1" && user.onboardingStep ? `/bienvenida?paso=4&volver=${encodeURIComponent(safeReturnTo(query.volver))}` : "/configuracion?seccion=aprendizaje";
   const language = diagnostic.language as Language;
-  if (!diagnostic.finishedAt && !isLanguageAvailable(language)) return <div className="page-container max-w-3xl"><h1 className="page-title">Diagnóstico no disponible</h1><p className="mt-4 max-w-prose text-sm leading-6 text-muted-foreground">Este diagnóstico pertenece a {languageNames[language]}, que estará disponible próximamente. Tu progreso se conserva y no se ha modificado.</p><Button asChild className="mt-7"><Link href={backHref}>Volver a Aprendizaje</Link></Button></div>;
+  if (!diagnostic.finishedAt && !isLanguageAvailable(language)) return <div className="page-container max-w-3xl"><h1 className="page-title">Diagnóstico no disponible</h1><p className="mt-4 max-w-prose text-sm leading-6 text-muted-foreground">Este diagnóstico corresponde a una ruta anterior. Tu progreso se conserva y no se ha modificado.</p><Button asChild className="mt-7"><Link href={backHref}>Volver a Aprendizaje</Link></Button></div>;
   if (diagnostic.finishedAt) {
     const summary = await getLearningSummary(user.id, language);
     return <div className="page-container max-w-3xl"><h1 className="page-title">Tu diagnóstico</h1><p className="mt-4 mb-7 text-sm leading-6 text-muted-foreground">{diagnostic.reason}</p><StartingPoint summary={summary} /><Button asChild className="mt-7"><Link href={backHref}>{query.bienvenida === "1" ? "Ver mi punto de partida" : "Volver a Aprendizaje"}</Link></Button></div>;

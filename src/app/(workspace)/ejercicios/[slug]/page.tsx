@@ -7,7 +7,7 @@ import { db } from "@/server/db";
 import { getRecentSubmissions } from "@/server/activity";
 import { exerciseHref, exercisePosition, nextExerciseSlug, previousExerciseSlug } from "@/lib/learning-paths";
 import { educationalMetadataSchema } from "@/lib/learning-metadata";
-import { isLanguageAvailable, languageNames, publicLanguage } from "@/lib/types";
+import { publicLanguage } from "@/lib/types";
 import { moduleForExercise } from "@/lib/learning-modules";
 import { theoryForLanguage } from "@/lib/lesson-language";
 import Link from "next/link";
@@ -34,8 +34,7 @@ export default async function ExercisePage({ params, searchParams }: { params: P
   const version = exercise?.versions[0];
   if (!exercise || !version) notFound();
   const variant = version.variants.find(variant => variant.language === language);
-  const availableLanguages = exercise.availableLanguages.filter(isLanguageAvailable);
-  if (!variant) return <main id="main-content" className="page-container"><h1 className="page-title">Esta versión todavía no está disponible en {languageNames[language]}</h1><p className="mt-4 text-sm leading-7 text-muted-foreground">La revisión de este lenguaje debe validarse y publicarse. No hemos cambiado tus ejercicios ni tu progreso.</p><nav aria-label="Lenguajes disponibles" className="mt-5 flex flex-wrap gap-4">{availableLanguages.map(language => <Link key={language} className="text-link" href={exerciseHref(slug, language, query.ruta)}>{languageNames[language]}</Link>)}<Link className="text-link" href="/rutas">Volver a las rutas</Link></nav></main>;
+  if (!variant) return <main id="main-content" className="page-container"><h1 className="page-title">Este ejercicio no está disponible en Python.</h1><Link className="text-link mt-5" href="/rutas">Volver a las rutas</Link></main>;
   const lessonModule = moduleForExercise(slug, hasPythonCurriculum(catalog) ? language : undefined);
   const lesson = lessonModule ? { title: lessonModule.title, objective: lessonModule.objective, theory: theoryForLanguage(lessonModule, language), example: lessonModule.examples[language] } : undefined;
   const resolvedPath = path ? languagePaths([path], catalog, language)[0] : undefined;
@@ -78,5 +77,5 @@ export default async function ExercisePage({ params, searchParams }: { params: P
       }
     }
   }
-  return <Workspace userId={user?.id} user={user ? { name: user.name, email: user.email, role: user.role } : null} slug={slug} title={version.title} category={exercise.category} level={version.level} minutes={version.minutes} statement={variant.statement || version.statement} objective={version.objective} prerequisites={version.prerequisites} practiceGoals={version.practiceGoals} previousExercises={previousExercises} activityType={activityType} runtimeMode={version.runtimeMode} constraints={version.constraints} hints={version.hints} complexity={version.complexity} commonErrors={version.commonErrors} recentSubmissions={recentSubmissions} language={language} availableLanguages={availableLanguages} lesson={lesson} variantId={variant.id} starter={variant.starter} initialCode={variant.drafts[0]?.code ?? variant.starter} project={project} initialFiles={initialFiles} previousFiles={previousFiles} previousProject={previousProject} previousStorageKey={previousVariantId ? `itera:draft:${user?.id ?? "guest"}:${previousVariantId}` : undefined} revision={variant.drafts[0]?.revision ?? 0} examples={variant.tests as {input:Json;expected:Json;expectedFiles?:ProjectFile[];explanation:string}[]} nextHref={nextHref} previousHref={previousHref} position={position} total={total} pathSlug={pathSlug} />;
+  return <Workspace userId={user?.id} user={user ? { name: user.name, email: user.email, role: user.role } : null} slug={slug} title={version.title} category={exercise.category} level={version.level} minutes={version.minutes} statement={variant.statement || version.statement} objective={version.objective} prerequisites={version.prerequisites} practiceGoals={version.practiceGoals} previousExercises={previousExercises} activityType={activityType} runtimeMode={version.runtimeMode} constraints={version.constraints} hints={version.hints} complexity={version.complexity} commonErrors={version.commonErrors} recentSubmissions={recentSubmissions} language={language} lesson={lesson} variantId={variant.id} starter={variant.starter} initialCode={variant.drafts[0]?.code ?? variant.starter} project={project} initialFiles={initialFiles} previousFiles={previousFiles} previousProject={previousProject} previousStorageKey={previousVariantId ? `itera:draft:${user?.id ?? "guest"}:${previousVariantId}` : undefined} revision={variant.drafts[0]?.revision ?? 0} examples={variant.tests as {input:Json;expected:Json;expectedFiles?:ProjectFile[];explanation:string}[]} nextHref={nextHref} previousHref={previousHref} position={position} total={total} pathSlug={pathSlug} />;
 }

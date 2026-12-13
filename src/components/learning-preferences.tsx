@@ -5,15 +5,14 @@ import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { saveLearningPreferences, startDiagnostic } from "@/server/learning-actions";
 import { declaredLevelNames, levelDescriptions } from "@/lib/learning-profile";
-import { isLanguageAvailable, languages, languageNames, languageOptionLabel, levels, type Language, type Level } from "@/lib/types";
+import { languageNames, levels, type Language, type Level } from "@/lib/types";
 import { Button } from "./ui/button";
 import { learningPaths } from "@/lib/learning-paths";
 
 export type LearningProfiles = { language: string; declaredLevel: Level }[];
 
-export function LearningPreferences({ language: initialLanguage, profiles, onboardingReturnTo }: { language: Language; profiles: LearningProfiles; onboardingReturnTo?: string }) {
+export function LearningPreferences({ language, profiles, onboardingReturnTo }: { language: Language; profiles: LearningProfiles; onboardingReturnTo?: string }) {
   const router = useRouter();
-  const [language, setLanguage] = useState(initialLanguage);
   const [choices, setChoices] = useState<Partial<Record<Language, Level>>>(() => Object.fromEntries(profiles.map(profile => [profile.language, profile.declaredLevel])));
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -40,10 +39,9 @@ export function LearningPreferences({ language: initialLanguage, profiles, onboa
   }
   return <form onSubmit={submit} className="space-y-6" onChange={() => { setDirty(true); setMessage(""); }}>
     <fieldset disabled={busy} className="space-y-6">
-      <div><label htmlFor="learning-language" className="field-label">Lenguaje preferido</label><select id="learning-language" className="field" value={language} onChange={event => setLanguage(event.target.value as Language)}>{languages.map(value => <option key={value} value={value} disabled={!isLanguageAvailable(value)}>{languageOptionLabel(value)}</option>)}</select></div>
       <fieldset><legend className="mb-3 text-sm font-medium">¿Qué nivel consideras tener en {languageNames[language]}?</legend><div className="learning-levels">{levels.map(value => <label key={value} className="learning-level"><input type="radio" name="level" value={value} checked={level === value} required onChange={() => setChoices(current => ({ ...current, [language]: value }))} /><span><span className="block text-sm font-medium">{declaredLevelNames[value]}</span><span className="mt-1 block text-sm leading-6 text-muted-foreground">{levelDescriptions[value]}</span></span></label>)}</div></fieldset>
     </fieldset>
-    <p className="text-sm leading-6 text-muted-foreground">Puedes cambiarlo después. Cada lenguaje conserva su nivel y su progreso independiente; ninguna ruta está bloqueada.</p>
+    <p className="text-sm leading-6 text-muted-foreground">Puedes cambiar de nivel cuando quieras. Todas las rutas están disponibles.</p>
     {onboarding && path && <p className="text-sm leading-6">Punto de partida según tu elección: <strong>{path.title}</strong>. Un diagnóstico previo aplicable puede ajustar la recomendación; siempre puedes explorar otra ruta.</p>}
     <div className="flex flex-wrap items-center gap-3"><Button loading={busy}>{onboarding ? onboardingReturnTo.startsWith("/ejercicios/") ? "Guardar y volver a mi ejercicio" : "Guardar y empezar mi ruta" : "Guardar preferencias"}{onboarding && <ArrowRight aria-hidden="true" />}</Button>{onboarding && <Button type="submit" name="intent" value="diagnostic" variant="ghost" disabled={busy}>Prefiero un diagnóstico opcional</Button>}{dirty && !message && <span className="text-xs text-muted-foreground">Cambios sin guardar</span>}</div>
     {message && <p role="status" className="text-sm text-muted-foreground">{message}</p>}{error && <p role="alert" className="text-sm text-destructive">{error}</p>}

@@ -1,3 +1,5 @@
+import { learningPaths } from "../src/lib/learning-paths";
+import { languagePaths } from "../src/lib/language-curriculum";
 import { Prisma, type PrismaClient } from "../src/generated/prisma/client";
 import { catalogRevisionDecision } from "./editorial-revision";
 import { pythonCatalog, validatePythonCatalog } from "./python-content";
@@ -65,7 +67,7 @@ export async function pythonSnapshot(db: PrismaClient) {
   });
 }
 
-// No escribe variantes ajenas, rutas comunes, orden global, borradores ni progreso.
+// Conserva rutas existentes, variantes históricas, borradores y progreso.
 export async function activatePythonCatalog(db: PrismaClient, checked: Awaited<ReturnType<typeof pythonSnapshot>>) {
   await db.$transaction(async tx => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(742902)`;
@@ -75,6 +77,15 @@ export async function activatePythonCatalog(db: PrismaClient, checked: Awaited<R
       if (!prior || prior.version.id !== entry.version.id) throw new Error(`${entry.slug}: cambió durante la validación.`);
       if (!entry.version.published) await tx.exerciseVersion.update({ where: { id: entry.version.id }, data: { published: true } });
       if (!entry.exercisePublished) await tx.exercise.update({ where: { id: entry.exerciseId }, data: { published: true } });
+    }
+    // Una instalación nueva no necesita activar primero el catálogo histórico.
+    const catalog = current.map(({ exerciseId, slug }) => ({ id: exerciseId, slug }));
+    const paths = learningPaths.map(({ slug, title, description, order }) => ({ slug, title, description, order, items: [] as { exerciseId: string }[] }));
+    for (const { items, ...path } of languagePaths(paths, catalog, "python")) {
+      await tx.learningPath.upsert({
+        where: { slug: path.slug }, update: {},
+        create: { ...path, items: { create: items.map(({ exerciseId }, position) => ({ exerciseId, position })) } },
+      });
     }
   }, { timeout: 120000, isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 }

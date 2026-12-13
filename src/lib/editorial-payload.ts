@@ -1,5 +1,5 @@
 import type { EditorialData } from "@/components/admin-editor";
-import { languages, type Language } from "./types";
+import { availableLanguages as languages, languageNames, type AvailableLanguage } from "./types";
 
 export const maximumEditorialPayloadBytes = 11 * 1024 * 1024;
 
@@ -14,7 +14,7 @@ export function buildEditorialSavePayload(data: EditorialData) {
   catch { return { error: "Los casos de prueba no tienen un JSON válido." } as const; }
 
   const parseLanguageMap = (field: "projects" | "projectSolutions", label: string) => {
-    const result: Partial<Record<Language, unknown>> = {};
+    const result: Partial<Record<AvailableLanguage, unknown>> = {};
     for (const language of languages) {
       const text = data[field][language].trim();
       if (!text) continue;
@@ -32,5 +32,3 @@ export function buildEditorialSavePayload(data: EditorialData) {
     return { error: error instanceof Error ? error.message : "Revisa el JSON del proyecto." } as const;
   }
 }
-
-const languageNames: Record<Language, string> = { python: "Python", javascript: "JavaScript", typescript: "TypeScript" };

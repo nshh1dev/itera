@@ -48,7 +48,7 @@ async function main() {
       const paths = await tx.learningPath.findMany({ select: { slug: true, items: { select: { exerciseId: true } } } });
       for (const path of learningPaths) {
         const stored = paths.find(item => item.slug === path.slug);
-        if (!stored || path.slugs?.some(slug => !catalog.has(slug) || !stored.items.some(item => item.exerciseId === catalog.get(slug)?.id))) throw new DevSeedError("Falta el currículo publicado y sus rutas. Prepara Piston y ejecuta content:replace -- --apply antes del seed de usuarios.");
+        if (!stored || path.slugs?.some(slug => !catalog.has(slug) || !stored.items.some(item => item.exerciseId === catalog.get(slug)?.id))) throw new DevSeedError("Falta el currículo publicado y sus rutas. Prepara Piston y ejecuta content:python -- --apply antes del seed de usuarios.");
       }
       // Escritura exclusiva antes de insertar: un fallo permite repetir sin perder las claves.
       if (freshManifest) await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + "\n", { flag: "wx", mode: 0o600 });
@@ -71,7 +71,7 @@ async function main() {
             const startedAt = new Date(latest - (selected.length - index) * 3600_000);
             const finishedAt = new Date(startedAt.getTime() + 240_000);
             // El código incorrecto falla deliberadamente en todos los casos, también en PROGRAM.
-            const wrongCode = language === "python" ? 'raise RuntimeError("Intento ficticio de desarrollo")' : 'throw new Error("Intento ficticio de desarrollo");';
+            const wrongCode = 'raise RuntimeError("Intento ficticio de desarrollo")';
             const attempts = solvedHere ? ["failed", "examples", "passed"] as const : ["failed"] as const;
             for (const [attempt, outcome] of attempts.entries()) {
               const tests = outcome === "examples" ? variant.tests.filter(test => test.visible) : variant.tests;

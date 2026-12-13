@@ -121,7 +121,7 @@ test("Progreso prioriza continuidad e historial sin perder archivos, páginas o 
         assert.match(html, new RegExp(`lenguaje=${language}&amp;borradores=1`));
         assert.match(html, /Por categoría/); assert.match(html, /data-state="closed"/);
         assert.match(html, /cuenta como resuelto solo al superar la comprobación completa/);
-        assert.match(html, /cuenta una vez por lenguaje/);
+        assert.doesNotMatch(html, /por lenguaje|Próximamente/);
       }
       selected = "python"; userId = "cuenta-coercion";
       const coerced = renderToStaticMarkup(await ProgressPage({ searchParams: Promise.resolve({ lenguaje: "typescript", pagina: "2", archivo: "2", borradores: "2" }) }));

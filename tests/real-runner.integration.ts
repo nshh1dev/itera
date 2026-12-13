@@ -19,7 +19,6 @@ const subset = ["suma-de-dos-numeros", "par-o-impar", "el-mayor-de-tres", "conta
 async function executorReady() {
   try {
     await availableRuntime("python");
-    await availableRuntime("javascript");
     return true;
   } catch {
     return false;
@@ -30,16 +29,16 @@ const ready = await executorReady();
 const only = { skip: ready ? false : "Piston no responde; ejecuta docker compose --project-directory . -f docker/compose.yaml up -d y npm run runner:setup" };
 const base = { input: { a: 1, b: 2 } as Json, expected: 3 as Json, visible: true, order: 0 };
 const detail = (output: { stdout: string; stderr: string }) => `stdout=${JSON.stringify(output.stdout)} stderr=${output.stderr.slice(0, 400)}`;
+const jsAvailable = ready && await availableRuntime("javascript").then(() => true, () => false);
+const runtimeLanguages: ("python" | "javascript")[] = jsAvailable ? ["python", "javascript"] : ["python"];
 let typescriptReady = false;
 try { await availableRuntime("typescript"); typescriptReady = true; } catch {}
-const typescriptOnly = { skip: typescriptReady ? false : "Falta el runtime TypeScript real de Piston; ejecuta npm run runner:setup" };
+const typescriptOnly = { skip: typescriptReady ? false : "TypeScript solo está disponible en instalaciones anteriores" };
 
-test("el sandbox real expone los runtimes originales de Python y JavaScript", only, async () => {
+test("el sandbox real expone Python", only, async () => {
   const python = await availableRuntime("python");
-  const javascript = await availableRuntime("javascript");
   assert.equal(python.language, "python");
   assert.match(python.version, /^\d+\.\d+/);
-  assert.match(javascript.language, /javascript|^js$|^node$/);
 });
 
 test("TypeScript conserva los veredictos y no expone diagnósticos de casos ocultos", typescriptOnly, async () => {
@@ -61,7 +60,7 @@ test("TypeScript conserva los veredictos y no expone diagnósticos de casos ocul
 test("las soluciones de referencia del catálogo pasan sus casos dentro del sandbox", only, async () => {
   const selected = process.env.ITERA_RUNNER_ALL ? [...exercises, ...logicExercises] : exercises.filter((exercise) => subset.includes(exercise.slug));
   assert.ok(selected.length >= 5);
-  for (const language of ["python", "javascript"] as const) {
+  for (const language of runtimeLanguages) {
     const runtime = await availableRuntime(language);
     for (const exercise of selected) {
       for (const [order, testCase] of exercise.tests.entries()) {
@@ -89,7 +88,7 @@ test("el sandbox real distingue aprobado, incorrecto, error y tiempo agotado", o
   assert.equal(looped.passed, false);
 });
 
-test("el mismo veredicto funciona igual en JavaScript", only, async () => {
+test("el mismo veredicto funciona igual en JavaScript", { skip: !jsAvailable }, async () => {
   const runtime = await availableRuntime("javascript");
   const approved = judge(await runCode("javascript", runtime, "function solve(data) { return data.a + data.b; }", base.input), base);
   assert.equal(approved.status, "passed");
@@ -156,7 +155,7 @@ test("FUNCTION real importa módulos, reabre recursos y compara artefactos fuera
       ], contract: "const __iteraContract: (data: {value:number}) => number = solve;",
     },
   };
-  for (const language of ["python", "javascript"] as const) {
+  for (const language of runtimeLanguages) {
     const runtime = await availableRuntime(language);
     const project = projects[language];
     const definition = { ...project.definition, files: project.files, testEntrypoint: language === "python" ? "pruebas.py" : "pruebas.js" };
@@ -183,7 +182,7 @@ test("el runner real TypeScript resuelve imports del proyecto y aserciones de No
 });
 
 test("verifyPersistence ejecuta solve([]) en otro proceso y comprueba recursos editados en Python y JavaScript", only, async () => {
-  for (const language of ["python", "javascript"] as const) {
+  for (const language of runtimeLanguages) {
     const runtime = await availableRuntime(language);
     const definition: ProjectDefinition = language === "python" ? {
       version: 1, entrypoint: "main.py", verifyPersistence: true, files: [

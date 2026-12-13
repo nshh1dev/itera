@@ -9,4 +9,4 @@ for (const args of [
   const result = spawnSync(process.execPath, args, { stdio: "inherit" });
   if (result.status !== 0) process.exit(result.status ?? 1);
 }
-console.log("Borradores y runtimes preparados. Para activar una instalación nueva, ejecuta content:replace -- --apply dentro del contenedor.");
+console.log("Borradores y entorno de Python preparados. Para activar una instalación nueva, ejecuta content:python -- --apply dentro del contenedor.");

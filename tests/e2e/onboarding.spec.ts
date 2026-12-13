@@ -53,16 +53,12 @@ test("Desde cero es Iniciación y comienza con un programa completo", async ({ p
   await expect(page.getByRole("textbox", { name: "Editor sencillo de Python" })).toHaveValue(logicExercises[0].starters!.python);
 });
 
-test("el lenguaje permanece fijo en Python y los próximos no son enlaces", async ({ page }) => {
+test("el lenguaje permanece fijo en Python y no se ofrecen otros lenguajes", async ({ page }) => {
   const slug = "logica-dos-parametros";
   const exercise = logicExercises.find(e => e.slug === slug)!;
   await page.goto("/rutas/desde-cero?lenguaje=python");
-  const languageNav = page.getByRole("navigation", { name: "Lenguaje de la ruta", exact: true });
-  await expect(languageNav.getByRole("link", { name: "Python", exact: true })).toHaveAttribute("aria-current", "page");
-  for (const name of ["JavaScript", "TypeScript"]) {
-    await expect(languageNav.getByText(`${name} · Próximamente`, { exact: true })).toBeVisible();
-    await expect(languageNav.getByRole("link", { name, exact: true })).toHaveCount(0);
-  }
+  await expect(page.getByRole("navigation", { name: "Lenguaje de la ruta", exact: true })).toHaveCount(0);
+  await expect(page.getByText(/Próximamente/)).toHaveCount(0);
   const exerciseLink = page.locator(".route-module").getByRole("link", { name: new RegExp(exercise.title) });
   for (const trigger of await page.locator(".route-module > div > h3 > button").all()) if (await trigger.getAttribute("aria-expanded") !== "true") await trigger.click();
   await exerciseLink.click();

@@ -31,9 +31,7 @@ decidir qué cambiar en tu próximo intento.
 | **Conecta las ideas** | Organizar un programa en varios archivos, buscar datos y construir una agenda. |
 | **Ve un paso más allá** | Recorrer árboles y grafos, comparar algoritmos y elegir una estrategia para resolver un problema. |
 
-El catálogo inicial incluye **176 actividades de Python**. Después de la
-instalación puedes [activar el recorrido completo de Python](docs/recorrido-python.md)
-para llegar a **224 pasos**.
+El [recorrido de Python](docs/recorrido-python.md) incluye **224 pasos** en cuatro rutas.
 
 ## Cómo probar Itera
 

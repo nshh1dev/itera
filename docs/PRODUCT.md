@@ -57,10 +57,7 @@ sin bloquear ni conceder progreso.
 
 ## Capabilities and Constraints
 
-- Tres lenguajes: Python, JavaScript y TypeScript; niveles Iniciación,
-  Principiante, Intermedio y Avanzado. Las fuentes definen 176 actividades comunes en
-  idéntico orden; Python conserva esas identidades y añade 48 propias hasta 224. La
-  ampliación requiere migraciones, validación y activación explícitas.
+- Python en cuatro niveles, desde Iniciación hasta Avanzado. La activación explícita valida el recorrido completo de 224 actividades.
 - Dos contratos de ejercicio. **Función:** se implementa `solve(data)` y se
   devuelve un valor JSON. **Programa:** se escribe el archivo completo y su salida
   estándar se compara con el texto esperado.
@@ -91,8 +88,7 @@ el espacio para programar tienen prioridad sobre la ilustración.
 
 ## Evidence on Hand
 
-- Contenido fuente: 176 actividades del currículo común, con tres variantes por
-  identidad, y 224 en Python, en cuatro rutas; se conservan las 136 identidades anteriores. La ampliación
+- Contenido fuente de Python en cuatro rutas. La ampliación
   se activó y validó con Piston real en una instalación Docker. Las referencias y plantillas se comprueban en la suite
   editorial; el catálogo de 63 ejercicios pertenece a una etapa histórica.
 - Documentación: `README.md`, `docs/roadmap.md` con los criterios pedagógicos,

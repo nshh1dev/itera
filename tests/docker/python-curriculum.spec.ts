@@ -12,11 +12,8 @@ test("Python publicado ofrece sus puentes y los lenguajes próximos se muestran 
   await expect(page.getByText(`0 de ${count} completados`, { exact: false })).toBeVisible();
   const bridge = pythonModuleCopy["python-constantes"].title;
   await expect(page.getByRole("button", { name: new RegExp(bridge) })).toBeVisible();
-  const languageNav = page.getByRole("navigation", { name: "Lenguaje de la ruta" });
-  for (const name of ["JavaScript", "TypeScript"]) {
-    await expect(languageNav.getByText(`${name} · Próximamente`, { exact: true })).toBeVisible();
-    await expect(languageNav.getByRole("link", { name, exact: true })).toHaveCount(0);
-  }
+  await expect(page.getByRole("navigation", { name: "Lenguaje de la ruta" })).toHaveCount(0);
+  await expect(page.getByText(/Próximamente/)).toHaveCount(0);
   for (const language of ["javascript", "typescript"]) {
     await page.goto(`/rutas/desde-cero?lenguaje=${language}`);
     await expect(page.getByText(`0 de ${count} completados`, { exact: false })).toBeVisible();

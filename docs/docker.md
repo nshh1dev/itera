@@ -8,7 +8,7 @@ Si los lanzadores se instalaron antes de esta reorganización, actualizar sus ru
 antes de utilizarlos. El instalador vigente es `scripts/install-docker-launchers.ps1`;
 no es necesario recrear volúmenes, migrar ni preparar de nuevo la base.
 
-Versiones fijadas: Node 24.16.0 y PostgreSQL 18.3 con digest de imagen, Piston con digest, dependencias mediante `package-lock.json`; preparación de Python 3.12.0, Node 20.11.1 y TypeScript 5.0.3. Las actualizaciones son explícitas: no cambiar versiones mayores de PostgreSQL sin migrar datos. Las herramientas de mantenimiento se conservan en la imagen para ejecutar Prisma, importaciones y pruebas sin instalar dependencias en el host.
+Versiones fijadas: Node 24.16.0 y PostgreSQL 18.3 con digest de imagen, Piston con digest, dependencias mediante `package-lock.json`; preparación de Python 3.12.0 en Piston. Las actualizaciones son explícitas: no cambiar versiones mayores de PostgreSQL sin migrar datos. Las herramientas de mantenimiento se conservan en la imagen para ejecutar Prisma, importaciones y pruebas sin instalar dependencias en el host.
 
 Se verificó Windows x64 con Docker en WSL2 y cgroup v2. No se promete soporte ARM/macOS sin comprobar la imagen y el aislamiento de Piston. No es un despliegue público: la aplicación escucha solo en loopback, Piston permanece en `127.0.0.1:2000` y PostgreSQL no publica puerto. Solo Piston necesita `privileged`; la app usa el usuario `node`, no tiene el socket Docker ni carpetas del host montadas.
 
@@ -47,10 +47,10 @@ docker compose --project-directory . --env-file .local/docker.env -f docker/comp
 docker compose --project-directory . --env-file .local/docker.env -f docker/compose.yaml -f docker/compose.app.yaml run --rm --no-deps app node scripts/docker-prepare.mjs
 ```
 
-La preparación aplica migraciones, crea borradores sin publicarlos e instala los tres lenguajes. Para activar el currículo nuevo, explícitamente y con Piston funcionando:
+La preparación aplica migraciones, crea borradores sin publicarlos e instala Python. Para activar el currículo nuevo, explícitamente y con Piston funcionando:
 
 ```powershell
-docker compose --project-directory . --env-file .local/docker.env -f docker/compose.yaml -f docker/compose.app.yaml run --rm --no-deps app npm run content:replace -- --apply
+docker compose --project-directory . --env-file .local/docker.env -f docker/compose.yaml -f docker/compose.app.yaml run --rm --no-deps app npm run content:python -- --apply
 docker compose --project-directory . --env-file .local/docker.env -f docker/compose.yaml -f docker/compose.app.yaml up -d --wait
 ```
 

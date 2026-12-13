@@ -18,10 +18,17 @@ function memoryDatabase() {
     id: `e${index}`, slug: entry.slug, category: entry.category, order: index, published: true,
     versions: [{ ...clone(seedVersionContent(entry)), id: `v${index}`, number: 1, published: true }],
   }));
+  const paths = new Map<string, string[]>();
   let next = 1000;
   const version = (data: CreateVersion): Version => clone({ ...data, id: `v${next++}`, variants: data.variants.create.map(variant => ({ ...variant, tests: variant.tests.create })) });
   const connection = () => ({
     $executeRaw: async () => 1,
+    learningPath: {
+      upsert: async ({ create, update }: { create: { slug: string; items: { create: { exerciseId: string }[] } }; update: unknown }) => {
+        assert.deepEqual(update, {});
+        if (!paths.has(create.slug)) paths.set(create.slug, create.items.create.map(item => item.exerciseId));
+      },
+    },
     exercise: {
       findUnique: async ({ where }: { where: { slug: string } }) => clone(rows.find(row => row.slug === where.slug) ?? null),
       findMany: async () => clone(rows),
@@ -50,7 +57,7 @@ function memoryDatabase() {
       catch (error) { rows = before; throw error; }
     },
   } as unknown as PrismaClient;
-  return { db, rows: () => rows };
+  return { db, paths, rows: () => rows };
 }
 
 test("preparar Python es idempotente y activar conserva versiones compartidas, orden y variantes ajenas", async () => {
@@ -123,4 +130,21 @@ test("una edición publicada local no se sobrescribe y una revisión cambiada no
   const modified = clone(clean.rows());
   await assert.rejects(activatePythonCatalog(clean.db, checked), /no coincide/);
   assert.deepEqual(clean.rows(), modified);
+});
+
+test("una instalación vacía publica 224 ejercicios solo de Python y cuatro rutas sin duplicarlas", async () => {
+  const memory = memoryDatabase();
+  memory.rows().length = 0;
+  assert.equal(await preparePythonCatalog(memory.db), 224);
+  assert.equal(memory.paths.size, 0);
+  const snapshot = await pythonSnapshot(memory.db);
+  await activatePythonCatalog(memory.db, snapshot);
+  await activatePythonCatalog(memory.db, snapshot);
+  assert.deepEqual([...memory.paths.values()].map(ids => ids.length), [32, 74, 82, 36]);
+  assert.deepEqual([...memory.paths.values()].flat(), snapshot.map(row => row.exerciseId));
+  for (const row of memory.rows()) {
+    assert.ok(row.published && row.versions[0].published);
+    assert.deepEqual(row.versions[0].variants.map(value => value.language), ["python"]);
+    assert.doesNotMatch(JSON.stringify(row.versions[0]), /JavaScript|TypeScript|ambos lenguajes/i, row.slug);
+  }
 });

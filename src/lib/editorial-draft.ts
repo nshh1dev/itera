@@ -18,26 +18,24 @@ export function readEditorialDraft(raw: string | null, initial: EditorialData): 
     if (arrays.some(key => !Array.isArray(saved[key]) || !(saved[key] as unknown[]).every(value => typeof value === "string"))) return null;
     if (typeof saved.minutes !== "number" || !Number.isFinite(saved.minutes)) return null;
     if (saved.conceptRule !== undefined && typeof saved.conceptRule !== "string") return null;
-    for (const language of ["python", "javascript", "typescript"] as const) {
-      const variant = saved[language];
-      if (!variant || typeof variant !== "object") return null;
-      const fields = variant as Record<string, unknown>;
-      if (["starter", "solution", "explanation"].some(key => typeof fields[key] !== "string")) return null;
-      if (["statement", "typeContract"].some(key => fields[key] !== undefined && typeof fields[key] !== "string")) return null;
-    }
+    const variant = saved.python;
+    if (!variant || typeof variant !== "object") return null;
+    const fields = variant as Record<string, unknown>;
+    if (["starter", "solution", "explanation"].some(key => typeof fields[key] !== "string")) return null;
+    if (["statement", "typeContract"].some(key => fields[key] !== undefined && typeof fields[key] !== "string")) return null;
     for (const field of ["projects", "projectSolutions"] as const) {
       const value = saved[field];
       if (value === undefined) continue;
       if (!value || typeof value !== "object" || Array.isArray(value)) return null;
       const byLanguage = value as Record<string, unknown>;
-      if (["python", "javascript", "typescript"].some(language => typeof byLanguage[language] !== "string")) return null;
+      if (typeof byLanguage.python !== "string") return null;
     }
     // Nunca restaurar identidad, permisos ni estado de publicación desde el navegador.
     const restored = { ...initial };
-    for (const key of [...strings, ...arrays, "minutes", "conceptRule", "python", "javascript", "typescript"] as const) {
+    for (const key of [...strings, ...arrays, "minutes", "conceptRule", "python"] as const) {
       Object.assign(restored, { [key]: saved[key] });
     }
-    for (const key of ["projects", "projectSolutions"] as const) if (saved[key] !== undefined) Object.assign(restored, { [key]: saved[key] });
+    for (const key of ["projects", "projectSolutions"] as const) if (saved[key] !== undefined) restored[key] = { python: (saved[key] as { python: string }).python };
     if (initial.id) restored.slug = initial.slug;
     return restored;
   } catch { return null; }

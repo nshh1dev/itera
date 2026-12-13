@@ -60,8 +60,7 @@ for (const theme of ["light", "dark"] as const) {
     await settings.getByRole("button", { name: "Guardar nombre" }).click();
     await expect(settings.getByRole("status")).toHaveText("Tu nombre está actualizado.");
     await sections.getByRole("link", { name: "Aprendizaje", exact: true }).click();
-    await expect(settings.getByLabel("Lenguaje preferido").locator('option[value="typescript"]')).toBeDisabled();
-    await settings.getByLabel("Lenguaje preferido").selectOption("python");
+    await expect(settings.getByLabel("Lenguaje preferido")).toHaveCount(0);
     await settings.getByRole("radio", { name: /Avanzado/ }).check();
     await settings.getByRole("button", { name: "Guardar preferencias" }).click();
     await expect(settings.getByRole("status").filter({ visible: true })).toHaveText("Tus preferencias están guardadas. Tu progreso no ha cambiado.");

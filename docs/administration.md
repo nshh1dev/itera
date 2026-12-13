@@ -37,9 +37,9 @@ borrado permanente en la configuración ni en el panel.
 ## Crear diez perfiles de prueba
 
 Requiere PostgreSQL preparado y el currículo actual publicado con sus cuatro rutas
-y tres variantes. No publica ni sustituye ejercicios y no se ejecuta desde setup,
+de Python. No publica ni sustituye ejercicios y no se ejecuta desde setup,
 el seed editorial, el arranque o el build. Si falta el catálogo, aborta sin crear
-cuentas: prepara Piston y sigue `content:replace -- --apply` según `curriculum.md`.
+cuentas: prepara Piston y sigue `content:python -- --apply` según `curriculum.md`.
 
 En PowerShell, desde la raíz:
 
@@ -56,9 +56,9 @@ Solo admite `sslmode` como parámetro adicional de conexión; rechaza parámetro
 puedan sustituir el servidor, puerto o esquema.
 
 Perfiles: nuevo sin actividad; iniciación en «Desde cero»; principiante; intermedio
-con varias rutas parciales; avanzado; multilenguaje; práctica con fallos y
+con varias rutas parciales; avanzado; repaso; práctica con fallos y
 borradores sin completaciones; sin actividad reciente; desactivado con historial;
-y administrador. Las preferencias de lenguaje/nivel corresponden a cada perfil.
+y administrador. Las preferencias de nivel corresponden a cada perfil.
 El progreso se registra por ejercicio y lenguaje; los ejemplos no lo aumentan.
 
 ### Acceso y credenciales
@@ -100,8 +100,7 @@ vía de ejecución simulada a la aplicación normal.
 - Cuenta activa significa habilitada; no que tenga una sesión abierta.
 - Actividad en siete días: visitas a ejercicios, guardados de borrador o intentos.
 - Los totales incluyen perfiles ficticios, cuentas desactivadas y catálogo histórico.
-- Una completación es usuario + ejercicio + lenguaje; resolver el mismo ejercicio
-  en dos lenguajes cuenta dos veces, reintentar en el mismo no.
+- El resumen general cuenta una completación por usuario y ejercicio de Python, aunque se reintente.
 - Comprobaciones correctas/incorrectas solo cuentan `submit` evaluados; los ejemplos,
   errores de infraestructura y evaluaciones pendientes se distinguen del progreso.
 - El detalle por ruta utiliza el mismo catálogo publicado que las vistas estudiantiles.

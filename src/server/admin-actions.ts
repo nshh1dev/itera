@@ -10,12 +10,13 @@ import { judge, judgeProgram, judgeProject } from "./execution/judge";
 import { catalogRevision, catalogRevisionDecision, seedVersionContent } from "../../prisma/editorial-revision";
 import { editorialSchema as schema, publicationMetadataSchema } from "@/lib/editorial";
 import { prerequisiteIssue } from "@/lib/curriculum";
-import { languages } from "@/lib/types";
+import { availableLanguages as languages } from "@/lib/types";
 import { checkConcept } from "./execution/concepts";
 import { editorialTestsIssue } from "@/lib/editorial-tests";
 import { validateExpectedProjectFiles, validateProjectDefinition, validateProjectPersistence, validateProjectSolution } from "@/lib/project";
 import { reportOperationalFailure } from "./operational-failure";
 import { editorialPayloadBytes, maximumEditorialPayloadBytes } from "@/lib/editorial-payload";
+import { pythonCurriculumSlugs } from "@/lib/python-curriculum";
 
 async function checkPrerequisites(slug: string, slugs: string[]) {
   if (!slugs.length) return;
@@ -42,7 +43,7 @@ export async function saveExercise(input: unknown) {
         exercise = await tx.exercise.create({ data: { slug:data.slug, category:data.category, order:(order._max.order ?? -1)+1, published:false }, include:{versions:true} });
       }
       const currentVariants = exercise.versions[0] ? await tx.exerciseVariant.findMany({ where: { versionId: exercise.versions[0].id }, select: { language: true } }) : [];
-      if (currentVariants.length === 1 && currentVariants[0].language === "python") throw new Error("La revisión exclusiva de Python requiere el flujo content:python.");
+      if (pythonCurriculumSlugs.includes(data.slug) && currentVariants.length === 1 && currentVariants[0].language === "python") throw new Error("La revisión exclusiva de Python requiere el flujo content:python.");
       const version = await tx.exerciseVersion.create({ data: {
         exerciseId:exercise.id, number:(exercise.versions[0]?.number ?? 0)+1, title:data.title, description:data.description,
         statement:data.statement, level:data.level, minutes:data.minutes, hints:data.hints, constraints:data.constraints,
@@ -65,14 +66,13 @@ export async function publishExerciseVersion(versionId: string) {
   const user = await requireAdmin();
   if (!z.string().min(1).max(100).safeParse(versionId).success) return {error:"Versión inválida."};
   const version = await db.exerciseVersion.findUnique({where:{id:versionId},include:{exercise:true,variants:{include:{tests:{orderBy:{order:"asc"}}}}}});
-  if (!version || version.variants.length !== languages.length || !languages.every(language => version.variants.some(variant => variant.language === language))) return {error:"Faltan las variantes de lenguaje. Prepara una nueva versión con Python, JavaScript y TypeScript."};
+  if (!version || version.variants.length !== languages.length || !languages.every(language => version.variants.some(variant => variant.language === language))) return {error:"Guarda una nueva versión de Python antes de publicar."};
   const metadata = publicationMetadataSchema.safeParse(version);
   if (!metadata.success || version.hints.length !== 3) return {error:"Completa el objetivo, los conceptos de práctica y las tres pistas, y revisa los conocimientos previos. Guarda una nueva versión antes de publicar."};
   try {
     const issue = await checkPrerequisites(version.exercise.slug, version.prerequisiteSlugs);
     if (issue) return { error: issue };
     for (const variant of version.variants) {
-      if (variant.language === "typescript" && version.runtimeMode === "FUNCTION" && !variant.typeContract.trim()) return {error:"Define el contrato de tipos de TypeScript antes de publicar esta función."};
       const issue = editorialTestsIssue(variant.tests.map(test => ({ ...test, input: test.input as Json, expected: test.expected as Json })), version.runtimeMode);
       if (issue) return { error: `${variant.language}: ${issue}` };
       const fixed = version.runtimeMode === "PROGRAM" && variant.tests.every(test => test.input === "");
@@ -133,7 +133,7 @@ export async function prepareCatalogRevision(input: unknown) {
   if (!source) return { error: "Este ejercicio no tiene una revisión didáctica del catálogo." };
   const content = seedVersionContent(source);
   const variant = (language: string) => content.variants.find(item => item.language === language)!;
-  const validated = schema.safeParse({ ...source, python: variant("python"), javascript: variant("javascript"), typescript: variant("typescript"), tests: content.variants[0].tests.map(test => ({ ...test, ...(test.expectedPersistence === Prisma.JsonNull ? { expectedPersistence: null } : {}) })) });
+  const validated = schema.safeParse({ ...source, python: variant("python"), tests: content.variants[0].tests.map(test => ({ ...test, ...(test.expectedPersistence === Prisma.JsonNull ? { expectedPersistence: null } : {}) })) });
   if (!validated.success) return { error: "La revisión del catálogo no supera la validación editorial. No se ha guardado nada." };
   const data = validated.data;
   try {
