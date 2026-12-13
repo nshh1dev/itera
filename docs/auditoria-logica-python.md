@@ -11,7 +11,10 @@ añade 122 casos ocultos. La publicación en una instalación es un
 
 ## Cómo repetir la revisión
 
-Desde la raíz, sin base de datos ni servicios:
+Desde la raíz, sin base de datos ni servicios. En una instalación nueva,
+después de `npm ci`, ejecuta `npx prisma generate` para generar el cliente que
+importa el catálogo. Si ya lo generaste con el build, pasa directamente a la
+auditoría.
 
 ```sh
 npm run content:audit -- --python
