@@ -46,12 +46,16 @@ borradores, soluciones, intentos ni finalizaciones existentes.
 - **Editor:** reto, condiciones y ejemplos visibles. En Python, objetivos,
   teoría/ejemplo del módulo y coste quedan en «Teoría y objetivos», cerrado
   inicialmente; JavaScript/TypeScript conservan su presentación anterior.
-  Repaso previo opcional plegado, pistas de una en una y solución voluntaria en un
-  diálogo. Consultar ayuda no completa el ejercicio. Los diagnósticos técnicos quedan disponibles
+  Repaso previo opcional plegado, pistas de una en una y solución voluntaria en
+  un desplegable. Consultar ayuda no completa el ejercicio. Los diagnósticos técnicos quedan disponibles
   detrás de una orientación breve. Se conservan paneles ajustables, atajos,
   preferencias, pestañas móviles y sincronización optimista de borradores.
-- **Inicio:** una recomendación principal, accesos secundarios a ruta y práctica
-  libre y resumen del lenguaje de continuidad.
+  El modo de concentración amplía el código. En Python se pueden consultar
+  el glosario y ejemplos preparados paso a paso. El visualizador recorre esos
+  ejemplos sin interpretar el código del editor.
+- **Portada e Inicio.** La demostración permite predecir el resultado antes de
+  verlo. Inicio presenta el objetivo de la recomendación principal, accesos a
+  ruta y práctica libre, y un repaso opcional cuando corresponde.
 - **Catálogo:** filtros automáticos, búsqueda por conceptos editoriales y orden
   curricular, dificultad o duración. Cambiar filtros reinicia la página; quitar
   uno conserva el resto y el lenguaje. En móvil, las opciones se despliegan.
@@ -59,8 +63,10 @@ borradores, soluciones, intentos ni finalizaciones existentes.
   en la fila del ejercicio, sin tarjeta duplicada de siguiente paso; integradores publicados
   al cierre. No hay bloqueos ni casillas que simulen progreso. Si falta un
   integrador publicado se explica, sin inventar contenido.
-- **Progreso:** lenguaje independiente de la preferencia; primero muestra el
-  resumen, la continuación compartida con Inicio y el historial por ejercicio.
+- **Progreso.** Se puede elegir otro lenguaje sin cambiar la preferencia.
+  Tras el resumen y la continuación aparecen los repasos disponibles, el diario,
+  el mapa de habilidades y el historial. Se pueden comparar dos intentos
+  archivo por archivo.
   El historial precede a las rutas también en el orden del documento y en móvil.
   Las categorías y la interpretación se consultan en desplegables secundarios.
   Se conservan el avance por ruta y las versiones anteriores. Los
@@ -78,6 +84,29 @@ sus límites de verificación se describen en
 Resolver mide finalización de práctica, no dominio. La interfaz evita interpretar
 los intentos, la ayuda consultada o las barras de avance como una evaluación de
 conocimientos.
+
+## Repasos, práctica y diario
+
+Inicio sugiere un repaso y Progreso muestra hasta tres. Un ejercicio resuelto
+puede reaparecer al cabo de 24 horas si hubo ayudas o al menos tres intentos,
+o al cabo de siete días en los demás casos. Se prioriza la antigüedad desde el
+último intento, con siete puntos adicionales por ayuda y tres por intentos.
+«Reintentar desde cero» abre la plantilla en una sesión temporal. Al salir se
+descartan las ediciones del repaso. El borrador original y los envíos se conservan.
+
+Con sesión iniciada se puede probar un caso personal en ejercicios de un archivo
+fuera del diagnóstico. Las funciones reciben datos y predicción en JSON y los
+programas usan texto. La ejecución se guarda en el historial sin conceder progreso.
+El mapa de habilidades agrupa módulos por ruta. Cada módulo de Python termina con
+un reto abierto opcional que se puede practicar sin cambiar la finalización.
+
+El diario consulta los últimos 30 días de ejecuciones de práctica con resultado
+aprobado o fallido. El calendario muestra la semana actual y las tres anteriores,
+de lunes a domingo según la fecha local. Una pausa de 30 minutos separa sesiones.
+El resumen distingue las comprobaciones completas superadas de otras ejecuciones.
+El objetivo semanal opcional y las notas del cuaderno se guardan en este navegador
+por cuenta y lenguaje. Las notas también se separan por ejercicio. Al borrar los
+datos del sitio se pierden las notas y el objetivo.
 
 ## Orientación y recuperación
 

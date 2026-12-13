@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { SkillMap } from "@/components/skill-map";
+import { PracticeJournal } from "@/components/practice-journal";
 import { getReviews } from "@/server/reviews";
 import { ArrowRight, Check, CircleDashed, Trees, Mountain, LifeBuoy, Tent, Flag, LockKeyhole } from "lucide-react";
 import { currentUser } from "@/server/auth";
 import { db } from "@/server/db";
-import { getHistoryGroups } from "@/server/progress-history";
+import { getHistoryGroups, getJournalActivity } from "@/server/progress-history";
 import { getPracticeNavigation } from "@/server/practice-navigation";
 import { exerciseHref } from "@/lib/learning-paths";
 import { languageNames, publicLanguage, type Language } from "@/lib/types";
@@ -37,11 +38,11 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
   const language = publicLanguage(params.lenguaje ?? user.preference?.language);
   const archivePage = Math.min(100000, Math.max(1, Number.parseInt(params.archivo ?? "1") || 1));
   const draftPage = Math.min(100000, Math.max(1, Number.parseInt(params.borradores ?? "1") || 1));
-  const [{ catalog, recommendation }, history, storedPaths, archivedProgress, archivedDrafts, archivedSubmissions, currentVersions] = await Promise.all([
+  const [{ catalog, recommendation }, history, storedPaths, activity, archivedProgress, archivedDrafts, archivedSubmissions, currentVersions] = await Promise.all([
     getPracticeNavigation(user.id, language),
     getHistoryGroups(user.id, language),
     db.learningPath.findMany({ orderBy: { order: "asc" }, select: { slug: true, title: true, items: { select: { exerciseId: true } } } }),
-
+    getJournalActivity(user.id, language),
     db.progress.count({ where: { userId: user.id, language, firstPassedAt: { not: null }, exercise: { published: false } } }),
     db.draft.findMany({ where: { userId: user.id, variant: { language, version: { exercise: { published: false } } } }, orderBy: [{ updatedAt: "desc" }, { id: "desc" }], skip: (archivePage - 1) * 20, take: 21, select: { id: true, code: true, files: language === "python", variant: { select: { language: true, version: { select: { title: true } } } } } }),
     db.submission.findMany({ where: { userId: user.id, diagnosticItemId: null, variant: { language, version: { exercise: { published: false } } } }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: (archivePage - 1) * 20, take: 21, select: { id: true, code: true, files: language === "python", status: true, variant: { select: { language: true, version: { select: { title: true } } } } } }),
@@ -87,6 +88,8 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
         <strong>{exercise.title}</strong><span className="text-sm">{reason} · {exercise.minutes} min</span>
       </Link>)}
     </section>}
+    <PracticeJournal userId={user.id} language={language} exercises={catalog.map(({ slug, title, solved }) => ({ slug, title, solved }))}
+      entries={activity} />
     <SkillMap catalog={catalog} paths={paths} language={language} />
     <section className="activity-journal progress-section" aria-labelledby="history-title"><h2 id="history-title" className="progress-section-title">Historial por ejercicio</h2>
       {history.length ? <>{history.slice((page - 1) * 10, page * 10).map(group => { const exercise = catalog.find(item => item.id === group.exerciseId); return exercise ? <ExerciseHistory key={`${language}-${group.exerciseId}`} {...group} title={exercise.title} slug={exercise.slug} language={language} solved={exercise.solved} /> : null; })}{pages > 1 && <nav aria-label="Paginación del historial" className="mt-4 flex flex-wrap items-center justify-between gap-3">{page > 1 ? <Link className="text-link" href={`/progreso?lenguaje=${language}&pagina=${page - 1}`}>Anterior</Link> : <span />}<span className="text-muted-foreground">{page} de {pages}</span>{page < pages && <Link className="text-link" href={`/progreso?lenguaje=${language}&pagina=${page + 1}`}>Siguiente</Link>}</nav>}</>

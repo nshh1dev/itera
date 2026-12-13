@@ -69,6 +69,10 @@ test("Progreso prioriza continuidad e historial sin perder archivos, páginas o 
       assert.equal(id, userId); assert.equal(language, selected);
       return { catalog, recommendation: { exercise: catalog[1], language, pathSlug: "bases", resume: true } };
     },
+    getJournalActivity: async (id: string, language: Language) => {
+      assert.equal(id, userId); assert.equal(language, selected);
+      return [];
+    },
     getHistoryGroups: async (id: string, language: Language) => {
       assert.equal(id, userId); assert.equal(language, selected);
       return catalog.map(exercise => ({ exerciseId: exercise.id, count: 2, date: "2026-10-30", lastResult: "Ejemplos" }));
@@ -111,7 +115,7 @@ test("Progreso prioriza continuidad e historial sin perder archivos, páginas o 
     load(url, context, next) {
       if (!url.startsWith("itera-progress:")) return next(url, context);
       if (url.endsWith(":exercise")) return { format: "module", source: 'import {createElement} from "react"; export const ExerciseHistory = ({title}) => createElement("p", {"data-history": true}, title);', shortCircuit: true };
-      const names: Record<string, string> = { auth: "currentUser", db: "db", navigation: "getPracticeNavigation", history: "getHistoryGroups" };
+      const names: Record<string, string> = { auth: "currentUser", db: "db", navigation: "getPracticeNavigation", history: "getHistoryGroups,getJournalActivity" };
       return { format: "module", source: `export const {${names[url.slice("itera-progress:".length)]}} = globalThis[Symbol.for("itera:test:progress-page")];`, shortCircuit: true };
     },
   });

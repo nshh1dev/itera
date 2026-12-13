@@ -2,6 +2,23 @@ import "server-only";
 import { db } from "./db";
 import type { Language } from "@/lib/types";
 
+// El navegador escoge las cuatro semanas según su calendario local.
+export async function getJournalActivity(userId: string, language: Language) {
+  const activity = await db.submission.findMany({
+    where: {
+      userId, diagnosticItemId: null, status: { in: ["PASSED", "FAILED"] },
+      createdAt: { gte: new Date(Date.now() - 30 * 86400000) },
+      variant: { language, version: { exercise: { published: true } } },
+    },
+    select: { createdAt: true, mode: true, status: true, variant: { select: { version: { select: { exercise: { select: { slug: true } } } } } } },
+    orderBy: { createdAt: "desc" },
+  });
+  return activity.map(item => ({
+    at: item.createdAt.toISOString(), slug: item.variant.version.exercise.slug,
+    passed: item.mode === "submit" && item.status === "PASSED",
+  }));
+}
+
 export async function getHistoryGroups(userId: string, language: Language) {
   const groups = await db.submission.groupBy({
     by: ["variantId"], where: { userId, diagnosticItemId: null, variant: { language, version: { exercise: { published: true } } } },
