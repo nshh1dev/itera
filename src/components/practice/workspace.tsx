@@ -3,7 +3,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { memo, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ArrowLeft, ArrowRight, ChevronLeft, Play, Check, Lightbulb, Code2, Clock3, ChevronRight, BookOpen, GripVertical, GripHorizontal } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronLeft, Play, Check, Lightbulb, PanelLeftOpen, PanelLeftClose, Clock3, ChevronRight, FileCode2, CircleAlert, Plus, GripVertical, GripHorizontal } from "lucide-react";
 import type { Language, Level, RuntimeMode } from "@/lib/types";
 import { activityNames, type ActivityType } from "@/lib/types";
 import { languages, languageNames, isLanguageAvailable, levelNames } from "@/lib/types";
@@ -45,11 +45,11 @@ const settingsKey = "itera:workspace";
 // Preferencias de la interfaz compartidas por todos los ejercicios. Se leen y
 // escriben solo en el cliente, cuando el espacio ya está hidratado.
 function readLayout() {
-  const fallback = { simple: false, fontSize: 14, width: 35, resultsHeight: 240 };
+  const fallback = { simple: false, fontSize: 16, width: 35, resultsHeight: 180 };
   try {
     const saved = JSON.parse(localStorage.getItem(settingsKey) ?? "null") as Record<string, unknown> | null;
     const number = (value: unknown, min: number, max: number, initial: number) => typeof value === "number" && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : initial;
-    return { simple: saved?.simple === true, fontSize: number(saved?.fontSize, 12, 22, 14), width: number(saved?.width, 28, 55, 35), resultsHeight: number(saved?.resultsHeight, 140, 400, 240) };
+    return { simple: saved?.simple === true, fontSize: number(saved?.fontSize, 12, 22, fallback.fontSize), width: number(saved?.width, 28, 55, 35), resultsHeight: number(saved?.resultsHeight, 140, 400, fallback.resultsHeight) };
   } catch { return fallback; }
 }
 type Props = { userId?: string; user: ShellUser | null; slug: string; title: string; category: string; level: Level; minutes: number; statement: string; objective: string; prerequisites: string[]; practiceGoals: string[]; previousExercises: PreviousExercise[]; activityType: ActivityType; constraints: string[]; hints: string[]; complexity: string; commonErrors: string[]; recentSubmissions: Activity[]; language: Language; availableLanguages: Language[]; lesson?: Lesson; runtimeMode: RuntimeMode; variantId: string; starter: string; initialCode: string; project?: ProjectDefinition; initialFiles?: ProjectFile[]; previousFiles?: ProjectFile[]; previousProject?: ProjectDefinition; previousStorageKey?: string; revision: number; examples: PublicExample[]; nextHref?: string; previousHref?: string; position: number; total: number; pathSlug?: string };
@@ -72,7 +72,6 @@ export function Workspace(props: Props) {
 function WorkspaceReady(props: Props) {
   const router = useRouter();
   const singleAction = props.level === "INITIATION" && !props.project;
-  const [showCommonErrors, setShowCommonErrors] = useState(false);
   const commonErrors = uniqueHelp(props.commonErrors, props.hints);
   const storageKey = `itera:draft:${props.userId ?? "guest"}:${props.variantId}`;
   const executionKey = `itera:execution:${props.userId ?? "guest"}:${props.variantId}`;
@@ -107,6 +106,7 @@ function WorkspaceReady(props: Props) {
   const resultsHeight = resultSize.value;
   const savedWidth = statementSize.committed;
   const savedResultsHeight = resultSize.committed;
+  const [wideCode, setWideCode] = useState(false);
   const [resultsCollapsed, setResultsCollapsed] = useState(false);
   const toggleResults = useCallback(() => setResultsCollapsed(value => !value), []);
   const codePanel = useRef<HTMLDivElement>(null);
@@ -119,6 +119,10 @@ function WorkspaceReady(props: Props) {
   const executionNotice = [busy ? execution.error : "", execution.storageError].filter(Boolean).join(" ");
   const [executedCode, setExecutedCode] = useState<string | null>(execution.pending?.request?.files ? JSON.stringify(execution.pending.request.files) : execution.pending?.request?.code ?? null);
   const [hintCount, setHintCount] = useState(0);
+  function revealHint() {
+    setHintCount(hintCount + 1);
+    recordHint(props.variantId, hintCount).catch(() => setSaveError("No se pudo registrar el uso de la pista."));
+  }
   const [solution, setSolution] = useState<{ code?: string; files?: ProjectFile[]; explanation?: string; error?: string } | null>(null);
   const [solutionBusy, setSolutionBusy] = useState(false);
   const saveNotice = [saveError, syncError, recovery.error, projectRecovery.error].filter(Boolean).join(" ");
@@ -279,7 +283,7 @@ function WorkspaceReady(props: Props) {
       <p className="sr-only" role="status">Borrador: {saveNotice || saveState}</p>
       {(recovery.pending || projectRecovery.pending) && <p role="status" className="bg-surface px-4 py-2 text-sm min-[1200px]:hidden">Hay copias pendientes de comparar. Abre la sección Código para elegir cuál continuar.</p>}
       <LayoutGroup id="workspace-sections"><div className="workspace-mobile-tabs" role="group" aria-label="Secciones del ejercicio">{[{id:"statement",name:"Enunciado"},{id:"code",name:"Código"},{id:"results",name:"Resultados"}].map(tab=><button className="relative isolate" key={tab.id} onClick={()=>setMobileTab(tab.id)} aria-pressed={mobileTab === tab.id} aria-controls={`workspace-${tab.id}`}>{mobileTab === tab.id && <Selection id="workspace-selection" className="bg-control shadow-control" />}{tab.name}</button>)}</div></LayoutGroup>
-      <div ref={grid} className="workspace-grid" style={{"--statement-width":`${width}%`} as React.CSSProperties}>
+      <div ref={grid} className="workspace-grid" data-wide-code={wideCode} style={{"--statement-width":`${width}%`} as React.CSSProperties}>
         <section id="workspace-statement" className={cn("workspace-statement px-5 py-6 sm:px-7 min-[1200px]:block", mobileTab !== "statement" && "hidden")} aria-label="Enunciado">
           <Challenge exercise={props} />
           {!props.userId && <p className="mt-4 text-sm leading-6 text-muted-foreground">Puedes explorar y escribir un borrador aquí. Para ejecutar código y guardar tu progreso necesitas una cuenta. Tu borrador se conserva en este navegador.</p>}
@@ -290,29 +294,69 @@ function WorkspaceReady(props: Props) {
             {props.lesson && <ModuleLesson lesson={props.lesson} language={props.language} />}
             {props.complexity.trim() && <ExerciseNotes complexity={props.complexity} commonErrors={[]} />}
           </LearningGuide>
-                  <section className="py-5" aria-label="Pistas">
-                    {hintCount === 0 && props.hints.length > 0 && <p className="py-4 text-base leading-7 text-muted-foreground">Descubre una pista cada vez, solo si la necesitas.</p>}
-                    {props.hints.slice(0,hintCount).map((hint,index)=><MotionReveal key={index}><div className="mb-3 rounded-lg bg-surface p-4"><h3 className="text-sm font-medium">Pista {index+1}</h3><p className="mt-2 text-base leading-7">{hint}</p></div></MotionReveal>)}
-                    {hintCount < props.hints.length ? <Button variant="secondary" onClick={()=>{setHintCount(n=>n+1); recordHint(props.variantId,hintCount).catch(()=>setSaveError("No se pudo registrar el uso de la pista."));}}><Lightbulb />{hintCount === 0 ? "Mostrar una pista" : "Mostrar otra pista"}</Button> : <p className="mt-4 text-sm text-muted-foreground">{props.hints.length ? "Ya tienes todas las pistas. Prueba tu idea en el código." : "Esta versión no tiene pistas publicadas. Puedes consultar la teoría o la solución explicada."}</p>}
-                    {commonErrors.length > 0 && (showCommonErrors ? <ExerciseNotes complexity="" commonErrors={commonErrors} /> : <Button variant="ghost" className="mt-3" onClick={() => setShowCommonErrors(true)}>Revisar errores comunes</Button>)}
-                  </section>
-                  <Dialog><DialogTrigger asChild><Button variant="ghost" onClick={() => void loadSolution()}><BookOpen />Ver solución explicada</Button></DialogTrigger><DialogContent><DialogTitle className="pr-7 text-lg font-semibold">Solución explicada</DialogTitle><DialogDescription className="mt-2 mb-4 text-sm text-muted-foreground">Una posible solución para {props.title} en {languageNames[props.language]}. Leerla no marca el ejercicio como resuelto.</DialogDescription>
-                    {solution?.code || solution?.files ? <><p className="whitespace-pre-line text-base leading-7 text-muted-foreground">{solution.explanation}</p>{solution.files ? solution.files.map(file=><div key={file.path} className="mt-4"><h3 className="text-xs font-medium">{file.path}</h3><pre className="code-block mt-2 max-h-80">{file.content}</pre><CopySolutionButton code={file.content} filename={file.path} /></div>) : <><pre className="code-block mt-5 max-h-80">{solution.code}</pre><CopySolutionButton code={solution.code!} /></>}{props.language !== "python" && <p className="mt-4 text-sm text-muted-foreground">Leer una solución no marca el ejercicio como resuelto.</p>}</> : solution?.error ? <><p role="alert" className="text-sm text-destructive">{solution.error}</p><Button className="mt-4" variant="secondary" loading={solutionBusy} onClick={() => void loadSolution()}>Reintentar</Button></> : <p role="status" className="text-sm text-muted-foreground">Cargando la solución…</p>}
-                  </DialogContent></Dialog>
+          {(props.hints.length > 0 || commonErrors.length > 0) && <section aria-label="Pistas">
+            {props.hints.length > 0 && <Disclosure
+              triggerClassName="help-row"
+              title={<><Lightbulb aria-hidden="true" />{hintCount ? "Pistas" : "Mostrar una pista"}
+                <span aria-hidden="true" className="ml-auto text-sm tabular-nums text-muted-foreground">{hintCount} / {props.hints.length}</span>
+              </>}
+              onOpenChange={open => { if (open && !hintCount) revealHint(); }}
+            >
+              <div className="help-hints">
+                <div aria-live="polite">
+                  {props.hints.slice(0, hintCount).map((hint, index) => <MotionReveal key={index}>
+                    <h3 className="text-sm font-bold text-primary-text">Pista {index + 1}</h3>
+                    <p className="mt-1 mb-3 leading-7">{hint}</p>
+                  </MotionReveal>)}
+                </div>
+                {hintCount < props.hints.length && <Button variant="outline" size="sm" onClick={revealHint}><Plus />Mostrar otra pista</Button>}
+              </div>
+            </Disclosure>}
+            {commonErrors.length > 0 && <Disclosure triggerClassName="help-row" title={<><CircleAlert aria-hidden="true" />Revisar errores comunes</>}>
+              <div className="help-errors"><ExerciseNotes complexity="" commonErrors={commonErrors} /></div>
+            </Disclosure>}
+          </section>}
+          <Disclosure
+            triggerClassName="help-row"
+            title={<><FileCode2 aria-hidden="true" />Ver solución explicada</>}
+            onOpenChange={open => { if (open) void loadSolution(); }}
+          >
+            <div className="py-4 [overflow-wrap:anywhere]">
+              {solutionBusy ? <p role="status" className="text-sm text-muted-foreground">Cargando la solución…</p>
+                : solution?.error ? <>
+                  <p role="alert" className="text-sm text-destructive">{solution.error}</p>
+                  <Button className="mt-4" variant="secondary" onClick={() => void loadSolution()}>Reintentar</Button>
+                </> : solution && <>
+                  <p className="mb-4 text-sm text-muted-foreground">Leerla no marca el ejercicio como resuelto.</p>
+                  <p className="whitespace-pre-line text-base leading-7">{solution.explanation}</p>
+                  {(solution.files ?? [{ path: undefined, content: solution.code ?? "" }]).map(file =>
+                    <div key={file.path ?? "solution"} className="mt-4">
+                      {file.path && <h3 className="text-sm font-semibold">{file.path}</h3>}
+                      <pre className="code-block mt-2 max-h-80 bg-editor-background">{file.content}</pre>
+                      <CopySolutionButton code={file.content} filename={file.path} />
+                    </div>
+                  )}
+                </>}
+            </div>
+          </Disclosure>
           </div>
           {!props.userId && <Link onClick={preserveGuestCode} href={`/registro?volver=${encodeURIComponent(exerciseHref(props.slug, props.language, props.pathSlug))}`} className="text-link mt-5 text-xs sm:hidden">Crear cuenta para practicar<ArrowRight className="size-3.5" /></Link>}
         </section>
         <div role="separator" aria-label="Ajustar ancho de los paneles" aria-orientation="vertical" aria-valuenow={width} aria-valuemin={28} aria-valuemax={55} aria-valuetext={`${Math.round(width)} % del ancho`} tabIndex={0} className="panel-resizer hidden cursor-col-resize items-center justify-center min-[1200px]:flex" onKeyDown={event=>{if(event.key==="ArrowLeft"||event.key==="ArrowRight"){event.preventDefault();statementSize.step(event.key==="ArrowRight"?1:-1);}}} onPointerDown={event=>event.currentTarget.setPointerCapture(event.pointerId)} onPointerMove={event=>{if(event.currentTarget.hasPointerCapture(event.pointerId)&&grid.current){const rect=grid.current.getBoundingClientRect();statementSize.move((event.clientX-rect.left)/rect.width*100);}}} onPointerUp={event=>{statementSize.finish();event.currentTarget.releasePointerCapture(event.pointerId);}} onLostPointerCapture={statementSize.finish} onPointerCancel={statementSize.finish}><GripVertical className="size-3 shrink-0 text-muted-foreground" /></div>
         <div ref={editorColumn} className="workspace-editor-column min-w-0" style={{"--results-height":`${resultsHeight}px`} as React.CSSProperties}>
           <div ref={codePanel} id="workspace-code" tabIndex={-1} aria-label="Tu código" className={cn("workspace-code",mobileTab !== "code" && "hidden")}>
-            <div className="workspace-toolbar flex min-h-12 shrink-0 flex-wrap items-center gap-2 px-4 py-1"><Code2 className="size-4 text-muted-foreground" /><span className="mr-2 hidden text-sm font-medium sm:inline">{props.project ? "Archivos del proyecto" : "Tu solución"}</span><span className="rounded-md bg-surface-secondary px-2 py-1 text-xs font-medium"><span className="sr-only">Lenguaje del ejercicio: </span>{languageNames[props.language]}</span>{props.project && <><label className="sr-only" htmlFor="project-file">Archivo del proyecto</label><select id="project-file" value={activeFile} onChange={event=>selectProjectFile(event.target.value)} className="min-h-11 max-w-40 truncate rounded-md bg-surface-secondary px-2 text-xs font-medium md:min-h-8">{projectFiles.map(file=><option key={file.path} value={file.path}>{file.path}{file.readOnly ? " · lectura" : ""}</option>)}</select>{props.previousFiles && <Button variant="ghost" size="sm" disabled={busy || projectRecovery.pending} onClick={offerPreviousProject}>Copiar hito anterior</Button>}</>}<span className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground">{saveState === "Guardado" && <Check className="size-3" />}{saveState}</span>{props.recentSubmissions.length > 0 && <Dialog><DialogTrigger asChild><Button variant="ghost" size="sm">Historial</Button></DialogTrigger><DialogContent><DialogTitle className="pr-7 text-lg font-semibold">Historial de este ejercicio</DialogTitle><DialogDescription className="mt-2 text-sm text-muted-foreground">Últimas ejecuciones en {languageNames[props.language]}. No es el resultado del código que estás editando.</DialogDescription><ActivityList entries={props.recentSubmissions} compact /></DialogContent></Dialog>}<EditorOptions fontSize={fontSize} onFontSize={setFontSize} code={code} onReset={resetTemplate} /></div>
+            <div className="workspace-toolbar flex min-h-12 shrink-0 flex-wrap items-center gap-2 px-4 py-1">
+              <Button variant="ghost" size="sm" className="hidden min-[1200px]:inline-flex" aria-controls="workspace-statement" aria-expanded={!wideCode} onClick={() => setWideCode(value => !value)}>
+                {wideCode ? <PanelLeftOpen /> : <PanelLeftClose />}{wideCode ? "Ver enunciado" : "Ocultar enunciado"}
+              </Button>
+              <span className="mr-2 hidden text-sm font-medium sm:inline">{props.project ? "Archivos del proyecto" : "Tu solución"}</span><span className="rounded-md bg-surface-secondary px-2 py-1 text-xs font-medium"><span className="sr-only">Lenguaje del ejercicio: </span>{languageNames[props.language]}</span>{props.project && <><label className="sr-only" htmlFor="project-file">Archivo del proyecto</label><select id="project-file" value={activeFile} onChange={event=>selectProjectFile(event.target.value)} className="min-h-11 max-w-40 truncate rounded-md bg-surface-secondary px-2 text-xs font-medium md:min-h-8">{projectFiles.map(file=><option key={file.path} value={file.path}>{file.path}{file.readOnly ? " · lectura" : ""}</option>)}</select>{props.previousFiles && <Button variant="ghost" size="sm" disabled={busy || projectRecovery.pending} onClick={offerPreviousProject}>Copiar hito anterior</Button>}</>}<span className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground">{saveState === "Guardado" && <Check className="size-3" />}{saveState}</span>{props.recentSubmissions.length > 0 && <Dialog><DialogTrigger asChild><Button variant="ghost" size="sm">Historial</Button></DialogTrigger><DialogContent><DialogTitle className="pr-7 text-lg font-semibold">Historial de este ejercicio</DialogTitle><DialogDescription className="mt-2 text-sm text-muted-foreground">Últimas ejecuciones en {languageNames[props.language]}. No es el resultado del código que estás editando.</DialogDescription><ActivityList entries={props.recentSubmissions} compact /></DialogContent></Dialog>}<EditorOptions fontSize={fontSize} onFontSize={setFontSize} code={code} onReset={resetTemplate} /></div>
             {saveNotice && <p role="alert" className="border-b bg-surface px-4 py-3 text-xs leading-6">{saveNotice}</p>}
             {props.project ? <ProjectDraftRecovery pending={projectRecovery.pending} copies={projectRecovery.copies} current={{ files: projectFiles, revision: displayRevision, source: "local" }} unknownRaw={projectRecovery.unknownRaw} onChoose={recoverProject} /> : <DraftRecovery pending={recovery.pending} copies={recovery.copies} current={{ code, revision: displayRevision, source: "local" }} onChoose={recoverCode} />}
             <div className="editor-region">{simple ? <textarea aria-label={`${props.project ? `Editor sencillo de ${activeFile}` : `Editor sencillo de ${languageNames[props.language]}`}`} readOnly={recovery.pending || projectRecovery.pending || !!projectFiles.find(file=>file.path===activeFile)?.readOnly} className="h-full w-full resize-none bg-editor-background px-5 py-5 font-mono leading-7 focus-visible:-outline-offset-2" style={{fontSize}} value={code} onChange={event=>updateCode(event.target.value)} onKeyDown={event=>{if(event.key === "Enter" && (event.ctrlKey || event.metaKey) && !event.nativeEvent.isComposing){event.preventDefault();if(!event.repeat && code.trim()) void execute(singleAction || event.shiftKey ? "submit" : "examples");}}} spellCheck={false} autoCapitalize="off" autoCorrect="off" /> : <CodeEditor code={code} readOnly={recovery.pending || projectRecovery.pending || !!projectFiles.find(file=>file.path===activeFile)?.readOnly} language={props.language} modelPath={props.project ? `${props.variantId}/${activeFile}` : undefined} projectFiles={props.project ? projectFiles : undefined} onChange={updateCode} fontSize={fontSize} onRun={()=>execute(singleAction ? "submit" : "examples")} onSubmit={()=>execute("submit")} />}</div>
             <div className="workspace-editor-footer flex shrink-0 flex-wrap items-center gap-2 px-4 py-1"><Button variant="ghost" size="sm" className="text-xs" aria-pressed={simple} onClick={()=>setSimple(!simple)}>{simple ? "Usar editor avanzado" : "Editor sencillo"}</Button><Disclosure className="ml-auto text-xs text-muted-foreground" title="Atajos de teclado" triggerClassName="text-xs md:min-h-8"><p className="max-w-sm pb-3 leading-6">Ctrl / ⌘ + Enter: {singleAction ? "comprobar solución" : "ejecutar ejemplos"}.<br />Ctrl / ⌘ + Shift + Enter: comprobar solución.{!simple && <><br />Ctrl + M: permitir que Tab salga del editor.</>}</p></Disclosure></div>
           </div>
           <div className={cn("workspace-actions flex shrink-0 flex-wrap items-center justify-end gap-2 px-4 py-3 min-[1200px]:flex",mobileTab === "statement" && "hidden")}>
-            <p id="execution-help" className="mr-auto text-xs leading-6 text-muted-foreground">{singleAction ? "Comprueba tu código para ver el resultado y guardar tu avance." : "Ejecutar ejemplos permite probar. Comprobar solución guarda tu avance si resuelves el reto."}{props.project?.testEntrypoint && " Ejecutar mis pruebas no completa el ejercicio ni comprueba la cobertura."}{!props.userId && " Para ejecutar, inicia sesión. Tu código queda en este navegador."}</p>
+            <p id="execution-help" className="mr-auto text-xs leading-6 text-muted-foreground">{singleAction ? "Comprobar guarda tu avance si aciertas." : "Solo «Comprobar solución» guarda tu avance."}{props.project?.testEntrypoint && " Tus pruebas no verifican la cobertura."}{!props.userId && " Para ejecutar, inicia sesión. Tu código queda en este navegador."}</p>
             {props.project?.testEntrypoint && <Button aria-describedby="execution-help" className="min-w-0 flex-1 whitespace-normal px-2 text-xs sm:flex-none sm:px-3" variant="secondary" disabled={busy || recovery.pending || projectRecovery.pending} onClick={()=>execute("tests")}><Play data-icon="inline-start" />Ejecutar mis pruebas</Button>}
             {!singleAction && <Button aria-describedby="execution-help" className="min-w-0 flex-1 whitespace-normal px-2 text-xs [&_svg]:hidden min-[380px]:[&_svg]:block sm:flex-none sm:px-3" variant="outline" disabled={busy || recovery.pending || projectRecovery.pending || (!props.project && !code.trim())} onClick={()=>execute("examples")}><Play data-icon="inline-start" />Ejecutar ejemplos</Button>}
             <Button aria-describedby="execution-help" className="min-w-0 flex-1 whitespace-normal px-2 text-xs [&_svg]:hidden min-[380px]:[&_svg]:block sm:flex-none sm:px-3" loading={busy} disabled={recovery.pending || projectRecovery.pending || (!props.project && !code.trim())} onClick={()=>execute("submit")}><Check data-icon="inline-start" />Comprobar solución</Button>

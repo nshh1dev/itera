@@ -112,24 +112,16 @@ test("Progreso prioriza continuidad e historial sin perder archivos, páginas o 
         selected = language; userId = `cuenta-${language}`;
         const html = renderToStaticMarkup(await ProgressPage({ searchParams: Promise.resolve({ lenguaje: language, pagina: "2", archivo: "2", borradores: "2" }) }));
         assert.match(html, new RegExp(`/ejercicios/reto-1\\?lenguaje=${language}&amp;ruta=bases`));
-        assert.ok(html.indexOf("Retomar:") < html.indexOf("Historial por ejercicio"));
-        assert.ok(html.indexOf("Historial por ejercicio") < html.indexOf("Por ruta"));
+        assert.ok(html.indexOf("Retomar:") < html.indexOf("Por ruta"));
+        assert.ok(html.indexOf("Por ruta") < html.indexOf("Historial por ejercicio"));
         assert.equal((html.match(/data-history="true"/g) ?? []).length, 2);
         assert.match(html, /Reto 10/); assert.match(html, /Reto 11/);
         assert.match(html, /# conservado/); assert.match(html, /# intento conservado/);
         assert.match(html, new RegExp(`lenguaje=${language}&amp;archivo=1`));
         assert.match(html, new RegExp(`lenguaje=${language}&amp;borradores=1`));
         assert.match(html, /Por categoría/); assert.match(html, /data-state="closed"/);
-        if (language === "python") {
-          assert.equal((html.match(/dominio/g) ?? []).length, 1);
-          assert.match(html, /Solo superar la comprobación de solución completa un ejercicio/);
-          assert.match(html, /ejecutar ejemplos, consultar pistas o leer soluciones no lo completa/);
-          assert.match(html, /Cada ejercicio cuenta una sola vez por lenguaje/);
-          assert.match(html, /Las pistas son parte del aprendizaje\./);
-        } else {
-          assert.match(html, /Completados, no una medida de dominio/);
-          assert.match(html, /este dato no permite medir dominio/);
-        }
+        assert.match(html, /cuenta como resuelto solo al superar la comprobación completa/);
+        assert.match(html, /cuenta una vez por lenguaje/);
       }
       selected = "python"; userId = "cuenta-coercion";
       const coerced = renderToStaticMarkup(await ProgressPage({ searchParams: Promise.resolve({ lenguaje: "typescript", pagina: "2", archivo: "2", borradores: "2" }) }));

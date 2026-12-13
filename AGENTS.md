@@ -33,7 +33,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Diseño
 
-- Reutilizar tokens y componentes existentes; `src/app/globals.css` centraliza los colores claro/oscuro. Mantener la paleta monocromática, azul para acciones principales y verde solo para éxito.
-- No rediseñar pantallas fuera del alcance acordado. Al cambiar un tema, comprobar que el otro no se degrade; revisar tamaños, foco visible y movimiento reducido.
-- Conservar la jerarquía aprobada de superficies, los controles compactos y el espacio útil del editor.
+- Atlas es la identidad de toda Itera, también en páginas nuevas. Seguir `docs/DESIGN.md` y la referencia `/rutas`: papel cálido, tinta de pino, terracota y paisajes locales. Usar los tokens de `src/app/globals.css` en ambos temas.
+- Fraunces para títulos, Nunito para leer y operar, Geist Mono para código. Priorizar índices, líneas finas y enlaces neutros con acento al interactuar. Evitar tarjetas anidadas y texto de relleno.
+- En el taller manda el código: ancho completo, herramientas compactas, sin ilustraciones ni barras laterales globales. Mantener accesibles enunciado, ejecución y resultados, con teclado y en móvil. Revisar contraste, foco, zoom y movimiento reducido.
 - Los desplegables usan `appearance: base-select` dentro de `@supports`; conservar etiquetas, teclado y envío de formularios.

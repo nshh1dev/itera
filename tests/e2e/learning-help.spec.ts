@@ -7,7 +7,7 @@ test("la ayuda esencial y avanzada se separa sin revelar soluciones en Python", 
   const fonts = await page.evaluate(async () => {
     await document.fonts.ready;
     const body = getComputedStyle(document.body);
-    return { applied: body.fontFamily, local: body.getPropertyValue("--font-source-sans").trim() };
+    return { applied: body.fontFamily, local: body.getPropertyValue("--font-nunito").trim() };
   });
   expect(fonts.local).not.toBe("");
   const firstFamily = (value: string) => value.split(",")[0].trim().replace(/^["']|["']$/g, "");
@@ -25,7 +25,7 @@ test("la ayuda esencial y avanzada se separa sin revelar soluciones en Python", 
   await expect(theory).toHaveAttribute("aria-expanded", "true");
   await expect(help.getByRole("region", { name: "Teoría y ejemplo" })).toBeVisible();
   await expect(help.getByRole("region", { name: "Teoría y ejemplo" }).locator("pre")).not.toBeEmpty();
-  await expect(page.getByRole("dialog", { name: "Solución explicada", exact: true })).toHaveCount(0);
+  await expect(help.getByRole("button", { name: "Ver solución explicada", exact: true })).toHaveAttribute("aria-expanded", "false");
   await expect(help.getByRole("button", { name: "Ver solución explicada", exact: true })).toBeVisible();
   await help.getByRole("button", { name: "Mostrar una pista", exact: true }).click();
   await expect(help.getByRole("heading", { name: "Pista 1", exact: true })).toBeVisible();

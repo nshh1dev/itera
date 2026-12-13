@@ -4,7 +4,7 @@ La columna de enunciado muestra directamente las instrucciones, los ejemplos y l
 
 - **Guía visible:** habilidades concretas (o el objetivo general si no hay habilidades), teoría y ejemplo del módulo para el lenguaje seleccionado y coste orientativo. «Antes de empezar» conserva el repaso opcional plegado. Se omiten campos vacíos, relleno conocido y duplicados literales; no se deducen conocimientos previos inexistentes.
 - **Mostrar una pista:** revela y registra una pista cada vez, sin tener que abrir antes otro panel. Los errores comunes se consultan mediante «Revisar errores comunes». Se eliminan los errores que ya repiten una pista.
-- **Ver solución explicada:** carga la solución únicamente al pulsar esta acción y la muestra en un diálogo. Cerrar devuelve el foco al botón; volver a abrir reutiliza la solución cargada. Consultar ayuda no concede progreso.
+- **Ver solución explicada:** carga la solución al desplegar la fila y muestra la explicación y el código en el enunciado. La misma fila permite plegarla y volver a consultarla sin repetir la carga. Consultar ayuda no concede progreso.
 
 La teoría ya no repite el objetivo general del módulo ni instrucciones de cierre genéricas. Los conocimientos previos son recomendaciones con enlaces, no bloqueos. La deduplicación es conservadora: no se eliminan conceptos distintos mediante similitud de palabras.
 
@@ -23,7 +23,7 @@ se conservan en el historial de Git. Los fundamentos
 describen los datos en español; solo TypeScript añade su firma anotada. Los hitos de
 proyectos conservan un contrato autocontenido aunque permitan copiar trabajo anterior.
 
-La interfaz utiliza Source Sans 3 con archivos y licencia locales en `src/app/fonts/`, mediante `next/font/local`; el código conserva Geist Mono.
+La interfaz utiliza Nunito con archivos y licencia locales en `src/app/fonts/`, mediante `next/font/local`; el código conserva Geist Mono.
 
 ## Comprobaciones
 

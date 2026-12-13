@@ -44,7 +44,7 @@ export function ExerciseFilters({ query, language, level, category, status, orde
       <div><label htmlFor="status" className="field-label">Estado</label><select id="status" name="estado" defaultValue={status} className="field"><option value="">Todos los estados</option><option value="sin-empezar">Sin empezar</option><option value="en-progreso">En progreso</option><option value="resueltos">Resueltos</option><option value="pendientes">Todos sin resolver</option></select></div>
       <div><label htmlFor="order" className="field-label">Ordenar por</label><select id="order" name="orden" defaultValue={order} className="field"><option value="curricular">Progresión curricular</option><option value="dificultad">Dificultad</option><option value="duracion">Duración</option></select></div>
     </div>
-    <p role="status" className="col-span-full text-xs text-muted-foreground">{pending ? "Actualizando ejercicios…" : "Los filtros se aplican automáticamente."}</p>
+    <p role="status" aria-live="polite" className="col-span-full text-sm text-muted-foreground">{pending ? "Actualizando…" : ""}</p>
     <noscript><Button type="submit">Aplicar filtros</Button></noscript>
   </form>;
 }

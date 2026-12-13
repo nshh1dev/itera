@@ -12,12 +12,15 @@ const subscribe = () => () => {};
 const clientReady = () => true;
 const serverReady = () => false;
 
-export function Disclosure({ title, children, defaultOpen = false, className, triggerClassName }: { title: ReactNode; children: ReactNode; defaultOpen?: boolean; className?: string; triggerClassName?: string }) {
+export function Disclosure({ title, children, defaultOpen = false, className, triggerClassName, onOpenChange }: { title: ReactNode; children: ReactNode; defaultOpen?: boolean; className?: string; triggerClassName?: string; onOpenChange?: (open: boolean) => void }) {
   const [value, setValue] = useState(defaultOpen ? "content" : "");
   const open = value === "content";
   const reduced = useReducedMotion();
   const ready = useSyncExternalStore(subscribe, clientReady, serverReady);
-  return <AccordionPrimitive.Root type="single" collapsible value={value} onValueChange={setValue} className={className}>
+  return <AccordionPrimitive.Root type="single" collapsible value={value} onValueChange={next => {
+    setValue(next);
+    onOpenChange?.(next === "content");
+  }} className={className}>
     <AccordionPrimitive.Item value="content">
       <AccordionPrimitive.Header>
         <AccordionPrimitive.Trigger disabled={!ready} className={cn("arc-disclosure-trigger flex min-h-11 w-full items-center gap-2 py-3 text-left text-sm font-medium", triggerClassName)}>

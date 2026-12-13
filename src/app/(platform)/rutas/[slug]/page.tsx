@@ -1,3 +1,4 @@
+import { Panorama } from "@/components/panorama";
 import Link from "next/link";
 import { Fragment } from "react";
 import { notFound } from "next/navigation";
@@ -32,26 +33,37 @@ export default async function PathPage({ params, searchParams }: { params: Promi
   const next = definition ? learningPaths.find(path => path.order > definition.order) : undefined;
   const nextExercise = activePathExercise(exercises);
   const completed = Boolean(user) && modules.length > 0 && exercises.length > 0 && exercises.every(exercise => exercise.solved);
-  return <div className="page-container">
-    <Link href={`/rutas?lenguaje=${language}`} className="text-link text-xs"><ArrowLeft className="size-3.5" aria-hidden="true" />Todas las rutas</Link>
-    <h1 className="page-title mt-5">{path.title}</h1>
-    {definition && <p className="mt-3 text-xs font-medium text-muted-foreground">{levelNames[definition.level]} · Fundamentos de programación y algoritmos</p>}
-    <p className="page-description">{resolvedPath.description}</p>
+  const done = exercises.filter(e => e.solved).length;
+  return <div className="trail-page">
+    <header className="trail-cover">
+      <Link href={`/rutas?lenguaje=${language}`}><ArrowLeft aria-hidden="true" />Todas las rutas</Link>
+      <div>
+        {definition && <p>{levelNames[definition.level]}</p>}
+        <h1>{path.title}</h1>
+      </div>
+      <Panorama />
+      <div className="trail-count"><strong>{done} / {exercises.length}</strong> completados</div>
+    </header>
+    <div className="trail-syllabus">
     <LanguageNavigation language={language} pathname={`/rutas/${encodeURIComponent(slug)}`} label="Lenguaje de la ruta" />
-    <Disclosure title="Sobre esta ruta" className="mt-3 max-w-prose"><p className="pb-3 text-sm leading-6 text-muted-foreground">{hasPythonCurriculum(catalog) ? "Python incluye prácticas propias y una secuencia gradual para aprender sus herramientas antes de combinarlas." : "Las ayudas disminuyen a medida que practicas."} El progreso se guarda por lenguaje y todas las etapas tienen acceso libre.</p></Disclosure>
     {completed && <PathCompletion language={language} count={exercises.length} />}
-    <p className="mt-6 mb-3 px-3 text-xs text-muted-foreground">{exercises.filter(e => e.solved).length} de {exercises.length} completados · Sin prisa, sin bloqueos</p>
-    <div className="route-content mt-6">
+    <div className="route-content">
     {modules.map((module, index) => {
       const entries = module.slugs.flatMap(slug => exercises.filter(exercise => exercise.slug === slug));
       if (!entries.length) return null;
       const active = entries.some(exercise => exercise.id === nextExercise?.id);
       const group = module.group && module.group !== modules[index - 1]?.group ? module.group : undefined;
       return <Fragment key={`${language}-${module.slug}-${active}`}>
-        {group && <h2 className="mt-8 mb-3 px-3 text-sm font-semibold">{group}</h2>}
-        <Disclosure defaultOpen={active} className={`route-module rounded-xl${active ? " route-module-active" : ""}`} title={<span className="flex flex-1 flex-wrap items-center justify-between gap-2"><span>{module.title}{active && <span className="ml-2 text-xs font-normal text-primary-text">En curso</span>}</span><span className="text-xs font-normal tabular-nums text-muted-foreground">{entries.filter(exercise => exercise.solved).length} / {entries.length}</span></span>}>
+        {group && <h2 className="route-group">{group}</h2>}
+        <Disclosure defaultOpen={active} className={`route-module${active ? " route-module-active" : ""}`}
+          triggerClassName="route-toggle"
+          title={<>
+            <span className="path-index-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+            <span className="route-module-name">{module.title.replace(/^\d+\.\s*/, "")}</span>
+            <span className="route-module-count">{entries.filter(exercise => exercise.solved).length} / {entries.length}</span>
+          </>}>
         <section id={`module-${module.slug}`} aria-label={module.title}>
-        <p className="learning-copy mt-2 text-muted-foreground">{module.objective.charAt(0).toUpperCase()}{module.objective.slice(1)}</p>
+        <p className="learning-copy mb-4 text-muted-foreground">{module.objective.charAt(0).toUpperCase()}{module.objective.slice(1).replace(/\.\s*·\s*/g, ". ")}</p>
         {entries.map(exercise => <ExerciseRow key={exercise.id} exercise={{ ...exercise, order: exercises.findIndex(entry => entry.id === exercise.id) }} language={language} pathSlug={slug} recommended={exercise.id === nextExercise?.id} />)}
         </section>
       </Disclosure>
@@ -59,6 +71,7 @@ export default async function PathPage({ params, searchParams }: { params: Promi
     })}
     {exercises.filter(exercise => !modules.some(module => module.slugs.includes(exercise.slug))).map(exercise => <ExerciseRow key={exercise.id} exercise={exercise} language={language} pathSlug={slug} />)}
     {modules.length > 0 && <PathReview pathSlug={slug} language={language} modules={modules} exercises={exercises} next={next} />}
+    </div>
     </div>
   </div>;
 }
