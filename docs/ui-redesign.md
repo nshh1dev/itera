@@ -56,6 +56,29 @@ El sistema de movimiento que acompaña al rediseño se documenta aparte en
 transiciones breves de navegación y respeto de
 `prefers-reduced-motion`.
 
+## Mesa continua: fundación (rama 1)
+
+La interfaz deja de cambiar de contenedor en cada pantalla. Una sola anchura de
+contenido (1180 px), un solo título por página —la cabecera del shell ya no lo
+repite— y superficies planas separadas por tono y contorno de 1 px, sin sombras
+de tarjeta. Los radios bajan a 10–12 px.
+
+- **Shell:** barra lateral fija de 232 px con etiquetas en escritorio; en móvil,
+  barra inferior con Inicio, Ejercicios, Rutas y Progreso. Se retiran el colapso
+  de la barra, los tooltips, el cajón móvil y su entrada de historial. En el
+  taller la cabecera conserva migas y navegación entre ejercicios.
+- **Inicio:** el siguiente ejercicio ocupa la columna principal a ancho completo;
+  progreso de la ruta y actividad reciente pasan a una columna lateral sobre la
+  misma superficie. Sin saludo grande, sin subtítulo y sin progreso duplicado.
+  El botón distingue «Empezar» de «Continuar» según haya borrador.
+- **Limpieza:** se retiran los estilos sin uso de la plataforma (dashboard
+  anterior, foco de práctica, diálogos de configuración y de ayuda, índice de
+  ruta) y los selectores del shell anterior en `arc/motion.css`.
+
+Quedan para ramas siguientes: catálogo y rutas con la lista común, taller y
+resultados sin textos de ánimo, y portada, autenticación, configuración y
+administración con el mismo shell. No hay cambios de contrato, rutas ni datos.
+
 ## Fundamento de diseño
 
 ### Ajuste de Inicio (23 de octubre de 2026)

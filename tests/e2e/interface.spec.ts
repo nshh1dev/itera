@@ -1,52 +1,35 @@
 import { test, expect } from "@playwright/test";
 import { openSimpleEditor } from "../workspace";
 
-test("la sidebar se contrae, conserva la preferencia y mantiene navegación accesible", async ({ page }) => {
+test("la barra lateral es fija con etiquetas y mantiene navegación accesible", async ({ page }) => {
   await page.goto("/inicio");
-  const sidebar = page.getByRole("complementary", { name: "Barra lateral" });
-  await expect(sidebar).toHaveCSS("width", "224px");
-  await page.getByRole("button", { name: "Contraer navegación", exact: true }).click();
-  await expect(sidebar).toHaveCSS("width", "64px");
-  const paths = page.getByRole("navigation", { name: "Navegación principal", exact: true }).getByRole("link", { name: "Rutas", exact: true });
+  const sidebar = page.locator(".shell-sidebar");
+  await expect(sidebar).toHaveCSS("width", "232px");
+  await expect(page.getByRole("button", { name: "Contraer navegación", exact: true })).toHaveCount(0);
+  const paths = page.getByRole("navigation", { name: "Secciones" }).getByRole("link", { name: "Rutas", exact: true });
   await paths.focus();
-  await expect(paths.locator("..").locator(".navigation-tooltip")).toBeVisible();
   await paths.click();
   await expect(page).toHaveURL(/\/rutas$/);
   await page.reload();
-  await expect(sidebar).toHaveCSS("width", "64px");
-  await expect(paths).toHaveAttribute("aria-current", "page");
-  await page.getByRole("button", { name: "Expandir navegación", exact: true }).click();
-  await expect(sidebar).toHaveCSS("width", "224px");
+  await expect(sidebar).toHaveCSS("width", "232px");
+  await expect(page.getByRole("navigation", { name: "Secciones" }).getByRole("link", { name: "Rutas", exact: true })).toHaveAttribute("aria-current", "page");
   await page.setViewportSize({ width: 1024, height: 900 });
-  await expect(sidebar).toHaveCSS("width", "64px");
+  await expect(sidebar).toHaveCSS("width", "232px");
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await expect(sidebar).toHaveCSS("width", "224px");
+  await expect(sidebar).toHaveCSS("width", "232px");
 });
 
-test("la navegación móvil se cierra al navegar y devuelve el foco con Escape", async ({ page }) => {
+test("la navegación móvil inferior navega sin cajón ni desbordamiento", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/inicio");
-  const trigger = page.getByRole("button", { name: "Abrir navegación" });
-  await trigger.click();
-  const drawer = page.getByRole("dialog", { name: "Navegación de Itera" });
-  await expect(drawer).toBeVisible();
-  await page.goBack();
-  await expect(page).toHaveURL(/\/inicio$/);
-  await expect(drawer).not.toBeVisible();
-  await expect(trigger).toBeFocused();
-  await page.goForward();
-  await expect(drawer).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(drawer).not.toBeVisible();
-  await expect(trigger).toBeFocused();
-  await trigger.click();
-  await drawer.getByRole("link", { name: "Ejercicios", exact: true }).click();
+  const bottomnav = page.getByRole("navigation", { name: "Navegación principal" });
+  await expect(bottomnav).toBeVisible();
+  await bottomnav.getByRole("link", { name: "Ejercicios", exact: true }).click();
   await expect(page).toHaveURL(/\/ejercicios$/);
-  await expect(drawer).not.toBeVisible();
+  await expect(bottomnav.getByRole("link", { name: "Ejercicios", exact: true })).toHaveAttribute("aria-current", "page");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
   await page.goBack();
   await expect(page).toHaveURL(/\/inicio$/);
-  await expect(drawer).not.toBeVisible();
 });
 
 test("los filtros móviles muestran la selección y se pueden quitar sin cambiar de lenguaje", async ({ page }) => {

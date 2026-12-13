@@ -18,5 +18,5 @@ export function ActivityDate({ date }: { date: string }) {
     : elapsed !== null && elapsed > 1 ? `Hace ${elapsed} días`
     : activity.toLocaleDateString("es-ES", { timeZone: "UTC", day: "numeric", month: "short" });
 
-  return <time className="dashboard-activity-date" dateTime={date}>{label}</time>;
+  return <time className="home-recent-date" dateTime={date}>{label}</time>;
 }

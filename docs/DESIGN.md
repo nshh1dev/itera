@@ -265,7 +265,7 @@ orden. Una etiqueta que no es ninguna de las tres va en Source Sans 3.
 
 ## Layout
 
-Dos contenedores: `page-container` a 1280 px con relleno de 20 px (32 px desde
+Dos contenedores: `page-container` a 1180 px con relleno de 20 px (32 px desde
 640 px) para el espacio de práctica, y `landing-container` a `min(100% - 40px,
 1200px)` para la portada. El ritmo vertical va en pasos de 4 px; los bloques
 grandes usan 40–64 px.
@@ -277,10 +277,13 @@ franja inferior de 240 px, ampliable hasta 400 px. Por debajo de 1200 px la
 misma información se organiza en pestañas —enunciado, código, resultados— y el
 editor ocupa 56dvh.
 
-La barra lateral mide 64 px en escritorio y se expande a 224 px desde 1200 px
-cuando la persona lo pide; el contenido se desplaza, no se solapa. El catálogo
-usa 260 px de herramientas más lista desde 1024 px; las rutas, 220 px de índice
-fijo más contenido; la cuenta y la configuración, dos columnas desde 1024 px.
+La barra lateral mide 232 px con etiquetas desde 768 px; el contenido se
+desplaza, no se solapa. En móvil la navegación principal es una barra inferior
+fija —salvo en el taller, donde se oculta— y la cabecera lleva solo contexto,
+tema y cuenta: el título de la página vive una sola vez en el contenido. El
+catálogo usa 260 px de herramientas más lista desde 1024 px; las rutas, 220 px
+de índice fijo más contenido; la cuenta y la configuración, dos columnas desde
+1024 px.
 
 ## Elevation & Depth
 
@@ -368,11 +371,10 @@ Detalles de integración y límites de verificación en [motion.md](motion.md).
 
 ### Navigation
 
-Barra lateral fija de iconos desde 768 px, con etiquetas al expandirse desde
-1200 px y tooltips cuando está compacta. El enlace activo usa fondo de selección y
-texto principal; su icono se tiñe de azul. En móvil, la misma navegación se abre
-en un cajón desde la cabecera. La cabecera de la portada es independiente y usa
-enlaces de 13 px con 44 px de alto.
+Barra lateral fija con etiquetas desde 768 px. El enlace activo lleva fondo de
+panel y contorno interior; su icono se tiñe de azul. En móvil, barra inferior
+fija con los cuatro destinos principales y objetivos de 56 px. La cabecera de
+la portada es independiente y usa enlaces de 13 px con 44 px de alto.
 
 ### Workspace
 

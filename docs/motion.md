@@ -41,8 +41,8 @@ Los tiempos CSS complementarios en `arc/motion.css` corresponden a `fast`
 - El menú del editor conserva cierre exterior, Escape y devolución de foco.
 - Los filtros mantienen todos sus campos y el envío nativo. Los selectores
   siguen usando la mejora progresiva `appearance: base-select`.
-- La navegación móvil conserva su entrada temporal de historial y su cierre
-  con Atrás. Configuración directa sigue siendo una página completa.
+- La navegación móvil es una barra inferior fija, sin cajón ni entrada
+  temporal de historial. Configuración directa sigue siendo una página completa.
 - Los borradores pendientes del formulario siguen en `sessionStorage` por
   cuenta. Las preferencias del editor y el código no cambian de contrato.
 - Se han retirado animaciones globales sobre `role=status`/`role=alert` y el
@@ -71,9 +71,9 @@ sin retirar el foco.
 
 ## Optimización posterior
 
-La barra lateral cambia su ancho de una vez, sin interpolar ancho ni padding:
-Monaco deja de recalcular su disposición en cada fotograma. Los botones
-conservan la pulsación y el cambio de etiqueta, pero sin el filtro de desenfoque.
+La barra lateral es fija y no cambia su ancho: Monaco no tiene que recalcular
+su disposición al navegar. Los botones conservan la pulsación y el cambio de
+etiqueta, pero sin el filtro de desenfoque.
 
 Medición local en Chromium, desarrollo, mismo ejercicio y expansión de la
 navegación (`tests/e2e/performance.spec.ts`):
