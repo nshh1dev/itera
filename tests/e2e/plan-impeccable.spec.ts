@@ -68,7 +68,7 @@ test("el recorrido conserva el lenguaje elegido al regresar al índice", async (
   await page.goto("/rutas/desde-cero?lenguaje=python");
   await page.getByRole("link", { name: "Todas las rutas" }).click();
   await expect(page).toHaveURL(/\/rutas\?lenguaje=python$/);
-  await expect(page.locator('a.path-map-entry[href^="/rutas/desde-cero?"]')).toHaveAttribute("href", /lenguaje=python/);
+  await expect(page.locator('a.path-index-entry[href^="/rutas/desde-cero?"]')).toHaveAttribute("href", /lenguaje=python/);
 });
 
 test("una cuenta nueva entiende el progreso y distingue cambios pendientes de preferencias guardadas", async ({ page }) => {

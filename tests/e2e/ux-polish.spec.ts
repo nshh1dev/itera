@@ -96,7 +96,7 @@ test("el módulo activo retoma el borrador y los integradores no duplican filas"
   await expect(page.locator('.exercise-row[href*="logica-merienda?"]')).toHaveCount(1);
   await page.goto("/progreso?lenguaje=python");
   await expect(page.getByRole("link", { name: "Retomar: Calcula con dos parámetros", exact: true })).toHaveAttribute("href", exerciseHref("logica-dos-parametros", "python"));
-  await expect(page.locator(".activity-journal")).toContainText("Aquí aparecerán tus ejecuciones");
+  await expect(page.locator(".activity-journal")).toContainText("sin intentos todavía");
   await mkdir(".local/screenshots/pulido", { recursive: true });
   for (const theme of ["light", "dark"] as const) for (const width of [390, 768, 1024, 1199, 1440]) {
     await page.evaluate(value => localStorage.setItem("theme", value), theme);

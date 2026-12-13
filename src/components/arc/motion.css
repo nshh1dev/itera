@@ -13,7 +13,7 @@
 .arc-tabs-list [role="tab"]:focus-visible { outline-offset: -3px; }
 .arc-disclosure-trigger:hover { color: var(--primary-text); }
 .dialog-content[data-state="closed"], .dialog-overlay[data-state="closed"] { pointer-events: none !important; }
-.shell-nav-link, .shell-bottomnav-link, .segment, .arc-button, .field, .list-entry, .path-map-entry, .landing-quiet-link, .landing-route-link, .landing-nav-link {
+.shell-nav-link, .shell-bottomnav-link, .segment, .arc-button, .field, .list-entry, .path-index-entry, .landing-quiet-link, .landing-route-link, .landing-nav-link {
   transition: color var(--arc-duration-fast) var(--arc-ease-standard), background-color var(--arc-duration-fast) var(--arc-ease-standard), box-shadow var(--arc-duration-fast) var(--arc-ease-standard);
 }
 /* El tamaño cambia de una vez: animarlo obliga a Monaco a recalcular cada fotograma. */

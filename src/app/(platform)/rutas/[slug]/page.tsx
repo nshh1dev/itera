@@ -38,9 +38,8 @@ export default async function PathPage({ params, searchParams }: { params: Promi
     {definition && <p className="mt-3 text-xs font-medium text-muted-foreground">{levelNames[definition.level]} · Fundamentos de programación y algoritmos</p>}
     <p className="page-description">{resolvedPath.description}</p>
     <LanguageNavigation language={language} pathname={`/rutas/${encodeURIComponent(slug)}`} label="Lenguaje de la ruta" />
-    <Disclosure title="Sobre esta ruta" className="mt-3 max-w-prose"><p className="pb-3 text-sm leading-6 text-muted-foreground">{hasPythonCurriculum(catalog) ? "Python incluye prácticas propias y una secuencia gradual para aprender sus herramientas antes de combinarlas." : "Las ayudas disminuyen a medida que practicas."} El progreso se guarda por lenguaje y todas las etapas tienen acceso libre.</p></Disclosure>
     {completed && <PathCompletion language={language} count={exercises.length} />}
-    <p className="mt-6 mb-3 px-3 text-xs text-muted-foreground">{exercises.filter(e => e.solved).length} de {exercises.length} completados · Sin prisa, sin bloqueos</p>
+    <p className="route-progress-line">{exercises.filter(e => e.solved).length} de {exercises.length} completados</p>
     <div className="route-content mt-6">
     {modules.map((module, index) => {
       const entries = module.slugs.flatMap(slug => exercises.filter(exercise => exercise.slug === slug));

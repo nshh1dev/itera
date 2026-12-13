@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { currentUser } from "@/server/auth";
 import { getPracticeNavigation } from "@/server/practice-navigation";
-import { languageNames, publicLanguage } from "@/lib/types";
+import { levelNames, languageNames, publicLanguage } from "@/lib/types";
 import { exerciseHref } from "@/lib/learning-paths";
 import { exerciseSkillSummary } from "@/lib/exercise-skills";
 import { ActivityDate } from "@/components/activity-date";
@@ -14,41 +14,67 @@ export default async function DashboardPage() {
   const { recommendation, language, catalog, path, recent } = await getPracticeNavigation(user?.id, publicLanguage(user?.preference?.language));
   const progressHref = `/progreso?lenguaje=${language}`;
   const complete = catalog.length > 0 && catalog.every(exercise => exercise.solved);
-  return <div className="page-container">
-    <p className="home-greeting">{user ? `Hola, ${user.name.split(" ")[0]}.` : "Empieza a practicar."}</p>
-    <div className="home-grid">
-      <section className="home-next" aria-labelledby="home-next-title">
-        {recommendation ? <>
-          <p className="home-kicker">{languageNames[language]}{path && <> · {path.title}</>}</p>
-          <h1 id="home-next-title" className="home-title">{recommendation.exercise.title}</h1>
-          <p className="home-meta">{exerciseSkillSummary(recommendation.exercise)} · {recommendation.exercise.minutes} min</p>
+  const solved = catalog.filter(exercise => exercise.solved).length;
+  const started = catalog.filter(exercise => exercise.started && !exercise.solved).length;
+  const recIndex = recommendation ? catalog.findIndex(exercise => exercise.id === recommendation.exercise.id) : -1;
+  const nextExercises = (recIndex >= 0 ? catalog.slice(recIndex + 1) : catalog).filter(exercise => !exercise.solved).slice(0, 4);
+  const position = path && recommendation && path.total > 0 ? `${path.completed} de ${path.total}` : undefined;
+
+  return <div className="page-container home-page">
+    <section className="home-hero" aria-label="Tu siguiente paso">
+      <p className="home-eyebrow">
+        {user ? `Hola, ${user.name.split(" ")[0]}` : "Empieza a practicar"}
+        <span aria-hidden="true"> — </span>{languageNames[language]}
+        {path && <><span aria-hidden="true"> · </span>{path.title}{position && ` · ${position}`}</>}
+      </p>
+      {recommendation ? <>
+        <h1 className="home-title">{recommendation.exercise.title}</h1>
+        <p className="home-lead">{exerciseSkillSummary(recommendation.exercise) || recommendation.exercise.description}</p>
+        <div className="home-actions">
           <Button asChild size="lg" className="home-cta"><Link href={exerciseHref(recommendation.exercise.slug, language, recommendation.pathSlug)}>{recommendation.resume ? "Continuar" : "Empezar"}<ArrowRight aria-hidden="true" /></Link></Button>
-        </> : <>
-          <h1 id="home-next-title" className="home-title">{complete ? "Todo el catálogo completado" : "Todavía no hay ejercicios"}</h1>
-          <p className="home-meta">{complete ? "Puedes repasar una ruta." : "Tu siguiente ejercicio aparecerá aquí cuando esté disponible."}</p>
-          <Button asChild size="lg" className="home-cta"><Link href="/rutas">Explorar rutas<ArrowRight aria-hidden="true" /></Link></Button>
-        </>}
+          {recommendation.pathSlug && <Link href={`/rutas/${recommendation.pathSlug}?lenguaje=${language}`} className="home-text-link">Ver la ruta completa</Link>}
+        </div>
+        <p className="home-meta">{levelNames[recommendation.exercise.level]} · {recommendation.exercise.minutes} min{recIndex >= 0 && <> · Ejercicio {recIndex + 1} del catálogo</>}</p>
+      </> : <>
+        <h1 className="home-title">{complete ? "Catálogo completado" : "Sin ejercicios disponibles"}</h1>
+        <p className="home-lead">{complete ? "Puedes repasar cualquier ruta." : "Tu siguiente ejercicio aparecerá aquí cuando esté disponible."}</p>
+        <div className="home-actions"><Button asChild size="lg" className="home-cta"><Link href="/rutas">Explorar rutas<ArrowRight aria-hidden="true" /></Link></Button></div>
+      </>}
+    </section>
+
+    <dl className="home-stats">
+      <div><dt>Resueltos</dt><dd>{solved}<span> / {catalog.length}</span></dd></div>
+      <div><dt>En progreso</dt><dd>{started}</dd></div>
+      <div><dt>{path?.title ?? "Ruta"}</dt><dd>{path ? `${path.completed} / ${path.total}` : "—"}</dd></div>
+    </dl>
+
+    <div className="home-sections">
+      <section aria-labelledby="home-next-title">
+        <div className="home-section-heading"><h2 id="home-next-title">A continuación</h2>{catalog.length > 0 && <Link href={`/ejercicios?lenguaje=${language}`} className="home-text-link">Ver catálogo<ArrowUpRight aria-hidden="true" /></Link>}</div>
+        {nextExercises.length ? <ol className="home-next-list">{nextExercises.map((exercise, index) => (
+          <li key={exercise.id}>
+            <Link href={exerciseHref(exercise.slug, language, recommendation?.pathSlug)} className="home-next-row">
+              <span className="home-next-number" aria-hidden="true">{String(recIndex + index + 2).padStart(2, "0")}</span>
+              <span className="home-next-copy"><span className="home-next-name">{exercise.title}</span><span className="home-next-desc">{exerciseSkillSummary(exercise)}</span></span>
+              <span className="home-next-meta">{exercise.minutes} min</span>
+              <ArrowRight className="home-next-arrow" aria-hidden="true" />
+            </Link>
+          </li>))}</ol>
+        : <p className="home-empty">No quedan ejercicios pendientes en este orden.</p>}
       </section>
-      <aside className="home-side">
-        {path && path.total > 0 && <section aria-labelledby="home-progress-title">
-          <h2 id="home-progress-title" className="home-side-title">{path.title}</h2>
-          <Link href={progressHref} className="home-progress" aria-label={`Progreso de ${path.title}: ${path.completed} de ${path.total} ejercicios completados`}>
-            <span className="progress-track" aria-hidden="true"><span className="progress-fill" style={{ width: `${Math.min(100, path.completed / path.total * 100)}%` }} /></span>
-            <span className="home-progress-caption">{path.completed} de {path.total} ejercicios</span>
-          </Link>
-        </section>}
-        {user && <section aria-labelledby="recent-title">
-          <div className="home-side-heading"><h2 id="recent-title" className="home-side-title">Actividad reciente</h2>{recent.length > 0 && <Link href={progressHref} className="home-quiet-link">Ver todo</Link>}</div>
-          {recent.length ? <ul className="home-recent">{recent.map(exercise => <li key={exercise.id}>
-            <Link href={exerciseHref(exercise.slug, language)} className="home-recent-row">
+
+      <section aria-labelledby="recent-title">
+        <div className="home-section-heading"><h2 id="recent-title">Actividad reciente</h2>{recent.length > 0 && <Link href={progressHref} className="home-text-link">Ver todo<ArrowUpRight aria-hidden="true" /></Link>}</div>
+        {user ? recent.length ? <ul className="home-recent-list">{recent.map(exercise => (
+          <li key={exercise.id}>
+            <Link href={exerciseHref(exercise.slug, language)} className="home-recent-row2">
               <span>{exercise.title}</span>
               {exercise.lastActivityAt && <ActivityDate date={exercise.lastActivityAt} />}
             </Link>
-          </li>)}</ul> : <p className="home-empty">Sin actividad reciente.</p>}
-        </section>}
-        {!!user?.onboardingStep && <Link href="/bienvenida" className="home-quiet-link">Retomar mi bienvenida</Link>}
-        {!user && <p className="home-empty"><Link href="/registro" className="home-quiet-link">Crea una cuenta local</Link> para guardar tu progreso.</p>}
-      </aside>
+          </li>))}</ul> : <p className="home-empty">Todavía no hay actividad en {languageNames[language]}. Tu primer ejercicio está arriba.</p>
+        : <p className="home-empty"><Link href="/registro" className="home-text-link">Crea una cuenta local</Link> para guardar tu progreso.</p>}
+        {!!user?.onboardingStep && <p className="home-empty home-onboarding"><Link href="/bienvenida" className="home-text-link">Retomar mi bienvenida</Link></p>}
+      </section>
     </div>
   </div>;
 }

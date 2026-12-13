@@ -79,6 +79,34 @@ Quedan para ramas siguientes: catálogo y rutas con la lista común, taller y
 resultados sin textos de ánimo, y portada, autenticación, configuración y
 administración con el mismo shell. No hay cambios de contrato, rutas ni datos.
 
+## Índice documental (rama 2, sobre la fundación)
+
+La revisión de la rama 1 mostró el fallo: Inicio quedaba vacío y cada pantalla
+encapsulaba el contenido en tarjetas dentro de tarjetas. La rama 2 sustituye
+ese patrón por un documento plano:
+
+- **Sin paneles en las listas.** Fondo único, filas separadas por una línea de
+  1 px, listas con índice numérico en Geist Mono y una línea superior de 2 px
+  que abre cada sección. Los filtros de Ejercicios y el selector de lenguaje
+  dejan de ser cajas: solo controles y una línea.
+- **Tipografía grande.** Título de página de 60 px, título de Inicio de hasta
+  88 px, filas de ejercicio con títulos de 22 px y cifras de progreso de
+  36–56 px. Las letras pequeñas quedan para metadatos secundarios.
+- **Inicio lleno, sin huecos.** Siguiente ejercicio a todo ancho, tres cifras
+  (resueltos, en progreso, ruta actual), «A continuación» con los siguientes
+  ejercicios y actividad reciente. En una cuenta nueva el hueco lo ocupan los
+  siguientes ejercicios, no el vacío.
+- **Rutas como índice.** Una columna: número, título grande, descripción,
+  nivel, ejercicios hechos y porcentaje a la derecha. Sin cuadrícula de
+  tarjetas.
+- **Progreso en una columna.** Cifras grandes, filas por ruta, historial y
+  categorías plegadas. Desaparecen «Para retomar», «Cómo interpretar tu
+  progreso» y el párrafo de dominio; queda una sola línea factual.
+
+Se conservan los selectores que usan las pruebas E2E (`catalog-results`,
+`exercise-row`, `activity-journal`, `route-module`) y el shell de la rama 1.
+El taller no cambia en esta rama.
+
 ## Fundamento de diseño
 
 ### Ajuste de Inicio (23 de octubre de 2026)
