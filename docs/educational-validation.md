@@ -37,12 +37,15 @@ Las reglas nuevas se limitan a programas guiados secuenciales sin entrada:
 | Valor de una variable | Nombre y cantidad |
 | Actualización con valor anterior | Puntuación |
 | Intercambio con auxiliar | Intercambio de valores |
-| Operación entre variables | Suma, cambio, precio por unidades |
+| Operación entre variables | Suma, cambio, precio por unidades y equivalencia constante de Python |
 | Suma utilizada en multiplicación | Paréntesis |
 | Suma numérica y concatenación | Número y texto |
 | Booleano almacenado | Verdadero o falso |
 
-Son once prácticas con diez reglas. Los nombres de variables, comentarios,
+Son once prácticas compartidas y una exclusiva de Python con diez reglas.
+La equivalencia constante utiliza la regla de multiplicación: exige que
+intervengan las dos cantidades guardadas, sin imponer nombres ni mayúsculas.
+Los nombres de variables, comentarios,
 espaciado, asignaciones intermedias, `+=` y anotaciones TypeScript pueden variar.
 La regla de intercambio pide una auxiliar de forma explícita; no pretende aceptar
 desestructuración o asignación múltiple, conceptos que ese paso no ha presentado.
@@ -89,10 +92,12 @@ y el filtrado de datos de casos ocultos mantienen sus reglas anteriores.
 
 ## Revisión del catálogo
 
-La revisión automática abarca las 136 fuentes actuales. `npm run content:audit`
-no usa la base ni inicia servicios. Señala casos duplicados, salidas todas iguales
+`npm run content:audit -- --python` revisa las 224 actividades del recorrido
+de Python. Sin `--python` se revisan las 176 fuentes comunes. Ninguna modalidad
+usa la base ni inicia servicios. La auditoría señala casos duplicados, salidas todas iguales
 en problemas variables, ausencia de ocultos, exceso de casos y algunas modalidades
-inconsistentes. No sustituye una revisión pedagógica manual exhaustiva.
+inconsistentes. En Python distingue avisos editoriales de errores de validación.
+Véanse los [criterios y resultados de la revisión de lógica](auditoria-logica-python.md).
 
 Hallazgos resueltos:
 

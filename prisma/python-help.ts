@@ -1,5 +1,120 @@
 // Ayudas editoriales específicas: no generar errores comunes a partir de preguntas
 // ni explicaciones de casos ejecutando la solución que se quiere comprobar.
+export const pythonIntroHelp: Record<string, { prerequisites?: string[]; commonErrors?: string[] }> = {
+  "logica-dos-lineas": {
+    commonErrors: ["Separar las palabras con un espacio en lugar de cambiar de línea.", "Invertir el orden de las líneas.", "Olvidar las comillas en alguno de los textos."],
+  },
+  "logica-orden-mensaje": {
+    prerequisites: ["Mostrar varias líneas con print."],
+    commonErrors: ["Mover solo una instrucción y dejar otras dos etapas invertidas.", "Cambiar las palabras de la receta en vez de revisar su orden."],
+  },
+  "logica-texto-calculo": {
+    prerequisites: ["Distinguir las comillas del código y el texto que aparece en pantalla."],
+    commonErrors: ["Poner comillas en ambas líneas: así no se calcula ninguna suma.", "Quitar las comillas en ambas líneas: así se pierde el texto de la operación."],
+  },
+  "logica-guarda-nombre": {
+    prerequisites: ["Mostrar un texto entre comillas con print."],
+    commonErrors: ["Escribir Ada sin comillas al guardarlo: Python buscará una variable con ese nombre.", "Imprimir la palabra nombre en lugar del valor guardado."],
+  },
+  "logica-guarda-cantidad": {
+    prerequisites: ["Asignar un valor con = y consultar una variable."],
+    commonErrors: ["Imprimir directamente el número en vez de consultar puntos.", "Poner comillas alrededor de puntos hace que aparezca la palabra."],
+  },
+  "logica-actualiza-puntos": {
+    prerequisites: ["Consultar una variable y sumar dos cantidades."],
+    commonErrors: ["Reemplazar la puntuación por el incremento y perder el valor previo.", "Calcular la suma sin guardarla y mostrar después los puntos antiguos."],
+  },
+  "logica-intercambia": {
+    prerequisites: ["Seguir el valor de una variable antes y después de una asignación."],
+    commonErrors: ["Guardar la copia cuando ya se ha sobrescrito el primer valor.", "Invertir solo el orden de las impresiones deja intactas las dos variables."],
+  },
+  "logica-suma-cantidades": {
+    prerequisites: ["Guardar números en variables y consultar sus valores."],
+    commonErrors: ["Guardar las cantidades como textos: + unirá los dígitos.", "Usar dos veces la misma variable en vez de sumar las dos cantidades."],
+  },
+  "logica-cambio": {
+    prerequisites: ["Combinar dos variables numéricas en una operación."],
+    commonErrors: ["Restar el pago al precio y obtener un cambio negativo.", "Sumar el pago y el precio como si fueran dos compras."],
+  },
+  "logica-precio-unidades": {
+    prerequisites: ["Distinguir las dos cantidades que intervienen en un cálculo."],
+    commonErrors: ["Sumar una cantidad de unidades a un precio en vez de calcular su coste.", "Mostrar el precio de una sola unidad como total."],
+  },
+  "logica-parentesis": {
+    prerequisites: ["Sumar con + y multiplicar con *."],
+    commonErrors: ["Duplicar solo el segundo término de la suma.", "Creer que separar los signos con espacios cambia el orden del cálculo."],
+  },
+  "python-constante": { prerequisites: ["Calcular un total multiplicando dos valores guardados."] },
+  "logica-lee-nombre": {
+    commonErrors: ["Olvidar el espacio después de la coma.", "Cambiar las mayúsculas del nombre o quedarse solo con la primera palabra.", "Mostrar el nombre del ejemplo para cualquier entrada."],
+  },
+  "logica-lee-doble": {
+    prerequisites: ["Localizar en la plantilla el dato leído por input()."],
+    commonErrors: ["Multiplicar el texto leído por dos repite sus caracteres.", "Sumar dos unidades no equivale a duplicar cualquier número."],
+  },
+  "logica-lee-suma": {
+    prerequisites: ["Convertir el texto que lee input() en un entero con int."],
+    commonErrors: ["Convertir después de unir los textos: 3 y 5 ya se habrán convertido en 35.", "Convertir solo una entrada deja un número y un texto que + no puede sumar."],
+  },
+  "logica-mensaje-resultado": {
+    prerequisites: ["Unir un texto fijo y un dato leído con input()."],
+    commonErrors: ["Olvidar el espacio entre los dos puntos y la ciudad.", "Separar y reconstruir las palabras puede cambiar los espacios interiores."],
+  },
+  "python-decimal": { prerequisites: ["Distinguir el texto de entrada del número que se utiliza para calcular."] },
+  "logica-numero-texto": {
+    prerequisites: ["Distinguir un número de sus dígitos entre comillas."],
+    commonErrors: ["Usar los mismos tipos en ambas líneas y obtener dos resultados iguales.", "Mezclar un número y un texto en la misma suma."],
+  },
+  "logica-booleano": {
+    prerequisites: ["Asignar un valor y distinguirlo de su representación como texto."],
+    commonErrors: ["Guardar 'True' entre comillas crea un texto, no un booleano.", "Escribir true en minúsculas como valor de Python por imitar la salida."],
+  },
+  "logica-igualdad": {
+    prerequisites: ["Reconocer los booleanos True y False y leer dos enteros."],
+    commonErrors: ["Usar = para comparar: ese signo sirve para asignar.", "Aceptar también los valores mayores o menores. Prueba dos números distintos en ambos órdenes."],
+  },
+  "logica-alcanza": {
+    prerequisites: ["Utilizar una comparación que produzca un booleano."],
+    commonErrors: ["Rechazar el pago exacto porque no sobra dinero.", "Aceptar solo la cantidad exacta y rechazar un pago superior."],
+  },
+  "logica-retorno": {
+    prerequisites: ["Usar el valor que ya contiene una variable."],
+    commonErrors: ["Volver a pedir con input() el número que ya llega en data.", "Mostrar el valor con print sin entregarlo a quien llamó a solve."],
+  },
+  "logica-parametro": {
+    commonErrors: ["Devolver el dato original sin transformarlo.", "Sumar dos en lugar de duplicar: compara ambas operaciones con cero."],
+  },
+  "logica-dos-parametros": {
+    commonErrors: ["Devolver solo el primer valor y perder el segundo.", "Sumar los nombres de las claves como textos en vez de los números guardados."],
+  },
+  "logica-imprimir-devolver": {
+    prerequisites: ["Devolver el resultado de una operación con return."],
+    commonErrors: ["Corregir lo que aparece en pantalla pero dejar el retorno fijo.", "Devolver la llamada a print entrega None, aunque se vea el número correcto."],
+  },
+  "logica-predice-valores": {
+    commonErrors: ["Duplicar el dato inicial antes de sumarle tres.", "Hacer la predicción después de ejecutar impide contrastarla con tu razonamiento inicial."],
+  },
+  "logica-tabla-valores": {
+    commonErrors: ["Sobrescribir el valor inicial antes de guardarlo para la primera columna.", "Calcular el último estado a partir del primero en vez del segundo."],
+  },
+  "logica-minutos-segundos": {
+    prerequisites: ["Multiplicar por una equivalencia fija y devolver un número."],
+    commonErrors: ["Dividir como si el dato inicial estuviera en segundos.", "Añadir la palabra segundos al resultado convierte la respuesta en texto."],
+  },
+  "logica-perimetro": {
+    prerequisites: ["Leer dos medidas de un diccionario y agrupar una suma."],
+    commonErrors: ["Multiplicar las medidas calcula el área, no el contorno.", "Contar una de las dos medidas solo una vez por no agrupar la suma."],
+  },
+  "logica-repara-presupuesto": {
+    prerequisites: ["Consultar importes por su clave y distinguir qué parte de una expresión se multiplica."],
+    commonErrors: ["Repetir el envío por cada unidad comprada.", "Eliminar también el envío cuando no hay unidades."],
+  },
+  "logica-merienda": {
+    prerequisites: ["Calcular un coste con dos datos de un diccionario y convertir el total en texto con str."],
+    commonErrors: ["Convertir el precio en texto antes de multiplicar repite sus dígitos.", "Devolver solo el importe numérico o imprimir el mensaje sin devolverlo."],
+  },
+};
+
 export const pythonMistakes: Record<string, [string, string]> = {
   "contactos-borra": ["Borrar coincidencias parciales en lugar del nombre completo.", "Usar una normalización distinta al eliminar."],
   "inventario-valora": ["Sumar precios sin multiplicarlos por cantidad.", "Invertir el alfabético junto con el valor al ordenar."],

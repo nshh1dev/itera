@@ -72,7 +72,7 @@ print(json.dumps(results,allow_nan=False))`;
     assert.notDeepEqual(values[index][1], expected, `${entry.slug}: plantilla resuelta`);
     assert.notDeepEqual(values[index][2], expected, `${entry.slug}: error no detectado`);
     if (added.has(entry.slug)) {
-      const count = entry.slug === "logica-pareja" ? 2 : 1;
+      const count = entry.slug === "logica-pareja" || entry.slug === "logica-palindromo" ? 2 : 1;
       assert.deepEqual(values[index][2].slice(0, -count), expected.slice(0, -count), `${entry.slug}: el error pasaba los casos previos`);
       for (const fixture of entry.content.variants[0].tests.slice(-count)) assert.equal(fixture.visible, false);
     }

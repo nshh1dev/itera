@@ -1,4 +1,5 @@
 import type { VersionContent } from "../prisma/editorial-revision";
+import { beforePythonLogicAudit } from "./python-logic-audit-baseline";
 
 export const previousDictionaryPrerequisites: Record<string, string[]> = {
   "logica-frecuencias": ["Recorrer cadenas", "Diccionarios u objetos", "Contadores"],
@@ -7,6 +8,7 @@ export const previousDictionaryPrerequisites: Record<string, string[]> = {
 };
 
 export function beforePythonDictionaryPrerequisites(slug: string, content: VersionContent): VersionContent {
+  content = beforePythonLogicAudit(slug, content);
   const prerequisites = previousDictionaryPrerequisites[slug];
   return prerequisites ? { ...content, prerequisites } : content;
 }

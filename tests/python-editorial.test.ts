@@ -53,7 +53,7 @@ test("el lote editorial conserva íntegra la evaluación, los ejemplos y los met
   const payload = pythonCatalog.map(entry => ({
     slug: entry.slug, category: entry.category, level: entry.content.level,
     minutes: beforePythonTiming(entry.slug, entry.content).minutes, activityType: entry.content.activityType,
-    runtimeMode: entry.content.runtimeMode, conceptRule: entry.content.conceptRule,
+    runtimeMode: entry.content.runtimeMode, conceptRule: beforePythonExampleReview(entry.slug, entry.content).conceptRule,
     variants: beforePythonExampleReview(entry.slug, entry.content).variants.map(variant => {
       const { statement: _statement, explanation: _explanation, ...assessment } = variant;
       void [_statement, _explanation];

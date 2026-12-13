@@ -7,6 +7,7 @@ import { pythonReleaseFingerprint } from "../prisma/python-releases";
 import { pythonCurriculumUnits } from "../src/lib/python-curriculum";
 import { pythonModuleCopy, pythonPathCopy } from "../src/lib/python-route-copy";
 import { beforePythonDictionaryPrerequisites, previousDictionaryPrerequisites } from "./python-dictionary-prerequisites-baseline";
+import { beforePythonLogicAudit } from "./python-logic-audit-baseline";
 
 test("frecuencias, delimitadores y altura piden diccionarios sin cambiar los demás prerrequisitos", () => {
   assert.deepEqual(Object.keys(pythonDictionaryPrerequisites), Object.keys(previousDictionaryPrerequisites));
@@ -46,7 +47,7 @@ test("el vocabulario Python cubre textos de actividades, rutas y teoría sin pro
 
 test("solo cambian tres listas textuales y se conservan dependencias, evaluación e historia", () => {
   const payload = pythonCatalog.map(entry => ({ ...entry, content: Object.fromEntries(
-    Object.entries(entry.content).filter(([field]) => !(entry.slug in pythonDictionaryPrerequisites && field === "prerequisites")),
+    Object.entries(beforePythonLogicAudit(entry.slug, entry.content)).filter(([field]) => !(entry.slug in pythonDictionaryPrerequisites && field === "prerequisites")),
   ) }));
   // Calculada antes de editar: incluye prerequisiteSlugs y las otras 221
   // actividades; no excluye metadatos, teoría, ayudas, código ni casos.

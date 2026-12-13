@@ -165,7 +165,7 @@ export const pythonEditorialRevisions: Record<string, EditorialRevision> = {
   "python-constante": { statement: statement(
     "Guarda LAPICES_POR_CAJA = 6 y cajas = 3 y calcula el total con esos nombres. Un nombre en MAYÚSCULAS comunica una equivalencia fija por convención: Python no impide reasignarlo. En otro problema, IVA = 0.21 y precio * IVA seguirían el mismo patrón.",
     "No hay datos de entrada. Completa el programa de la plantilla; se compara lo que muestra, no un retorno.",
-    "Muestra el total de lápices en una línea terminada con 18, sin texto adicional. La comprobación observa el resultado y no certifica que hayas escrito la constante; esa convención requiere revisar el código.",
+    "Muestra el total de lápices en una línea terminada con 18, sin texto adicional. La comprobación pide multiplicar los dos valores guardados, pero no certifica el uso de mayúsculas; esa convención requiere revisar el código.",
   ) },
   "logica-lee-nombre": { statement: statement(
     "Completa el saludo usando la variable nombre que ya crea la plantilla.",

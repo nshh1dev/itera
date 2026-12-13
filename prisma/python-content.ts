@@ -6,7 +6,8 @@ import { editorialSchema, publicationMetadataSchema } from "../src/lib/editorial
 import { editorialTestsIssue } from "../src/lib/editorial-tests";
 import { prerequisiteIssue } from "../src/lib/curriculum";
 import type { Json } from "../src/lib/types";
-import { pythonMistakes, pythonCaseHelp, pythonSharedCaseHelp } from "./python-help";
+import { pythonMistakes, pythonCaseHelp, pythonSharedCaseHelp, pythonIntroHelp } from "./python-help";
+import type { ConceptRule } from "../src/lib/concept-validation";
 import { pythonCosts } from "./python-costs";
 import { pythonEditorialRevisions } from "./python-editorial";
 import { pythonVocabularyRevisions, pythonRecordVocabularyRevisions, pythonPrerequisiteVocabulary, pythonDictionaryPrerequisites, pythonIntroCopyRevisions, pythonFlowCopyRevisions, pythonReferenceCopyRevisions, pythonCollectionCopyRevisions, pythonNestedCopyRevisions, pythonAlgorithmCopyRevisions, pythonAdvancedCopyRevisions, pythonSolutionExplanations } from "./python-vocabulary";
@@ -38,7 +39,7 @@ const bridges: Record<string, string> = {
 // Excepciones Python sobre actividades compartidas. No cambian el contenido ni
 // las variantes de JavaScript o TypeScript.
 type PythonVariantOverride = { starter?: string; solution?: string; explanation?: string; statement?: string; tests?: VersionContent["variants"][number]["tests"] };
-type PythonOverride = { level?: VersionContent["level"]; minutes?: number; description?: string; objective?: string; statement?: string; statementNote?: string; hints?: string[]; constraints?: string[]; tree?: boolean; extraResources?: { path: string; content: string; readOnly: true }[]; extraTests?: { input: Json; expected: Json; explanation?: string }[]; variant?: PythonVariantOverride };
+type PythonOverride = { level?: VersionContent["level"]; minutes?: number; description?: string; objective?: string; statement?: string; statementNote?: string; hints?: string[]; constraints?: string[]; conceptRule?: ConceptRule; tree?: boolean; extraResources?: { path: string; content: string; readOnly: true }[]; extraTests?: { input: Json; expected: Json; explanation?: string }[]; variant?: PythonVariantOverride };
 
 const renameTreeKeys = (value: Json): Json => {
   if (Array.isArray(value)) return value.map(renameTreeKeys);
@@ -65,6 +66,44 @@ const balancedTree = (depth: number, value = 1): Json => depth === 0 ? null : {
   right: balancedTree(depth - 1, value * 2 + 1),
 };
 const pythonOverrides: Record<string, PythonOverride> = {
+  "python-constante": { conceptRule: "multiplication", constraints: [] },
+  "python-decimal": { constraints: [] },
+  "logica-lee-nombre": { extraTests: [{
+    input: "María del Mar\n", expected: "Hola, María del Mar\n",
+    explanation: "El nombre ocupa toda la línea. Mar empieza con mayúscula y del se escribe en minúsculas.",
+  }] },
+  "logica-mensaje-resultado": { extraTests: [{
+    input: "San  José de Mayo\n", expected: "Destino: San  José de Mayo\n",
+    explanation: "Se conservan los dos espacios tras San y la palabra «de» en minúsculas.",
+  }] },
+  "logica-igualdad": { extraTests: [{
+    input: "8\n3\n", expected: "false\n",
+    explanation: "El primer valor es mayor que el segundo, pero no igual. Cambiar el orden de dos valores distintos no cambia la respuesta.",
+  }] },
+  "logica-mayor-tres": { extraTests: [{
+    input: { a: 12, b: 4, c: 7 }, expected: 12,
+    explanation: "El primer valor supera a los dos siguientes y sigue siendo el mayor aunque el tercero supere al segundo.",
+  }] },
+  "python-centinela": { extraTests: [{
+    input: [-3, -3, 0, 5, 0, 8], expected: [-3, -3],
+    explanation: "El primer cero termina el recorrido. Conserva las dos apariciones anteriores de -3 e ignora incluso el segundo cero.",
+  }] },
+  "python-union": { extraTests: [{
+    input: { a: [10, 2, 10], b: [2, -1] }, expected: [-1, 2, 10],
+    explanation: "El menor llega al final y 2 precede a 10 en orden numérico. Cada valor aparece una sola vez.",
+  }] },
+  "python-agrega": { extraTests: [{
+    input: [3, 9, -4, 2], expected: { total: 10, minimo: -4, maximo: 9 },
+    explanation: "El máximo y el mínimo están en posiciones interiores. La suma incluye también los dos extremos de la lista.",
+  }] },
+  "logica-busqueda-recursiva": { extraTests: [{
+    input: { numbers: [-8, -5, 0, 3, 6, 9, 12], target: 9 }, expected: 5,
+    explanation: "El objetivo está dentro de la mitad derecha. Su índice en la lista original es 5, no su posición en el tramo reducido.",
+  }] },
+  "logica-caminos-obstaculos": { extraTests: [
+    { input: [[0, 0, 0], [0, 0, 0]], expected: 3, explanation: "Hay dos filas y tres columnas. El único paso hacia abajo puede darse en cualquiera de las tres columnas." },
+    { input: [[0, 0], [1, 0], [0, 0]], expected: 1, explanation: "En esta matriz de tres filas solo se puede avanzar a la derecha y después bajar dos veces." },
+  ] },
   "logica-adyacencia": {
     statement: "Recibes n, entre 1 y 1000, y hasta 4000 aristas [a, b] de un grafo no dirigido. Los nodos se numeran de 0 a n - 1 y los extremos son válidos y distintos. Puede haber aristas repetidas, incluso escritas al revés. Devuelve una lista de longitud n con los vecinos distintos de cada nodo en orden numérico ascendente. Un nodo aislado tiene []. No modifiques la entrada.",
     constraints: ["1 ≤ n ≤ 1000; hasta 4000 aristas válidas sin bucles. Se permiten aristas duplicadas, que no duplican vecinos en la salida."],
@@ -111,7 +150,10 @@ const pythonOverrides: Record<string, PythonOverride> = {
     statementNote: "Los extremos son enteros y pueden ser negativos. Dos actividades son compatibles si la siguiente empieza en el instante de fin de la anterior o después. No modifiques la entrada.",
     extraTests: [{ input: [[-3, -2], [-2, -1]], expected: 2, explanation: "Los dos intervalos negativos se tocan sin solaparse; no se debe iniciar el último fin en cero." }],
   },
-  "logica-palindromo": { extraTests: [{ input: "a!a?", expected: false, explanation: "Los signos también cuentan: a y ? son distintos en los extremos; no se limpia el texto." }] },
+  "logica-palindromo": { extraTests: [
+    { input: "a!a?", expected: false, explanation: "Los signos también cuentan: a y ? son distintos en los extremos; no se limpia el texto." },
+    { input: "abca", expected: false, explanation: "Los extremos coinciden, pero al avanzar hacia el centro se comparan b y c, que son distintas." },
+  ] },
   "logica-pareja": {
     statementNote: "Los índices empiezan en cero. Si hay varias parejas válidas, devuelve la de menor índice i; para ese i, elige el mayor índice j válido. Son dos posiciones distintas, aunque sus valores puedan coincidir. No modifiques la entrada.",
     extraTests: [
@@ -205,6 +247,10 @@ const pythonOverrides: Record<string, PythonOverride> = {
   }] },
   "logica-signo": { objective: "Seleccionar entre varios bloques usando if, elif y else." },
   "logica-alternativas": {
+    extraTests: [
+      { input: { invitacion: true, entrada: true, bloqueado: false }, expected: true, explanation: "Tener las dos formas de acceso también cumple el requisito de tener al menos una." },
+      { input: { invitacion: false, entrada: false, bloqueado: true }, expected: false, explanation: "No existe ninguna vía de acceso y además hay un bloqueo." },
+    ],
     objective: "Combinar alternativas con or y excluir un bloqueo con not.",
     statement: "data es un diccionario con invitacion, entrada y bloqueado, valores booleanos True o False en Python (true o false en JSON). Permite acceder si hay invitación o entrada comprada, pero nunca si la persona está bloqueada. Devuelve un booleano. En Python, or combina alternativas y not niega una condición.",
     hints: ["El bloqueo invalida cualquiera de las dos formas de acceso.", "Agrupa las alternativas antes de aplicar la condición adicional.", "Combina las alternativas con or y exige además not bloqueado mediante and."],
@@ -278,6 +324,10 @@ const pythonOverrides: Record<string, PythonOverride> = {
     statement: "data es un diccionario con precio por unidad, unidades y envio. Consulta cada dato con su clave, por ejemplo data['envio']. La plantilla cobra el envío por cada unidad: corrígela para cobrarlo una sola vez y devuelve el total. precio y unidades van de 0 a 1000; envio, de 0 a 100. Aunque no haya unidades, se cobra el envío.",
   },
   "logica-merienda": {
+    extraTests: [{
+      input: { unidades: 4, precio: 0 }, expected: "Total: 0",
+      explanation: "Con precio cero, incluso varias unidades cuestan cero. Conserva el prefijo y el espacio.",
+    }],
     statement: "data es un diccionario con unidades y precio, enteros entre 0 y 100. Consulta los valores con data['unidades'] y data['precio']. Calcula el coste y devuelve un texto con 'Total: ' seguido del importe, sin comillas ni salto de línea. No hay descuentos ni envío.",
   },
   "logica-busqueda-lineal": { level: "BEGINNER", minutes: 12, description: "Recorre una lista sin ordenar y devuelve la primera posición que coincide." },
@@ -403,6 +453,7 @@ export const pythonCatalog = pythonCurriculumUnits.flatMap(unit => unit.steps.ma
       if (content.variants[0].statement) content.variants[0].statement = `${content.variants[0].statement}\n\n${override.statementNote}`;
     }
     if (override.hints) content.hints = override.hints;
+    if (override.conceptRule) content.conceptRule = override.conceptRule;
     if (override.constraints) content.constraints = override.constraints;
     if (override.variant) content.variants[0] = { ...content.variants[0], ...override.variant };
     if (override.extraResources) {
@@ -458,6 +509,8 @@ export const pythonCatalog = pythonCurriculumUnits.flatMap(unit => unit.steps.ma
   if (slug in pythonDictionaryPrerequisites) content.prerequisites = pythonDictionaryPrerequisites[slug];
   const introCopy = pythonIntroCopyRevisions[slug];
   if (introCopy) content = { ...content, ...introCopy };
+  const introHelp = pythonIntroHelp[slug];
+  if (introHelp) content = { ...content, ...introHelp };
   const flowCopy = pythonFlowCopyRevisions[slug];
   if (flowCopy) content = { ...content, ...flowCopy };
   const referenceCopy = pythonReferenceCopyRevisions[slug];
