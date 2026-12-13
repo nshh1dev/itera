@@ -7,6 +7,7 @@ import { judge, judgeProgram } from "../src/server/execution/judge";
 import type { Json } from "../src/lib/types";
 import { beforePythonLogicAudit, previousCaseCounts } from "./python-logic-audit-baseline";
 import { beforePythonBeginnerLogic, previousBeginnerCounts } from "./python-beginner-logic-baseline";
+import { beforePythonIntermediateLogic, previousIntermediateCounts, previousFunctionCounts } from "./python-intermediate-logic-baseline";
 import { uniqueHelp } from "../src/lib/learning-help";
 
 test("se conservan la entrega anterior y los ejemplos públicos al ampliar los casos de lógica", () => {
@@ -25,19 +26,29 @@ test("se conservan la entrega anterior y los ejemplos públicos al ampliar los c
 test("Principiante conserva las fuentes previas y añade casos ocultos con ayudas específicas", () => {
   const previous = pythonCatalog.map(entry => ({ ...entry, content: beforePythonBeginnerLogic(entry.slug, entry.content) }));
   assert.equal(pythonReleaseFingerprint(previous), "c36418cbc5e9d202ccd37bae9382a2e33cbf0046139fd019d9b10daa43167ee2");
+  checkHelpAndCases("BEGINNER", previousBeginnerCounts);
+});
+
+test("Intermedio conserva la entrega previa y añade contrastes ocultos con ayudas específicas", () => {
+  const previous = pythonCatalog.map(entry => ({ ...entry, content: beforePythonIntermediateLogic(entry.slug, entry.content) }));
+  assert.equal(pythonReleaseFingerprint(previous), "de875cb84ec4db439f06d13ee0d68552a3d4d209b693291866d9c37d01ca5f19");
+  checkHelpAndCases("INTERMEDIATE", previousIntermediateCounts);
+});
+
+function checkHelpAndCases(level: "BEGINNER" | "INTERMEDIATE", counts: Record<string, number>) {
   const seen = new Set<string>();
-  for (const { slug, content } of pythonCatalog.filter(entry => entry.content.level === "BEGINNER")) {
+  for (const { slug, content } of pythonCatalog.filter(entry => entry.content.level === level)) {
     const errors = uniqueHelp(content.commonErrors, content.hints);
     assert.ok(errors.length, slug);
     assert.ok(!seen.has(JSON.stringify(errors)), slug);
     seen.add(JSON.stringify(errors));
-    const count = previousBeginnerCounts[slug];
+    const count = counts[slug];
     if (!count) continue;
     const tests = content.variants[0].tests;
     assert.equal(tests.length, count + 1, slug);
     assert.ok(!tests[count].visible && tests[count].explanation?.trim() && tests[count].order === count, slug);
   }
-});
+}
 
 test("los casos nuevos rechazan errores que antes superaban la evaluación completa", () => {
   // Solo funciones fijas de esta prueba. No se ejecuta código de estudiantes.
@@ -107,6 +118,128 @@ errores = {
     'logica-pruebas-limites': lambda a: max(a[1:] or a, default=None),
     'logica-reproduce-fallo': lambda a: sum(1 for n in set(a) if n > 0),
     'logica-gastos-validacion': gastos,
+}`);
+});
+
+test("Intermedio: los 43 contrastes de funciones rechazan errores antes aceptados", () => {
+  checkMistakes(previousFunctionCounts, `
+from bisect import bisect_left
+
+def inventario(fichas):
+    filas = [{'nombre': f['nombre'], 'valor_centimos': f['cantidad'] * f['precio_centimos']} for f in fichas]
+    filas.sort(key=lambda f: f['nombre'])
+    filas.sort(key=lambda f: str(f['valor_centimos']), reverse=True)
+    return {'total_centimos': sum(f['valor_centimos'] for f in filas), 'productos': filas}
+
+def academia(registro):
+    medias = {}
+    for nombre, cursos in registro.items():
+        notas = [n for n in cursos.values() if n is not None]
+        medias[nombre] = sum(notas) / len(cursos) if notas else None
+    orden = sorted((a for a in medias if medias[a] is not None), key=lambda a: (-medias[a], a))
+    return {'medias': medias, 'clasificacion': orden}
+
+def transforma(data):
+    for ficha in data['registros']:
+        for k, regla in data['reglas'].items():
+            if k not in ficha: continue
+            texto = ficha[k].strip()
+            if regla == 'numerico':
+                try: ficha[k] = int(texto)
+                except ValueError: ficha[k] = None
+            else: ficha[k] = texto.lower() if regla == 'minusculas' else texto
+    return data['registros']
+
+def combina(d):
+    a, b, salida = d['a'], d['b'], []
+    while a and b:
+        salida.append((a if a[0] <= b[0] else b).pop(0))
+    return salida + a + b[:1]
+
+def secuencia(d, indice):
+    pendientes, salida = [], []
+    for op in d['operaciones']:
+        if op[0] == 'push': pendientes.append(op[1])
+        elif pendientes: salida.append(pendientes.pop(indice))
+        else: break
+    return salida
+
+def equilibrado(texto):
+    texto = texto.replace('{', '').replace('}', '')
+    while '()' in texto or '[]' in texto:
+        texto = texto.replace('()', '').replace('[]', '')
+    return not texto
+
+def deshacer(d):
+    sumandos = []
+    for op in d['operaciones']:
+        if op[0] == 'sumar': sumandos.append(op[1])
+        elif sumandos: sumandos.pop()
+        else: break
+    return sum(sumandos)
+
+def fusion_pares(intervalos):
+    pendientes, salida = sorted(intervalos), []
+    while pendientes:
+        a, b = pendientes.pop(0)
+        if pendientes and pendientes[0][0] <= b:
+            b = max(b, pendientes.pop(0)[1])
+        salida.append([a,b])
+    return salida
+
+def vecinos(m):
+    return [[min(2, sum(m[i][j] for i,j in [(f+1,c),(f-1,c),(f,c+1),(f,c-1)]
+                       if 0 <= i < len(m) and 0 <= j < len(fila))) for c in range(len(fila))]
+            for f,fila in enumerate(m)]
+
+def anagrama(d):
+    a, b = (s.lower().replace(' ', '') for s in (d['a'],d['b']))
+    return len(a) == len(b) and set(a) == set(b)
+
+errores = {
+    'python-conjunto-seguro': lambda d: [n for n in dict.fromkeys(d['valores']+[d['agregar']]) if n != d['quitar']],
+    'python-interseccion': lambda d: sorted(set(d['a']) & set(d['b']), key=str),
+    'python-diferencia': lambda d: [x for x in dict.fromkeys(d['requeridos']) if x not in d['disponibles']],
+    'python-simetrica': lambda d: sorted(set(d['a']) - set(d['b'])) + sorted(set(d['b']) - set(d['a'])),
+    'python-subconjunto': lambda d: not d['requeridos'] or any(x in d['disponibles'] for x in d['requeridos']),
+    'logica-repetido': lambda a: bool(a) and a[0] in a[1:],
+    'logica-primer-unico': lambda s: next((s[i] for i in range(len(set(s))) if s.count(s[i]) == 1), None),
+    'logica-anagramas': anagrama,
+    'python-comprension': lambda a: [x*x for x in sorted(a)],
+    'python-comprension-dict': lambda a: {s.lower():len(s) for s in a},
+    'python-iterador': lambda a: [sorted(a), []],
+    'python-map': lambda a: [2*int(x) for x in dict.fromkeys(a)],
+    'python-filter': lambda a: sorted(p['nombre'] for p in a if p['edad'] >= 18),
+    'python-clave-longitud': lambda a: sorted(a, key=lambda s: (len(s), -ord(s[0]))),
+    'python-lambda-desempate': lambda a: sorted(a, key=lambda s: (-len(s), s[0])),
+    'python-formato-decimal': lambda d: format(d['numero'], '.' + str(min(3, d['decimales'])) + 'f'),
+    'python-consulta-anidada': lambda d: next(iter(d['registro'].values()), {}).get(d['curso']),
+    'python-inventario-valora': inventario,
+    'python-academia-resume': academia,
+    'python-contactos-busca': lambda d: sorted(n for n,f in d['agenda'].items() if not d['filtros'] or any(t.lower() in f.get(k,'').lower() for k,t in d['filtros'].items())),
+    'python-transforma-campo': lambda d: {k:(v.strip().lower() if d['campo'] in d['registro'] and k == 'nombre' else v) for k,v in d['registro'].items()},
+    'python-transforma-registros': transforma,
+    'logica-insercion-posicion': lambda d: d['numbers'].index(d['target']) if d['target'] in d['numbers'] else (0 if not d['numbers'] or d['target'] < d['numbers'][0] else len(d['numbers'])),
+    'logica-ordena-registros': lambda a: sorted({p['nombre']:p for p in a}.values(), key=lambda p: (-p['puntos'],p['nombre'])),
+    'logica-combina': combina,
+    'logica-palindromo': lambda s: s.strip() == s.strip()[::-1],
+    'logica-pareja': lambda d: next(([i,j] for i,x in enumerate(d['numbers']) for j in range(len(d['numbers'])-1,i-1,-1) if x+d['numbers'][j] == d['target']), []),
+    'logica-intervalos-suma': lambda d: [sum(d['numbers'][i:j+1]) for i,j in dict.fromkeys(map(tuple,d['consultas']))],
+    'logica-ventana-fija': lambda d: d['numbers'][0] if d['k']==1 else max(sum(d['numbers'][i:i+d['k']]) for i in range(len(d['numbers'])-d['k']+1)),
+    'logica-ventana-suma': lambda d: min((j-i for i in range(len(d['numbers'])) for j in range(i+1,len(d['numbers'])+1) if sum(d['numbers'][i:j]) == d['target']), default=0),
+    'logica-celda': lambda d: d['matriz'][d['fila']][0] if d['fila'] else d['matriz'][0][d['columna']],
+    'logica-columnas': lambda a: [sum(a[0])] if len(a)==1 else list(map(sum,zip(*a))),
+    'logica-vecinos': vecinos,
+    'logica-pila': lambda d: secuencia(d,-1),
+    'logica-cola': lambda d: secuencia(d,0),
+    'logica-delimitadores': equilibrado,
+    'logica-deshacer': deshacer,
+    'logica-suma-recursiva': lambda a: sum(a[:a.index(0)]) if 0 in a else sum(a),
+    'logica-busqueda-recursiva': lambda d: bisect_left(d['numbers'],d['target']) if d['numbers'] and d['numbers'][0] <= d['target'] <= d['numbers'][-1] else -1,
+    'logica-une-intervalos': fusion_pares,
+    'logica-segundo-maximo': lambda a: sorted(set(a),key=str)[-2] if len(set(a))>1 else None,
+    'logica-sin-repeticiones': lambda s: max(j-i for i in range(len(s)+1) for j in range(i,len(s)+1) if len(set(s[i:j].lower()))==j-i),
+    'logica-ranking': lambda a: sorted(set(a), key=lambda n: (-a.count(n), str(n))),
 }`);
 });
 

@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { pythonCatalog } from "../prisma/python-content";
+import { previousFunctionCounts } from "./python-intermediate-logic-baseline";
 
 // Errores fijos de este bloque; no se ejecuta código recibido de alumnos.
 const mistakes: Record<string, string> = {
@@ -74,8 +75,9 @@ print(json.dumps(results,allow_nan=False))`;
     };
     if (entry.slug in previousCounts) {
       const count = previousCounts[entry.slug];
-      assert.equal(expected.length, count + 1, `${entry.slug}: un caso adicional`);
+      assert.equal(previousFunctionCounts[entry.slug] ?? expected.length, count + 1, `${entry.slug}: un caso adicional en la revisión de colecciones`);
       assert.deepEqual(values[index][2].slice(0, count), expected.slice(0, count), `${entry.slug}: error aceptado por los casos previos`);
+      assert.notDeepEqual(values[index][2][count], expected[count], entry.slug);
       assert.equal(entry.content.variants[0].tests[count].visible, false);
     }
   }

@@ -22,7 +22,7 @@ anteriores permanecen en el historial de Git.
   [contrato de proyectos multarchivo](project-execution.md).
 - [Validación educativa](educational-validation.md), [continuidad de práctica](learning-experience.md),
   [personalización](learning-personalization.md) y [ayuda del editor](editor-help.md).
-- [Auditoría de lógica en Python: Iniciación, Principiante y casos de contraste](auditoria-logica-python.md).
+- [Auditoría de lógica en Python: de Iniciación a Intermedio y casos de contraste](auditoria-logica-python.md).
 - [Prioridades vigentes](roadmap.md) y [protocolo con principiantes](beginner-validation.md),
   todavía aplazado.
 - [Lotes editoriales anteriores](exercise-batches.md): contexto histórico del

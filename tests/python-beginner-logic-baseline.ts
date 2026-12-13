@@ -1,6 +1,7 @@
 import type { VersionContent } from "../prisma/editorial-revision";
 import { logicExercises } from "../prisma/logic-content";
 import { pythonBeginnerHelp } from "../prisma/python-beginner-help";
+import { beforePythonIntermediateLogic } from "./python-intermediate-logic-baseline";
 
 export const previousBeginnerCounts: Record<string, number> = {
   "logica-mayor-tres": 5, "logica-dos-requisitos": 5, "logica-multiplos": 4, "python-omite-negativos": 4,
@@ -13,6 +14,7 @@ export const previousBeginnerCounts: Record<string, number> = {
 };
 
 export function beforePythonBeginnerLogic(slug: string, content: VersionContent): VersionContent {
+  content = beforePythonIntermediateLogic(slug, content);
   if (content.level !== "BEGINNER") return content;
   const count = previousBeginnerCounts[slug];
   if (count) content = { ...content, variants: content.variants.map(v => ({ ...v, tests: v.tests.slice(0, count) })) };
