@@ -135,7 +135,7 @@ export const pythonCurriculumUnits = sequence.map(unit => {
 export function pythonStepSlug(key: string) { return key.startsWith("python-") ? key : curriculumSlug(key); }
 export const pythonCurriculumSlugs = pythonCurriculumUnits.flatMap(unit => unit.steps.map(step => pythonStepSlug(step.key)));
 
-export type PythonActivityType = "GUIDED" | "PRACTICE" | "INTEGRATION";
+type PythonActivityType = "GUIDED" | "PRACTICE" | "INTEGRATION";
 type PythonUnitMetadata = { category: string; group?: string; minutes: number; activityType: PythonActivityType };
 
 // Metadatos explícitos por módulo. Los ejercicios compartidos conservan los suyos

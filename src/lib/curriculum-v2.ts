@@ -2,7 +2,7 @@ import type { Level } from "./types";
 import { fundamentalsUnits } from "./fundamentals-curriculum";
 
 // Identidades nuevas: el prefijo separa el progreso del catálogo histórico.
-export type CurriculumStep = { key: string; title: string; source?: string };
+type CurriculumStep = { key: string; title: string; source?: string };
 export type CurriculumUnit = {
   path: string; level: Level; slug: string; title: string; theory: string;
   readiness: [string, string]; examples: { python: string; javascript: string; typescript: string };

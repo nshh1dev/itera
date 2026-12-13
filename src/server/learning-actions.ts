@@ -44,12 +44,6 @@ export async function finishOnboarding() {
   revalidatePath("/", "layout");
 }
 
-export async function skipOnboardingDiagnostic() {
-  const user = await requireUser();
-  await db.user.updateMany({ where: { id: user.id, onboardingStep: 3 }, data: { onboardingStep: 4 } });
-  revalidatePath("/bienvenida");
-}
-
 export async function startDiagnostic(input: unknown) {
   const user = await requireUser();
   const parsed = languageSchema.safeParse(input);

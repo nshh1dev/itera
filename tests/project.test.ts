@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizeProjectPath, projectDefinitionSchema, snapshotProjectFiles, validateExpectedProjectFiles, validateProjectPersistence, validateProjectSolution, validateProjectSnapshot } from "../src/lib/project";
+import { cloneProjectFiles, isValidProjectFileList, normalizeProjectPath, projectDefinitionSchema, validateExpectedProjectFiles, validateProjectPersistence, validateProjectSolution, validateProjectSnapshot } from "../src/lib/project";
 
 const valid = {
   version: 1 as const,
@@ -27,9 +27,23 @@ test("limita cantidad y tamaño del proyecto", () => {
   assert.equal(projectDefinitionSchema.safeParse({ ...valid, files: Array.from({ length: 21 }, (_, i) => ({ path: `f${i}.py`, content: "" })) }).success, false);
 });
 
+test("la lista almacenada exige rutas seguras únicas, contenido textual y límites", () => {
+  assert.equal(isValidProjectFileList(valid.files), true);
+  assert.equal(isValidProjectFileList([...valid.files, { path: "data.json", content: "{}", readOnly: true }]), true);
+  assert.equal(isValidProjectFileList([]), false);
+  assert.equal(isValidProjectFileList(null), false);
+  assert.equal(isValidProjectFileList([{ path: "logic.py", content: 42 }]), false);
+  assert.equal(isValidProjectFileList([{ path: "logic.py", content: "", readOnly: "sí" }]), false);
+  assert.equal(isValidProjectFileList([{ path: "../logic.py", content: "" }]), false);
+  assert.equal(isValidProjectFileList([{ path: "logic.py", content: "" }, { path: "LOGIC.py", content: "" }]), false);
+  assert.equal(isValidProjectFileList(Array.from({ length: 21 }, (_, i) => ({ path: `f${i}.py`, content: "" }))), false);
+  assert.equal(isValidProjectFileList([{ path: "logic.py", content: "x".repeat(64 * 1024 + 1) }]), false);
+  assert.equal(isValidProjectFileList(Array.from({ length: 5 }, (_, i) => ({ path: `f${i}.py`, content: "x".repeat(60 * 1024) }))), false);
+});
+
 test("snapshots conservan contenido por archivo sin compartir objetos", () => {
   const source = [{ path: "logic.py", content: "original", readOnly: false }];
-  const snapshot = snapshotProjectFiles(source);
+  const snapshot = cloneProjectFiles(source);
   snapshot[0].content = "edited";
   assert.equal(source[0].content, "original");
 });

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import Editor, { loader, type Monaco } from "@monaco-editor/react";
 import { useTheme } from "next-themes";
 import type { Language } from "@/lib/types";
-import type { ProjectFile } from "@/lib/project";
+import { typescriptNodeDeclarations, type ProjectFile } from "@/lib/project";
 import { languageNames } from "@/lib/types";
 
 loader.config({ paths: { vs: "/monaco/vs" } });
@@ -81,7 +81,7 @@ export default function CodeEditor({ code, onChange, language, fontSize, onRun, 
       monacoRef.current = monaco;
       applyTheme(monaco, resolvedTheme === "dark");
       monaco.typescript.typescriptDefaults.setCompilerOptions({ strict: true, target: monaco.typescript.ScriptTarget.ES2022, module: monaco.typescript.ModuleKind.CommonJS, moduleResolution: monaco.typescript.ModuleResolutionKind.NodeJs, noEmit: true, allowNonTsExtensions: true });
-      monaco.typescript.typescriptDefaults.addExtraLib('declare module "fs" { export function readFileSync(path: string | number, encoding: "utf8"): string; export function writeFileSync(path: string, data: string, encoding?: "utf8"): void; export function existsSync(path: string): boolean; export function unlinkSync(path: string): void; export function readdirSync(path: string): string[]; } declare module "node:assert/strict" { export function equal(actual: unknown, expected: unknown, message?: string): void; export function deepEqual(actual: unknown, expected: unknown, message?: string): void; export function ok(value: unknown, message?: string): asserts value; } declare function require(name: string): any;', "file:///itera-node-fs.d.ts");
+      monaco.typescript.typescriptDefaults.addExtraLib(typescriptNodeDeclarations, "file:///itera-node-fs.d.ts");
     }}
     onMount={(editor, monaco) => {
       setMountedMonaco(monaco);

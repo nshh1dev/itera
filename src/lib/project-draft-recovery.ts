@@ -1,25 +1,11 @@
-import { normalizeProjectPath, projectLimits, type ProjectFile } from "./project";
+import { isValidProjectFileList, type ProjectFile } from "./project";
 import { parseStoredDraft } from "./draft-recovery";
 
-export type ProjectDraftSnapshot = { files: ProjectFile[]; revision: number };
+type ProjectDraftSnapshot = { files: ProjectFile[]; revision: number };
 export type ProjectDraftCopy = ProjectDraftSnapshot & { source: "local" | "remote" | "guest" | "previous" };
 export type StoredProjectDraft = ProjectDraftSnapshot & { version: 2; baseFiles?: ProjectFile[]; copies?: ProjectDraftCopy[] };
 export const maximumStoredProjectCopies = 32;
 
-function validFiles(value: unknown): value is ProjectFile[] {
-  if (!Array.isArray(value) || value.length === 0 || value.length > projectLimits.files) return false;
-  const seen = new Set<string>();
-  let total = 0;
-  for (const file of value) {
-    if (!file || typeof file.path !== "string" || file.path.length > 120 || !normalizeProjectPath(file.path) || typeof file.content !== "string") return false;
-    const normalized = normalizeProjectPath(file.path)!;
-    if (seen.has(normalized)) return false;
-    seen.add(normalized);
-    const bytes = new TextEncoder().encode(file.content).byteLength;
-    if (bytes > projectLimits.fileBytes || (total += bytes) > projectLimits.totalBytes) return false;
-  }
-  return true;
-}
 export function sameProjectFiles(a: readonly ProjectFile[], b: readonly ProjectFile[]) {
   return a.length === b.length && a.every((file, index) => file.path === b[index]?.path && file.content === b[index]?.content && !!file.readOnly === !!b[index]?.readOnly);
 }
@@ -39,17 +25,17 @@ export function parseStoredProjectDraft(raw: string | null, template: readonly P
     const parsed: unknown = JSON.parse(raw ?? "null");
     if (!parsed || typeof parsed !== "object") return null;
     const value = parsed as Record<string, unknown>;
-    if (value.version === 2 && Number.isSafeInteger(value.revision) && (value.revision as number) >= 0 && validFiles(value.files) && value.files.length === template.length) {
+    if (value.version === 2 && Number.isSafeInteger(value.revision) && (value.revision as number) >= 0 && isValidProjectFileList(value.files) && value.files.length === template.length) {
       const byPath = new Map(value.files.map(file => [file.path, file]));
       if (template.some(file => !byPath.has(file.path))) return null;
       if (template.some(file => file.readOnly && byPath.get(file.path)!.content !== file.content)) return null;
-      if (value.baseFiles !== undefined && (!validFiles(value.baseFiles) || value.baseFiles.length !== template.length || !template.every(file => (value.baseFiles as ProjectFile[]).some(candidate => candidate.path === file.path && (!file.readOnly || candidate.content === file.content))))) return null;
+      if (value.baseFiles !== undefined && (!isValidProjectFileList(value.baseFiles) || value.baseFiles.length !== template.length || !template.every(file => (value.baseFiles as ProjectFile[]).some(candidate => candidate.path === file.path && (!file.readOnly || candidate.content === file.content))))) return null;
       if (value.copies !== undefined) {
         if (!Array.isArray(value.copies) || value.copies.length > maximumStoredProjectCopies) return null;
         for (const candidate of value.copies) {
           if (!candidate || typeof candidate !== "object") return null;
           const copy = candidate as ProjectDraftCopy;
-          if (!validFiles(copy.files) || copy.files.length !== template.length || !Number.isSafeInteger(copy.revision) || copy.revision < 0 || !["local", "remote", "guest", "previous"].includes(copy.source)) return null;
+          if (!isValidProjectFileList(copy.files) || copy.files.length !== template.length || !Number.isSafeInteger(copy.revision) || copy.revision < 0 || !["local", "remote", "guest", "previous"].includes(copy.source)) return null;
           if (!template.every(file => copy.files.some(item => item.path === file.path && (!file.readOnly || item.content === file.content)))) return null;
         }
       }
@@ -57,7 +43,7 @@ export function parseStoredProjectDraft(raw: string | null, template: readonly P
         version: 2,
         revision: value.revision as number,
         files: template.map(file => ({ ...file, content: byPath.get(file.path)!.content })),
-        baseFiles: validFiles(value.baseFiles) ? template.map(file => ({ ...file, content: (value.baseFiles as ProjectFile[]).find(candidate => candidate.path === file.path)!.content })) : undefined,
+        baseFiles: isValidProjectFileList(value.baseFiles) ? template.map(file => ({ ...file, content: (value.baseFiles as ProjectFile[]).find(candidate => candidate.path === file.path)!.content })) : undefined,
         copies: Array.isArray(value.copies) ? uniqueProjectCopies((value.copies as ProjectDraftCopy[]).map(copy => ({ ...copy, files: template.map(file => ({ ...file, content: copy.files.find(candidate => candidate.path === file.path)!.content })) }))) : [],
       };
     }
@@ -83,7 +69,7 @@ export function prepareProjectDraftRecovery(remote: ProjectDraftSnapshot, local:
   let guest: ProjectDraftCopy | null = null;
   try {
     const parsed: unknown = JSON.parse(guestRaw ?? "null");
-    if (parsed && typeof parsed === "object" && validFiles((parsed as Record<string, unknown>).files)) {
+    if (parsed && typeof parsed === "object" && isValidProjectFileList((parsed as Record<string, unknown>).files)) {
       const files = (parsed as { files: ProjectFile[] }).files;
       if (template.length === files.length && template.every(file => files.some(candidate => candidate.path === file.path && (!file.readOnly || candidate.content === file.content)))) guest = { files: template.map(file => ({ ...file, content: files.find(candidate => candidate.path === file.path)!.content })), revision: 0, source: "guest" };
     }

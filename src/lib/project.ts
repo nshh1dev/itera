@@ -1,5 +1,4 @@
 import { z } from "zod";
-import type { Language } from "./types";
 
 export type ProjectFile = { path: string; content: string; readOnly?: boolean };
 export type ProjectDefinition = {
@@ -143,11 +142,25 @@ export function validateProjectPersistence(project: ProjectDefinition, runtimeMo
   if (expectedPersistence === undefined) throw new Error("Cada caso de verifyPersistence debe declarar expectedPersistence, incluso si su valor es JSON null.");
 }
 
-export function projectFilesForLanguage(projects: Partial<Record<Language, ProjectDefinition>> | null | undefined, language: Language): readonly ProjectFile[] {
-  return projects?.[language]?.files ?? [];
+/** Valida un arreglo de archivos de proyecto recibido desde almacenamiento o transporte. */
+export function isValidProjectFileList(value: unknown): value is ProjectFile[] {
+  if (!Array.isArray(value) || value.length === 0 || value.length > projectLimits.files) return false;
+  const seen = new Set<string>();
+  let total = 0;
+  for (const file of value) {
+    if (!file || typeof file.path !== "string" || typeof file.content !== "string" || (file.readOnly !== undefined && typeof file.readOnly !== "boolean")) return false;
+    const normalized = normalizeProjectPath(file.path);
+    if (!normalized || seen.has(normalized)) return false;
+    seen.add(normalized);
+    const bytes = new TextEncoder().encode(file.content).byteLength;
+    if (bytes > projectLimits.fileBytes || (total += bytes) > projectLimits.totalBytes) return false;
+  }
+  return true;
 }
 
-/** Devuelve un conjunto de archivos coherente; no modifica ni completa el original. */
-export function snapshotProjectFiles(files: readonly ProjectFile[]): ProjectFile[] {
+/** Devuelve copias superficiales de los archivos sin compartir objetos mutables. */
+export function cloneProjectFiles(files: readonly ProjectFile[]): ProjectFile[] {
   return files.map(file => ({ ...file }));
 }
+
+export const typescriptNodeDeclarations = `declare module "fs" { export function readFileSync(path: string | number, encoding: "utf8"): string; export function writeFileSync(path: string, data: string, encoding?: "utf8"): void; export function existsSync(path: string): boolean; export function unlinkSync(path: string): void; export function readdirSync(path: string): string[]; }\ndeclare module "node:assert/strict" { export function equal(actual: unknown, expected: unknown, message?: string): void; export function deepEqual(actual: unknown, expected: unknown, message?: string): void; export function ok(value: unknown, message?: string): asserts value; }\ndeclare function require(name: string): any;\n`;
