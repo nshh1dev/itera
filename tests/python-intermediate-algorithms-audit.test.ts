@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { pythonCatalog } from "../prisma/python-content";
+import { previousFunctionCounts } from "./python-intermediate-logic-baseline";
 
 // Referencias y errores educativos fijos; nunca programas de alumnos.
 const mistakes: Record<string, string> = {
@@ -72,9 +73,11 @@ print(json.dumps(results,allow_nan=False))`;
     assert.notDeepEqual(values[index][1], expected, `${entry.slug}: plantilla resuelta`);
     assert.notDeepEqual(values[index][2], expected, `${entry.slug}: error no detectado`);
     if (added.has(entry.slug)) {
-      const count = entry.slug === "logica-pareja" ? 2 : 1;
-      assert.deepEqual(values[index][2].slice(0, -count), expected.slice(0, -count), `${entry.slug}: el error pasaba los casos previos`);
-      for (const fixture of entry.content.variants[0].tests.slice(-count)) assert.equal(fixture.visible, false);
+      const count = entry.slug === "logica-pareja" || entry.slug === "logica-palindromo" ? 2 : 1;
+      const end = previousFunctionCounts[entry.slug] ?? expected.length;
+      assert.deepEqual(values[index][2].slice(0, end - count), expected.slice(0, end - count), `${entry.slug}: el error pasaba los casos previos`);
+      assert.notDeepEqual(values[index][2].slice(0, end), expected.slice(0, end), entry.slug);
+      for (const fixture of entry.content.variants[0].tests.slice(end - count, end)) assert.equal(fixture.visible, false);
     }
     if (entry.baseline) for (const original of entry.baseline.variants[0].tests) {
       const current = entry.content.variants[0].tests.find(item => item.order === original.order)!;

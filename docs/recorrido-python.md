@@ -14,7 +14,12 @@ Las instalaciones nuevas publican 224 pasos de Python (32/74/82/36). Las 176 ide
 - Se conservan versiones, variantes, borradores, envíos y progreso. Las versiones
   exclusivas no se guardan desde el formulario de tres lenguajes.
 - Las soluciones siguen privadas; el espacio de trabajo solo recibe casos
-  visibles. Las reglas conceptuales se limitan a las prácticas guiadas existentes.
+  visibles. Las reglas conceptuales se limitan a doce prácticas guiadas sin
+  entrada, incluida la multiplicación con una equivalencia constante.
+- [Auditoría de lógica](auditoria-logica-python.md): criterios de revisión, casos
+  de contraste y fichas de los 224 ejercicios, de Iniciación a Avanzado.
+- La [revisión de la progresión](progresion-python.md) recorre los 57 módulos,
+  sus requisitos de entrada y las decisiones que conviene practicar sin pistas.
 - La revisión editorial y las mediciones históricas están en el historial de Git,
   no en documentos duplicados.
 

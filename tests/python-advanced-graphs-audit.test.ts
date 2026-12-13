@@ -57,9 +57,10 @@ print(json.dumps(results,allow_nan=False))`, fixtures);
     assert.notDeepEqual(values[index][1], expected, `${entry.slug}: plantilla resuelta`);
     assert.notDeepEqual(values[index][2], expected, `${entry.slug}: error no detectado`);
     if (revisedCases.has(entry.slug)) {
-      assert.equal(expected.length, 6, entry.slug);
-      assert.deepEqual(values[index][2].slice(0, -1), expected.slice(0, -1), `${entry.slug}: antes aceptado`);
-      assert.equal(entry.content.variants[0].tests.at(-1)!.visible, false);
+      const count = 5;
+      assert.deepEqual(values[index][2].slice(0, count), expected.slice(0, count), `${entry.slug}: antes aceptado`);
+      assert.notDeepEqual(values[index][2][count], expected[count], entry.slug);
+      assert.equal(entry.content.variants[0].tests[count].visible, false);
     }
     for (const original of entry.baseline!.variants[0].tests) {
       const current = entry.content.variants[0].tests.find(item => item.order === original.order)!;

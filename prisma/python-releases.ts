@@ -124,4 +124,14 @@ export const knownPythonReleases: readonly string[] = [
   "499552ede7872652cf4ec311d10bc19bafe2b06bbc582fa86551463705560c80",
   // Cierre de vocabulario: prerrequisitos de diccionarios, no objetos genéricos.
   "52f83501a8b9a61a17383d1b91da85d5169da92e5780d0d6487de01e6c954da1",
+  // Ayudas de Iniciación, multiplicación con constante y catorce casos de contraste.
+  "c36418cbc5e9d202ccd37bae9382a2e33cbf0046139fd019d9b10daa43167ee2",
+  // Principiante: ayudas, contrato de vocales y 23 casos de contraste.
+  "de875cb84ec4db439f06d13ee0d68552a3d4d209b693291866d9c37d01ca5f19",
+  // Intermedio: ayudas, 43 contrastes de funciones y ocho de proyectos.
+  "2e893efcbdbd4bc96e0913c6fc1706ce5433ccf5ab79c88ff1ad4a912d1c4ed2",
+  // Avanzado: ayudas, límites y 34 contrastes de estructuras, optimización y grafos.
+  "971d359632353302fb429d60b7e179a50134b160d2dcf11b28ee887105c9f561",
+  // Progresión entre módulos, retirada de pistas y cinco comprobaciones de transferencia.
+  "6e50b35e54bbaf625c1406e2628c05329962605100417c26fb285040f63473d9",
 ];

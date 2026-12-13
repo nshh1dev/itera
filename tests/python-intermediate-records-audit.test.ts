@@ -6,6 +6,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { mapLimit, processConcurrency, runProcess } from "./support/processes";
 import { pythonCatalog } from "../prisma/python-content";
+import { previousFunctionCounts, previousProjectCounts } from "./python-intermediate-logic-baseline";
 import { projectExecutionFiles } from "../src/server/execution/harness";
 import { judgeProject, judgeOwnTests, type JudgeTest } from "../src/server/execution/judge";
 import { validateProjectDefinition, validateProjectSolution, validateExpectedProjectFiles } from "../src/lib/project";
@@ -43,6 +44,27 @@ const mistakes: Record<string, string> = {
 const revised = new Set(["logica-valida-json", "python-academia-inscribe", "python-academia-califica", "python-academia-resume", "python-contactos-crea", "python-contactos-edita", "python-contactos-busca", "python-transforma-registros"]);
 const entries = pythonCatalog.filter(entry => Object.hasOwn(mistakes, entry.slug));
 const code = (body: string) => `def solve(data):\n${body.split("\n").map(line => `    ${line}`).join("\n")}\n`;
+
+// Variaciones fijas de main.py. Se usa el mismo conductor, incluidos archivos
+// y segunda llamada en otro proceso, para contrastar la entrega anterior.
+const projectContrasts: Record<string, string> = {
+  "logica-escribe-archivo": "return original(data.rstrip())",
+  "logica-guarda-recupera": "return original(sorted(data))",
+  "logica-actualiza-persistidos": "return original(list(dict.fromkeys(data)))",
+  "logica-inventario-modular": `stock = {}
+rechazados = 0
+for m in data:
+    if sum(stock.values()) + m['cambio'] < 0:
+        rechazados += 1
+    else:
+        p = m['producto']
+        stock[p] = stock.get(p, 0) + m['cambio']
+return {'stock': stock, 'rechazados': rechazados}`,
+  "logica-inventario-persistente": "return original([m for m in data if m['cambio'] != 0])",
+  "logica-agenda-operaciones": "return sorted(original(data), key=lambda tarea: tarea['titulo'])",
+  "logica-agenda-almacenamiento": "return original(sorted(data, key=lambda c: c['accion']))",
+  "logica-agenda-regresion": "return original([c if c['accion'] == 'crear' else dict(c, accion='completar') for c in data])",
+};
 
 test("intermedio: los 26 proyectos y registros tienen inventario explícito y conservan los casos históricos", () => {
   assert.equal(entries.length, 26);
@@ -94,7 +116,9 @@ print(json.dumps(results,allow_nan=False))`;
     assert.notDeepEqual(values[index][1], expected, `${entry.slug}: plantilla resuelta`);
     assert.notDeepEqual(values[index][2], expected, `${entry.slug}: error no detectado`);
     if (revised.has(entry.slug)) {
-      assert.deepEqual(values[index][2].slice(0, -1), expected.slice(0, -1), `${entry.slug}: el error pasaba todos los casos previos`);
+      const added = (previousFunctionCounts[entry.slug] ?? expected.length) - 1;
+      assert.deepEqual(values[index][2].slice(0, added), expected.slice(0, added), `${entry.slug}: el error pasaba todos los casos previos`);
+      assert.notDeepEqual(values[index][2][added], expected[added], entry.slug);
     }
   }
 });
@@ -102,6 +126,7 @@ print(json.dumps(results,allow_nan=False))`;
 test("proyectos Python revisados: conductor y juez comprueban referencias, plantillas, artefactos y persistencia local", async () => {
   const projects = entries.filter(entry => entry.content.variants[0].project);
   assert.equal(projects.length, 16);
+  assert.deepEqual(Object.keys(projectContrasts).sort(), Object.keys(previousProjectCounts).sort());
   const temporaryBase = process.platform === "win32" ? path.join(tmpdir(), "opencode") : tmpdir();
   mkdirSync(temporaryBase, { recursive: true });
   const root = mkdtempSync(path.join(temporaryBase, "itera-python-projects-"));
@@ -111,6 +136,9 @@ test("proyectos Python revisados: conductor y juez comprueban referencias, plant
       const project = validateProjectDefinition(variant.project);
       const reference = validateProjectSolution(project, variant.solutionFiles);
       const mistakenFiles = reference.map(file => file.path === project.entrypoint ? { ...file, content: code(mistakes[entry.slug]) } : file);
+      const contrast = projectContrasts[entry.slug];
+      const contrastFiles = contrast && reference.map(file => file.path === project.entrypoint
+        ? { ...file, content: `${file.content}\noriginal = solve\n${code(contrast)}` } : file);
       const run = async (files: typeof reference, input: unknown, ownTests = false) => {
         const directory = mkdtempSync(path.join(root, "case-"));
         try {
@@ -140,6 +168,11 @@ test("proyectos Python revisados: conductor y juez comprueban referencias, plant
           run(project.files, fixture.input),
           run(mistakenFiles, fixture.input),
         ]);
+        if (contrastFiles) {
+          const result = judgeProject(await run(contrastFiles, fixture.input), testCase, entry.content.runtimeMode);
+          assert.notEqual(result.status, "runtime", entry.slug);
+          assert.equal(result.passed, fixture.order < previousProjectCounts[entry.slug], `${entry.slug}: contraste ${fixture.order}`);
+        }
         return {
           fixture,
           correct: judgeProject(correct, testCase, entry.content.runtimeMode),

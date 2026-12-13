@@ -6,7 +6,14 @@ import { editorialSchema, publicationMetadataSchema } from "../src/lib/editorial
 import { editorialTestsIssue } from "../src/lib/editorial-tests";
 import { prerequisiteIssue } from "../src/lib/curriculum";
 import type { Json } from "../src/lib/types";
-import { pythonMistakes, pythonCaseHelp, pythonSharedCaseHelp } from "./python-help";
+import { pythonMistakes, pythonCaseHelp, pythonSharedCaseHelp, pythonIntroHelp } from "./python-help";
+import { pythonBeginnerHelp } from "./python-beginner-help";
+import { pythonIntermediateCases } from "./python-intermediate-cases";
+import { pythonIntermediateHelp } from "./python-intermediate-help";
+import { pythonAdvancedCases } from "./python-advanced-cases";
+import { pythonAdvancedHelp } from "./python-advanced-help";
+import { pythonProgressionHelp } from "./python-progression";
+import type { ConceptRule } from "../src/lib/concept-validation";
 import { pythonCosts } from "./python-costs";
 import { pythonEditorialRevisions } from "./python-editorial";
 import { pythonVocabularyRevisions, pythonRecordVocabularyRevisions, pythonPrerequisiteVocabulary, pythonDictionaryPrerequisites, pythonIntroCopyRevisions, pythonFlowCopyRevisions, pythonReferenceCopyRevisions, pythonCollectionCopyRevisions, pythonNestedCopyRevisions, pythonAlgorithmCopyRevisions, pythonAdvancedCopyRevisions, pythonSolutionExplanations } from "./python-vocabulary";
@@ -38,7 +45,7 @@ const bridges: Record<string, string> = {
 // Excepciones Python sobre actividades compartidas. No cambian el contenido ni
 // las variantes de JavaScript o TypeScript.
 type PythonVariantOverride = { starter?: string; solution?: string; explanation?: string; statement?: string; tests?: VersionContent["variants"][number]["tests"] };
-type PythonOverride = { level?: VersionContent["level"]; minutes?: number; description?: string; objective?: string; statement?: string; statementNote?: string; hints?: string[]; constraints?: string[]; tree?: boolean; extraResources?: { path: string; content: string; readOnly: true }[]; extraTests?: { input: Json; expected: Json; explanation?: string }[]; variant?: PythonVariantOverride };
+type PythonOverride = { level?: VersionContent["level"]; minutes?: number; description?: string; objective?: string; statement?: string; statementNote?: string; hints?: string[]; constraints?: string[]; conceptRule?: ConceptRule; tree?: boolean; extraResources?: { path: string; content: string; readOnly: true }[]; extraTests?: { input: Json; expected: Json; explanation?: string }[]; variant?: PythonVariantOverride };
 
 const renameTreeKeys = (value: Json): Json => {
   if (Array.isArray(value)) return value.map(renameTreeKeys);
@@ -65,6 +72,61 @@ const balancedTree = (depth: number, value = 1): Json => depth === 0 ? null : {
   right: balancedTree(depth - 1, value * 2 + 1),
 };
 const pythonOverrides: Record<string, PythonOverride> = {
+  "python-constante": { conceptRule: "multiplication", constraints: [] },
+  "python-decimal": { constraints: [] },
+  "logica-lee-nombre": { extraTests: [{
+    input: "María del Mar\n", expected: "Hola, María del Mar\n",
+    explanation: "El nombre ocupa toda la línea. Mar empieza con mayúscula y del se escribe en minúsculas.",
+  }] },
+  "logica-mensaje-resultado": { extraTests: [{
+    input: "San  José de Mayo\n", expected: "Destino: San  José de Mayo\n",
+    explanation: "Se conservan los dos espacios tras San y la palabra «de» en minúsculas.",
+  }] },
+  "logica-igualdad": { extraTests: [{
+    input: "8\n3\n", expected: "false\n",
+    explanation: "El primer valor es mayor que el segundo, pero no igual. Cambiar el orden de dos valores distintos no cambia la respuesta.",
+  }] },
+  "logica-mayor-tres": { extraTests: [
+    { input: { a: 12, b: 4, c: 7 }, expected: 12, explanation: "El primer valor supera a los dos siguientes y sigue siendo el mayor aunque el tercero supere al segundo." },
+    { input: { a: 1, b: 3, c: 6 }, expected: 6, explanation: "El máximo cambia dos veces. Aunque b supere a a, todavía hay que comparar c con el nuevo candidato." },
+  ] },
+  "logica-dos-requisitos": { extraTests: [{ input: 30, expected: true, explanation: "30 es divisible por 3 y por 5. No solo el primer múltiplo común positivo cumple ambos requisitos." }] },
+  "logica-multiplos": { extraTests: [{ input: { n: 11, divisor: 3 }, expected: 3, explanation: "Solo cuentan 3, 6 y 9. Redondear 11 / 3 al entero más cercano incluiría un cuarto múltiplo fuera del intervalo." }] },
+  "python-omite-negativos": { extraTests: [{ input: [5, -1, 0, -2, 5, 1], expected: [5, 0, 5, 1], explanation: "Omitir negativos no ordena los demás valores: el cero queda entre las dos apariciones de 5." }] },
+  "logica-suma-lista": { extraTests: [{ input: [4, -1, 4], expected: 7, explanation: "Cada posición aporta su valor: el segundo 4 también se suma." }] },
+  "logica-cuenta-condicion": { extraTests: [{ input: [2, 2, -2, 0, 2], expected: 3, explanation: "Hay tres posiciones positivas aunque todas contengan el mismo número." }] },
+  "logica-filtra-lista": { extraTests: [{ input: { values: [-1, -3, 4, -1], minimo: -1 }, expected: [-1, 4, -1], explanation: "Ambas apariciones del límite negativo se conservan, una antes del 4 y otra después." }] },
+  "logica-minusculas": { extraTests: [{ input: "  A! B  ", expected: "  a! b  ", explanation: "Solo cambian las letras. Los dos espacios de cada extremo forman parte del texto." }] },
+  "logica-invierte": { extraTests: [{ input: " Ab!", expected: "!bA ", explanation: "El espacio inicial se convierte en el último carácter; la exclamación pasa al principio." }] },
+  "logica-palabras": { extraTests: [{ input: "sol  sol luz", expected: 3, explanation: "Las dos apariciones de sol cuentan por separado; los espacios intermedios no son una palabra." }] },
+  "python-recorta": { extraTests: [{ input: { valores: [7, 0, -2, 9, 5], inicio: 1, fin: 3 }, expected: [0, -2], explanation: "El tramo es interior: comienza en el índice 1 y excluye tanto el índice 3 como todo lo posterior." }] },
+  "python-desempaqueta": { extraTests: [{ input: [9, -1], expected: [-1, 9], explanation: "El segundo valor pasa al primer lugar aunque sea el menor. Intercambiar no es ordenar de mayor a menor." }] },
+  "python-enumera": { extraTests: [{ input: ["sol", "a", "sol"], expected: [[1, "sol"], [2, "a"], [3, "sol"]], explanation: "Dos apariciones de sol ocupan posiciones diferentes. Las palabras conservan su orden de llegada." }] },
+  "python-actualiza-diccionario": { extraTests: [{ input: { valores: { a: 0, b: 4, c: 2 }, clave: "b", nuevo: -5 }, expected: { a: 0, b: -5, c: 2 }, explanation: "Sustituir b conserva a con valor cero y c con valor dos." }] },
+  "python-borra-clave": { extraTests: [{ input: { valores: { a: 5, b: 5, c: 0 }, clave: "b" }, expected: { a: 5, c: 0 }, explanation: "Se elimina la clave b, no todas las parejas que tengan su mismo valor." }] },
+  "python-recorre-pares": { extraTests: [{ input: { z: -5, ab: 1, a: 9 }, expected: ["a: 9", "ab: 1", "z: -5"], explanation: "Las claves se ordenan alfabéticamente, con a antes de ab, sin ordenar por las cantidades." }] },
+  "python-lista-registros": { extraTests: [{ input: [{ nombre: "sal", cantidad: 4 }, { nombre: "sal", cantidad: 4 }, { nombre: "pan", cantidad: 1 }], expected: 9, explanation: "Incluso dos fichas idénticas representan dos aportaciones: 4 + 4 + 1." }] },
+  "logica-localiza-error": { extraTests: [{ input: { valores: [5, 8, 0], indice: 2 }, expected: 0, explanation: "La última posición aún es válida y contiene cero. Hay que comprobar el índice, no el valor obtenido." }] },
+  "python-centinela": { extraTests: [{
+    input: [-3, -3, 0, 5, 0, 8], expected: [-3, -3],
+    explanation: "El primer cero termina el recorrido. Conserva las dos apariciones anteriores de -3 e ignora incluso el segundo cero.",
+  }] },
+  "python-union": { extraTests: [{
+    input: { a: [10, 2, 10], b: [2, -1] }, expected: [-1, 2, 10],
+    explanation: "El menor llega al final y 2 precede a 10 en orden numérico. Cada valor aparece una sola vez.",
+  }] },
+  "python-agrega": { extraTests: [{
+    input: [3, 9, -4, 2], expected: { total: 10, minimo: -4, maximo: 9 },
+    explanation: "El máximo y el mínimo están en posiciones interiores. La suma incluye también los dos extremos de la lista.",
+  }] },
+  "logica-busqueda-recursiva": { extraTests: [{
+    input: { numbers: [-8, -5, 0, 3, 6, 9, 12], target: 9 }, expected: 5,
+    explanation: "El objetivo está dentro de la mitad derecha. Su índice en la lista original es 5, no su posición en el tramo reducido.",
+  }] },
+  "logica-caminos-obstaculos": { extraTests: [
+    { input: [[0, 0, 0], [0, 0, 0]], expected: 3, explanation: "Hay dos filas y tres columnas. El único paso hacia abajo puede darse en cualquiera de las tres columnas." },
+    { input: [[0, 0], [1, 0], [0, 0]], expected: 1, explanation: "En esta matriz de tres filas solo se puede avanzar a la derecha y después bajar dos veces." },
+  ] },
   "logica-adyacencia": {
     statement: "Recibes n, entre 1 y 1000, y hasta 4000 aristas [a, b] de un grafo no dirigido. Los nodos se numeran de 0 a n - 1 y los extremos son válidos y distintos. Puede haber aristas repetidas, incluso escritas al revés. Devuelve una lista de longitud n con los vecinos distintos de cada nodo en orden numérico ascendente. Un nodo aislado tiene []. No modifiques la entrada.",
     constraints: ["1 ≤ n ≤ 1000; hasta 4000 aristas válidas sin bucles. Se permiten aristas duplicadas, que no duplican vecinos en la salida."],
@@ -111,7 +173,10 @@ const pythonOverrides: Record<string, PythonOverride> = {
     statementNote: "Los extremos son enteros y pueden ser negativos. Dos actividades son compatibles si la siguiente empieza en el instante de fin de la anterior o después. No modifiques la entrada.",
     extraTests: [{ input: [[-3, -2], [-2, -1]], expected: 2, explanation: "Los dos intervalos negativos se tocan sin solaparse; no se debe iniciar el último fin en cero." }],
   },
-  "logica-palindromo": { extraTests: [{ input: "a!a?", expected: false, explanation: "Los signos también cuentan: a y ? son distintos en los extremos; no se limpia el texto." }] },
+  "logica-palindromo": { extraTests: [
+    { input: "a!a?", expected: false, explanation: "Los signos también cuentan: a y ? son distintos en los extremos; no se limpia el texto." },
+    { input: "abca", expected: false, explanation: "Los extremos coinciden, pero al avanzar hacia el centro se comparan b y c, que son distintas." },
+  ] },
   "logica-pareja": {
     statementNote: "Los índices empiezan en cero. Si hay varias parejas válidas, devuelve la de menor índice i; para ese i, elige el mayor índice j válido. Son dos posiciones distintas, aunque sus valores puedan coincidir. No modifiques la entrada.",
     extraTests: [
@@ -205,6 +270,10 @@ const pythonOverrides: Record<string, PythonOverride> = {
   }] },
   "logica-signo": { objective: "Seleccionar entre varios bloques usando if, elif y else." },
   "logica-alternativas": {
+    extraTests: [
+      { input: { invitacion: true, entrada: true, bloqueado: false }, expected: true, explanation: "Tener las dos formas de acceso también cumple el requisito de tener al menos una." },
+      { input: { invitacion: false, entrada: false, bloqueado: true }, expected: false, explanation: "No existe ninguna vía de acceso y además hay un bloqueo." },
+    ],
     objective: "Combinar alternativas con or y excluir un bloqueo con not.",
     statement: "data es un diccionario con invitacion, entrada y bloqueado, valores booleanos True o False en Python (true o false en JSON). Permite acceder si hay invitación o entrada comprada, pero nunca si la persona está bloqueada. Devuelve un booleano. En Python, or combina alternativas y not niega una condición.",
     hints: ["El bloqueo invalida cualquiera de las dos formas de acceso.", "Agrupa las alternativas antes de aplicar la condición adicional.", "Combina las alternativas con or y exige además not bloqueado mediante and."],
@@ -219,6 +288,7 @@ const pythonOverrides: Record<string, PythonOverride> = {
     statement: "data es un diccionario con cantidad, un entero entre -1000 y 1000 o None (null en JSON). Devuelve el texto 'ausente' si es None, 'invalido' si es negativo y 'valido' en los demás casos, incluido cero. La clave siempre existe: distingue su valor ausente de una clave que falta.",
   },
   "logica-sin-estado-global": {
+    extraTests: [{ input: { base: 3, tasas: [5, -4, 5] }, expected: [8, -1, 8], explanation: "Las tres tasas se aplican sobre 3 en el orden recibido, incluida la tasa repetida." }],
     statement: "Construye una auxiliar que reciba base y tasa como argumentos, sin depender de una tasa exterior fija. data es un diccionario con base y tasas, una lista de hasta 100 enteros. Los enteros están entre -1000 y 1000. Devuelve una lista con base + tasa para cada tasa en orden, usando siempre la misma base. La plantilla no contiene aún la auxiliar. La comprobación evalúa los resultados, no la organización interna.",
   },
   "logica-registro-compartido": {
@@ -254,11 +324,15 @@ const pythonOverrides: Record<string, PythonOverride> = {
   "python-empareja": { extraTests: [
     { input: { a: [1, 2], b: [] }, expected: [], explanation: "Sin valores en b no se puede completar ninguna pareja." },
     { input: { a: [1, 2], b: [3, 4] }, expected: [[1, 3], [2, 4]], explanation: "Con igual longitud se emparejan todas las posiciones, sin perder la última." },
+    { input: { a: [9, 1, 7], b: [6, 4] }, expected: [[9, 6], [1, 4]], explanation: "Cada posición empareja valores sin ordenarlos antes. El 7 no tiene pareja." },
   ] },
-  "logica-vocales": { extraTests: [{ input: "áéíóú AE", expected: 2, explanation: "Solo A y E cuentan; las vocales acentuadas quedan fuera del contrato." }] },
+  "logica-vocales": { extraTests: [{ input: "áéíóú AE", expected: 2, explanation: "Solo A y E cuentan; las vocales acentuadas no se suman." }] },
   "logica-carrito": { extraTests: [{ input: { items: [{ precio: 3, cantidad: 2 }, { precio: 5, cantidad: 1 }], descuento: 50 }, expected: 5.5, explanation: "Los subtotales 6 y 5 suman 11; descontar el 50 % deja 5.5." }] },
   "logica-notas": { extraTests: [{ input: [4, 5], expected: { aprobados: 1, media: 4.5 }, explanation: "Solo 5 aprueba; la media de ambas notas es 9 / 2, sin truncar a 4." }] },
-  "logica-gastos-validacion": { extraTests: [{ input: [{ categoria: "otra", importe: 9 }, { categoria: "casa", importe: 2 }], expected: { total: 2, porCategoria: { casa: 2 }, rechazados: 1 }, explanation: "Rechazar otra no debe impedir aceptar los 2 céntimos de casa posteriores." }] },
+  "logica-gastos-validacion": { extraTests: [
+    { input: [{ categoria: "otra", importe: 9 }, { categoria: "casa", importe: 2 }], expected: { total: 2, porCategoria: { casa: 2 }, rechazados: 1 }, explanation: "Rechazar otra no debe impedir aceptar los 2 céntimos de casa posteriores." },
+    { input: [{ categoria: "ocio", importe: 7 }, { categoria: "otra", importe: -2 }, { categoria: "ocio", importe: 4 }], expected: { total: 11, porCategoria: { ocio: 11 }, rechazados: 1 }, explanation: "El movimiento central incumple dos condiciones pero se rechaza una sola vez. Los dos gastos de ocio se acumulan." },
+  ] },
   "logica-booleano": {
     statement: "Cambia el valor de listo a True, el booleano verdadero de Python, no el texto 'True'. Conserva la impresión preparada: convierte el valor a texto en minúsculas para mostrar true. No necesitas modificar str ni lower.",
   },
@@ -278,10 +352,15 @@ const pythonOverrides: Record<string, PythonOverride> = {
     statement: "data es un diccionario con precio por unidad, unidades y envio. Consulta cada dato con su clave, por ejemplo data['envio']. La plantilla cobra el envío por cada unidad: corrígela para cobrarlo una sola vez y devuelve el total. precio y unidades van de 0 a 1000; envio, de 0 a 100. Aunque no haya unidades, se cobra el envío.",
   },
   "logica-merienda": {
+    extraTests: [{
+      input: { unidades: 4, precio: 0 }, expected: "Total: 0",
+      explanation: "Con precio cero, incluso varias unidades cuestan cero. Conserva el prefijo y el espacio.",
+    }],
     statement: "data es un diccionario con unidades y precio, enteros entre 0 y 100. Consulta los valores con data['unidades'] y data['precio']. Calcula el coste y devuelve un texto con 'Total: ' seguido del importe, sin comillas ni salto de línea. No hay descuentos ni envío.",
   },
   "logica-busqueda-lineal": { level: "BEGINNER", minutes: 12, description: "Recorre una lista sin ordenar y devuelve la primera posición que coincide." },
   "logica-pruebas-limites": {
+    extraTests: [{ input: [-2, -8, -5], expected: -2, explanation: "El primer elemento es el mayor. No se puede omitir al recorrer la lista ni introducir un cero que no está presente." }],
     description: "Reproduce con pruebas los defectos de vacío y negativos y corrige la función.",
     objective: "Elegir casos que distingan supuestos y corregir una implementación a partir de ellos.",
     statement: "La función mayor debe devolver el mayor de una lista o None si está vacía. La plantilla contiene un defecto. Escribe aserciones para [], [-4] y [-8,-2], localiza qué supuesto falla, corrige la implementación y devuelve el resultado. Las pruebas oficiales cambian la entrada y comparan el resultado; no cuentan aserciones ni mensajes que declares.",
@@ -292,6 +371,7 @@ const pythonOverrides: Record<string, PythonOverride> = {
     },
   },
   "logica-reproduce-fallo": {
+    extraTests: [{ input: [3, 3, 0, -1], expected: 2, explanation: "Cada aparición de 3 aporta una unidad, aunque el valor se repita. Ni cero ni el negativo cuentan." }],
     description: "Investiga y corrige un contador que no cumple su contrato.",
     objective: "Investigar un fallo con un caso mínimo y conservar una regresión.",
     statement: "Un contador debe devolver cuántos elementos de una lista son estrictamente positivos. La implementación de la plantilla no cumple el contrato. Reproduce el fallo con un caso mínimo, explica qué supuesto es incorrecto y corrígelo. Las pruebas oficiales incluyen listas vacías, ceros y negativos; un mensaje que declare que las pruebas pasan no acredita la corrección.",
@@ -403,6 +483,7 @@ export const pythonCatalog = pythonCurriculumUnits.flatMap(unit => unit.steps.ma
       if (content.variants[0].statement) content.variants[0].statement = `${content.variants[0].statement}\n\n${override.statementNote}`;
     }
     if (override.hints) content.hints = override.hints;
+    if (override.conceptRule) content.conceptRule = override.conceptRule;
     if (override.constraints) content.constraints = override.constraints;
     if (override.variant) content.variants[0] = { ...content.variants[0], ...override.variant };
     if (override.extraResources) {
@@ -458,6 +539,14 @@ export const pythonCatalog = pythonCurriculumUnits.flatMap(unit => unit.steps.ma
   if (slug in pythonDictionaryPrerequisites) content.prerequisites = pythonDictionaryPrerequisites[slug];
   const introCopy = pythonIntroCopyRevisions[slug];
   if (introCopy) content = { ...content, ...introCopy };
+  const introHelp = pythonIntroHelp[slug];
+  if (introHelp) content = { ...content, ...introHelp };
+  const beginnerHelp = pythonBeginnerHelp[slug];
+  if (beginnerHelp) content = { ...content, ...beginnerHelp };
+  const intermediateHelp = pythonIntermediateHelp[slug];
+  if (intermediateHelp) content = { ...content, ...intermediateHelp };
+  const advancedHelp = pythonAdvancedHelp[slug];
+  if (advancedHelp) content = { ...content, ...advancedHelp };
   const flowCopy = pythonFlowCopyRevisions[slug];
   if (flowCopy) content = { ...content, ...flowCopy };
   const referenceCopy = pythonReferenceCopyRevisions[slug];
@@ -483,11 +572,18 @@ export const pythonCatalog = pythonCurriculumUnits.flatMap(unit => unit.steps.ma
   if (slug in pythonPathExplanations) content.variants[0].explanation = pythonPathExplanations[slug];
   if (slug in pythonTimingRevisions) content.minutes = pythonTimingRevisions[slug].minutes;
   if (slug in pythonCosts) content.complexity = pythonCosts[slug];
+  const contrast = pythonIntermediateCases[slug] ?? pythonAdvancedCases[slug];
+  if (contrast) {
+    const variant = content.variants[0];
+    variant.tests = [...variant.tests, { ...contrast, order: variant.tests.length, visible: false }];
+  }
   const exampleHelp = pythonSharedCaseHelp[slug];
   if (exampleHelp) content.variants[0].tests = content.variants[0].tests.map(test => ({
     ...test,
     explanation: test.visible ? exampleHelp[test.order] ?? test.explanation : test.explanation,
   }));
+  const progression = pythonProgressionHelp[slug];
+  if (progression) content = { ...content, ...progression };
   // `Exercise.category` se persiste con un valor del catálogo compartido para no
   // romper el editor; la categoría visible de Python se proyecta en el catálogo.
   return { slug, category: existing?.category ?? "Fundamentos", content, baseline };

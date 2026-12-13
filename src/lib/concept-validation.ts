@@ -100,5 +100,7 @@ export function satisfiesConcept(program: unknown, rule: ConceptRule): boolean {
       && first.result.value === initial.get(second.name) && second.result.value === initial.get(first.name);
   }
   const operation = { addition: "+", subtraction: "-", multiplication: "*" }[rule];
-  return results.some(value => value.ops.has(operation) && value.influence.size >= 2 && typeof value.value === "number");
+  // str y String conservan las operaciones del cálculo. Una concatenación
+  // construye una salida distinta y no acredita el resultado numérico.
+  return results.some(value => value.ops.has(operation) && value.influence.size >= 2 && !value.ops.has("concat"));
 }

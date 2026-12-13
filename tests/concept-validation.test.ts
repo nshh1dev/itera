@@ -7,6 +7,7 @@ import ts from "typescript";
 import { satisfiesConcept, type ConceptRule } from "../src/lib/concept-validation";
 import { pythonConceptParser, typescriptConceptParser } from "../src/server/execution/concept-parsers";
 import { logicExercises } from "../prisma/logic-content";
+import { pythonCatalog } from "../prisma/python-content";
 
 // Solo analiza referencias FIJAS del repositorio. No se evalúa su contenido.
 const require = createRequire(import.meta.url);
@@ -39,6 +40,19 @@ test("las referencias de las once prácticas conceptuales satisfacen su regla en
     assert.equal(satisfiesConcept(jsProgram(exercise.javascript), rule), true, `${exercise.slug}: JavaScript`);
     assert.equal(satisfiesConcept(jsProgram(exercise.typescript!), rule), true, `${exercise.slug}: TypeScript`);
   }
+});
+
+test("constante de Python: el producto debe llegar a la salida y puede pasar por otra variable", () => {
+  const content = pythonCatalog.find(entry => entry.slug === "python-constante")!.content;
+  assert.equal(content.conceptRule, "multiplication");
+  const programs = pythonPrograms([
+    content.variants[0].solution, "POR_CAJA = 6\ncantidad = 3\ntotal = POR_CAJA * cantidad\nprint(total)",
+    "LAPICES_POR_CAJA = 6\ncajas = 3\nprint(str(LAPICES_POR_CAJA * cajas))",
+    "cajas = 3\npor_caja = 6\ntexto = str(cajas * por_caja)\nprint(texto)",
+    "print(18)", "print(3 * 6)", "cajas = 3\nLAPICES_POR_CAJA = 6\ntotal = cajas * LAPICES_POR_CAJA\nprint(18)",
+    "print(str(18))", "a = 1\nb = 1\nprint(str(a * b) + '8')",
+  ]);
+  assert.deepEqual(programs.map(program => satisfiesConcept(program, "multiplication")), [true, true, true, true, false, false, false, false, false]);
 });
 
 test("una respuesta fija, una operación decorativa y una operación nunca mostrada no bastan", () => {
