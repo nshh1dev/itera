@@ -3,7 +3,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { memo, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronLeft, Play, Check, Lightbulb, PanelLeftOpen, PanelLeftClose, Clock3, ChevronRight, FileCode2, CircleAlert, Plus, GripVertical, GripHorizontal } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronLeft, Play, Check, Lightbulb, PanelLeftOpen, PanelLeftClose, Clock3, ChevronRight, FileCode2, CircleAlert, Plus, GripVertical, GripHorizontal } from "lucide-react";
 import type { Language, Level, RuntimeMode } from "@/lib/types";
 import { activityNames, type ActivityType } from "@/lib/types";
 import { languages, languageNames, isLanguageAvailable, levelNames } from "@/lib/types";
@@ -316,14 +316,29 @@ function WorkspaceReady(props: Props) {
               <div className="help-errors"><ExerciseNotes complexity="" commonErrors={commonErrors} /></div>
             </Disclosure>}
           </section>}
-          <Dialog>
-            <DialogTrigger className="help-row" onClick={() => void loadSolution()}>
-              <span><FileCode2 aria-hidden="true" />Ver solución explicada</span>
-              <ArrowUpRight aria-hidden="true" />
-            </DialogTrigger>
-            <DialogContent><DialogTitle className="pr-7 text-lg font-semibold">Solución explicada</DialogTitle><DialogDescription className="mt-2 mb-4 text-sm text-muted-foreground">Una posible solución para {props.title} en {languageNames[props.language]}. Leerla no marca el ejercicio como resuelto.</DialogDescription>
-                    {solution?.code || solution?.files ? <><p className="whitespace-pre-line text-base leading-7 text-muted-foreground">{solution.explanation}</p>{solution.files ? solution.files.map(file=><div key={file.path} className="mt-4"><h3 className="text-xs font-medium">{file.path}</h3><pre className="code-block mt-2 max-h-80">{file.content}</pre><CopySolutionButton code={file.content} filename={file.path} /></div>) : <><pre className="code-block mt-5 max-h-80">{solution.code}</pre><CopySolutionButton code={solution.code!} /></>}{props.language !== "python" && <p className="mt-4 text-sm text-muted-foreground">Leer una solución no marca el ejercicio como resuelto.</p>}</> : solution?.error ? <><p role="alert" className="text-sm text-destructive">{solution.error}</p><Button className="mt-4" variant="secondary" loading={solutionBusy} onClick={() => void loadSolution()}>Reintentar</Button></> : <p role="status" className="text-sm text-muted-foreground">Cargando la solución…</p>}
-                  </DialogContent></Dialog>
+          <Disclosure
+            triggerClassName="help-row"
+            title={<><FileCode2 aria-hidden="true" />Ver solución explicada</>}
+            onOpenChange={open => { if (open) void loadSolution(); }}
+          >
+            <div className="py-4 [overflow-wrap:anywhere]">
+              {solutionBusy ? <p role="status" className="text-sm text-muted-foreground">Cargando la solución…</p>
+                : solution?.error ? <>
+                  <p role="alert" className="text-sm text-destructive">{solution.error}</p>
+                  <Button className="mt-4" variant="secondary" onClick={() => void loadSolution()}>Reintentar</Button>
+                </> : solution && <>
+                  <p className="mb-4 text-sm text-muted-foreground">Leerla no marca el ejercicio como resuelto.</p>
+                  <p className="whitespace-pre-line text-base leading-7">{solution.explanation}</p>
+                  {(solution.files ?? [{ path: undefined, content: solution.code ?? "" }]).map(file =>
+                    <div key={file.path ?? "solution"} className="mt-4">
+                      {file.path && <h3 className="text-sm font-semibold">{file.path}</h3>}
+                      <pre className="code-block mt-2 max-h-80 bg-editor-background">{file.content}</pre>
+                      <CopySolutionButton code={file.content} filename={file.path} />
+                    </div>
+                  )}
+                </>}
+            </div>
+          </Disclosure>
           </div>
           {!props.userId && <Link onClick={preserveGuestCode} href={`/registro?volver=${encodeURIComponent(exerciseHref(props.slug, props.language, props.pathSlug))}`} className="text-link mt-5 text-xs sm:hidden">Crear cuenta para practicar<ArrowRight className="size-3.5" /></Link>}
         </section>

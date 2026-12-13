@@ -88,7 +88,7 @@ for (const theme of ["light", "dark"] as const) test(`panel educativo: ayudas a 
   await theory.click();
   await expect(statement.getByRole("region", { name: "Teoría y ejemplo", exact: true })).toBeVisible();
   await theory.click();
-  await expect(page.getByRole("dialog", { name: "Solución explicada", exact: true })).toHaveCount(0);
+  await expect(statement.getByRole("region", { name: "Ver solución explicada", exact: true })).toBeHidden();
   await expect(statement.getByText("precio = 13", { exact: false })).toHaveCount(0);
   await mkdir(".local/screenshots", { recursive: true });
   for (const width of [1440, 390]) {
@@ -99,5 +99,5 @@ for (const theme of ["light", "dark"] as const) test(`panel educativo: ayudas a 
   const solution = statement.getByRole("button", { name: "Ver solución explicada", exact: true });
   await solution.focus();
   await solution.press("Enter");
-  await expect(page.getByRole("dialog", { name: "Solución explicada", exact: true }).locator("pre").filter({ hasText: "precio = 13" })).toBeVisible();
+  await expect(statement.getByRole("region", { name: "Ver solución explicada", exact: true }).locator("pre").filter({ hasText: "precio = 13" })).toBeVisible();
 });

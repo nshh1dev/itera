@@ -469,7 +469,6 @@
 }
 .help-row > span:first-child { display: flex; flex: 1; align-items: center; gap: 12px; }
 .help-row > span:first-child > svg { width: 18px; height: 18px; flex: none; stroke-width: 1.7; }
-.help-row > svg { width: 16px; height: 16px; flex: none; color: var(--muted-foreground); }
 .workspace-reference .help-row:is(:hover, :focus-visible, [aria-expanded="true"]) {
   color: var(--primary-text);
   background: var(--surface-secondary);

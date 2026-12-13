@@ -99,14 +99,14 @@ test("la solución explica cada lenguaje sin conceder progreso por consultarla",
   for (const language of ["python"] as const) {
     await page.goto(`/ejercicios/${prefix}-suma-de-dos-numeros?lenguaje=${language}`);
     await page.getByRole("button", { name: "Ver solución explicada", exact: true }).click();
-    const dialog = page.getByRole("dialog", { name: "Solución explicada", exact: true });
-    await expect(dialog.getByText(/Razonamiento\s/)).toBeVisible();
-    await expect(dialog.getByText(/Leerla no marca el ejercicio como resuelto\./)).toBeVisible();
-    await expect(dialog.getByText("Leer una solución no marca el ejercicio como resuelto.", { exact: true })).toHaveCount(0);
-    await expect(dialog.getByText(/Errores comunes\s/)).toBeVisible();
-    await expect(dialog.getByText(/En Python\s/)).toBeVisible();
-    expect(await dialog.locator("p.whitespace-pre-line").evaluate(element => getComputedStyle(element).whiteSpace)).toBe("pre-line");
-    await expect(dialog.locator("pre")).toHaveText(batch.find(exercise => exercise.slug === "suma-de-dos-numeros")![language]);
+    const solutionPanel = page.getByRole("region", { name: "Ver solución explicada", exact: true });
+    await expect(solutionPanel.getByText(/Razonamiento\s/)).toBeVisible();
+    await expect(solutionPanel.getByText(/Leerla no marca el ejercicio como resuelto\./)).toBeVisible();
+    await expect(solutionPanel.getByText("Leer una solución no marca el ejercicio como resuelto.", { exact: true })).toHaveCount(0);
+    await expect(solutionPanel.getByText(/Errores comunes\s/)).toBeVisible();
+    await expect(solutionPanel.getByText(/En Python\s/)).toBeVisible();
+    expect(await solutionPanel.locator("p.whitespace-pre-line").evaluate(element => getComputedStyle(element).whiteSpace)).toBe("pre-line");
+    await expect(solutionPanel.locator("pre")).toHaveText(batch.find(exercise => exercise.slug === "suma-de-dos-numeros")![language]);
   }
   expect(await db.progress.count({ where: { user: { email } } })).toBe(0);
   expect(await db.submission.count({ where: { user: { email } } })).toBe(0);
