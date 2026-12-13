@@ -54,7 +54,7 @@ function readLayout() {
     return { simple: saved?.simple === true, autocomplete: saved?.autocomplete !== false, fontSize: number(saved?.fontSize, 12, 22, fallback.fontSize), width: number(saved?.width, 28, 55, 35), resultsHeight: number(saved?.resultsHeight, 140, 400, fallback.resultsHeight) };
   } catch { return fallback; }
 }
-type Props = { review: boolean; solved: boolean; userId?: string; user: ShellUser | null; slug: string; title: string; category: string; level: Level; minutes: number; statement: string; objective: string; prerequisites: string[]; practiceGoals: string[]; previousExercises: PreviousExercise[]; activityType: ActivityType; constraints: string[]; hints: string[]; complexity: string; commonErrors: string[]; recentSubmissions: Activity[]; language: Language; lesson?: Lesson; runtimeMode: RuntimeMode; variantId: string; starter: string; initialCode: string; project?: ProjectDefinition; initialFiles?: ProjectFile[]; previousFiles?: ProjectFile[]; previousProject?: ProjectDefinition; previousStorageKey?: string; revision: number; examples: PublicExample[]; nextHref?: string; previousHref?: string; position: number; total: number; pathSlug?: string };
+type Props = { challenge?: string; review: boolean; solved: boolean; userId?: string; user: ShellUser | null; slug: string; title: string; category: string; level: Level; minutes: number; statement: string; objective: string; prerequisites: string[]; practiceGoals: string[]; previousExercises: PreviousExercise[]; activityType: ActivityType; constraints: string[]; hints: string[]; complexity: string; commonErrors: string[]; recentSubmissions: Activity[]; language: Language; lesson?: Lesson; runtimeMode: RuntimeMode; variantId: string; starter: string; initialCode: string; project?: ProjectDefinition; initialFiles?: ProjectFile[]; previousFiles?: ProjectFile[]; previousProject?: ProjectDefinition; previousStorageKey?: string; revision: number; examples: PublicExample[]; nextHref?: string; previousHref?: string; position: number; total: number; pathSlug?: string };
 
 export function Workspace(props: Props) {
   const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
@@ -305,6 +305,10 @@ function WorkspaceReady(props: Props) {
           </LearningGuide>
           {props.userId && !props.project && <PersonalCase example={props.examples[0]} mode={props.runtimeMode}
             disabled={busy || recovery.pending || !code.trim()} run={data => execute("custom", data)} />}
+          {props.challenge && <Disclosure triggerClassName="help-row" title="Reto de cierre del módulo" defaultOpen={props.solved}>
+            <p className="pb-3 leading-7">{props.challenge}</p>
+            <p className="pb-3 text-sm text-muted-foreground">Practica sin pistas. Esta variante opcional queda fuera de la evaluación.</p>
+          </Disclosure>}
           <StudyTools advanced={props.level === "ADVANCED"} />
           {(props.hints.length > 0 || commonErrors.length > 0) && <section aria-label="Pistas">
             {props.hints.length > 0 && <Disclosure

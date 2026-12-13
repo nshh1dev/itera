@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SkillMap } from "@/components/skill-map";
 import { getReviews } from "@/server/reviews";
 import { ArrowRight, Check, CircleDashed, Trees, Mountain, LifeBuoy, Tent, Flag, LockKeyhole } from "lucide-react";
 import { currentUser } from "@/server/auth";
@@ -86,6 +87,7 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
         <strong>{exercise.title}</strong><span className="text-sm">{reason} · {exercise.minutes} min</span>
       </Link>)}
     </section>}
+    <SkillMap catalog={catalog} paths={paths} language={language} />
     <section className="activity-journal progress-section" aria-labelledby="history-title"><h2 id="history-title" className="progress-section-title">Historial por ejercicio</h2>
       {history.length ? <>{history.slice((page - 1) * 10, page * 10).map(group => { const exercise = catalog.find(item => item.id === group.exerciseId); return exercise ? <ExerciseHistory key={`${language}-${group.exerciseId}`} {...group} title={exercise.title} slug={exercise.slug} language={language} solved={exercise.solved} /> : null; })}{pages > 1 && <nav aria-label="Paginación del historial" className="mt-4 flex flex-wrap items-center justify-between gap-3">{page > 1 ? <Link className="text-link" href={`/progreso?lenguaje=${language}&pagina=${page - 1}`}>Anterior</Link> : <span />}<span className="text-muted-foreground">{page} de {pages}</span>{page < pages && <Link className="text-link" href={`/progreso?lenguaje=${language}&pagina=${page + 1}`}>Siguiente</Link>}</nav>}</>
       : <div className="progress-empty"><p>{toReview.length ? "Tienes borradores guardados, sin intentos todavía." : `Aún no hay intentos en ${languageNames[language]}.`}</p>{!recommendation && <Link href={`/ejercicios?lenguaje=${language}${toReview.length ? "&estado=en-progreso" : ""}`} className="progress-text-link">{toReview.length ? "Retomar un borrador" : "Explorar ejercicios"}<ArrowRight className="size-5" aria-hidden="true" /></Link>}</div>}
