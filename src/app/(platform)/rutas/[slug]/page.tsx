@@ -33,24 +33,31 @@ export default async function PathPage({ params, searchParams }: { params: Promi
   const nextExercise = activePathExercise(exercises);
   const completed = Boolean(user) && modules.length > 0 && exercises.length > 0 && exercises.every(exercise => exercise.solved);
   return <div className="page-container">
-    <Link href={`/rutas?lenguaje=${language}`} className="text-link text-xs"><ArrowLeft className="size-3.5" aria-hidden="true" />Todas las rutas</Link>
-    <h1 className="page-title mt-5">{path.title}</h1>
-    {definition && <p className="mt-3 text-xs font-medium text-muted-foreground">{levelNames[definition.level]} · Fundamentos de programación y algoritmos</p>}
-    <p className="page-description">{resolvedPath.description}</p>
+    <Link href={`/rutas?lenguaje=${language}`} className="text-link min-h-11 text-base"><ArrowLeft className="size-4" aria-hidden="true" />Todas las rutas</Link>
+    <div className="page-heading-row mt-3">
+      <h1 className="page-title">{path.title}</h1>
+      <p className="page-heading-count">{exercises.filter(e => e.solved).length} de {exercises.length} completados</p>
+    </div>
+    {definition && <p className="mt-3 text-muted-foreground">{levelNames[definition.level]}</p>}
     <LanguageNavigation language={language} pathname={`/rutas/${encodeURIComponent(slug)}`} label="Lenguaje de la ruta" />
     {completed && <PathCompletion language={language} count={exercises.length} />}
-    <p className="route-progress-line">{exercises.filter(e => e.solved).length} de {exercises.length} completados</p>
-    <div className="route-content mt-6">
+    <div className="route-content">
     {modules.map((module, index) => {
       const entries = module.slugs.flatMap(slug => exercises.filter(exercise => exercise.slug === slug));
       if (!entries.length) return null;
       const active = entries.some(exercise => exercise.id === nextExercise?.id);
       const group = module.group && module.group !== modules[index - 1]?.group ? module.group : undefined;
       return <Fragment key={`${language}-${module.slug}-${active}`}>
-        {group && <h2 className="mt-8 mb-3 px-3 text-sm font-semibold">{group}</h2>}
-        <Disclosure defaultOpen={active} className={`route-module rounded-xl${active ? " route-module-active" : ""}`} title={<span className="flex flex-1 flex-wrap items-center justify-between gap-2"><span>{module.title}{active && <span className="ml-2 text-xs font-normal text-primary-text">En curso</span>}</span><span className="text-xs font-normal tabular-nums text-muted-foreground">{entries.filter(exercise => exercise.solved).length} / {entries.length}</span></span>}>
+        {group && <h2 className="route-group">{group}</h2>}
+        <Disclosure defaultOpen={active} className={`route-module${active ? " route-module-active" : ""}`}
+          triggerClassName="route-toggle"
+          title={<>
+            <span className="path-index-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+            <span className="route-module-name">{module.title.replace(/^\d+\.\s*/, "")}</span>
+            <span className="route-module-count">{entries.filter(exercise => exercise.solved).length} / {entries.length}</span>
+          </>}>
         <section id={`module-${module.slug}`} aria-label={module.title}>
-        <p className="learning-copy mt-2 text-muted-foreground">{module.objective.charAt(0).toUpperCase()}{module.objective.slice(1)}</p>
+        <p className="learning-copy mb-4 text-muted-foreground">{module.objective.charAt(0).toUpperCase()}{module.objective.slice(1).replace(/\.\s*·\s*/g, ". ")}</p>
         {entries.map(exercise => <ExerciseRow key={exercise.id} exercise={{ ...exercise, order: exercises.findIndex(entry => entry.id === exercise.id) }} language={language} pathSlug={slug} recommended={exercise.id === nextExercise?.id} />)}
         </section>
       </Disclosure>

@@ -11,7 +11,7 @@ export function ExerciseRow({ exercise: e, language = "python", pathSlug, recomm
   return <Link href={exerciseHref(e.slug, language, pathSlug)} className="list-entry exercise-row group" aria-current={recommended ? "step" : undefined}>
     {pathSlug && <span className="exercise-row-number" aria-hidden="true">{String(e.order + 1).padStart(2, "0")}</span>}
     <span className="exercise-row-main">
-      <span className="exercise-row-title">{e.title}{recommended && <span className="exercise-row-next">{e.started ? "En curso" : "Siguiente"}</span>}</span>
+      <span className="exercise-row-title">{e.title}</span>
       {summary && <span className="exercise-row-summary">{summary}</span>}
       <span className="exercise-row-mobile-meta">{levelNames[e.level]} · {e.minutes} min</span>
       {e.solvedOther && <span className="exercise-row-summary">Resuelto en otro lenguaje</span>}

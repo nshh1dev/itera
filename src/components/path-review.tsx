@@ -6,7 +6,7 @@ import type { LearningModule } from "@/lib/learning-modules";
 import { languageNames, type ExerciseCard, type Language } from "@/lib/types";
 
 export function PathCompletion({ language, count }: { language: Language; count: number }) {
-  return <section className="surface-panel mt-6 rounded-xl bg-surface p-5 wrap-anywhere" aria-labelledby="path-completion">
+  return <section className="mt-6 wrap-anywhere" aria-labelledby="path-completion">
     <h2 id="path-completion" className="text-lg font-semibold">Ruta completada en {languageNames[language]}</h2>
     <p className="mt-2 max-w-prose text-sm leading-6 text-muted-foreground">Has completado {count === 1 ? "el ejercicio publicado" : `los ${count} ejercicios publicados`} de esta ruta en {languageNames[language]}.{language !== "python" && " Esto registra tu práctica, no demuestra por sí solo dominio."} El progreso en los otros lenguajes es independiente.</p>
     {language === "python" && <Link className="text-link mt-3 mr-4 text-sm" href="/progreso?lenguaje=python">Cómo interpretar tu progreso</Link>}
@@ -16,7 +16,7 @@ export function PathCompletion({ language, count }: { language: Language; count:
 
 export function PathReview({ pathSlug, language, modules, exercises, next }: { pathSlug: string; language: Language; modules: LearningModule[]; exercises: ExerciseCard[]; next?: { slug: string; title: string } }) {
   const firstIntegration = exercises.find(exercise => exercise.activityType === "INTEGRATION");
-  return <section className="mt-10 rounded-xl bg-surface p-5 wrap-anywhere" aria-labelledby="path-readiness">
+  return <section className="border-t border-border-soft py-8 wrap-anywhere" aria-labelledby="path-readiness">
     <h2 id="path-readiness" tabIndex={-1} className="scroll-mt-20 text-lg font-semibold">Pon en práctica lo aprendido</h2>
     <p className="mt-2 max-w-prose text-sm leading-6 text-muted-foreground">Intenta resolver los desafíos integradores sin consultar la solución y explica por qué funciona tu código.{language !== "python" && " Completarlos registra práctica, no demuestra por sí solo dominio."}</p>
     <Disclosure title="Repasar por módulo" className="mt-4">
