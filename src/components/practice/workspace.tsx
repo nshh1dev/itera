@@ -52,7 +52,7 @@ function readLayout() {
     return { simple: saved?.simple === true, autocomplete: saved?.autocomplete !== false, fontSize: number(saved?.fontSize, 12, 22, fallback.fontSize), width: number(saved?.width, 28, 55, 35), resultsHeight: number(saved?.resultsHeight, 140, 400, fallback.resultsHeight) };
   } catch { return fallback; }
 }
-type Props = { userId?: string; user: ShellUser | null; slug: string; title: string; category: string; level: Level; minutes: number; statement: string; objective: string; prerequisites: string[]; practiceGoals: string[]; previousExercises: PreviousExercise[]; activityType: ActivityType; constraints: string[]; hints: string[]; complexity: string; commonErrors: string[]; recentSubmissions: Activity[]; language: Language; lesson?: Lesson; runtimeMode: RuntimeMode; variantId: string; starter: string; initialCode: string; project?: ProjectDefinition; initialFiles?: ProjectFile[]; previousFiles?: ProjectFile[]; previousProject?: ProjectDefinition; previousStorageKey?: string; revision: number; examples: PublicExample[]; nextHref?: string; previousHref?: string; position: number; total: number; pathSlug?: string };
+type Props = { review: boolean; solved: boolean; userId?: string; user: ShellUser | null; slug: string; title: string; category: string; level: Level; minutes: number; statement: string; objective: string; prerequisites: string[]; practiceGoals: string[]; previousExercises: PreviousExercise[]; activityType: ActivityType; constraints: string[]; hints: string[]; complexity: string; commonErrors: string[]; recentSubmissions: Activity[]; language: Language; lesson?: Lesson; runtimeMode: RuntimeMode; variantId: string; starter: string; initialCode: string; project?: ProjectDefinition; initialFiles?: ProjectFile[]; previousFiles?: ProjectFile[]; previousProject?: ProjectDefinition; previousStorageKey?: string; revision: number; examples: PublicExample[]; nextHref?: string; previousHref?: string; position: number; total: number; pathSlug?: string };
 
 export function Workspace(props: Props) {
   const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
@@ -66,7 +66,7 @@ export function Workspace(props: Props) {
       </div>
     </main>
   </AppShell>;
-  return <WorkspaceReady key={`${props.userId ?? "guest"}:${props.variantId}`} {...props} />;
+  return <WorkspaceReady key={`${props.userId ?? "guest"}:${props.variantId}:${props.review}`} {...props} initialCode={props.review ? props.starter : props.initialCode} initialFiles={props.review ? props.project?.files : props.initialFiles} />;
 }
 
 function WorkspaceReady(props: Props) {
@@ -74,11 +74,11 @@ function WorkspaceReady(props: Props) {
   const singleAction = props.level === "INITIATION" && !props.project;
   const commonErrors = uniqueHelp(props.commonErrors, props.hints);
   const storageKey = `itera:draft:${props.userId ?? "guest"}:${props.variantId}`;
-  const executionKey = `itera:execution:${props.userId ?? "guest"}:${props.variantId}`;
+  const executionKey = `itera:execution:${props.review ? "repaso:" : ""}${props.userId ?? "guest"}:${props.variantId}`;
   const transferKey = `itera:transfer:${props.variantId}`;
-  const recovery = useDraftRecovery(props.project ? `${storageKey}:legacy` : storageKey, { code: props.initialCode, revision: props.revision }, !!props.userId, transferKey);
+  const recovery = useDraftRecovery(props.review ? "" : props.project ? `${storageKey}:legacy` : storageKey, { code: props.initialCode, revision: props.revision }, !!props.userId && !props.review, transferKey);
   const projectTemplate = props.project?.files ?? [];
-  const projectRecovery = useProjectDraftRecovery(props.project ? storageKey : `${storageKey}:files-v2`, { files: props.initialFiles ?? projectTemplate, revision: props.revision }, projectTemplate, !!props.userId, `${transferKey}:files-v2`, props.project?.entrypoint);
+  const projectRecovery = useProjectDraftRecovery(props.review ? "" : props.project ? storageKey : `${storageKey}:files-v2`, { files: props.initialFiles ?? projectTemplate, revision: props.revision }, projectTemplate, !!props.userId && !props.review, `${transferKey}:files-v2`, props.project?.entrypoint);
   const [projectFiles, setProjectFiles] = useState(projectRecovery.initialFiles);
   const projectFilesRef = useRef(projectFiles);
   const initialEntry = props.project ? projectFiles.find(file => file.path === props.project!.entrypoint)?.content ?? "" : recovery.initialCode;
@@ -93,7 +93,8 @@ function WorkspaceReady(props: Props) {
   const conflict = useRef(false);
   const retryDelay = useRef(900);
   const [saveTick, setSaveTick] = useState(0);
-  const [saveState, setSaveState] = useState(recovery.pending || projectRecovery.pending ? "Pendiente de recuperar" : props.userId ? (props.project ? sameProjectFiles(projectFiles, props.initialFiles ?? projectTemplate) : code === props.initialCode) ? "Guardado" : "Pendiente de sincronizar" : "En este navegador");
+  const [draftState, setSaveState] = useState(recovery.pending || projectRecovery.pending ? "Pendiente de recuperar" : props.userId ? (props.project ? sameProjectFiles(projectFiles, props.initialFiles ?? projectTemplate) : code === props.initialCode) ? "Guardado" : "Pendiente de sincronizar" : "En este navegador");
+  const saveState = props.review ? "Repaso temporal" : draftState;
   const [saveError, setSaveError] = useState("");
   const [syncError, setSyncError] = useState("");
   const [mobileTab, setMobileTab] = useState("statement");
@@ -130,8 +131,8 @@ function WorkspaceReady(props: Props) {
   const saveNotice = [saveError, syncError, recovery.error, projectRecovery.error].filter(Boolean).join(" ");
 
   useEffect(() => {
-    if (props.userId) void rememberPractice({ variantId: props.variantId, language: props.language, pathSlug: props.pathSlug }).catch(() => setSaveError("No se pudo guardar dónde continuar. Tu código se conserva por separado."));
-  }, [props.userId, props.variantId, props.language, props.pathSlug]);
+    if (props.userId && !props.review) void rememberPractice({ variantId: props.variantId, language: props.language, pathSlug: props.pathSlug }).catch(() => setSaveError("No se pudo guardar dónde continuar. Tu código se conserva por separado."));
+  }, [props.userId, props.variantId, props.language, props.pathSlug, props.review]);
 
   useEffect(() => { try { localStorage.setItem(settingsKey, JSON.stringify({ simple, autocomplete, fontSize, width: savedWidth, resultsHeight: savedResultsHeight })); } catch {} }, [simple, autocomplete, fontSize, savedWidth, savedResultsHeight]);
   useEffect(() => {
@@ -218,7 +219,7 @@ function WorkspaceReady(props: Props) {
 
   useEffect(() => {
     const changed = props.project ? !sameProjectFiles(projectFiles, lastSavedFiles.current) : code !== lastSaved.current;
-    if (!props.userId || recovery.pending || projectRecovery.pending || conflict.current || !changed) return;
+    if (props.review || !props.userId || recovery.pending || projectRecovery.pending || conflict.current || !changed) return;
     const timer = setTimeout(async () => {
       if (saving.current) return;
       saving.current = true; setSaveState("Guardando…");
@@ -289,6 +290,12 @@ function WorkspaceReady(props: Props) {
           <Challenge exercise={props} />
           {!props.userId && <p className="mt-4 text-sm leading-6 text-muted-foreground">Puedes explorar y escribir un borrador aquí. Para ejecutar código y guardar tu progreso necesitas una cuenta. Tu borrador se conserva en este navegador.</p>}
           <Button variant="outline" className="mt-6 w-full min-[1200px]:hidden" onClick={()=>{setMobileTab("code");setFocusCodeRequest(value=>value+1);}}>Ir al código<ArrowRight /></Button>
+          {props.solved && <p className="my-4 text-sm leading-6">
+            {props.review && "Repaso temporal. Al salir se descartan los cambios y se conservan los envíos. "}
+            <Link className="text-link" href={exerciseHref(props.slug, props.language, props.pathSlug) + (props.review ? "" : "&repaso=1")}>
+              {props.review ? "Volver a mi borrador" : "Reintentar desde cero"}
+            </Link>
+          </p>}
           <div className="workspace-reference">
           <LearningGuide title={props.title} statement={props.statement} objective={props.objective} prerequisites={props.prerequisites} practiceGoals={props.practiceGoals} previousExercises={props.previousExercises} collapsibleTheory={props.language === "python"}>
             {props.lesson && <ModuleLesson lesson={props.lesson} language={props.language} />}
@@ -349,7 +356,7 @@ function WorkspaceReady(props: Props) {
               <Button variant="ghost" size="sm" className="hidden min-[1200px]:inline-flex" aria-controls="workspace-statement" aria-expanded={!wideCode} onClick={() => setWideCode(value => !value)}>
                 {wideCode ? <PanelLeftOpen /> : <PanelLeftClose />}{wideCode ? "Ver enunciado" : "Ocultar enunciado"}
               </Button>
-              <span className="mr-2 hidden text-sm font-medium sm:inline">{props.project ? "Archivos del proyecto" : "Tu solución"}</span><span className="rounded-md bg-surface-secondary px-2 py-1 text-xs font-medium"><span className="sr-only">Lenguaje del ejercicio: </span>{languageNames[props.language]}</span>{props.project && <><label className="sr-only" htmlFor="project-file">Archivo del proyecto</label><select id="project-file" value={activeFile} onChange={event=>selectProjectFile(event.target.value)} className="min-h-11 max-w-40 truncate rounded-md bg-surface-secondary px-2 text-xs font-medium md:min-h-8">{projectFiles.map(file=><option key={file.path} value={file.path}>{file.path}{file.readOnly ? " · lectura" : ""}</option>)}</select>{props.previousFiles && <Button variant="ghost" size="sm" disabled={busy || projectRecovery.pending} onClick={offerPreviousProject}>Copiar hito anterior</Button>}</>}<span className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground">{saveState === "Guardado" && <Check className="size-3" />}{saveState}</span>{props.recentSubmissions.length > 0 && <Dialog><DialogTrigger asChild><Button variant="ghost" size="sm">Historial</Button></DialogTrigger><DialogContent><DialogTitle className="pr-7 text-lg font-semibold">Historial de este ejercicio</DialogTitle><DialogDescription className="mt-2 text-sm text-muted-foreground">Últimas ejecuciones en {languageNames[props.language]}. No es el resultado del código que estás editando.</DialogDescription><ActivityList entries={props.recentSubmissions} compact /></DialogContent></Dialog>}
+              <span className="mr-2 hidden text-sm font-medium sm:inline">{props.project ? "Archivos del proyecto" : "Tu solución"}</span><span className="rounded-md bg-surface-secondary px-2 py-1 text-xs font-medium"><span className="sr-only">Lenguaje del ejercicio: </span>{languageNames[props.language]}</span>{props.project && <><label className="sr-only" htmlFor="project-file">Archivo del proyecto</label><select id="project-file" value={activeFile} onChange={event=>selectProjectFile(event.target.value)} className="min-h-11 max-w-40 truncate rounded-md bg-surface-secondary px-2 text-xs font-medium md:min-h-8">{projectFiles.map(file=><option key={file.path} value={file.path}>{file.path}{file.readOnly ? " · lectura" : ""}</option>)}</select>{!props.review && props.previousFiles && <Button variant="ghost" size="sm" disabled={busy || projectRecovery.pending} onClick={offerPreviousProject}>Copiar hito anterior</Button>}</>}<span className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground">{saveState === "Guardado" && <Check className="size-3" />}{saveState}</span>{props.recentSubmissions.length > 0 && <Dialog><DialogTrigger asChild><Button variant="ghost" size="sm">Historial</Button></DialogTrigger><DialogContent><DialogTitle className="pr-7 text-lg font-semibold">Historial de este ejercicio</DialogTitle><DialogDescription className="mt-2 text-sm text-muted-foreground">Últimas ejecuciones en {languageNames[props.language]}. No es el resultado del código que estás editando.</DialogDescription><ActivityList entries={props.recentSubmissions} compact /></DialogContent></Dialog>}
               <EditorOptions fontSize={fontSize} onFontSize={setFontSize} code={code} onReset={resetTemplate} autocomplete={canSuggest ? autocomplete : undefined} onAutocomplete={setAutocomplete} />
             </div>
             {saveNotice && <p role="alert" className="border-b bg-surface px-4 py-3 text-xs leading-6">{saveNotice}</p>}

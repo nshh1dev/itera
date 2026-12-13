@@ -10,7 +10,7 @@ export function useDraftRecovery(storageKey: string, remote: DraftSnapshot, sign
     let raw: string | null = null;
     let transferred: string | null = null;
     let error = "";
-    try { raw = localStorage.getItem(storageKey); }
+    try { if (storageKey) raw = localStorage.getItem(storageKey); }
     catch { error = "No se pudieron leer las copias del navegador. Copia tu código antes de salir."; }
     if (transferKey && signedIn) {
       try { transferred = sessionStorage.getItem(transferKey); }
@@ -31,6 +31,7 @@ export function useDraftRecovery(storageKey: string, remote: DraftSnapshot, sign
   }
 
   useEffect(() => {
+    if (!storageKey) return;
     function receive(event: StorageEvent) {
       if (event.storageArea !== localStorage || (event.key !== storageKey && event.key !== null)) return;
       const incoming = parseStoredDraft(event.newValue);
@@ -54,6 +55,7 @@ export function useDraftRecovery(storageKey: string, remote: DraftSnapshot, sign
   }, [storageKey]);
 
   function persist(code: string, revision: number, baseCode: string) {
+    if (!storageKey) return;
     latestLocal.current = { code, revision, source: "local" };
     try {
       const raw = localStorage.getItem(storageKey);

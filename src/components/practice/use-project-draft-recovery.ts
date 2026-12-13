@@ -9,7 +9,7 @@ export function useProjectDraftRecovery(storageKey: string, remote: { files: Pro
     let raw: string | null = null;
     let guest: string | null = null;
     let error = "";
-    try { raw = localStorage.getItem(storageKey); } catch { error = "No se pudieron leer las copias locales del proyecto."; }
+    try { if (storageKey) raw = localStorage.getItem(storageKey); } catch { error = "No se pudieron leer las copias locales del proyecto."; }
     if (signedIn) { try { guest = sessionStorage.getItem(transferKey); } catch { error = "No se pudo leer la transferencia del proyecto."; } }
     const local = parseStoredProjectDraft(raw, template, entrypoint);
     const prepared = prepareProjectDraftRecovery(remote, local, guest, template, signedIn);
@@ -31,6 +31,7 @@ export function useProjectDraftRecovery(storageKey: string, remote: { files: Pro
   }
 
   useEffect(() => {
+    if (!storageKey) return;
     function receive(event: StorageEvent) {
       if (event.storageArea !== localStorage || (event.key !== storageKey && event.key !== null)) return;
       const incoming = parseStoredProjectDraft(event.newValue, template, entrypoint);
@@ -55,6 +56,7 @@ export function useProjectDraftRecovery(storageKey: string, remote: { files: Pro
   }, [storageKey, template, entrypoint]);
 
   function persist(nextFiles: ProjectFile[], revision: number, baseFiles: ProjectFile[]) {
+    if (!storageKey) return;
     filesRef.current = nextFiles;
     latest.current = { files: nextFiles, revision };
     try {

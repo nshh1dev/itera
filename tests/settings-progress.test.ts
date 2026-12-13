@@ -76,7 +76,13 @@ test("Progreso prioriza continuidad e historial sin perder archivos, páginas o 
     db: {
       learningPath: { findMany: async () => [{ slug: "bases", title: "Bases", items: catalog.map(exercise => ({ exerciseId: exercise.id })) }] },
       helpUsage: { findMany: async (query: Parameters<typeof scoped>[0]) => { scoped(query); return []; } },
-      progress: { count: async (query: Parameters<typeof scoped>[0]) => { scoped(query); return 2; } },
+      progress: {
+        findMany: async (query: Parameters<typeof scoped>[0]) => {
+          scoped(query);
+          return [{ exerciseId: "e0", attempts: 3, lastAttemptAt: new Date("2025-01-01") }];
+        },
+        count: async (query: Parameters<typeof scoped>[0]) => { scoped(query); return 2; },
+      },
       draft: { findMany: async (query: Parameters<typeof scoped>[0] & { skip: number; take: number }) => {
         scoped(query); assert.equal(query.skip, 20); assert.equal(query.take, 21);
         return [{ id: "borrador", code: "# conservado", updatedAt: new Date("2026-10-30"), variant: { language: selected, version: { title: "Actividad antigua", number: 1 } } }];
@@ -92,6 +98,10 @@ test("Progreso prioriza continuidad e historial sin perder archivos, páginas o 
     resolve(specifier, context, next) {
       if (specifier === "react" && context.parentURL?.startsWith("itera-progress:")) return { url: reactUrl, shortCircuit: true };
       const parent = decodeURI(context.parentURL ?? "").replaceAll("\\", "/");
+      if (parent.endsWith("/server/reviews.ts")) {
+        if (specifier === "server-only") return { url: "data:text/javascript,export{}", shortCircuit: true };
+        if (specifier === "./db") return { url: "itera-progress:db", shortCircuit: true };
+      }
       if (parent.endsWith("/progreso/page.tsx")) {
         const targets: Record<string, string> = { "@/server/auth": "auth", "@/server/db": "db", "@/server/practice-navigation": "navigation", "@/server/progress-history": "history", "@/components/exercise-history": "exercise" };
         if (targets[specifier]) return { url: `itera-progress:${targets[specifier]}`, shortCircuit: true };
@@ -112,6 +122,7 @@ test("Progreso prioriza continuidad e historial sin perder archivos, páginas o 
         selected = language; userId = `cuenta-${language}`;
         const html = renderToStaticMarkup(await ProgressPage({ searchParams: Promise.resolve({ lenguaje: language, pagina: "2", archivo: "2", borradores: "2" }) }));
         assert.match(html, new RegExp(`/ejercicios/reto-1\\?lenguaje=${language}&amp;ruta=bases`));
+        assert.match(html, /reto-0\?lenguaje=python&amp;repaso=1/);
         assert.ok(html.indexOf("Retomar:") < html.indexOf("Por ruta"));
         assert.ok(html.indexOf("Por ruta") < html.indexOf("Historial por ejercicio"));
         assert.equal((html.match(/data-history="true"/g) ?? []).length, 2);
