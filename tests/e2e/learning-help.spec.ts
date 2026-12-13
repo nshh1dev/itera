@@ -7,7 +7,7 @@ test("la ayuda esencial y avanzada se separa sin revelar soluciones en Python", 
   const fonts = await page.evaluate(async () => {
     await document.fonts.ready;
     const body = getComputedStyle(document.body);
-    return { applied: body.fontFamily, local: body.getPropertyValue("--font-source-sans").trim() };
+    return { applied: body.fontFamily, local: body.getPropertyValue("--font-nunito").trim() };
   });
   expect(fonts.local).not.toBe("");
   const firstFamily = (value: string) => value.split(",")[0].trim().replace(/^["']|["']$/g, "");

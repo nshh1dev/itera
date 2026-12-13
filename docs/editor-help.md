@@ -23,7 +23,7 @@ se conservan en el historial de Git. Los fundamentos
 describen los datos en español; solo TypeScript añade su firma anotada. Los hitos de
 proyectos conservan un contrato autocontenido aunque permitan copiar trabajo anterior.
 
-La interfaz utiliza Source Sans 3 con archivos y licencia locales en `src/app/fonts/`, mediante `next/font/local`; el código conserva Geist Mono.
+La interfaz utiliza Nunito con archivos y licencia locales en `src/app/fonts/`, mediante `next/font/local`; el código conserva Geist Mono.
 
 ## Comprobaciones
 
