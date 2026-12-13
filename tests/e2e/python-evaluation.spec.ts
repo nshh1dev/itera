@@ -111,6 +111,22 @@ async function privateResults(request: APIRequestContext, id: string, status: st
   return result;
 }
 
+test("un caso personal ejecuta solo los datos propios y admite reintentos sin conceder progreso", async ({ page, account }) => {
+  const custom = { input: { a: 8, b: 9 }, expected: 17 };
+  const before = executions;
+  const { body, id } = await submit(page.request, "python", "DOBLE_OK", { mode: "custom", custom });
+  const result = await finished(page.request, id);
+  expect(result).toMatchObject({ status: "PASSED", mode: "custom", totalCount: 1, passedCount: 1 });
+  expect(result.results).toEqual([expect.objectContaining({ ...custom, actual: 17, visible: true, passed: true })]);
+  const replay = await page.request.post("/api/executions", { headers, data: body });
+  expect(replay.status()).toBe(202);
+  expect((await replay.json()).id).toBe(id);
+  const changed = { ...body, custom: { ...custom, expected: 18 } };
+  expect((await page.request.post("/api/executions", { headers, data: changed })).status()).toBe(409);
+  expect(executions - before).toBe(1);
+  expect(await db.progress.count({ where: { userId: account } })).toBe(0);
+});
+
 test("ejemplos y diagnóstico aprobados no conceden progreso de práctica", async ({ page, account }) => {
   const examples = await submit(page.request, "python", "DOBLE_OK", { mode: "examples" });
   expect(await finished(page.request, examples.id)).toMatchObject({ status: "PASSED", mode: "examples", totalCount: 1, passedCount: 1 });

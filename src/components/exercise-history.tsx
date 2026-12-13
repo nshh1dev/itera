@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { changedLines } from "@/lib/attempt-diff";
 import { useState } from "react";
 import { ChevronDown, ArrowRight } from "lucide-react";
 import { getExerciseAttempts } from "@/server/actions";
@@ -9,6 +10,31 @@ import type { Language } from "@/lib/types";
 import { exerciseHref } from "@/lib/learning-paths";
 
 type Attempts = Awaited<ReturnType<typeof getExerciseAttempts>>["entries"];
+function AttemptDiff({ entries }: { entries: Attempts }) {
+  const [before, setBefore] = useState(1);
+  const [after, setAfter] = useState(0);
+  const files = (attempt: Attempts[number]) => new Map((attempt.files ?? [{ path: "Código", content: attempt.code }]).map(file => [file.path, file.content]));
+  const a = files(entries[before]), b = files(entries[after]);
+  const changes = [...new Set([...a.keys(), ...b.keys()])].flatMap(path => {
+    const lines = changedLines(a.get(path) ?? "", b.get(path) ?? "");
+    if (!a.has(path)) lines.unshift("+ Archivo nuevo");
+    if (!b.has(path)) lines.unshift("− Archivo retirado");
+    return lines.length ? [{ path, lines }] : [];
+  });
+  return <div className="grid min-w-0 gap-3 py-3 text-sm">
+    <div className="grid gap-2 sm:grid-cols-2">
+      {["Antes (−)", "Después (+)"].map((label, i) => <label key={label} className="min-w-0">{label}
+        <select className="field" value={i ? after : before} onChange={e => (i ? setAfter : setBefore)(Number(e.target.value))}>
+          {entries.map((entry, n) => <option key={entry.id} value={n}>#{n + 1} · {new Date(entry.createdAt).toLocaleString("es")} · v{entry.variant.version.number}</option>)}
+        </select>
+      </label>)}
+    </div>
+    <p role="status">{before === after ? "Elige dos intentos distintos." : changes.length ? "Cada número indica la línea en su versión." : "El código coincide."}</p>
+    {changes.map(({ path, lines }) => <div key={path} className="min-w-0"><h3 className="font-bold">{path}</h3>
+      <pre tabIndex={0} className="code-block max-h-72 overflow-auto">{lines.join("\n")}</pre></div>)}
+  </div>;
+}
+
 export function ExerciseHistory({ exerciseId, title, slug, language, solved, count, date, lastResult }: { exerciseId: string; title: string; slug: string; language: Language; solved: boolean; count: number; date: string; lastResult: string }) {
   const [open, setOpen] = useState(false);
   const [entries, setEntries] = useState<Attempts>([]);
@@ -35,7 +61,8 @@ export function ExerciseHistory({ exerciseId, title, slug, language, solved, cou
     <div id={contentId} hidden={!open} className="px-3 pb-3" aria-busy={busy}>
       <Link href={exerciseHref(slug, language)} className="text-link my-3 text-sm">Abrir ejercicio<ArrowRight className="size-4" aria-hidden="true" /></Link>
       <p className="text-xs leading-6 text-muted-foreground">{solved ? "La finalización se conserva aunque un intento posterior falle." : "Ejecutar ejemplos no marca el ejercicio como resuelto."}</p>
-      {entries.map((entry, index) => <Disclosure key={entry.id} title={<span className="flex flex-wrap gap-x-3 gap-y-1"><span>{entry.mode === "submit" ? "Comprobación" : entry.mode === "tests" ? "Pruebas propias" : "Ejemplos"} · {entry.status === "PASSED" ? "Pruebas superadas" : entry.status === "FAILED" ? "Pruebas no superadas" : entry.status === "RUNNING" ? "En evaluación" : "Evaluación interrumpida"}{index === 0 ? " · Último intento" : ""}</span><time dateTime={entry.createdAt} className="text-xs font-normal text-muted-foreground">{dateLabel(entry.createdAt)}</time></span>}>
+      {entries.length > 1 && <Disclosure title="Comparar intentos"><AttemptDiff entries={entries} /></Disclosure>}
+      {entries.map((entry, index) => <Disclosure key={entry.id} title={<span className="flex flex-wrap gap-x-3 gap-y-1"><span>{entry.mode === "submit" ? "Comprobación" : entry.mode === "tests" ? "Pruebas propias" : entry.mode === "custom" ? "Caso personal" : "Ejemplos"} · {entry.status === "PASSED" ? "Pruebas superadas" : entry.status === "FAILED" ? "Pruebas no superadas" : entry.status === "RUNNING" ? "En evaluación" : "Evaluación interrumpida"}{index === 0 ? " · Último intento" : ""}</span><time dateTime={entry.createdAt} className="text-xs font-normal text-muted-foreground">{dateLabel(entry.createdAt)}</time></span>}>
         <p className="text-sm text-muted-foreground">{entry.mode === "tests" ? "Archivo de pruebas propias; no acredita el ejercicio" : `${entry.passedCount} de ${entry.totalCount} pruebas superadas`} · Versión {entry.variant.version.number}</p>
         {entry.files ? entry.files.map(file => <div key={file.path} className="mt-3"><h3 className="text-xs font-medium">{file.path}</h3><pre className="code-block mt-2" tabIndex={0} aria-label={`Archivo ${file.path} del intento del ${dateLabel(entry.createdAt)}`}><code>{file.content}</code></pre></div>) : <pre className="code-block mt-3" tabIndex={0} aria-label={`Código del intento del ${dateLabel(entry.createdAt)}`}><code>{entry.code}</code></pre>}
       </Disclosure>)}

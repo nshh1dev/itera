@@ -1,4 +1,5 @@
 import "server-only";
+import { savedPracticeCase } from "@/lib/practice-case";
 import { db } from "@/server/db";
 import { judge, judgeOwnTests, judgeProgram, judgeProject } from "./judge";
 import { availableRuntime, runCode, RunnerUnavailable } from "./piston";
@@ -43,7 +44,9 @@ export async function evaluateSubmission(id: string) {
     if ((project && !projectFiles) || (!project && submission.files)) throw new Error("La instantánea del proyecto no es válida.");
     phase = "execution.runtime";
     const runtime = await availableRuntime(variant.language as Language);
-    const tests = submission.mode === "tests"
+    const custom = submission.mode === "custom" ? savedPracticeCase(submission.results) : null;
+    if (submission.mode === "custom" && (!custom || project || submission.diagnosticItemId)) throw new Error("Caso personal inválido.");
+    const tests = custom ? [{ ...custom, visible: true, order: 0 }] : submission.mode === "tests"
       ? [{ order: 0, input: "" as Json, expected: "El archivo de pruebas termina correctamente" as Json, visible: true }]
       : variant.tests.filter(test => submission.mode === "submit" || test.visible);
     if (!tests.length) throw new RunnerUnavailable("Este ejercicio todavía no tiene pruebas configuradas.");
