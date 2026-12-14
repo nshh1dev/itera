@@ -1,4 +1,5 @@
 import { Panorama } from "@/components/panorama";
+import { consolidation } from "@/lib/consolidation";
 import Link from "next/link";
 import { Fragment } from "react";
 import { notFound } from "next/navigation";
@@ -63,6 +64,11 @@ export default async function PathPage({ params, searchParams }: { params: Promi
         <section id={`module-${module.slug}`} aria-label={module.title}>
         <p className="learning-copy mb-4 text-muted-foreground">{module.objective.charAt(0).toUpperCase()}{module.objective.slice(1).replace(/\.\s*·\s*/g, ". ")}</p>
         {entries.map(exercise => <ExerciseRow key={exercise.id} exercise={{ ...exercise, order: exercises.findIndex(entry => entry.id === exercise.id) }} language={language} pathSlug={slug} recommended={exercise.id === nextExercise?.id} />)}
+        {hasPythonCurriculum(catalog) && consolidation[module.slug] && <div className="mt-4 border-t border-border-soft py-4">
+          <h3 className="font-bold text-primary-text">Reto de cierre</h3>
+          <p className="mt-1 max-w-prose leading-7">{consolidation[module.slug]}</p>
+          <p className="mt-2 text-sm text-muted-foreground">Inténtalo sin pistas y explica tu decisión. Es opcional y no suma progreso.</p>
+        </div>}
         </section>
       </Disclosure>
       </Fragment>;
