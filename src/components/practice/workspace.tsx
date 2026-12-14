@@ -18,6 +18,7 @@ import { AppShell, type ShellUser } from "@/components/app-shell";
 import { Results } from "./results";
 import { Statement } from "./statement";
 import { PersonalCase, StudyTools } from "./study-tools";
+import { Notebook } from "./notebook";
 import type { PracticeCase } from "@/lib/practice-case";
 import { LearningGuide, type PreviousExercise } from "./learning-guide";
 import { Examples, type PublicExample } from "./examples";
@@ -310,6 +311,7 @@ function WorkspaceReady(props: Props) {
             <p className="pb-3 text-sm text-muted-foreground">Practica sin pistas. Esta variante opcional queda fuera de la evaluación.</p>
           </Disclosure>}
           <StudyTools advanced={props.level === "ADVANCED"} />
+          {props.userId && <Notebook userId={props.userId} slug={props.slug} language={props.language} />}
           {(props.hints.length > 0 || commonErrors.length > 0) && <section aria-label="Pistas">
             {props.hints.length > 0 && <Disclosure
               triggerClassName="help-row"
