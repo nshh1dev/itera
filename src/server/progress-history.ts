@@ -17,7 +17,7 @@ export async function getHistoryGroups(userId: string, language: Language) {
     const date = group._max.createdAt.toISOString();
     const previous = exercises.get(exerciseId);
     const latest = variant?.submissions[0];
-    const result = latest ? `${latest.mode === "submit" ? "Comprobación" : "Ejemplos"}: ${latest.status === "PASSED" ? "pruebas superadas" : latest.status === "FAILED" ? "pruebas no superadas" : latest.status === "RUNNING" ? "en evaluación" : "evaluación interrumpida"}` : "Sin evaluación";
+    const result = latest ? `${latest.mode === "submit" ? "Comprobación" : latest.mode === "custom" ? "Caso personal" : latest.mode === "tests" ? "Pruebas propias" : "Ejemplos"}: ${latest.status === "PASSED" ? "pruebas superadas" : latest.status === "FAILED" ? "pruebas no superadas" : latest.status === "RUNNING" ? "en evaluación" : "evaluación interrumpida"}` : "Sin evaluación";
     const newer = date > (previous?.date ?? "");
     exercises.set(exerciseId, { exerciseId, count: (previous?.count ?? 0) + group._count._all, date: newer ? date : previous!.date, lastResult: newer ? result : previous!.lastResult });
   }

@@ -1,8 +1,9 @@
 import type { ExecutionResult } from "./types";
+import { isPracticeCase, type PracticeCase } from "./practice-case";
 import { isValidProjectFileList, type ProjectFile } from "./project";
 
 type Context = { variantId: string; diagnosticItemId?: string };
-export type ExecutionRequest = Context & ({ code: string; files?: never } | { files: ProjectFile[]; code?: never }) & { mode: "examples" | "submit" | "tests"; idempotencyKey: string };
+export type ExecutionRequest = Context & ({ code: string; files?: never } | { files: ProjectFile[]; code?: never }) & { mode: "examples" | "submit" | "tests" | "custom"; custom?: PracticeCase; idempotencyKey: string };
 type PendingExecution = { version: 1; request?: ExecutionRequest; id?: string; uncertain?: boolean };
 type Storage = Pick<globalThis.Storage, "getItem" | "setItem" | "removeItem">;
 type State = { pending: PendingExecution | null; result: ExecutionResult | null; error: string; storageError: string; completed: number };
@@ -17,7 +18,7 @@ export function readPendingExecution(raw: string | null, context: Context): Pend
     const request = value.request;
     const validFiles = isValidProjectFileList(request?.files);
     const validCode = typeof request?.code === "string" && request.code.length > 0 && request.code.length <= 30000;
-    if (request && (request.variantId !== context.variantId || request.diagnosticItemId !== context.diagnosticItemId || validCode === validFiles || (request.mode === "tests" && !validFiles) || !["examples", "submit", "tests"].includes(request.mode) || typeof request.idempotencyKey !== "string" || !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(request.idempotencyKey))) return null;
+    if (request && (request.variantId !== context.variantId || request.diagnosticItemId !== context.diagnosticItemId || validCode === validFiles || (request.mode === "tests" && !validFiles) || !["examples", "submit", "tests", "custom"].includes(request.mode) || (request.mode === "custom" ? !isPracticeCase(request.custom) || validFiles || !!request.diagnosticItemId : !!request.custom) || typeof request.idempotencyKey !== "string" || !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(request.idempotencyKey))) return null;
     return request || value.id ? { version: 1, request, id: value.id, uncertain: !!request && !value.id } : null;
   } catch { return null; }
 }
@@ -58,7 +59,8 @@ export function createExecutionTracker(options: Context & { key: string; storage
     subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
     getSnapshot: () => state,
     getDelay: () => failures ? Math.min(1000 * 2 ** Math.min(failures - 1, 5), 30000) : 1000,
-    start(code: string, mode: "examples" | "submit" | "tests", files?: ProjectFile[]) {
+    start(code: string, mode: ExecutionRequest["mode"], files?: ProjectFile[], custom?: PracticeCase) {
+      if (mode === "custom" ? !isPracticeCase(custom) || !!files || !!options.diagnosticItemId : !!custom) return false;
       if (state.pending || inFlight) return false;
       // Releer antes de reservar evita ignorar un intento abierto en otra pestaña.
       try {
@@ -68,7 +70,7 @@ export function createExecutionTracker(options: Context & { key: string; storage
         if (raw) { update({ error: "El seguimiento anterior no es válido. Revisa los intentos recientes antes de iniciar otro." }); return false; }
       } catch { update({ error: "No se ha enviado el programa: habilita el almacenamiento del navegador y vuelve a intentarlo." }); return false; }
       if (files ? code.length > 0 || !isValidProjectFileList(files) : !code.trim() || mode === "tests") { update({ error: "La instantánea del intento no es válida." }); return false; }
-      const pending: PendingExecution = { version: 1, request: { variantId: options.variantId, ...(options.diagnosticItemId ? { diagnosticItemId: options.diagnosticItemId } : {}), ...(files ? { files: files.map(file => ({ ...file })) } : { code }), mode, idempotencyKey: crypto.randomUUID() } };
+      const pending: PendingExecution = { version: 1, request: { variantId: options.variantId, ...(options.diagnosticItemId ? { diagnosticItemId: options.diagnosticItemId } : {}), ...(files ? { files: files.map(file => ({ ...file })) } : { code }), mode, ...(custom ? { custom } : {}), idempotencyKey: crypto.randomUUID() } };
       // Si no podemos persistir ANTES del POST, no creamos un intento irrecuperable.
       if (!persist(pending)) { update({ error: "No se ha enviado el programa. Habilita el almacenamiento y vuelve a intentarlo." }); return false; }
       failures = 0; update({ pending, result: null, error: "" }); return true;

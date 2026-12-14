@@ -11,5 +11,5 @@ export async function GET(_request: Request, { params }: { params: Promise<{id:s
   await expireInterruptedSubmissions();
   const result = await db.submission.findFirst({ where: { id, userId: user.id }, select: { id:true, status:true, mode:true, passedCount:true, totalCount:true, results:true, message:true } });
   if (!result) return NextResponse.json({ error: "No encontramos este intento." }, { status: 404 });
-  return NextResponse.json({ ...result, message: result.status === "ERROR" ? interrupted.message : result.message, results: result.results ?? [] }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ ...result, message: result.status === "ERROR" ? interrupted.message : result.message, results: result.mode === "custom" && (result.status === "RUNNING" || result.status === "ERROR") ? [] : result.results ?? [] }, { headers: { "Cache-Control": "no-store" } });
 }

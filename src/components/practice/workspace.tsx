@@ -17,6 +17,8 @@ import { MotionReveal } from "@/components/motion-reveal";
 import { AppShell, type ShellUser } from "@/components/app-shell";
 import { Results } from "./results";
 import { Statement } from "./statement";
+import { PersonalCase, StudyTools } from "./study-tools";
+import type { PracticeCase } from "@/lib/practice-case";
 import { LearningGuide, type PreviousExercise } from "./learning-guide";
 import { Examples, type PublicExample } from "./examples";
 import { EditorOptions } from "./editor-options";
@@ -250,12 +252,12 @@ function WorkspaceReady(props: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code, projectFiles, saveTick, props.userId, props.variantId, storageKey, recovery.pending, projectRecovery.pending]);
 
-  function execute(mode: "examples" | "submit" | "tests") {
+  function execute(mode: "examples" | "submit" | "tests" | "custom", custom?: PracticeCase) {
     if (busy || recovery.pending || projectRecovery.pending || (mode === "tests" && !props.project?.testEntrypoint)) return;
     if (!props.userId) { preserveGuestCode(); router.push(`/iniciar-sesion?volver=${encodeURIComponent(exerciseHref(props.slug, props.language, props.pathSlug))}`); return; }
     setMobileTab("results"); setResultsCollapsed(false);
     const codeKey = props.project ? JSON.stringify(projectFilesRef.current) : codeRef.current;
-    if (execution.start(props.project ? "" : codeRef.current, mode, props.project ? cloneProjectFiles(projectFilesRef.current) : undefined)) setExecutedCode(codeKey);
+    if (execution.start(props.project ? "" : codeRef.current, mode, props.project ? cloneProjectFiles(projectFilesRef.current) : undefined, custom)) setExecutedCode(codeKey);
   }
 
   async function loadSolution() {
@@ -301,6 +303,9 @@ function WorkspaceReady(props: Props) {
             {props.lesson && <ModuleLesson lesson={props.lesson} language={props.language} />}
             {props.complexity.trim() && <ExerciseNotes complexity={props.complexity} commonErrors={[]} />}
           </LearningGuide>
+          {props.userId && !props.project && <PersonalCase example={props.examples[0]} mode={props.runtimeMode}
+            disabled={busy || recovery.pending || !code.trim()} run={data => execute("custom", data)} />}
+          <StudyTools advanced={props.level === "ADVANCED"} />
           {(props.hints.length > 0 || commonErrors.length > 0) && <section aria-label="Pistas">
             {props.hints.length > 0 && <Disclosure
               triggerClassName="help-row"
@@ -357,6 +362,10 @@ function WorkspaceReady(props: Props) {
                 {wideCode ? <PanelLeftOpen /> : <PanelLeftClose />}{wideCode ? "Ver enunciado" : "Ocultar enunciado"}
               </Button>
               <span className="mr-2 hidden text-sm font-medium sm:inline">{props.project ? "Archivos del proyecto" : "Tu solución"}</span><span className="rounded-md bg-surface-secondary px-2 py-1 text-xs font-medium"><span className="sr-only">Lenguaje del ejercicio: </span>{languageNames[props.language]}</span>{props.project && <><label className="sr-only" htmlFor="project-file">Archivo del proyecto</label><select id="project-file" value={activeFile} onChange={event=>selectProjectFile(event.target.value)} className="min-h-11 max-w-40 truncate rounded-md bg-surface-secondary px-2 text-xs font-medium md:min-h-8">{projectFiles.map(file=><option key={file.path} value={file.path}>{file.path}{file.readOnly ? " · lectura" : ""}</option>)}</select>{!props.review && props.previousFiles && <Button variant="ghost" size="sm" disabled={busy || projectRecovery.pending} onClick={offerPreviousProject}>Copiar hito anterior</Button>}</>}<span className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground">{saveState === "Guardado" && <Check className="size-3" />}{saveState}</span>{props.recentSubmissions.length > 0 && <Dialog><DialogTrigger asChild><Button variant="ghost" size="sm">Historial</Button></DialogTrigger><DialogContent><DialogTitle className="pr-7 text-lg font-semibold">Historial de este ejercicio</DialogTitle><DialogDescription className="mt-2 text-sm text-muted-foreground">Últimas ejecuciones en {languageNames[props.language]}. No es el resultado del código que estás editando.</DialogDescription><ActivityList entries={props.recentSubmissions} compact /></DialogContent></Dialog>}
+              <Button variant="ghost" size="sm" className="hidden min-[1200px]:inline-flex" aria-pressed={wideCode && resultsCollapsed}
+                onClick={() => { const focus = !(wideCode && resultsCollapsed); setWideCode(focus); setResultsCollapsed(focus); }}>
+                {wideCode && resultsCollapsed ? "Salir de concentración" : "Concentración"}
+              </Button>
               <EditorOptions fontSize={fontSize} onFontSize={setFontSize} code={code} onReset={resetTemplate} autocomplete={canSuggest ? autocomplete : undefined} onAutocomplete={setAutocomplete} />
             </div>
             {saveNotice && <p role="alert" className="border-b bg-surface px-4 py-3 text-xs leading-6">{saveNotice}</p>}

@@ -1,4 +1,6 @@
 import { after, NextResponse } from "next/server";
+import { isDeepStrictEqual } from "node:util";
+import { savedPracticeCase } from "@/lib/practice-case";
 import { currentUser } from "@/server/auth";
 import { db } from "@/server/db";
 import { executionSchema } from "@/lib/validation";
@@ -28,15 +30,19 @@ export async function POST(request: Request) {
   const parsed = executionSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Revisa el código o los archivos del proyecto y vuelve a intentarlo." }, { status: 400 });
   const input = parsed.data;
-  const existing = await db.submission.findUnique({ where: { userId_idempotencyKey: { userId: user.id, idempotencyKey: input.idempotencyKey } }, select: { id: true, variantId: true, code: true, files: true, mode: true, diagnosticItemId: true } });
+  const existing = await db.submission.findUnique({ where: { userId_idempotencyKey: { userId: user.id, idempotencyKey: input.idempotencyKey } }, select: { id: true, variantId: true, results: true, code: true, files: true, mode: true, diagnosticItemId: true } });
   if (existing) {
-    if (existing.variantId !== input.variantId || existing.code !== (input.code ?? "") || !sameSubmissionFiles(existing.files, input.files) || existing.mode !== input.mode || existing.diagnosticItemId !== (input.diagnosticItemId ?? null)) return NextResponse.json({ error: "No pudimos registrar este intento. Vuelve a enviar tu código." }, { status: 409 });
+    if ((input.custom && !isDeepStrictEqual(savedPracticeCase(existing.results), input.custom)) || existing.variantId !== input.variantId || existing.code !== (input.code ?? "") || !sameSubmissionFiles(existing.files, input.files) || existing.mode !== input.mode || existing.diagnosticItemId !== (input.diagnosticItemId ?? null)) return NextResponse.json({ error: "No pudimos registrar este intento. Vuelve a enviar tu código." }, { status: 409 });
     return NextResponse.json({ id: existing.id }, { status: 202 });
   }
   const diagnosticWhere = { id: input.diagnosticItemId, variantId: input.variantId, diagnostic: { userId: user.id, finishedAt: null } };
   if (input.diagnosticItemId && !await db.diagnosticItem.findFirst({ where: diagnosticWhere })) return NextResponse.json({ error: "Diagnóstico no disponible." }, { status: 404 });
-  const variant = await db.exerciseVariant.findFirst({ where: { id: input.variantId, ...(!input.diagnosticItemId ? { version: { published: true, exercise: { published: true } } } : {}) }, select: { id: true, language: true, project: true, tests: { select: { visible: true } } } });
+  const variant = await db.exerciseVariant.findFirst({ where: { id: input.variantId, ...(!input.diagnosticItemId ? { version: { published: true, exercise: { published: true } } } : {}) }, select: { id: true, language: true, project: true, version: { select: { runtimeMode: true } }, tests: { select: { visible: true } } } });
   if (variant?.language !== "python") return NextResponse.json({ error: "Ejercicio no disponible." }, { status: 404 });
+  if (input.custom && (variant.project || (variant.version.runtimeMode === "PROGRAM" &&
+    (typeof input.custom.input !== "string" || typeof input.custom.expected !== "string")))) {
+    return NextResponse.json({ error: "Revisa el formato del caso personal." }, { status: 400 });
+  }
   let projectFiles: ReturnType<typeof validateProjectSnapshot> | undefined;
   try {
     if (input.mode === "tests" && (input.diagnosticItemId || !variant.project)) return NextResponse.json({ error: "Las pruebas propias solo están disponibles en proyectos publicados." }, { status: 400 });
@@ -56,12 +62,12 @@ export async function POST(request: Request) {
     // Un bloqueo corto serializa las reservas. Nunca se mantiene durante la ejecución.
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(742901)`;
     const duplicate = await tx.submission.findUnique({ where: { userId_idempotencyKey: { userId: user.id, idempotencyKey: input.idempotencyKey } } });
-     if (duplicate) return duplicate.code === (input.code ?? "") && sameSubmissionFiles(duplicate.files, input.files) && duplicate.variantId === input.variantId && duplicate.mode === input.mode && duplicate.diagnosticItemId === (input.diagnosticItemId ?? null) ? { id: duplicate.id, created: false } : { error: "No pudimos registrar este intento. Vuelve a enviar tu código." };
+     if (duplicate) return (!input.custom || isDeepStrictEqual(savedPracticeCase(duplicate.results), input.custom)) && duplicate.code === (input.code ?? "") && sameSubmissionFiles(duplicate.files, input.files) && duplicate.variantId === input.variantId && duplicate.mode === input.mode && duplicate.diagnosticItemId === (input.diagnosticItemId ?? null) ? { id: duplicate.id, created: false } : { error: "No pudimos registrar este intento. Vuelve a enviar tu código." };
     if (input.diagnosticItemId && !await tx.diagnosticItem.findFirst({ where: diagnosticWhere })) return { error: "El diagnóstico ya terminó. Vuelve a Aprendizaje." };
     const active = await tx.submission.count({ where: { status: "RUNNING" } });
     const userActive = await tx.submission.count({ where: { userId: user.id, status: "RUNNING" } });
     if (active >= 4 || userActive >= 1) return { error: "Ya hay una evaluación en curso. Espera a que termine antes de iniciar otra." };
-    const submission = await tx.submission.create({ data: { variantId: input.variantId, code: input.code ?? "", ...(projectFiles ? { files: projectFiles as Prisma.InputJsonValue } : {}), mode: input.mode, idempotencyKey: input.idempotencyKey, ...(input.diagnosticItemId ? { diagnosticItemId: input.diagnosticItemId } : {}), userId: user.id, totalCount: input.mode === "tests" ? 1 : variant.tests.filter(t => input.mode === "submit" || t.visible).length } });
+    const submission = await tx.submission.create({ data: { variantId: input.variantId, code: input.code ?? "", ...(projectFiles ? { files: projectFiles as Prisma.InputJsonValue } : {}), mode: input.mode, idempotencyKey: input.idempotencyKey, ...(input.diagnosticItemId ? { diagnosticItemId: input.diagnosticItemId } : {}), userId: user.id, ...(input.custom ? { results: [input.custom] } : {}), totalCount: input.mode === "tests" || input.custom ? 1 : variant.tests.filter(t => input.mode === "submit" || t.visible).length } });
     return { id: submission.id, created: true };
   });
   if ("error" in result) return NextResponse.json({ error: result.error }, { status: 429 });
