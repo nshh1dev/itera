@@ -7,6 +7,7 @@ test("Inicio comparte metadatos sin compartir actividad o progreso entre lenguaj
   let catalogReads = 0;
   let activityReads: Language[] = [];
   let pythonRevision = false;
+  let visitedOther = false;
   const reset = () => { catalogReads = 0; activityReads = []; };
   const date = (day: number) => new Date(`2026-10-${day}T00:00:00.000Z`);
   const version = { title: "Título publicado", description: "Descripción", level: "INITIATION", minutes: 5, runtimeMode: "FUNCTION", practiceGoals: ["Practicar"], activityType: "PRACTICE", variants: languages.map(language => ({ language })) };
@@ -52,7 +53,9 @@ test("Inicio comparte metadatos sin compartir actividad o progreso entre lenguaj
           { version: { exerciseId: "signo" }, drafts: [], submissions: [{ createdAt: date(25) }] },
         ] : [];
     } },
-    practiceContext: { findMany: async () => [] },
+    practiceContext: { findMany: async () => visitedOther ? [
+      { exerciseId: "personalizado", language: "python", visitedAt: new Date("2026-10-20T12:00:00Z") },
+    ] : [] },
     learningPath: { findMany: async () => [path] },
   }, getLearningSummary: async () => ({ path: { slug: "desde-cero" } }) };
   const hooks = registerHooks({
@@ -81,6 +84,18 @@ test("Inicio comparte metadatos sin compartir actividad o progreso entre lenguaj
       assert.equal(result.recommendation?.resume, false);
       assert.equal(result.language, "python");
     });
+    await t.test("repasar tras una visita conserva la continuación y actualiza la actividad sin consultas adicionales", async () => {
+      reset();
+      visitedOther = true;
+      const result = await getPracticeNavigation("cuenta", "python");
+      visitedOther = false;
+      assert.equal(result.catalog[0].lastActivityAt, date(21).toISOString());
+      assert.equal(result.catalog[0].lastSubmissionAt, date(21).toISOString());
+      assert.equal(result.catalog[0].continuationAt, date(20).toISOString());
+      assert.equal(result.recommendation?.exercise.id, "personalizado");
+      assert.equal(catalogReads, 1);
+      assert.deepEqual(activityReads, ["python"]);
+    });
     await t.test("cada lenguaje conserva sus completados, intentos y fecha máxima entre versiones", async () => {
       const python = await getCatalog("cuenta", "python");
       const javascript = await getCatalog("cuenta", "javascript");
@@ -90,6 +105,8 @@ test("Inicio comparte metadatos sin compartir actividad o progreso entre lenguaj
       assert.equal(python[0].solved, true); assert.equal(python[0].started, true);
       assert.equal(javascript[0].solved, false); assert.equal(javascript[0].started, false); assert.equal(javascript[0].solvedOther, true);
       assert.equal(javascript[1].lastActivityAt, date(25).toISOString());
+      assert.equal(javascript[1].lastSubmissionAt, date(25).toISOString());
+      assert.equal(javascript[1].continuationAt, date(25).toISOString());
       assert.equal(typescript[1].started, true); assert.equal(typescript[1].solved, false); assert.equal(typescript[1].lastActivityAt, undefined);
       assert.equal(python[1].started, false); assert.equal(python[1].lastActivityAt, undefined);
     });

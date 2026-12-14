@@ -77,7 +77,9 @@ function WorkspaceReady(props: Props) {
   const singleAction = props.level === "INITIATION" && !props.project;
   const commonErrors = uniqueHelp(props.commonErrors, props.hints);
   const storageKey = `itera:draft:${props.userId ?? "guest"}:${props.variantId}`;
-  const executionKey = `itera:execution:${props.review ? "repaso:" : ""}${props.userId ?? "guest"}:${props.variantId}`;
+  // Compartir el seguimiento permite recuperar un envío al salir del repaso.
+  // Las copias del editor se mantienen aisladas mediante los hooks de borrador.
+  const executionKey = `itera:execution:${props.userId ?? "guest"}:${props.variantId}`;
   const transferKey = `itera:transfer:${props.variantId}`;
   const recovery = useDraftRecovery(props.review ? "" : props.project ? `${storageKey}:legacy` : storageKey, { code: props.initialCode, revision: props.revision }, !!props.userId && !props.review, transferKey);
   const projectTemplate = props.project?.files ?? [];
