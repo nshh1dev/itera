@@ -41,10 +41,12 @@ test("la demo muestra la sustitución numérica sin evaluar código ni repetir a
   await expect(page.locator(".landing-demo-trace")).toHaveText("La misma idea, con tus números-2 + 7 → 5");
   await expect(page.locator("output")).toHaveText("5");
   await expect(page.locator(".landing-demo-trace p")).toHaveCSS("animation-duration", "0s");
+  await page.getByLabel("Mi predicción").fill("5");
   await page.locator("#demo-a").fill("3");
   await page.locator("#demo-b").fill("2");
   await page.getByRole("button", { name: "Probar", exact: true }).click();
   await expect(page.locator(".landing-demo-trace code")).toHaveText("3 + 2 → 5");
+  await expect(page.getByText(/¡Acertaste!/)).toBeVisible();
   await page.locator("#demo-a").fill("");
   await page.getByRole("button", { name: "Probar", exact: true }).click();
   await expect(page.locator("#demo-error")).toContainText("Introduce dos enteros");
