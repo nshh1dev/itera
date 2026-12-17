@@ -16,12 +16,12 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - El usuario inicia y controla el servidor. No iniciar, reiniciar ni dejar `next dev` / `next start`, E2E o Docker sin permiso explícito; no detener su servidor para liberar puertos.
 - Itera es una aplicación local y en español. No añadir IA, nube, telemetría ni servicios externos sin una decisión explícita.
 - Ejecutar comandos desde la raíz. En PowerShell usar `npm.cmd` / `npx.cmd` si los envoltorios `.ps1` están bloqueados.
-- Los contratos viven en el código, las pruebas y `docs/`; no duplicarlos aquí.
+- Definir qué demostrará que el cambio funciona antes de implementarlo. Revisar [operaciones sensibles](docs/code-review.md#operaciones-sensibles) antes de afectar datos, permisos o historial.
 
 ## Verificación
 
-- Ejecutar las comprobaciones pertinentes: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`. Informar qué aprobó, qué falló y qué no se ejecutó; no presentar una prueba omitida como aprobada.
-- Reutilizar resultados recientes si el código comprobado no cambió. Para cambios solo documentales, revisar contenido, enlaces y diff.
+- Usar `npm run check` para la entrega, `npm run check:quick` durante el desarrollo y `npm run check:docs` para cambios solo documentales. Reutilizar resultados recientes si el código comprobado no cambió.
+- Informar de aprobaciones, fallos y omisiones. Distinguir fallos previos de regresiones, justificar cambios de pruebas y comparar antes y después en optimizaciones.
 - No ejecutar `typecheck` a la vez que el build regenera Prisma; no ejecutar `lint` mientras Playwright crea o elimina resultados.
 - `npm test` no ejecuta Piston real ni E2E. Las suites con servicios requieren autorización y pueden omitirse; límites en `docs/verification.md`.
 

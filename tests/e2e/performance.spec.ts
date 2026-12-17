@@ -24,9 +24,13 @@ test("el movimiento no multiplica suscripciones ni redimensiona el editor por fo
       return media;
     };
   });
-  await page.goto("/ejercicios/logica-dos-parametros?lenguaje=python");
+  await page.goto("/ejercicios/logica-dos-parametros?lenguaje=python", { waitUntil: "commit" });
+  await expect(page.locator("#exercise-statement")).toBeVisible();
+  const statementVisibleMs = await page.evaluate(() => performance.now());
   const editor = page.locator(".monaco-editor");
   await expect(editor).toBeVisible();
+  await expect(editor.locator(".view-lines")).toContainText(/\S/);
+  const editorVisibleMs = await page.evaluate(() => performance.now());
   expect(await page.locator(".workspace-grid").evaluate(node => node.clientWidth >= document.documentElement.clientWidth - 1)).toBeTruthy();
   await page.locator(".editor-region").evaluate(node => {
     const metrics = { changes: 0 };
@@ -34,7 +38,7 @@ test("el movimiento no multiplica suscripciones ni redimensiona el editor por fo
     observer.observe(node);
     Object.assign(window, { __editorResize: { metrics, observer } });
   });
-  const metrics = await page.evaluate(async () => {
+  const interaction = await page.evaluate(async () => {
     for (let frame = 0; frame < 4; frame++) await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
     const state = window as unknown as {
       __motionStats: { calls: number; listeners: number };
@@ -49,12 +53,16 @@ test("el movimiento no multiplica suscripciones ni redimensiona el editor por fo
       scriptBytes: resources.filter(resource => resource.initiatorType === "script").reduce((total, resource) => total + resource.transferSize, 0),
     };
   });
-  console.log("Medición de movimiento:", JSON.stringify(metrics));
+  const metrics = { statementVisibleMs, editorVisibleMs, ...interaction };
+  console.log("Medición del taller:", JSON.stringify(metrics));
   expect(metrics.listeners).toBeLessThanOrEqual(4);
   expect(metrics.calls).toBeLessThanOrEqual(6);
   expect(metrics.editorResizes).toBeLessThanOrEqual(3);
   await mkdir(".local/performance", { recursive: true });
-  await writeFile(`.local/performance/motion-${process.env.ITERA_PERF_LABEL ?? "actual"}.json`, JSON.stringify(metrics, null, 2));
+  const label = process.env.ITERA_PERF_LABEL ?? "actual";
+  if (!/^[a-zA-Z0-9_-]{1,64}$/.test(label)) throw new Error("Etiqueta de medición inválida.");
+  const suffix = test.info().project.repeatEach > 1 ? `-${test.info().repeatEachIndex + 1}` : "";
+  await writeFile(`.local/performance/motion-${label}${suffix}.json`, JSON.stringify(metrics, null, 2));
   await expect(editor).toBeVisible();
   await page.emulateMedia({ reducedMotion: "reduce" });
   const hints = page.getByRole("button", { name: "Antes de empezar", exact: true });

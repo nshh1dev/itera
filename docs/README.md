@@ -4,7 +4,8 @@ La [guía principal](../README.md) explica instalación, uso y comandos. Este í
 agrupa los contratos y procedimientos vigentes.
 
 El [plan de Itera](roadmap.md) organiza las próximas entregas y sus criterios
-de aceptación. La primera fase establece las [mediciones de rendimiento](optimization.md#mediciones-de-la-etapa-de-consolidación)
+de aceptación. La fase 0 prepara la [revisión de cambios](code-review.md).
+La fase 1 establece las [mediciones de rendimiento](optimization.md#mediciones-de-la-etapa-de-consolidación)
 en desarrollo y en la versión compilada local.
 
 ## Instalación y operación
@@ -49,6 +50,6 @@ regenerarse al ejecutar pruebas; no se versionan ni sustituyen una guía vigente
 
 Las reglas operativas viven en [`AGENTS.md`](../AGENTS.md) y se limitan a lo que
 no puede comprobarse mecánicamente. La brevedad y los enlaces del archivo, la
-higiene de archivos generados, los contratos de las suites y la autorización
-administrativa se comprueban en `tests/agent-instructions.test.ts`; la integridad
-de los enlaces de esta documentación, en `tests/docs-links.test.ts`.
+higiene de archivos generados y los contratos de las suites se comprueban en
+`tests/agent-instructions.test.ts`. Los enlaces se validan en `tests/docs-links.test.ts`. Las acciones
+editoriales se prueban con sesiones simuladas en `tests/admin-authorization.test.ts`.

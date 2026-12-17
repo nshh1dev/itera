@@ -1,12 +1,13 @@
 # Verificación local
 
-Desde la raíz, sin iniciar la aplicación:
+Desde la raíz de la [instalación preparada](local-setup.md), con dependencias y
+cliente Prisma generados, elegir según el alcance de la entrega.
 
-```sh
-npm run lint
-npm run typecheck
-npm test
-```
+| Comando sin servicios | Cobertura |
+| --- | --- |
+| `npm run check:docs` | Enlaces e índice de documentación, reglas del proyecto y errores de formato del diff local y preparado. Revisar también el contenido. |
+| `npm run check:quick` | Lint, tipos, `check:docs` y una selección de pruebas de autorización editorial, catálogo, navegación, recuperación de borradores y repasos. |
+| `npm run check` | En orden, `npm run lint`, `npm run typecheck`, `npm test` con dos procesos de pruebas y `npm run build`. Se detiene al primer error. |
 
 `npm test` ejecuta las pruebas de `tests/*.test.ts` y requiere Python local
 (`PYTHON_BIN`). No ejecuta código de estudiantes fuera de Piston. `npm run build`
@@ -14,6 +15,10 @@ regenera Prisma y `.next`, sin migrar ni publicar contenido.
 
 No ejecutar tipos a la vez que el build regenera Prisma. No ejecutar lint mientras
 Playwright crea o elimina resultados.
+
+En una PR, GitHub Actions ejecuta las cuatro comprobaciones en entornos
+independientes y valida la estructura de la descripción. Los controles de
+[revisión y fusión](code-review.md#antes-de-fusionar) se aplican a `main`.
 
 ## Suites con servicios
 
@@ -24,12 +29,21 @@ debe estar libre.
 
 | Comando | Preparación y alcance |
 | --- | --- |
+| `npm run test:acceptance` | Selección `@aceptacion` de la suite con doble HTTP. Comprueba Inicio entre dos cuentas, registro con borrador de invitado, lectura sin JavaScript y continuidad en móvil. Requiere el recorrido de Python activado. |
+| `npm run test:performance` | Mismo entorno de navegador. Observa la aparición del enunciado y del texto en Monaco, recursos JavaScript, movimiento y tamaño del editor. Guarda resultados en `.local/performance/`. |
 | `npm run test:e2e` | PostgreSQL, Chromium y puertos 3000/2001 libres. Doble HTTP de Piston; no ejecuta código ni verifica aislamiento. |
 | `npm run test:e2e:real` | PostgreSQL, puerto 3000 libre y Piston real en 2000. Se omite si el sandbox está apagado. |
 | `npm run test:runner` | Adaptador real; se omite si Piston está detenido. |
 | `npm run docker:test:e2e` | App Docker activa; expone PostgreSQL temporalmente. |
 | `npm run test:runner:security` | Sondas optativas con `ITERA_RUNNER_SECURITY=1`. |
 | `npm run test:backup:real` | Restauración optativa con `ITERA_BACKUP_RESTORE=1`. |
+
+Con `-- --list` se pueden enumerar los casos de aceptación o rendimiento sin
+arrancar el servidor ni ejecutar las pruebas. Para repetir la medición con
+servicios autorizados, usar `npm run test:performance -- --repeat-each=20`.
+Cambiar `ITERA_PERF_LABEL` entre series para conservarlas. La aparición de texto
+en Monaco es una señal visual. La disponibilidad para escribir, los tiempos
+de Docker y las consultas siguen el [protocolo de rendimiento](optimization.md#mediciones-de-la-etapa-de-consolidación).
 
 `tests/e2e/flows.spec.ts` es serial y comparte estado: ejecutar el archivo
 completo. Una suite con doble HTTP no acredita aislamiento; una muestra de

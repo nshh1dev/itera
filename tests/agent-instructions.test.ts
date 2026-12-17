@@ -42,7 +42,7 @@ test("los archivos generados y los secretos no se versionan", () => {
 
 test("los comandos y las suites conservan sus contratos de verificación", () => {
   const pkg = JSON.parse(read("package.json")) as { scripts: Record<string, string> };
-  for (const name of ["lint", "typecheck", "test", "build", "test:e2e", "test:e2e:real", "test:runner"]) {
+  for (const name of ["lint", "typecheck", "test", "build", "check", "check:quick", "check:docs", "test:acceptance", "test:performance", "test:e2e", "test:e2e:real", "test:runner"]) {
     assert.ok(pkg.scripts[name], `Falta el script ${name}`);
   }
   assert.equal(pkg.scripts.test, "tsx --test tests/*.test.ts");
@@ -63,9 +63,8 @@ test("la PR conserva las secciones exigidas y su comprobación en CI", () => {
   assert.ok(workflow.includes("grep -qxF"), "El contrato debe exigir encabezados exactos");
 });
 
-test("las acciones administrativas conservan autorización y registro seguro", () => {
+test("las acciones editoriales conservan el registro de fallos operativos", () => {
   const admin = read("src/server/admin-actions.ts");
-  assert.ok((admin.match(/await requireAdmin\(\)/g) ?? []).length >= 4, "Toda acción administrativa debe llamar a requireAdmin()");
   assert.ok((admin.match(/reportOperationalFailure\(/g) ?? []).length >= 3, "Los fallos operativos deben pasar por reportOperationalFailure");
 });
 
