@@ -1,39 +1,118 @@
-# Prioridades de Itera
+# Plan de Itera · Consolidación de la experiencia de práctica
 
-## Prioridades vigentes — 26 de octubre de 2026
+Actualizado el 17 de diciembre de 2026.
 
-- Mantener las 176 actividades comunes y las 224 del recorrido Python en cuatro rutas
-  y tres lenguajes, incluidos módulos, archivos y tres miniproyectos, conservando las
-  136 identidades anteriores.
-  La ampliación se activó en Docker con migraciones y validación de referencias
-  y plantillas en Piston; la base nativa sigue siendo independiente. Las fuentes
-  no garantizan que otra instalación tenga el catálogo actualizado.
-- Mantener las regresiones de teclado, temas, móvil, movimiento reducido y zoom
-  real al 200 %. La comprobación en Chromium no certifica WCAG ni todos los
-  navegadores o dispositivos. Véase [browser-interaction.md](browser-interaction.md).
-- Mantener las regresiones de duración real del ejecutor sin reducir presupuestos
-  por una muestra limitada. La [medición](runner-timing.md) no cubre endpoints,
-  PostgreSQL ni saturación. Iniciar Docker requiere autorización.
-- Validación con principiantes **aplazada por acuerdo del usuario**. El
-  [protocolo](beginner-validation.md) está preparado, pero no se han realizado
-  sesiones ni se afirma eficacia educativa. Retomarlas al coordinar participantes.
-- Protecciones de `main`, licencia y ampliaciones de infraestructura pendientes
-  de decisión. El workflow existe; no se presupone que sus comprobaciones remotas
-  u obligaciones de protección estén verificadas.
+**El objetivo es que una persona pueda empezar Python desde cero, entender por
+qué falla un intento y volver a su código sin perderse.** Quien ya sepa qué
+quiere practicar podrá ir directamente al catálogo y trabajar a su ritmo.
 
-## Criterios de mantenimiento
+**Siguiente entrega · Fase 1.** Medir cuánto tiempo lleva abrir Itera, navegar
+y empezar a escribir en el taller. La revisión inicial detectó trabajo duplicado
+y contenido que se carga antes de necesitarlo. Falta medir su impacto en el
+navegador. El [protocolo de rendimiento](optimization.md#mediciones-de-la-etapa-de-consolidación)
+define los escenarios, las metas y los datos que se deben recoger.
 
-- Resolver mide finalización de práctica, no dominio. Las pistas, soluciones,
-  ejemplos, diagnósticos inconclusos y autoevaluaciones no conceden progreso.
-- Las rutas orientan sin bloquear. El cierre y repaso son independientes por
-  lenguaje; la carga compartida de metadatos no comparte progreso.
-- Conservar borradores recuperables, concurrencia optimista, seguimiento
-  idempotente y separación entre guardar borradores editoriales y publicar.
-- No resetear bases para actualizar contenido. Preparación, revisión y activación
-  tienen pasos distintos: [curriculum.md](curriculum.md), [fundamentos.md](fundamentos.md)
-  y [docker.md](docker.md).
-- No añadir IA, nube, telemetría ni infraestructura sin una decisión explícita.
+## Decisiones de esta etapa
 
-El plan técnico anterior está cerrado. Los resultados y límites se resumen en
-[verification.md](verification.md); el detalle de las entregas anteriores permanece
-en el historial de Git, no como una lista de tareas pendiente.
+- Concentrar el esfuerzo en la página. Mantener la [instalación actual](local-setup.md)
+  y los dos modos de Docker, desarrollo y compilado. Evaluar más adelante cómo
+  facilitar la instalación a otras personas.
+- Consolidar los [224 ejercicios de Python](recorrido-python.md), 57 módulos,
+  cuatro rutas y tres miniproyectos antes de ampliar el catálogo o añadir funciones.
+  Conservar los datos históricos de JavaScript y TypeScript.
+- Mantener la interfaz en español y la identidad [Atlas](DESIGN.md). Dar prioridad
+  al código y a la comprensión del resultado. Las herramientas secundarias se
+  podrán abrir cuando hagan falta.
+- Eliminar duplicaciones y código en desuso comprobado. Antes de retirar una
+  función completa, documentar qué problema resuelve, qué se perdería y cuánto
+  cuesta mantenerla. Acordar la retirada por separado.
+- Trabajar con la arquitectura actual, sin migraciones, dependencias nuevas,
+  reorganizaciones generales de carpetas ni cachés compartidas de datos personales.
+
+## Orden de entrega
+
+Cada fase tendrá una rama corta y una PR en español. Al cerrarla, marcar la
+casilla, enlazar la PR y registrar los resultados y límites de la verificación.
+Las casillas describen trabajo pendiente.
+
+- [ ] **1. Auditoría y mediciones.** Comparar arranque, primera visita y
+  navegación en ambos modos de Docker. Registrar la mediana, el percentil 95,
+  los bytes y las consultas por escenario. Revisar las pruebas de Inicio que
+  esperan controles antiguos y conservar la cobertura de continuidad entre cuentas.
+- [ ] **2. Servidor.** Compartir la lectura de rutas dentro de cada petición
+  de Rutas y Progreso. Consultar solo los datos necesarios para navegar entre
+  ejercicios y validar la ruta al guardar una visita. Ejecutar en paralelo
+  las consultas independientes de repaso. Verificar
+  que la recomendación, el orden y el progreso por cuenta siguen siendo correctos.
+- [ ] **3. Navegador.** Separar la construcción de enlaces y los títulos de
+  ruta del currículo completo. Revisar la precarga de Nunito cursiva y montar
+  bajo demanda las secciones pesadas. Comparar bytes y tiempo hasta poder
+  escribir, conservando foco, preferencias y contenido al volver a abrirlas.
+- [ ] **4. Portada e Inicio.** Llegar al primer ejercicio desde la portada
+  con una acción. Al registrarse desde el taller, recuperar el ejercicio, la
+  ruta y el código. Al volver con una cuenta, destacar el siguiente paso.
+- [ ] **5. Rutas, Ejercicios y Progreso.** Destacar el módulo activo, conservar
+  filtros y paginación y cargar el código histórico solo al solicitarlo.
+  Verificar enlaces directos, páginas de archivo y separación entre cuentas.
+- [ ] **6. Taller.** Agrupar ayudas y herramientas secundarias. Mantener
+  accesibles el enunciado, el editor, la ejecución y los resultados en móvil
+  y escritorio. Probar ambos editores, proyectos multarchivo, conflictos de
+  borradores y recuperación de envíos al salir de un repaso.
+- [ ] **7. Mantenimiento.** Confirmar si se puede retirar `@fontsource/geist`
+  conservando Geist Mono. Revisar código sin consumidores y documentación
+  desactualizada. Medir el seguimiento de archivos en desarrollo y optimizarlo
+  si aporta una mejora sin perder ediciones, altas, renombrados ni borrados.
+- [ ] **8. Evaluación para la web pública.** Documentar riesgos, requisitos
+  y pruebas pendientes para abrir el registro a cualquier persona. Mantener
+  el despliegue aplazado hasta una decisión explícita.
+
+## Experiencia que queremos conseguir
+
+| Pantalla | Acción principal y comportamiento esperado |
+| --- | --- |
+| Portada | Sin sesión, «Empezar a aprender» abre el primer ejercicio publicado de la ruta Desde cero según el orden del catálogo. «Explorar ejercicios» lleva a la práctica libre. Si falta contenido, explicar su disponibilidad y ofrecer una salida válida. Con sesión, «Continuar» lleva a Inicio. |
+| Inicio | Destacar «Continuar» cuando haya un ejercicio pendiente, junto al objetivo de la sesión y el avance de la ruta. Distinguir un catálogo vacío de uno completado. |
+| Rutas | Mostrar las cuatro rutas, abrir el módulo activo y permitir saltar a otros temas. El diagnóstico seguirá siendo opcional. |
+| Ejercicios | Mantener la búsqueda que ignora acentos, los filtros, el orden y la paginación al explorar el catálogo. |
+| Taller | Permitir explorar y escribir como invitado. Avisar antes de escribir que hace falta una cuenta para ejecutar código real y guardar el progreso. Tras el acceso, recuperar el borrador y permitir comparar copias si hay conflicto. |
+| Progreso | Priorizar avance y repasos. Dejar disponibles el diario, las notas, las habilidades, el historial y los archivos bajo demanda. |
+| Configuración y administración | Agrupar cuenta, aprendizaje y preferencias. Mantener las herramientas editoriales separadas del recorrido del estudiante y restringidas a administradores. |
+
+La separación de aprendizaje guiado y práctica libre se inspira en
+[futurecoder](https://futurecoder.io/). [CodingBat](https://codingbat.com/help.html)
+ofrece un ejemplo de continuidad al crear una cuenta. Para las primeras
+actividades tomamos como referencia la secuencia de explicación y ejercicio de
+[LearnPython](https://www.learnpython.org/es/Hello,%20World!), la recuperación
+local del editor de [Programiz](https://www.programiz.com/python-programming/online-compiler/)
+y la organización por temas de [W3Schools](https://www.w3schools.com/python/python_exercises.asp).
+
+## Condiciones de entrega
+
+- Seguir la [guía de verificación](verification.md) y especificar qué se ejecutó,
+  qué falló y qué quedó pendiente. En cambios de interfaz revisar ambos temas,
+  móvil, teclado, foco, movimiento reducido y [zoom real al 200 %](browser-interaction.md).
+- Conservar la [continuidad de práctica](learning-experience.md), los borradores
+  recuperables, el control de revisiones y los envíos idempotentes. Solo superar
+  la comprobación completa concede progreso. Esto registra práctica realizada
+  sin certificar dominio.
+- Preservar el aislamiento por cuenta y lenguaje, los casos ocultos y los
+  límites de ejecución. La [medición de Piston](runner-timing.md) cubre el
+  ejecutor y deja fuera la navegación, PostgreSQL y la saturación.
+- Mantener separadas la preparación, revisión y [activación del currículo](curriculum.md).
+  Conservar los borradores editoriales y actualizar el contenido sin resetear
+  bases de datos. Las bases nativa y de [Docker](docker.md) son independientes.
+- La [validación con principiantes](beginner-validation.md) sigue aplazada
+  hasta coordinar participantes. No hay resultados de sesiones reales.
+
+## Horizonte de publicación
+
+La meta futura es una web pública donde cualquier persona pueda registrarse y
+practicar Python. Hoy Itera sigue siendo local. La [revisión de seguridad](security.md)
+identifica dos límites importantes para ese cambio. Piston se ejecuta con
+privilegios elevados y la recuperación de cuentas usa correo local.
+
+Antes de publicar, evaluar aislamiento y capacidad del ejecutor, prevención de
+abuso, límites de recursos y concurrencia, HTTPS y orígenes, recuperación privada
+de cuentas, permisos de la base de datos y restauración de respaldos. Quedan
+pendientes las decisiones de infraestructura, licencia y protección de `main`.
+No incorporar nube, telemetría, IA ni servicios externos sin aprobación explícita.

@@ -2,19 +2,20 @@
 
 ## Lecturas y aislamiento por usuario
 
-Inicio usa `getCatalogs`: una lectura común de ejercicios publicados, su última
-versión publicada y el progreso propio, seguida de proyecciones por lenguaje.
-Las consultas de actividad siguen separadas por lenguaje y usuario y se solapan
-con la lectura común. `getCatalog` conserva la carga individual para otras pantallas.
+Inicio usa `getPracticeNavigation`, que solicita el catálogo de Python mediante
+`getCatalog`. La función interna `getCatalogs` lee los ejercicios y sus versiones
+publicadas, selecciona la última versión que incluya el lenguaje solicitado y
+combina los datos con el progreso propio. Las consultas de actividad se separan
+por lenguaje y usuario y se solapan con la lectura común.
 
 No hay caché global ni entre peticiones. Se conserva el orden curricular, el
 contenido personalizado, la actividad de versiones históricas y la exclusión de
 envíos de diagnóstico. Completar en un lenguaje no completa otro.
 
-Las pruebas registran tres llamadas `exercise.findMany` antes y una después,
-con catálogos equivalentes para invitado y cuenta. Son llamadas Prisma, no un
-conteo de SQL ni una medición de latencia. `getLastDraft`, sin consumidores, se
-retiró; Inicio continúa mediante el contexto de práctica actual.
+Las pruebas de catálogo comprueban una llamada a `exercise.findMany` para la
+lectura compartida y el aislamiento de la actividad entre cuentas. El número
+de llamadas a Prisma por sí solo no indica cuántas consultas SQL se ejecutan
+ni cuánto tarda la página.
 
 La práctica solapa ejercicio, catálogo y ruta; el historial empieza cuando se
 conoce el ejercicio. Se descartó separar la lectura de una variante de sus
@@ -35,12 +36,59 @@ variantes, con selección de versión publicada y filtrado de casos visibles.
 - Movimiento reducido comparte suscripción; expandir la navegación no interpola
   el ancho de Monaco. Evidencia acotada en [motion.md](motion.md).
 
-## Cómo decidir futuras optimizaciones
+## Mediciones de la etapa de consolidación
 
-Medir en la misma máquina y con los mismos datos, separando desarrollo de
-producción local y primera carga de navegación. Registrar versiones, escenario,
-repeticiones, mediana y p95; distinguir llamadas Prisma, SQL, bytes y latencia.
-Un conteo menor no demuestra por sí solo una mejora perceptible.
+La [fase 1 del plan](roadmap.md#orden-de-entrega) establecerá la línea base.
+Los siguientes objetivos son provisionales y se aplican al modo compilado local.
+Registrar el modo de desarrollo por separado para distinguir la compilación
+inicial de las esperas que también afectan a la versión compilada.
+
+| Escenario | Inicio y fin de la medición | Objetivo inicial |
+| --- | --- | --- |
+| Arranque de cada modo Docker | Desde la orden de arranque hasta que la aplicación está disponible. Separar el tiempo de construcción de la imagen cuando corresponda. | Establecer línea base por modo |
+| Navegación interna | Desde el clic hasta que el contenido de destino permite la acción principal. Excluir el indicador de carga como señal de finalización. | Mediana inferior a 300 ms |
+| Primera apertura del taller | Desde la navegación con caché del navegador vacía hasta que el editor acepta texto y muestra el código inicial. | Mediana inferior a 2,5 s |
+| Reapertura del taller | Mismo recorrido con los recursos del editor ya descargados. | Mediana inferior a 1 s |
+| Rutas y Progreso | Contar las lecturas de la lista de rutas dentro de cada petición. | Una lectura por petición que la necesite |
+| Progreso con archivos cerrados | Inspeccionar las consultas y las respuestas antes de abrir el archivo o los borradores históricos. | Ningún código histórico descargado |
+| Edición y ajuste de paneles | Escribir con resultados visibles, arrastrar los separadores y cambiar de panel. | Sin bloqueos perceptibles, pérdida de texto ni saltos de foco |
+
+### Cómo comparar antes y después
+
+1. Usar la misma máquina, navegador, tamaño de ventana, catálogo y datos de
+   prueba. Anotar fecha, revisión de Git, versiones y modo. Ejecutar un modo
+   Docker a la vez. Los dos comparten datos, como explica la
+   [guía de desarrollo](docker-development.md).
+2. Recorrer Portada → Desde cero → taller como invitado e Inicio → taller
+   con una cuenta que tenga trabajo pendiente. Medir también Rutas, Ejercicios
+   con filtros y Progreso con historial. Cuando cambie la portada, comparar
+   el tiempo total desde «Empezar» hasta poder escribir y registrar los pasos.
+3. Realizar al menos 20 repeticiones por escenario medido y modo. Separar
+   la primera compilación de desarrollo, la carga con caché vacía y las
+   navegaciones posteriores. Distinguir Monaco del editor sencillo.
+4. Registrar mediana y percentil 95 de los tiempos, bytes transferidos por
+   recurso, llamadas a Prisma y consultas SQL. Indicar cualquier métrica
+   que no se haya podido obtener. Comparar el mismo escenario antes y después
+   de cada cambio y explicar las regresiones.
+5. Resumir los resultados en la PR de la fase y enlazarla desde el plan.
+   Mantener las trazas locales fuera de Git y excluir código personal,
+   credenciales y datos de sesión de los informes.
+
+### Evidencia inicial del 17 de diciembre de 2026
+
+- En la compilación local disponible, anterior a la revisión de la rama, un
+  archivo JavaScript de 98 931 bytes incluía teoría del currículo y figuraba
+  en los manifiestos del taller, Progreso, Bienvenida y Configuración. Medir
+  de nuevo tras compilar y comprobar qué descarga realmente el navegador.
+- Los dos archivos locales de Nunito suman 558 764 bytes y ambos figuraban
+  en la precarga del taller. Comprobar el efecto de retirar la precarga
+  de la cursiva sin cambiar la tipografía de Atlas.
+- Seis lecturas de `sourceSnapshot` con Node 24.16.0 en Windows recorrieron
+  510 archivos y 4 443 012 bytes por ronda. Duraron 402, 268, 263, 272, 276
+  y 268 ms. La prueba aislada mide el seguimiento de archivos en desarrollo.
+  Quedan pendientes el arranque completo y los tiempos de navegación.
+
+### Regresiones que se deben evitar
 
 Perfilar escritura con resultados visibles y arrastres antes de añadir cachés,
 índices o modificar la reconciliación del seguimiento. Conservar el presupuesto

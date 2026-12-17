@@ -1,8 +1,11 @@
 # Documentación de Itera
 
 La [guía principal](../README.md) explica instalación, uso y comandos. Este índice
-agrupa los contratos y procedimientos vigentes; los diarios detallados de entregas
-anteriores permanecen en el historial de Git.
+agrupa los contratos y procedimientos vigentes.
+
+El [plan de Itera](roadmap.md) organiza las próximas entregas y sus criterios
+de aceptación. La primera fase establece las [mediciones de rendimiento](optimization.md#mediciones-de-la-etapa-de-consolidación)
+en desarrollo y en la versión compilada local.
 
 ## Instalación y operación
 
@@ -24,8 +27,7 @@ anteriores permanecen en el historial de Git.
   [personalización](learning-personalization.md) y [ayuda del editor](editor-help.md).
 - [Auditoría de lógica en Python: 224 fichas y casos de contraste](auditoria-logica-python.md).
 - [Progresión de los 57 módulos de Python y retirada de ayudas](progresion-python.md).
-- [Prioridades vigentes](roadmap.md) y [protocolo con principiantes](beginner-validation.md),
-  todavía aplazado.
+- [Protocolo con principiantes](beginner-validation.md), todavía aplazado.
 - [Lotes editoriales anteriores](exercise-batches.md): contexto histórico del
   contenido, no el procedimiento actual de activación.
 
