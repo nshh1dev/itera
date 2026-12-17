@@ -35,10 +35,17 @@ Cada fase tendrá una rama corta y una PR en español. Al cerrarla, marcar la
 casilla, enlazar la PR y registrar los resultados y límites de la verificación.
 Las casillas describen trabajo pendiente.
 
+- [x] **0. Preparar la verificación.** [PR de la fase 0](https://github.com/nshh1dev/itera/pull/28).
+  Protección de `main` activa,
+  [comprobaciones](verification.md) unificadas y [guía de revisión](code-review.md)
+  incorporada. Las pruebas locales verifican el rechazo de las cuatro acciones
+  editoriales sin sesión y con rol de estudiante. Playwright reconoce cuatro
+  recorridos de aceptación y una prueba de rendimiento. Su ejecución con
+  navegador y servicios queda pendiente para la fase 1.
 - [ ] **1. Auditoría y mediciones.** Comparar arranque, primera visita y
   navegación en ambos modos de Docker. Registrar la mediana, el percentil 95,
-  los bytes y las consultas por escenario. Revisar las pruebas de Inicio que
-  esperan controles antiguos y conservar la cobertura de continuidad entre cuentas.
+  los bytes y las consultas por escenario. Comprobar los recorridos de
+  aceptación de la fase 0 en el entorno autorizado.
 - [ ] **2. Servidor.** Compartir la lectura de rutas dentro de cada petición
   de Rutas y Progreso. Consultar solo los datos necesarios para navegar entre
   ejercicios y validar la ruta al guardar una visita. Ejecutar en paralelo
@@ -114,5 +121,6 @@ privilegios elevados y la recuperación de cuentas usa correo local.
 Antes de publicar, evaluar aislamiento y capacidad del ejecutor, prevención de
 abuso, límites de recursos y concurrencia, HTTPS y orígenes, recuperación privada
 de cuentas, permisos de la base de datos y restauración de respaldos. Quedan
-pendientes las decisiones de infraestructura, licencia y protección de `main`.
+pendientes las decisiones de infraestructura y licencia. La protección de
+`main` se detalla en la [guía de revisión](code-review.md#antes-de-fusionar).
 No incorporar nube, telemetría, IA ni servicios externos sin aprobación explícita.

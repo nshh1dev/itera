@@ -3,7 +3,7 @@ import { openSimpleEditor } from "../workspace";
 
 const exerciseUrl = "/ejercicios/logica-dos-parametros?lenguaje=python";
 
-test("el enunciado y los ejemplos se pueden leer antes de ejecutar JavaScript", async ({ browser, baseURL }) => {
+test("el enunciado y los ejemplos se pueden leer antes de ejecutar JavaScript", { tag: "@aceptacion" }, async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
   try {
     const page = await context.newPage();
@@ -15,7 +15,7 @@ test("el enunciado y los ejemplos se pueden leer antes de ejecutar JavaScript", 
   } finally { await context.close(); }
 });
 
-test("Ir al código mueve el foco y conserva el borrador al volver y recargar", async ({ page }) => {
+test("Ir al código mueve el foco y conserva el borrador al volver y recargar", { tag: "@aceptacion" }, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(exerciseUrl);
   await page.getByRole("button", { name: "Ir al código", exact: true }).click();

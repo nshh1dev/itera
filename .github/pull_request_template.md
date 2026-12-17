@@ -1,11 +1,14 @@
 ## Resumen
 
-Qué cambia y por qué.
+Qué problema resuelve, qué comportamiento se espera y qué áreas de riesgo toca.
 
 ## Verificación
 
-Qué comprobaciones se ejecutaron y su resultado. Indica lo que no se ejecutó y por qué.
+Qué se comprobó y con qué resultado. Explica los cambios de pruebas y las omisiones.
+En optimizaciones, incluye la comparación antes y después con el mismo escenario.
 
 ## Limitaciones
 
-Qué queda pendiente, qué no cubre la verificación y qué decisiones requieren revisión humana.
+Qué queda pendiente, qué fallos existían antes y qué decisiones requieren revisión humana.
+
+<!-- Consulta docs/code-review.md para ajustar la revisión al riesgo del cambio. -->

@@ -1,0 +1,63 @@
+# Las reglas alcanzan prefijos de comandos directos en sesiones compatibles.
+# Mantener los comandos ordinarios de verificación fuera de esta lista.
+prefix_rule(
+    pattern = [["git", "git.exe"], "reset", "--hard"],
+    decision = "prompt",
+    justification = "Comprobar la rama y preservar los cambios sin confirmar antes de restablecerla.",
+    match = [["git", "reset", "--hard", "HEAD"]],
+    not_match = [["git", "status"]],
+)
+prefix_rule(
+    pattern = [["git", "git.exe"], "clean", ["-f", "-fd", "-df", "-fx", "-fdx", "-xdf", "-xfd", "--force"]],
+    decision = "prompt",
+    justification = "Revisar primero los archivos con git clean -n. En .local viven datos privados.",
+)
+prefix_rule(
+    pattern = [["git", "git.exe"], "push", ["--force", "-f", "--force-with-lease", "--mirror"]],
+    decision = "prompt",
+    justification = "Reescribir historial publicado requiere aprobación explícita.",
+)
+prefix_rule(
+    pattern = [["git", "git.exe"], "push", "origin", ["--force", "-f", "--force-with-lease", "--mirror"]],
+    decision = "prompt",
+    justification = "Reescribir historial publicado requiere aprobación explícita.",
+)
+prefix_rule(
+    pattern = [["gh", "gh.exe"], "pr", "merge"],
+    decision = "prompt",
+    justification = "Confirmar que se solicitó fusionar esta PR y verificar el commit y las comprobaciones.",
+)
+prefix_rule(
+    pattern = [["npm", "npm.cmd"], "run", ["admin", "db:migrate", "db:seed", "docker:import-local", "docker:prepare", "setup"]],
+    decision = "prompt",
+    justification = "Verificar la instalación de destino antes de cambiar cuentas, datos o configuración.",
+)
+prefix_rule(
+    pattern = [["npm", "npm.cmd"], "run", ["content:python", "content:replace", "content:revisions", "content:paths", "content:metadata", "db:seed:users"], "--", ["--apply", "--prepare"]],
+    decision = "prompt",
+    justification = "Confirmar la base de destino y distinguir la escritura de borradores de la publicación.",
+    match = [["npm.cmd", "run", "content:python", "--", "--apply"]],
+    not_match = [["npm", "run", "content:python"]],
+)
+prefix_rule(
+    pattern = [["npx", "npx.cmd"], "prisma", ["migrate", "db"], ["deploy", "dev", "reset", "push", "seed"]],
+    decision = "prompt",
+    justification = "Revisar el destino y los cambios de esquema. Mantener la base compartida sin reinicializar.",
+)
+prefix_rule(
+    pattern = [["docker", "docker.exe"], "volume", ["prune", "rm"]],
+    decision = "prompt",
+    justification = "Los dos modos Docker de Itera comparten volúmenes persistentes.",
+)
+prefix_rule(
+    pattern = [["docker", "docker.exe"], "compose", "down", ["-v", "--volumes"]],
+    decision = "prompt",
+    justification = "Para conservar cuentas y progreso usar npm run docker:stop.",
+    match = [["docker", "compose", "down", "--volumes"]],
+    not_match = [["docker", "compose", "ps"]],
+)
+prefix_rule(
+    pattern = [["node", "node.exe"], "scripts/docker.mjs", "down", ["-v", "--volumes"]],
+    decision = "prompt",
+    justification = "Para conservar cuentas y progreso usar npm run docker:stop.",
+)

@@ -79,7 +79,7 @@ test("comprobar como invitado conserva el ejercicio y lenguaje al pedir iniciar 
   expect(new URL(page.url()).searchParams.get("volver")).toBe(href);
 });
 
-test("registrarse desde el ejercicio vuelve con ruta, lenguaje y código de invitado", async ({ page }) => {
+test("registrarse desde el ejercicio vuelve con ruta, lenguaje y código de invitado", { tag: "@aceptacion" }, async ({ page }) => {
   const email = `bienvenida-retorno-${randomUUID()}@example.test`;
   const href = exerciseHref("logica-dos-parametros", "python", "desde-cero");
   const code = "# Copia escrita antes de crear la cuenta\ndef solve(data):\n    return data['a'] + data['b']\n";
