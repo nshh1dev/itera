@@ -14,7 +14,7 @@ export const metadata = { title: "Inicio" };
 export default async function DashboardPage() {
   const user = await currentUser();
   const language = publicLanguage(user?.preference?.language);
-  const [{ recommendation, catalog, path, recent }, activity] = await Promise.all([
+  const [{ recommendation, catalog, path, paths, recent }, activity] = await Promise.all([
     getPracticeNavigation(user?.id, language),
     user ? getReviewActivity(user.id, language) : null,
   ]);
@@ -25,7 +25,8 @@ export default async function DashboardPage() {
   const started = catalog.filter(exercise => exercise.started && !exercise.solved).length;
   const recIndex = recommendation ? catalog.findIndex(exercise => exercise.id === recommendation.exercise.id) : -1;
   const nextExercises = (recIndex >= 0 ? catalog.slice(recIndex + 1) : catalog).filter(exercise => !exercise.solved).slice(0, 4);
-  const position = path && recommendation && path.total > 0 ? `${path.completed} de ${path.total}` : undefined;
+  const route = paths.find(item => item.slug === recommendation?.pathSlug);
+  const continuing = recommendation?.resume || (route && path && path.completed > 0);
 
   return <div className="page-container home-page">
     <div className="home-spread">
@@ -33,16 +34,17 @@ export default async function DashboardPage() {
       <p className="home-eyebrow">
         {user ? `Hola, ${user.name.split(" ")[0]}` : "Empieza a practicar"}
         <span aria-hidden="true"> — </span>{languageNames[language]}
-        {path && <><span aria-hidden="true"> · </span>{path.title}{position && ` · ${position}`}</>}
+        {recommendation && <><span aria-hidden="true"> · </span>{route && path
+          ? `${path.title} · ${path.completed} de ${path.total} completados` : "Práctica libre"}</>}
       </p>
       {recommendation ? <>
         <h1 className="home-title">{recommendation.exercise.title}</h1>
         <p className="home-lead"><span className="block text-sm font-bold text-primary-text">Objetivo de esta sesión</span>{exerciseSkillSummary(recommendation.exercise) || recommendation.exercise.description}</p>
         <div className="home-actions">
-          <Button asChild size="lg" className="home-cta"><Link href={exerciseHref(recommendation.exercise.slug, language, recommendation.pathSlug)}>{recommendation.resume ? "Continuar" : "Empezar"}<ArrowRight aria-hidden="true" /></Link></Button>
+          <Button asChild size="lg" className="home-cta"><Link href={exerciseHref(recommendation.exercise.slug, language, recommendation.pathSlug)}>{continuing ? "Continuar" : "Empezar"}<ArrowRight aria-hidden="true" /></Link></Button>
           {recommendation.pathSlug && <Link href={`/rutas/${recommendation.pathSlug}?lenguaje=${language}`} className="home-text-link">Ver la ruta completa</Link>}
         </div>
-        <p className="home-meta">{levelNames[recommendation.exercise.level]} · {recommendation.exercise.minutes} min{recIndex >= 0 && <> · Ejercicio {recIndex + 1} del catálogo</>}</p>
+        <p className="home-meta">{recommendation.resume && <strong className="text-primary-text">En progreso · </strong>}{levelNames[recommendation.exercise.level]} · {recommendation.exercise.minutes} min</p>
       </> : <>
         <h1 className="home-title">{complete ? "Catálogo completado" : "Sin ejercicios disponibles"}</h1>
         <p className="home-lead">{complete ? "Puedes repasar cualquier ruta." : "Tu siguiente ejercicio aparecerá aquí cuando esté disponible."}</p>
@@ -60,7 +62,9 @@ export default async function DashboardPage() {
     <dl className="home-stats">
       <div><dt>Resueltos</dt><dd>{solved}<span> / {catalog.length}</span></dd></div>
       <div><dt>En progreso</dt><dd>{started}</dd></div>
-      <div><dt>{path?.title ?? "Ruta"}</dt><dd>{path ? `${path.completed} / ${path.total}` : "—"}</dd></div>
+      <div><dt>{user && path && path.total > 0
+        ? <Link className="text-link" href={progressHref} aria-label={`Progreso de ${path.title}: ${path.completed} de ${path.total} ejercicios completados`}>{path.title}<ArrowUpRight aria-hidden="true" className="size-4" /></Link>
+        : path?.title ?? "Ruta"}</dt><dd>{path ? `${path.completed} / ${path.total}` : "—"}</dd></div>
     </dl>
 
     <div className="home-sections">
@@ -68,14 +72,14 @@ export default async function DashboardPage() {
         <div className="home-section-heading"><h2 id="home-next-title">A continuación</h2>{catalog.length > 0 && <Link href={`/ejercicios?lenguaje=${language}`} className="home-text-link">Ver catálogo<ArrowUpRight aria-hidden="true" /></Link>}</div>
         {nextExercises.length ? <ol className="home-next-list">{nextExercises.map((exercise) => (
           <li key={exercise.id}>
-            <Link href={exerciseHref(exercise.slug, language, recommendation?.pathSlug)} className="home-next-row">
+            <Link href={exerciseHref(exercise.slug, language, route?.items.some(item => item.exerciseId === exercise.id) ? route.slug : undefined)} className="home-next-row">
               <span className="home-next-number" aria-hidden="true">{String(exercise.order + 1).padStart(2, "0")}</span>
               <span className="home-next-copy"><span className="home-next-name">{exercise.title}</span><span className="home-next-desc">{exerciseSkillSummary(exercise)}</span></span>
               <span className="home-next-meta">{exercise.minutes} min</span>
               <ArrowRight className="home-next-arrow" aria-hidden="true" />
             </Link>
           </li>))}</ol>
-        : <p className="home-empty">No quedan ejercicios pendientes en este orden.</p>}
+        : <p className="home-empty">{catalog.length ? "No quedan ejercicios pendientes en este orden." : "Aún no hay ejercicios publicados."}</p>}
       </section>
 
       <section aria-labelledby="recent-title">
@@ -86,7 +90,7 @@ export default async function DashboardPage() {
               <span>{exercise.title}</span>
               {exercise.lastActivityAt && <ActivityDate date={exercise.lastActivityAt} />}
             </Link>
-          </li>))}</ul> : <p className="home-empty">Todavía no hay actividad en {languageNames[language]}. Tu primer ejercicio está arriba.</p>
+          </li>))}</ul> : <p className="home-empty">{recommendation?.resume ? "Tu ejercicio en progreso está destacado arriba." : `Todavía no hay actividad en ${languageNames[language]}.`}</p>
         : <p className="home-empty"><Link href="/registro" className="home-text-link">Crea una cuenta local</Link> para guardar tu progreso.</p>}
         {!!user?.onboardingStep && <p className="home-empty home-onboarding"><Link href="/bienvenida" className="home-text-link">Retomar mi bienvenida</Link></p>}
       </section>

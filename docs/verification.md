@@ -29,7 +29,7 @@ debe estar libre.
 
 | Comando | Preparación y alcance |
 | --- | --- |
-| `npm run test:acceptance` | Selección `@aceptacion` de la suite con doble HTTP. Comprueba Inicio entre dos cuentas, registro con borrador de invitado, lectura sin JavaScript y continuidad en móvil. Requiere el recorrido de Python activado. |
+| `npm run test:acceptance` | Selección `@aceptacion` de la suite con doble HTTP. Comprueba Inicio entre dos cuentas, entrada desde la portada y recuperación de ruta y borrador tras registrarse, lectura sin JavaScript y continuidad en móvil. Requiere el recorrido de Python activado. |
 | `npm run test:performance` | Mismo entorno de navegador. Observa la aparición del enunciado y del texto en Monaco, recursos JavaScript, movimiento y tamaño del editor. Guarda resultados en `.local/performance/`. |
 | `npm run test:e2e` | PostgreSQL, Chromium y puertos 3000/2001 libres. Doble HTTP de Piston; no ejecuta código ni verifica aislamiento. |
 | `npm run test:e2e:real` | PostgreSQL, puerto 3000 libre y Piston real en 2000. Se omite si el sandbox está apagado. |

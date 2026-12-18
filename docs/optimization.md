@@ -71,10 +71,11 @@ inicial de las esperas que también afectan a la versión compilada.
    prueba. Anotar fecha, revisión de Git, versiones y modo. Ejecutar un modo
    Docker a la vez. Los dos comparten datos, como explica la
    [guía de desarrollo](docker-development.md).
-2. Recorrer Portada → Desde cero → taller como invitado e Inicio → taller
-   con una cuenta que tenga trabajo pendiente. Medir también Rutas, Ejercicios
-   con filtros y Progreso con historial. Cuando cambie la portada, comparar
-   el tiempo total desde «Empezar» hasta poder escribir y registrar los pasos.
+2. Recorrer Portada → taller como invitado e Inicio → taller con una cuenta
+   que tenga trabajo pendiente. Comparar `invitado-*-empezar` desde la acción
+   principal hasta escribir: dos clics pasando por Desde cero en las fases 1–3
+   y uno desde la fase 4. La reapertura como invitado sigue partiendo de la ruta.
+   Medir también Rutas, Ejercicios con filtros y Progreso con historial.
 3. Realizar al menos 20 repeticiones por escenario medido y modo. Separar
    la primera compilación de desarrollo, la carga con caché vacía y las
    navegaciones posteriores. Distinguir Monaco del editor sencillo.

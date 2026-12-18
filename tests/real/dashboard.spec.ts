@@ -56,7 +56,9 @@ for (const theme of ["light", "dark"] as const) {
     const activity = page.getByRole("region", { name: "Actividad reciente", exact: true });
     await expect(next.getByRole("heading", { name: featured.exercise.versions[0].title, exact: true })).toBeVisible();
     await expect(next.getByRole("link", { name: "Continuar", exact: true })).toHaveAttribute("href", `/ejercicios/${featured.exercise.slug}?lenguaje=python&ruta=${route.slug}`);
-    await expect(next.getByText(new RegExp(`^Python · ${route.title} · \\d+ min$`))).toBeVisible();
+    await expect(next).toContainText(`Python · ${route.title} · 1 de ${available.length} completados`);
+    await expect(next).toContainText("Objetivo de esta sesión");
+    await expect(next).toContainText(/En progreso · .+ · \d+ min/);
     await expect(progress).toHaveAttribute("href", "/progreso?lenguaje=python");
     await expect(progress).toHaveAttribute("aria-label", `Progreso de ${route.title}: 1 de ${available.length} ejercicios completados`);
     await expect(activity.getByText(featured.exercise.versions[0].title, { exact: true })).toHaveCount(0);
@@ -92,13 +94,13 @@ test("dashboard sin actividad y catálogo completado no confunden empezar con re
   const userId = await account(page);
   await page.goto("/inicio");
   const next = page.getByRole("region", { name: "Tu siguiente paso", exact: true });
-  await expect(next.getByRole("link", { name: "Continuar", exact: true })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Actividad reciente" }).getByText("Aún no hay actividad reciente.")).toBeVisible();
+  await expect(next.getByRole("link", { name: "Empezar", exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Actividad reciente" })).toContainText("Todavía no hay actividad en Python.");
   const exercises = await db.exercise.findMany({ where: { published: true, versions: { some: { published: true } } }, select: { id: true } });
   await db.progress.createMany({ data: exercises.map(exercise => ({ userId, exerciseId: exercise.id, language: "python", firstPassedAt: new Date(), attempts: 1 })) });
   await page.reload();
-  await expect(next.getByRole("heading", { name: "Todo el catálogo completado" })).toBeVisible();
+  await expect(next.getByRole("heading", { name: "Catálogo completado", exact: true })).toBeVisible();
   await expect(next.getByRole("link", { name: "Continuar", exact: true })).toHaveCount(0);
   await expect(next.getByRole("link", { name: "Explorar rutas", exact: true })).toBeVisible();
-  await expect(next.getByText("Puedes repasar una ruta o practicar en otro lenguaje.", { exact: true })).toBeVisible();
+  await expect(next.getByText("Puedes repasar cualquier ruta.", { exact: true })).toBeVisible();
 });

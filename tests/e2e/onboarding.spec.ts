@@ -79,12 +79,27 @@ test("comprobar como invitado conserva el ejercicio y lenguaje al pedir iniciar 
   expect(new URL(page.url()).searchParams.get("volver")).toBe(href);
 });
 
-test("registrarse desde el ejercicio vuelve con ruta, lenguaje y código de invitado", { tag: "@aceptacion" }, async ({ page }) => {
+test("desde la portada se puede escribir en un clic, registrarse y continuar con la misma ruta y código", { tag: "@aceptacion" }, async ({ page }) => {
+  await page.goto("/");
+  const start = page.getByRole("link", { name: "Empezar a aprender", exact: true });
+  await expect(start).toHaveAttribute("href", exerciseHref("logica-saludo", "python", "desde-cero"));
+  await expect(page.getByRole("link", { name: "Explorar ejercicios", exact: true })).toHaveAttribute("href", "/ejercicios");
+  await expect(page.getByText(/Puedes escribir sin cuenta/)).toBeVisible();
+  await start.press("Enter");
+  await checkGuestReturn(page, "logica-saludo", "# Copia escrita antes de crear la cuenta\nprint('Hola')\n");
+});
+
+test("registrarse desde un enlace directo conserva el paso elegido aunque no sea el primero", async ({ page }) => {
+  await page.goto(exerciseHref("logica-dos-parametros", "python", "desde-cero"));
+  await checkGuestReturn(page, "logica-dos-parametros", "# Copia escrita antes de crear la cuenta\ndef solve(data):\n    return data['a'] + data['b']\n");
+});
+
+async function checkGuestReturn(page: Page, slug: string, code: string) {
   const email = `bienvenida-retorno-${randomUUID()}@example.test`;
-  const href = exerciseHref("logica-dos-parametros", "python", "desde-cero");
-  const code = "# Copia escrita antes de crear la cuenta\ndef solve(data):\n    return data['a'] + data['b']\n";
+  const href = exerciseHref(slug, "python", "desde-cero");
   try {
-    await page.goto(href);
+    await expect(page).toHaveURL(href);
+    const title = await page.getByRole("heading", { level: 1 }).innerText();
     await openSimpleEditor(page);
     await page.getByRole("textbox", { name: "Editor sencillo de Python" }).fill(code);
     await page.getByRole("button", { name: "Comprobar solución", exact: true }).click();
@@ -99,12 +114,26 @@ test("registrarse desde el ejercicio vuelve con ruta, lenguaje y código de invi
     await expect(page.getByRole("link", { name: "Volver a la ruta", exact: true })).toHaveAttribute("href", "/rutas/desde-cero?lenguaje=python");
     const user = await db.user.findUniqueOrThrow({ where: { email } });
     expect(user.onboardingStep).toBe(2);
-    await expect.poll(async () => (await db.draft.findFirst({ where: { userId: user.id, variant: { language: "python", version: { exercise: { slug: "logica-dos-parametros" } } } } }))?.code).toBe(code);
+    await expect.poll(async () => (await db.draft.findFirst({ where: { userId: user.id, variant: { language: "python", version: { exercise: { slug } } } } }))?.code).toBe(code);
+    await expect.poll(async () => (await db.practiceContext.findFirst({ where: { userId: user.id, language: "python", exercise: { slug } } }))?.pathSlug).toBe("desde-cero");
     expect(await db.learningProfile.count({ where: { userId: user.id } })).toBe(0);
     expect(await db.progress.count({ where: { userId: user.id } })).toBe(0);
     expect(await db.submission.count({ where: { userId: user.id } })).toBe(0);
+    await page.goto("/");
+    const resume = page.getByRole("link", { name: "Continuar", exact: true });
+    await expect(resume).toHaveAttribute("href", "/inicio");
+    await resume.click();
+    const next = page.getByRole("region", { name: "Tu siguiente paso" });
+    await expect(next.getByRole("heading", { name: title, exact: true })).toBeVisible();
+    await expect(next).toContainText("Objetivo de esta sesión");
+    await expect(next).toContainText("En progreso");
+    await expect(next.getByRole("link", { name: "Continuar", exact: true })).toHaveAttribute("href", href);
+    await next.getByRole("link", { name: "Continuar", exact: true }).press("Enter");
+    await expect(page).toHaveURL(href);
+    await openSimpleEditor(page);
+    await expect(page.getByRole("textbox", { name: "Editor sencillo de Python" })).toHaveValue(code);
   } finally { await db.user.deleteMany({ where: { email } }); }
-});
+}
 
 test("el alta sin ejercicio elige nivel intermedio y termina la bienvenida sin diagnóstico", async ({ page }) => {
   const email = `bienvenida-nueva-${randomUUID()}@example.test`;
