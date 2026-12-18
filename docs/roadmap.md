@@ -1,22 +1,28 @@
-# Plan de Itera · Consolidación de la experiencia de práctica
+# Plan de Itera · Lógica de programación y práctica
 
 Actualizado el 18 de diciembre de 2026.
 
-**El objetivo es que una persona pueda empezar Python desde cero, entender por
-qué falla un intento y volver a su código sin perderse.** Quien ya sepa qué
-quiere practicar podrá ir directamente al catálogo y trabajar a su ritmo.
+**El objetivo es aprender lógica de programación desde cero.** Usaremos Python
+para expresar y comprobar soluciones. Quien aprende debería poder entender
+un problema, seguir los datos, decidir, repetir, dividir el trabajo en partes
+y explicar por qué funciona su solución. La práctica libre sigue disponible.
 
-**Siguiente entrega · Fase 8.** Mejorar la lectura de los resultados del taller.
-Al comprobar una solución, la persona debería poder reconocer qué versión
-del código se evaluó, entender el fallo y saber qué probar a continuación.
+**Siguiente entrega · L1.** Redactar y revisar los [diez retos piloto](plan-logica-programacion.md#5-primer-lote-piloto-los-primeros-diez-retos).
+Antes de la fase 8 se revisarán también los saltos de dificultad al construir
+una cuenta atrás y al pasar de un contador a varios.
 
 ## Decisiones de esta etapa
 
 - Concentrar el esfuerzo en la página. Mantener la [instalación local](local-setup.md)
   y los dos modos de Docker, desarrollo y compilado.
-- Consolidar los [224 ejercicios de Python](recorrido-python.md), 57 módulos,
-  cuatro rutas y tres miniproyectos antes de ampliar el catálogo o añadir funciones.
-  Conservar los datos históricos de JavaScript y TypeScript.
+- Sustituir los [224 ejercicios actuales](recorrido-python.md) por un
+  [recorrido nuevo de cuatro rutas](plan-logica-programacion.md#4-mapa-de-aprendizaje).
+  Las tres primeras llevan a resolver problemas con autonomía y la cuarta permite
+  profundizar en algoritmos. El número de ejercicios dependerá de la práctica necesaria.
+- Mantener el catálogo actual durante la preparación. Al activar el nuevo recorrido
+  completo, archivar el anterior con sus versiones, borradores, intentos y progreso.
+  Cada reto nuevo empieza pendiente. Conservar el contenido personalizado y los
+  datos históricos de JavaScript y TypeScript.
 - Mantener la interfaz en español y la identidad [Atlas](DESIGN.md). Dar prioridad
   al código y a la comprensión del resultado. Las herramientas secundarias se
   podrán abrir cuando hagan falta.
@@ -30,7 +36,8 @@ del código se evaluó, entender el fallo y saber qué probar a continuación.
 
 Cada fase tendrá una rama corta y una PR en español. Al cerrarla, marcar la
 casilla, enlazar la PR y registrar los resultados y límites de la verificación.
-Las casillas describen trabajo pendiente.
+Las fases numeradas corresponden a la experiencia de práctica. Las entregas L0–L8
+corresponden a la [renovación del recorrido](plan-logica-programacion.md#9-orden-de-entrega-y-relación-con-las-fases-810).
 
 - [x] **0. Preparar la verificación.** [PR de la fase 0](https://github.com/nshh1dev/itera/pull/28).
   Protección de `main` activa,
@@ -78,7 +85,16 @@ Las casillas describen trabajo pendiente.
   La mediana del [recorrido local de archivos](optimization.md#seguimiento-de-archivos-en-la-fase-7)
   bajó de 140,4 a 42,7 ms. Pasaron 663 pruebas locales y la compilación.
   Quedó fuera la sincronización con un contenedor activo.
-- [ ] **8. Entender el resultado.** Mostrar junto al resumen si se ha editado
+- [x] **L0. Alinear la planificación.** Documentar el mapa de habilidades, el
+  piloto, los criterios de evaluación y la transición entre catálogos.
+- [ ] **L1. Revisar el piloto.** Redactar las diez fichas iniciales y comprobar
+  qué decisiones se practican antes de retirar cada ayuda en los bloques B03–B08
+  y C06–C07.
+- [ ] **L2. Preparar la transición.** Probar con datos ficticios que los borradores
+  parciales no alteran la práctica publicada y que una colisión local detiene
+  la sustitución sin perder trabajo.
+- [ ] **8. Entender el resultado.** Usar errores del piloto como ejemplos.
+  Mostrar junto al resumen si se ha editado
   el código desde el último intento, incluso con una salida larga. Si fallan
   varios ejemplos, destacar la primera diferencia visible. Si solo fallan
   pruebas ocultas, orientar a revisar las condiciones del enunciado sin
@@ -88,10 +104,25 @@ Las casillas describen trabajo pendiente.
   al código con teclado y en móvil. Comprobar en ambos editores que se conservan
   el archivo activo, la posición del cursor y el borrador al consultar una
   pista y volver. Evitar duplicar controles que ya están al alcance.
-- [ ] **10. Continuar o repasar.** Revisar el paso del taller a Inicio, Rutas
+- [ ] **L3. Desde cero.** Practicar decisiones y límites hasta poder resolver
+  el proyecto de la sala de lectura y trasladar la regla a otra situación.
+- [ ] **L4. Construye tus bases.** Practicar repetición, secuencias y cambios
+  de estado hasta resolver el recorrido del ascensor.
+- [ ] **L5. Conecta las ideas.** Separar responsabilidades, coordinar estados
+  y recuperar datos antes de combinarlos en el proyecto de la ludoteca.
+- [ ] **L6. Ve un paso más allá.** Comparar estrategias, justificar descartes
+  y elegir un método para cada pregunta de la expedición de rescate.
+- [ ] **L7. Integrar el catálogo.** Verificar el recorrido completo, la instalación
+  limpia, la actualización y el archivo con datos de prueba.
+- [ ] **10. Continuar o repasar.** Con el orden nuevo, revisar el paso del taller a Inicio, Rutas
   y Progreso al terminar un ejercicio o un módulo. Distinguir el siguiente
   paso de la ruta de un repaso opcional. Comprobar que, tras repasar un
   ejercicio resuelto, se puede retomar el pendiente con su borrador intacto.
+  Distinguir el cierre del tramo principal de la profundización opcional.
+  Repetir la aceptación de las fases 8 y 9 con el contenido definitivo.
+- [ ] **L8. Activar y comprobar.** Con autorización para la instalación concreta,
+  respaldo y validación completa en Piston, activar el nuevo recorrido y comprobar
+  el [archivo del catálogo anterior](plan-logica-programacion.md#10-sustitución-y-archivo-sin-pérdida-de-trabajo).
 
 ## Experiencia que queremos conseguir
 
@@ -125,7 +156,7 @@ y la organización por temas de [W3Schools](https://www.w3schools.com/python/pyt
 - Preservar el aislamiento por cuenta y lenguaje, los casos ocultos y los
   límites de ejecución. La [medición de Piston](runner-timing.md) cubre el
   ejecutor y deja fuera la navegación, PostgreSQL y la saturación.
-- Mantener separadas la preparación, revisión y [activación del currículo](curriculum.md).
+- Mantener separadas la preparación, revisión y [activación del currículo](recorrido-python.md).
   Conservar los borradores editoriales y actualizar el contenido sin resetear
   bases de datos. Las bases nativa y de [Docker](docker.md) son independientes.
 - La [validación con principiantes](beginner-validation.md) sigue aplazada
