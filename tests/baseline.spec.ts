@@ -187,6 +187,7 @@ test("navegación y escritura en los dos editores", { tag: "@linea-base" }, asyn
       const html = await response.text();
       await response.dispose();
       const history = { historical: html.includes(historical), archived: html.includes(archived) };
+      expect(history).toEqual({ historical: false, archived: false });
       await writeFile(`.local/performance/${label}-${i}.json`, JSON.stringify({ fixture, history, samples }));
       if (i > 0) rounds.push(samples);
       console.log(label, i, history, Math.round(samples["monaco-directo"].ms), "ms hasta escribir en Monaco");

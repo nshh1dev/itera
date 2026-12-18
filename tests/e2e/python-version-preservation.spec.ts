@@ -120,11 +120,23 @@ for (const project of [false, true]) {
     await expect(history).toContainText(oldTitle);
     await expect(history).toContainText("Resuelto");
     await history.getByRole("button", { name: "Cerrar", exact: true }).click();
-    await page.goto("/progreso?lenguaje=python");
+    const archiveRequests: string[] = [];
+    page.on("request", request => {
+      if (new URL(request.url()).pathname.startsWith("/api/progreso/archivo/")) archiveRequests.push(request.url());
+    });
+    const initial = await page.goto("/progreso?lenguaje=python");
+    expect(await initial!.text()).not.toContain("Trabajo anterior conservado");
     const archive = page.getByRole("button", { name: "Borradores de versiones anteriores", exact: true });
+    await expect(archive).toBeEnabled();
     await archive.focus(); await archive.press("Enter");
-    await page.getByRole("button", { name: `${oldTitle} · Versión 1`, exact: true }).click();
+    const record = page.getByRole("button", { name: `${oldTitle} · Versión 1`, exact: true });
+    await expect(record).toBeVisible();
+    expect(archiveRequests).toEqual([]);
+    await record.click();
     await expect(page.getByLabel(`Borrador de ${oldTitle}, versión 1`, { exact: true })).toContainText(oldCode);
+    expect(archiveRequests.length).toBeGreaterThan(0);
+    const draftId = before.drafts.find(draft => draft.variantId === python.id)!.id;
+    expect(new Set(archiveRequests.map(url => new URL(url).pathname))).toEqual(new Set([`/api/progreso/archivo/${draftId}`]));
     if (project) for (const file of oldFiles) await expect(page.getByLabel(`Borrador de ${oldTitle}, versión 1`, { exact: true })).toContainText(file.content);
     if (project) {
       await mkdir(".local/screenshots", { recursive: true });
@@ -146,8 +158,9 @@ for (const project of [false, true]) {
     }
     // El mismo defecto no debe reaparecer al retirar este ejercicio temporal.
     await db.exercise.update({ where: { id: exercise.id }, data: { published: false } });
-    await page.goto("/progreso?lenguaje=python");
-    await page.getByRole("button", { name: "Tu catálogo anterior", exact: true }).click();
+    const archived = await page.goto("/progreso?lenguaje=python&archivo=1");
+    expect(await archived!.text()).not.toContain("Trabajo anterior conservado");
+    await expect(page.getByRole("button", { name: "Tu catálogo anterior", exact: true })).toHaveAttribute("aria-expanded", "true");
     await page.getByRole("button", { name: `Borrador · ${oldTitle} · Python`, exact: true }).click();
     await page.getByRole("button", { name: `Intento · ${oldTitle} · Python`, exact: true }).click();
     for (const label of [`Código guardado de ${oldTitle}`, `Código enviado a ${oldTitle}`]) {
@@ -157,5 +170,11 @@ for (const project of [false, true]) {
     expect(await snapshot()).toEqual(before);
     expect(await db.submission.count({ where: { userId: user.id } })).toBe(1);
     expect(executions).toEqual([]);
+    await page.context().clearCookies();
+    expect((await page.request.get(archiveRequests[0])).status()).toBe(401);
+    const otherEmail = `python-version-${randomUUID()}@example.test`;
+    expect((await postAuth(page.request, "/api/auth/sign-up/email", { email: otherEmail, name: "Otra cuenta", password: randomUUID() })).ok()).toBe(true);
+    users.push((await db.user.findUniqueOrThrow({ where: { email: otherEmail } })).id);
+    for (const url of new Set(archiveRequests)) expect((await page.request.get(url)).status()).toBe(404);
   });
 }

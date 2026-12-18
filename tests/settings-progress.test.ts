@@ -61,6 +61,14 @@ test("Progreso prioriza continuidad e historial sin perder archivos, páginas o 
     assert.equal(query.where.userId, userId);
     assert.equal(query.where.language ?? query.where.variant?.language, selected);
   };
+  let pageNumber = 2;
+  const checkMetadata = (query: Parameters<typeof scoped>[0] & { skip: number; take: number; select: Record<string, unknown> }) => {
+    scoped(query);
+    assert.equal(query.skip, (pageNumber - 1) * 20);
+    assert.equal(query.take, 21);
+    assert.equal("code" in query.select, false);
+    assert.equal("files" in query.select, false);
+  };
   const key = Symbol.for("itera:test:progress-page");
   const globals = globalThis as typeof globalThis & { [key: symbol]: unknown };
   globals[key] = {
@@ -87,12 +95,21 @@ test("Progreso prioriza continuidad e historial sin perder archivos, páginas o 
         },
         count: async (query: Parameters<typeof scoped>[0]) => { scoped(query); return 2; },
       },
-      draft: { findMany: async (query: Parameters<typeof scoped>[0] & { skip: number; take: number }) => {
-        scoped(query); assert.equal(query.skip, 20); assert.equal(query.take, 21);
+      draft: { findFirst: async ({ where }: { where: { id: string; userId: string; variant: { language: string } } }) => {
+        assert.deepEqual(where, { id: where.id, userId, variant: { language: "python" } });
+        if (userId !== "titular") return null;
+        return { code: "", files: [{ path: "main.py", content: "# privado" }], variant: { versionId: where.id, version: {
+          exercise: { published: where.id !== "retirado", versions: [{ id: "actual" }] },
+        } } };
+      }, findMany: async (query: Parameters<typeof checkMetadata>[0]) => {
+        checkMetadata(query);
         return [{ id: "borrador", code: "# conservado", updatedAt: new Date("2026-10-30"), variant: { language: selected, version: { title: "Actividad antigua", number: 1 } } }];
       } },
-      submission: { findMany: async (query: Parameters<typeof scoped>[0] & { skip: number; take: number }) => {
-        scoped(query); assert.equal(query.skip, 20); assert.equal(query.take, 21);
+      submission: { findFirst: async ({ where }: { where: { id: string } }) => {
+        assert.deepEqual(where, { id: where.id, userId, diagnosticItemId: null, variant: { language: "python", version: { exercise: { published: false } } } });
+        return userId === "titular" ? { code: "# envío", files: null } : null;
+      }, findMany: async (query: Parameters<typeof checkMetadata>[0]) => {
+        checkMetadata(query);
         return [{ id: "intento", code: "# intento conservado", status: "FAILED", variant: { language: selected, version: { title: "Actividad archivada" } } }];
       } },
       exerciseVersion: { findMany: async () => [{ id: "actual" }] },
@@ -106,7 +123,7 @@ test("Progreso prioriza continuidad e historial sin perder archivos, páginas o 
         if (specifier === "server-only") return { url: "data:text/javascript,export{}", shortCircuit: true };
         if (specifier === "./db") return { url: "itera-progress:db", shortCircuit: true };
       }
-      if (parent.endsWith("/progreso/page.tsx")) {
+      if (parent.endsWith("/progreso/page.tsx") || parent.endsWith("/progreso/archivo/[id]/route.ts")) {
         const targets: Record<string, string> = { "@/server/auth": "auth", "@/server/db": "db", "@/server/practice-navigation": "navigation", "@/server/progress-history": "history", "@/components/exercise-history": "exercise" };
         if (targets[specifier]) return { url: `itera-progress:${targets[specifier]}`, shortCircuit: true };
       }
@@ -132,9 +149,11 @@ test("Progreso prioriza continuidad e historial sin perder archivos, páginas o 
         assert.ok(html.indexOf("Por ruta") < html.indexOf("Historial por ejercicio"));
         assert.equal((html.match(/data-history="true"/g) ?? []).length, 2);
         assert.match(html, /Reto 10/); assert.match(html, /Reto 11/);
-        assert.match(html, /# conservado/); assert.match(html, /# intento conservado/);
-        assert.match(html, new RegExp(`lenguaje=${language}&amp;archivo=1`));
-        assert.match(html, new RegExp(`lenguaje=${language}&amp;borradores=1`));
+        assert.doesNotMatch(html, /# conservado|# intento conservado/);
+        assert.match(html, /Actividad antigua/);
+        assert.match(html, /Actividad archivada/);
+        assert.match(html, /lenguaje=python&amp;archivo=1&amp;pagina=2&amp;borradores=2/);
+        assert.match(html, /lenguaje=python&amp;borradores=1&amp;pagina=2&amp;archivo=2/);
         assert.match(html, /Por categoría/); assert.match(html, /data-state="closed"/);
         assert.match(html, /cuenta como resuelto solo al superar la comprobación completa/);
         assert.doesNotMatch(html, /por lenguaje|Próximamente/);
@@ -143,6 +162,34 @@ test("Progreso prioriza continuidad e historial sin perder archivos, páginas o 
       const coerced = renderToStaticMarkup(await ProgressPage({ searchParams: Promise.resolve({ lenguaje: "typescript", pagina: "2", archivo: "2", borradores: "2" }) }));
       assert.match(coerced, /lenguaje=python/);
       assert.doesNotMatch(coerced, /lenguaje=typescript/);
+    });
+    await t.test("Progreso no selecciona código ni archivos al entrar sin abrir registros", async () => {
+      pageNumber = 1;
+      const html = renderToStaticMarkup(await ProgressPage({ searchParams: Promise.resolve({}) }));
+      assert.match(html, /Borradores de versiones anteriores/);
+      assert.match(html, /Tu catálogo anterior/);
+      assert.doesNotMatch(html, /# conservado|# intento conservado|archivo=1|borradores=1/);
+    });
+    await t.test("el archivo solo entrega el registro solicitado a su titular y no admite el borrador actual", async () => {
+      const { GET } = await import("../src/app/api/progreso/archivo/[id]/route");
+      const read = (id: string, type = "borrador") => GET(new Request(`http://localhost/api/progreso/archivo/${id}?tipo=${type}`), { params: Promise.resolve({ id }) });
+      userId = "titular";
+      assert.equal((await read("actual")).status, 404);
+      assert.equal((await read("anterior", "desconocido")).status, 400);
+      assert.equal((await read("x".repeat(101))).status, 400);
+      for (const id of ["anterior", "retirado"]) {
+        const response = await read(id);
+        assert.match(response.headers.get("Cache-Control") ?? "", /no-store/);
+        assert.equal(await response.json(), "main.py\n# privado");
+      }
+      assert.equal(await (await read("envio", "intento")).json(), "# envío");
+      userId = "otra";
+      for (const type of ["borrador", "intento"]) {
+        assert.equal((await read("anterior", type)).status, 404);
+        signedIn = false;
+        assert.equal((await read("anterior", type)).status, 401);
+        signedIn = true;
+      }
     });
     await t.test("los visitantes no consultan datos de cuenta", async () => {
       signedIn = false;
