@@ -85,8 +85,10 @@ corresponden a la [renovación del recorrido](plan-logica-programacion.md#9-orde
   La mediana del [recorrido local de archivos](optimization.md#seguimiento-de-archivos-en-la-fase-7)
   bajó de 140,4 a 42,7 ms. Pasaron 663 pruebas locales y la compilación.
   Quedó fuera la sincronización con un contenedor activo.
-- [x] **L0. Alinear la planificación.** Documentar el mapa de habilidades, el
-  piloto, los criterios de evaluación y la transición entre catálogos.
+- [x] **L0. Alinear la planificación.** [PR de L0](https://github.com/nshh1dev/itera/pull/37).
+  Se documentaron el mapa de habilidades, el piloto, la evaluación y la transición
+  entre catálogos. Pasaron `check:docs` y la revisión de requisitos de los 49
+  bloques. La validación con principiantes sigue pendiente.
 - [ ] **L1. Revisar el piloto.** Redactar las diez fichas iniciales y comprobar
   qué decisiones se practican antes de retirar cada ayuda en los bloques B03–B08
   y C06–C07.
