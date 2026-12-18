@@ -10,7 +10,7 @@
 
 - [Qué se está haciendo y en qué orden](#orden-de-entrega) · [Qué se ha completado](#12-entregas-completadas).
 - [Decisiones de producto](#1-decisión-y-criterio-de-éxito) · [Problemas detectados](#2-qué-justifica-el-cambio) · [Método de aprendizaje](#3-cómo-se-aprende-en-itera).
-- [Cuatro rutas y 49 bloques](#4-mapa-de-aprendizaje) · [Primeros diez retos](#5-primer-lote-piloto-los-primeros-diez-retos) · [Ejemplos](#6-dos-ejemplos-de-profundidad) · [Proyectos](#7-proyectos-que-comprueban-una-idea).
+- [Cuatro rutas y 49 bloques](#4-mapa-de-aprendizaje) · [Primeros diez retos](#5-primer-lote-piloto-los-primeros-diez-retos) · [Ejemplos](#6-ejemplos-de-progresión) · [Proyectos](#7-proyectos-que-comprueban-una-idea).
 - [Cómo redactar y evaluar](#8-contrato-de-autoría-y-evaluación) · [Un reto más](#9-un-reto-más) · [Sustitución y archivo](#10-sustitución-y-archivo-sin-pérdida-de-trabajo) · [Verificación](#11-verificación-y-límites).
 
 ## Orden de entrega
@@ -256,7 +256,7 @@ Ensayo sobre fichas, sin selector. En E1 se repiten pasos aptos ya resueltos. Pa
 
 **Salto de A01 a A03.** Con ambos bloques resueltos pero sin A02, ofrecer A03.3 para elegir un dato o V01 para ordenar. Descartar V02 y V03: falta la práctica de calcular una suma en A02.2, incluso si se resolvió A03.4 por separado. Con solo A03.4 no hay muestra compatible. «Más difícil» no elimina requisitos. Tras A01.3, si ya se está construyendo la secuencia y no hay otro grado superior compatible, ofrecer repaso o el siguiente paso de ruta.
 
-## 6. Dos ejemplos de profundidad
+## 6. Ejemplos de progresión
 
 ### 6.1 Cómo se corrige el salto de la cuenta atrás
 
@@ -636,6 +636,7 @@ Registro histórico de la experiencia de práctica y del recorrido. Las cifras s
 | [7 · Mantenimiento](https://github.com/nshh1dev/itera/pull/35) | Se retiraron `@fontsource/geist`, Nunito cursiva y código sin uso; se conservó Geist Mono. Guías actualizadas. La mediana del recorrido local de archivos pasó de 140,4 a 42,7 ms. Pasaron 663 pruebas y compilación. Quedó fuera la sincronización con un contenedor activo. | [Seguimiento de archivos](optimization.md#seguimiento-de-archivos-en-la-fase-7) |
 | [L0 · Alinear la planificación](https://github.com/nshh1dev/itera/pull/37) | Se incorporaron las cuatro rutas, 49 bloques, diez propuestas piloto, evaluación y estrategia de archivo. Pasaron `check:docs`, la revisión de dependencias y los cinco controles de la PR. Sigue pendiente la observación con principiantes. | [Mapa de aprendizaje](#4-mapa-de-aprendizaje) y [piloto](#5-primer-lote-piloto-los-primeros-diez-retos) |
 | [L0.1 · Unificar la planificación](https://github.com/nshh1dev/itera/pull/38) | Se integraron el recorrido y «Un reto más» en un único plan. Pasaron las diez comprobaciones documentales y se verificaron los 49 bloques, los diez retos piloto y los enlaces históricos. La selección automática se ensayará en L1 con ejemplos en papel. | [Criterios de autoría](#8-contrato-de-autoría-y-evaluación) y [entrenamiento](#9-un-reto-más) |
+| [L1 · Piloto editorial](https://github.com/nshh1dev/itera/pull/39) | Diez retos y tres muestras de práctica con 24 casos. Se ensayaron los saltos de bloque, la cuenta atrás y los subtotales. Pasaron 666 pruebas locales y la compilación. Quedan la revisión en el taller, Piston y la observación con principiantes. | [Fichas](#5-primer-lote-piloto-los-primeros-diez-retos), [ensayo de selección](#ensayo-de-selección-que-acompaña-a-l1) y [auditoría](../tests/python-pilot-audit.test.ts) |
 
 ### Guías de apoyo
 
