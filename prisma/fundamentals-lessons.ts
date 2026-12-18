@@ -101,7 +101,7 @@ const learningObjectives: Record<string, string> = {
   "copia-anidada": "Copiar las filas de una matriz para modificar una celda sin alterar el original.",
 };
 // Las respuestas son datos editoriales independientes de las referencias.
-export function foundation(d: Definition): SeedExercise {
+function foundation(d: Definition): SeedExercise {
   const inputDescription = d.key === "llamadas-independientes" ? "una lista de exactamente dos enteros no negativos" : contractDescriptions[d.input];
   const outputDescription = contractDescriptions[d.output];
   const objective = learningObjectives[d.key];

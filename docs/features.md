@@ -37,4 +37,6 @@ Este documento conserva el detalle de las capacidades de la aplicación. El
 - Administración con nuevas versiones, pruebas, validación de referencias y publicación.
 - Revisiones didácticas importables como borradores privados, sin sobrescribir el
   trabajo existente.
-- Temas claro/oscuro, fuentes locales Geist, navegación por teclado y adaptación móvil.
+- Temas claro y oscuro, navegación por teclado y adaptación móvil. Las
+  [fuentes locales](../src/app/fonts/README.md) son Fraunces para títulos,
+  Nunito para la interfaz y Geist Mono para el código.

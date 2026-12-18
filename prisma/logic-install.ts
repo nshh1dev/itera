@@ -10,7 +10,7 @@ import type { Json } from "../src/lib/types";
 const json = (value: unknown) => value === null ? Prisma.JsonNull : value as Exclude<Json, null>;
 const include = { versions: { orderBy: { number: "desc" as const }, take: 1, include: { variants: { include: { tests: true } } } } };
 
-export function validateLogicCatalog() {
+function validateLogicCatalog() {
   const entries = logicExercises.map((exercise, order) => ({ slug: exercise.slug, order }));
   for (const exercise of logicExercises) {
     const content = seedVersionContent(exercise);

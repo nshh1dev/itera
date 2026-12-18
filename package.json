@@ -51,7 +51,6 @@
     "runner:setup": "node --env-file-if-exists=.env scripts/piston.mjs"
   },
   "dependencies": {
-    "@fontsource/geist": "^5.2.0",
     "@fontsource/geist-mono": "^5.2.0",
     "@monaco-editor/react": "^4.7.0",
     "@prisma/adapter-pg": "7.10.0",

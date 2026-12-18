@@ -68,7 +68,7 @@ const standaloneProblems: Record<string, string> = {
   "agenda-almacenamiento": "Agenda, hito 2: incorpora almacenamiento. Recibes una lista de comandos con accion y titulo. crear añade al final una tarea con ese titulo y hecha en falso; completar cambia hecha a verdadero en las tareas de ese título, sin crear ninguna si no existe. Los títulos nuevos son no vacíos y únicos; ignora acciones desconocidas. Empieza cargando estado.json, con leer pendiente, solo si aún no existe guardado.json; en caso contrario recupera este último. Aplica los comandos, guarda en guardado.json y reabre la instantánea. Devuelve la lista completa de tareas en orden de creación, incluidas las anteriores. No reinicies la lista a vacío en main.",
   "agenda-regresion": "Agenda, hito 3: corrige la conexión y conserva pruebas. Recibes una lista de comandos con accion y titulo: crear añade al final una tarea con ese titulo y hecha en falso; completar marca las tareas de ese título sin crear otras; ignora acciones desconocidas. Los títulos nuevos son no vacíos y únicos. Carga guardado.json si existe; si no, estado.json con leer pendiente. El fragmento defectuoso aplicar([], comandos) pierde ese estado: conecta cargar con aplicar antes de guardar y reabrir guardado.json. Devuelve todas las tareas recuperadas en orden de creación. Conserva leer pendiente ante comandos vacíos y añade una prueba de completar dos veces sin duplicar ni borrar tareas.",
 };
-export function projectLesson(d: ProjectOptions) {
+function projectLesson(d: ProjectOptions) {
   const problem = standaloneProblems[d.key] ?? d.problem;
   const produced = producedFiles[d.key];
   const persistence = persistentResults[d.key];

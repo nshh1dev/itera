@@ -1,6 +1,6 @@
 import type { Json, RuntimeMode } from "../src/lib/types";
 
-export type PythonLesson = {
+type PythonLesson = {
   key: string; task: string; objective: string; theory: string; code: string; starter: string;
   cases: [Json, Json][]; hints: [string, string, string]; explanation: string;
   runtimeMode: RuntimeMode;

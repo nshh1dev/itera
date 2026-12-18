@@ -6,9 +6,9 @@ Actualizado el 18 de diciembre de 2026.
 qué falla un intento y volver a su código sin perderse.** Quien ya sepa qué
 quiere practicar podrá ir directamente al catálogo y trabajar a su ritmo.
 
-**Siguiente entrega · Fase 7.** Revisar dependencias, código sin uso y
-documentación desactualizada. Medir el seguimiento de archivos en desarrollo
-antes de decidir si conviene modificarlo.
+**Siguiente entrega · Fase 8.** Evaluar qué requisitos y pruebas faltan para
+abrir el registro al público. El despliegue sigue pendiente de una decisión
+explícita.
 
 ## Decisiones de esta etapa
 
@@ -73,10 +73,12 @@ Las casillas describen trabajo pendiente.
   662 pruebas locales y [31 recorridos por modo de Docker](browser-interaction.md#taller-de-la-fase-6),
   incluidos proyectos multarchivo, conflictos de borradores y recuperación del
   envío al salir del repaso.
-- [ ] **7. Mantenimiento.** Confirmar si se puede retirar `@fontsource/geist`
-  conservando Geist Mono. Revisar código sin consumidores y documentación
-  desactualizada. Medir el seguimiento de archivos en desarrollo y optimizarlo
-  si aporta una mejora sin perder ediciones, altas, renombrados ni borrados.
+- [x] **7. Mantenimiento.** [PR de la fase 7](https://github.com/nshh1dev/itera/pull/35).
+  Se retiraron `@fontsource/geist`, Nunito cursiva y código sin uso. El
+  editor conserva Geist Mono. Se actualizaron las guías de práctica y fuentes.
+  La mediana del [recorrido local de archivos](optimization.md#seguimiento-de-archivos-en-la-fase-7)
+  bajó de 140,4 a 42,7 ms. Pasaron 663 pruebas locales y la compilación.
+  Quedó fuera la sincronización con un contenedor activo.
 - [ ] **8. Evaluación para la web pública.** Documentar riesgos, requisitos
   y pruebas pendientes para abrir el registro a cualquier persona. Mantener
   el despliegue aplazado hasta una decisión explícita.

@@ -1,5 +1,5 @@
 // Pasos de ejemplos fijos. Nunca se interpreta en el navegador el código del editor.
-export type Frame = { line: number; state: string; note: string };
+type Frame = { line: number; state: string; note: string };
 
 export const traces: { title: string; lines: string[]; steps: Frame[] }[] = [
   {

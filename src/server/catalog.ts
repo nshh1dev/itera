@@ -19,7 +19,7 @@ export async function getCatalog(userId?: string, language: Language = "python")
 
 // Una lectura común por llamada, sin caché global ni datos compartidos entre cuentas.
 // El orden de salida corresponde al de los lenguajes solicitados.
-export async function getCatalogs(userId?: string, requestedLanguages: readonly Language[] = languages): Promise<ExerciseCard[][]> {
+async function getCatalogs(userId: string | undefined, requestedLanguages: readonly Language[]): Promise<ExerciseCard[][]> {
   const [exercises, activities] = await Promise.all([db.exercise.findMany({
     where: { published: true, versions: { some: { published: true } } }, orderBy: { order: "asc" },
     select: { id: true, slug: true, category: true, order: true,
