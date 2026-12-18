@@ -86,7 +86,7 @@ test("el cuaderno, el mapa y la comparación conservan el contenido al volver a 
     await expect(note).toHaveValue("Nota reciente");
     await note.fill("Nota editada");
     await page.getByRole("button", { name: "Probar mis datos" }).click();
-    const prediction = page.getByLabel("Mi predicción", { exact: true });
+    const prediction = page.getByRole("textbox", { name: "Mi predicción", exact: true });
     await prediction.fill("42");
     await page.getByRole("tab", { name: "Ayudas" }).click();
     await expect(note).toBeHidden();
