@@ -6,15 +6,14 @@ Actualizado el 18 de diciembre de 2026.
 qué falla un intento y volver a su código sin perderse.** Quien ya sepa qué
 quiere practicar podrá ir directamente al catálogo y trabajar a su ritmo.
 
-**Siguiente entrega · Fase 8.** Evaluar qué requisitos y pruebas faltan para
-abrir el registro al público. El despliegue sigue pendiente de una decisión
-explícita.
+**Siguiente entrega · Fase 8.** Mejorar la lectura de los resultados del taller.
+Al comprobar una solución, la persona debería poder reconocer qué versión
+del código se evaluó, entender el fallo y saber qué probar a continuación.
 
 ## Decisiones de esta etapa
 
-- Concentrar el esfuerzo en la página. Mantener la [instalación actual](local-setup.md)
-  y los dos modos de Docker, desarrollo y compilado. Evaluar más adelante cómo
-  facilitar la instalación a otras personas.
+- Concentrar el esfuerzo en la página. Mantener la [instalación local](local-setup.md)
+  y los dos modos de Docker, desarrollo y compilado.
 - Consolidar los [224 ejercicios de Python](recorrido-python.md), 57 módulos,
   cuatro rutas y tres miniproyectos antes de ampliar el catálogo o añadir funciones.
   Conservar los datos históricos de JavaScript y TypeScript.
@@ -79,9 +78,20 @@ Las casillas describen trabajo pendiente.
   La mediana del [recorrido local de archivos](optimization.md#seguimiento-de-archivos-en-la-fase-7)
   bajó de 140,4 a 42,7 ms. Pasaron 663 pruebas locales y la compilación.
   Quedó fuera la sincronización con un contenedor activo.
-- [ ] **8. Evaluación para la web pública.** Documentar riesgos, requisitos
-  y pruebas pendientes para abrir el registro a cualquier persona. Mantener
-  el despliegue aplazado hasta una decisión explícita.
+- [ ] **8. Entender el resultado.** Mostrar junto al resumen si se ha editado
+  el código desde el último intento, incluso con una salida larga. Si fallan
+  varios ejemplos, destacar la primera diferencia visible. Si solo fallan
+  pruebas ocultas, orientar a revisar las condiciones del enunciado sin
+  revelar datos ni adivinar la causa. Distinguir estos casos de un error
+  de Python, un concepto pendiente o una ejecución interrumpida.
+- [ ] **9. Corregir y volver a probar.** Facilitar el regreso desde Resultados
+  al código con teclado y en móvil. Comprobar en ambos editores que se conservan
+  el archivo activo, la posición del cursor y el borrador al consultar una
+  pista y volver. Evitar duplicar controles que ya están al alcance.
+- [ ] **10. Continuar o repasar.** Revisar el paso del taller a Inicio, Rutas
+  y Progreso al terminar un ejercicio o un módulo. Distinguir el siguiente
+  paso de la ruta de un repaso opcional. Comprobar que, tras repasar un
+  ejercicio resuelto, se puede retomar el pendiente con su borrador intacto.
 
 ## Experiencia que queremos conseguir
 
@@ -120,17 +130,3 @@ y la organización por temas de [W3Schools](https://www.w3schools.com/python/pyt
   bases de datos. Las bases nativa y de [Docker](docker.md) son independientes.
 - La [validación con principiantes](beginner-validation.md) sigue aplazada
   hasta coordinar participantes. No hay resultados de sesiones reales.
-
-## Horizonte de publicación
-
-La meta futura es una web pública donde cualquier persona pueda registrarse y
-practicar Python. Hoy Itera sigue siendo local. La [revisión de seguridad](security.md)
-identifica dos límites importantes para ese cambio. Piston se ejecuta con
-privilegios elevados y la recuperación de cuentas usa correo local.
-
-Antes de publicar, evaluar aislamiento y capacidad del ejecutor, prevención de
-abuso, límites de recursos y concurrencia, HTTPS y orígenes, recuperación privada
-de cuentas, permisos de la base de datos y restauración de respaldos. Quedan
-pendientes las decisiones de infraestructura y licencia. La protección de
-`main` se detalla en la [guía de revisión](code-review.md#antes-de-fusionar).
-No incorporar nube, telemetría, IA ni servicios externos sin aprobación explícita.
