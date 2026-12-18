@@ -1,6 +1,6 @@
 import type { Language } from "../src/lib/types";
 
-export type LearningModule = {
+type LearningModule = {
   slug: string; path: string; title: string; objective: string; theory: string;
   examples: Record<Language, string>; readiness: string[]; slugs: string[];
 };
@@ -95,5 +95,4 @@ export const learningModules: LearningModule[] = [
 ];
 
 export function modulesForPath(path: string) { return learningModules.filter(module => module.path === path); }
-export function moduleForExercise(slug: string) { return learningModules.find(module => module.slugs.includes(slug)); }
 export function stepsForPath(path: string) { return modulesForPath(path).flatMap(module => module.slugs); }

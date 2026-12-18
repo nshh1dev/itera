@@ -60,6 +60,11 @@ Se excluyen secretos `.env*`, `.local`, `.git`, `.next`, `node_modules`, `src/ge
 
 Windows usa sondeo de contenido desde Node y copias mediante Docker: los eventos de archivos de Windows en sistemas de archivos montados no son fiables para Compose Watch ejecutado dentro de WSL. No necesita un puerto del motor Docker ni montar su socket dentro de la app. Un archivo de exclusión mutua en `.local/docker-development.lock` impide dos sincronizadores a la vez. Si un cierre forzado deja ese archivo, comprobar que ya no existe el proceso indicado antes de retirarlo; no eliminarlo con un seguimiento activo.
 
+Cada sondeo lee hasta ocho archivos a la vez y compara su contenido mediante
+SHA-256. Así detecta también ediciones que conservan el tamaño y la fecha de
+modificación. La [medición en Windows](optimization.md#seguimiento-de-archivos-en-la-fase-7)
+se limita a la lectura local.
+
 En Linux, con el proyecto y Docker preparados, puede utilizarse Compose Watch directamente:
 
 ```sh

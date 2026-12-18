@@ -435,6 +435,26 @@ separar la primera ronda de navegación y calcular la mediana (promedio de los p
   y 268 ms. La prueba aislada mide el seguimiento de archivos en desarrollo;
   el sincronizador de Windows no estaba activo en las series de Docker.
 
+### Seguimiento de archivos en la fase 7
+
+El 18 de diciembre de 2026 se comparó `sourceSnapshot` de `4c56e10` con la
+[lectura por lotes](../scripts/docker-watch.mjs) en Windows y Node 24.16.0.
+Ambas versiones recorrieron los mismos 514 archivos (4 220 514 bytes) desde
+la raíz. Se descartó el calentamiento y se alternó el orden de ejecución
+durante 20 rondas. En cada una coincidieron las rutas, su orden y todos
+los valores SHA-256.
+
+| Lectura | Mediana | p95 |
+| --- | ---: | ---: |
+| Un archivo por vez | 140,4 ms | 147,3 ms |
+| Hasta ocho archivos a la vez | 42,7 ms | 45,4 ms |
+
+Cada sondeo sigue leyendo el contenido completo. Las
+[pruebas del seguimiento](../tests/docker-watch.test.ts) cubren ediciones
+con el mismo tamaño y fecha, altas, renombrados, borrados y exclusiones.
+La medición abarca solo el recorrido en el host. Quedan fuera la espera de
+un segundo, las consultas a Docker, la copia al contenedor y la recarga de Next.js.
+
 ### Regresiones que se deben evitar
 
 Perfilar escritura con resultados visibles y arrastres antes de añadir cachés,

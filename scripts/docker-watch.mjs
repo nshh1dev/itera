@@ -3,6 +3,7 @@ import { lstat, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 const directories = ["src", "public", "prisma", "scripts", "tests"];
+const batchSize = 8;
 const rebuild = new Set(["package.json", "package-lock.json", "docker/Dockerfile", ".dockerignore", ".npmrc"]);
 const restart = new Set(["next.config.ts", "tsconfig.json", "postcss.config.mjs", "prisma.config.ts"]);
 
@@ -20,7 +21,7 @@ export function watchAction(path) {
 
 /** @param {string} root */
 export async function sourceSnapshot(root) {
-  const files = new Map();
+  const paths = [];
   /** @param {string} relative */
   async function visit(relative) {
     let entries;
@@ -33,19 +34,29 @@ export async function sourceSnapshot(root) {
       const path = `${relative}/${entry.name}`;
       if (watchAction(path) === "ignore" || entry.isSymbolicLink()) continue;
       if (entry.isDirectory()) await visit(path);
-      else if (entry.isFile()) await record(path);
+      else if (entry.isFile()) paths.push(path);
     }
   }
   /** @param {string} relative */
-  async function record(relative) {
+  async function digest(relative) {
+    const path = join(root, relative);
     try {
-      if ((await lstat(join(root, relative))).isSymbolicLink()) return;
-      files.set(relative, createHash("sha256").update(await readFile(join(root, relative))).digest("hex"));
+      if (!(await lstat(path)).isFile()) return;
+      return createHash("sha256").update(await readFile(path)).digest("hex");
     }
     catch (error) { if (error.code !== "ENOENT") throw error; }
   }
   for (const directory of directories) await visit(directory);
-  for (const file of [...rebuild, ...restart]) await record(file);
+  paths.push(...rebuild, ...restart);
+  // Acotar los archivos abiertos y conservar el orden de recorrido al sincronizar.
+  const files = new Map();
+  for (let i = 0; i < paths.length; i += batchSize) {
+    const batch = paths.slice(i, i + batchSize);
+    const hashes = await Promise.all(batch.map(digest));
+    hashes.forEach((hash, index) => {
+      if (hash !== undefined) files.set(batch[index], hash);
+    });
+  }
   return files;
 }
 

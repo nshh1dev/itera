@@ -15,11 +15,11 @@ No se reinterpretan las identidades retiradas como ejercicios del catálogo nuev
 
 ## Inicio y contexto
 
-«Tu siguiente paso» busca primero el pendiente iniciado con actividad más reciente
-del lenguaje seleccionado. Después continúa según su contexto de ruta o su orden
-curricular; sin actividad, utiliza el punto de partida del perfil y, como respaldo,
+«Tu siguiente paso» da prioridad al ejercicio de Python en progreso con la
+actividad más reciente. Después continúa según la ruta o el orden curricular.
+Si falta actividad, utiliza el punto de partida del perfil y, como respaldo,
 el primer pendiente disponible. La lista de Rutas usa esta misma recomendación
-para destacar la ruta correspondiente; no calcula otra a partir de visitas.
+para destacar la ruta correspondiente.
 
 Las flechas anterior/siguiente recorren posiciones contiguas de la ruta activa
 o del catálogo del lenguaje, incluidos los ejercicios resueltos. No se confunden
@@ -49,9 +49,9 @@ borradores, soluciones, intentos ni finalizaciones existentes.
 
 ## Pantallas
 
-- **Editor:** reto, condiciones y ejemplos visibles. En Python, objetivos,
-  teoría/ejemplo del módulo y coste quedan en «Teoría y objetivos», cerrado
-  inicialmente; JavaScript/TypeScript conservan su presentación anterior.
+- El **editor** muestra el reto, las condiciones y los ejemplos. En
+  [Ayudas](editor-help.md), «Teoría y objetivos» se abre a petición y reúne
+  los objetivos, la teoría, el ejemplo del módulo y el coste orientativo.
   Repaso previo opcional plegado, pistas de una en una y solución voluntaria en
   un desplegable. Consultar ayuda no completa el ejercicio. Los diagnósticos técnicos quedan disponibles
   detrás de una orientación breve. Se conservan paneles ajustables, atajos,

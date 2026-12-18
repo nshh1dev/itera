@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, writeFile, rm, rename } from "node:fs/promises";
+import { mkdtemp, mkdir, writeFile, rm, rename, utimes } from "node:fs/promises";
 import { join } from "node:path";
 import { composeArgs, dockerCommand } from "../scripts/docker-command.mjs";
 import { sourceChanges, sourceSnapshot, watchAction } from "../scripts/docker-watch.mjs";
@@ -39,12 +39,38 @@ test("el snapshot detecta ediciones, altas, renombrados y borrados sin copiar se
     await writeFile(join(root, "src/a.ts"), "editado");
     await writeFile(join(root, "src/b.ts"), "nuevo");
     const changed = await sourceSnapshot(root);
-    assert.equal(sourceChanges(before, changed).length, 3);
-    assert.ok(sourceChanges(before, changed).some(change => change.path === "docker/Dockerfile" && change.action === "rebuild"));
+    assert.deepEqual(sourceChanges(before, changed), [
+      { path: "src/a.ts", action: "sync", deleted: false },
+      { path: "src/b.ts", action: "sync", deleted: false },
+      { path: "docker/Dockerfile", action: "rebuild", deleted: false },
+    ]);
     await rename(join(root, "src/b.ts"), join(root, "src/c.ts"));
     await rm(join(root, "src/a.ts"));
     const changes = sourceChanges(changed, await sourceSnapshot(root));
-    assert.equal(changes.filter(change => change.deleted).length, 2);
-    assert.ok(changes.some(change => change.path === "src/c.ts" && !change.deleted));
+    assert.deepEqual(changes.sort((a, b) => a.path.localeCompare(b.path)), [
+      { path: "src/a.ts", action: "sync", deleted: true },
+      { path: "src/b.ts", action: "sync", deleted: true },
+      { path: "src/c.ts", action: "sync", deleted: false },
+    ]);
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test("varios lotes conservan el orden y detectan cambios de contenido con igual tamaño y fecha", async () => {
+  await mkdir(".local", { recursive: true });
+  const root = await mkdtemp(".local/docker-watch-test-");
+  try {
+    await mkdir(join(root, "src"));
+    const paths = Array.from({ length: 19 }, (_, i) => `src/archivo-${i}.ts`);
+    const date = new Date("2026-01-01T00:00:00Z");
+    const target = paths.at(-1)!;
+    for (const path of paths) await writeFile(join(root, path), path);
+    await utimes(join(root, target), date, date);
+    const before = await sourceSnapshot(root);
+    assert.deepEqual(new Set(before.keys()), new Set(paths));
+    await writeFile(join(root, target), target.toUpperCase());
+    await utimes(join(root, target), date, date);
+    const after = await sourceSnapshot(root);
+    assert.deepEqual([...after.keys()], [...before.keys()]);
+    assert.deepEqual(sourceChanges(before, after), [{ path: target, action: "sync", deleted: false }]);
   } finally { await rm(root, { recursive: true, force: true }); }
 });
