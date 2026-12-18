@@ -17,8 +17,20 @@ lectura compartida y el aislamiento de la actividad entre cuentas. El número
 de llamadas a Prisma por sí solo no indica cuántas consultas SQL se ejecutan
 ni cuánto tarda la página.
 
-La práctica solapa ejercicio, catálogo y ruta; el historial empieza cuando se
-conoce el ejercicio. Se descartó separar la lectura de una variante de sus
+El taller solapa ejercicio, índice de navegación y ruta; el historial empieza
+cuando se conoce el ejercicio. El índice carga identificador, slug y título de la
+última versión publicada en el lenguaje. El taller consulta el progreso y el
+borrador del ejercicio abierto. Los proyectos que permiten continuar desde un
+paso anterior también recuperan su borrador. Al recordar una visita, se valida
+la variante publicada y, si hay ruta, se contrasta el ejercicio con la ruta
+guardada y la señal de activación del currículo. Así se conserva la proyección
+de Python y los ejercicios propios sin leer la actividad de todo el catálogo.
+
+Rutas y Progreso usan las rutas ya proyectadas por `getPracticeNavigation`
+en esa petición. Inicio y Progreso consultan los datos de repaso a la vez que
+la navegación y calculan la sugerencia al disponer del catálogo.
+
+Se descartó separar la lectura de una variante de sus
 metadatos: la medición local añadió latencia por una consulta adicional sin
 reducir el payload que recibía el cliente. Se conserva la lectura original de
 variantes, con selección de versión publicada y filtrado de casos visibles.
@@ -73,6 +85,65 @@ inicial de las esperas que también afectan a la versión compilada.
 5. Resumir los resultados en la PR de la fase y enlazarla desde el plan.
    Mantener las trazas locales fuera de Git y excluir código personal,
    credenciales y datos de sesión de los informes.
+
+### Resultados de la fase 2
+
+**Se redujeron las consultas, pero no se acortó la navegación.** El 18 de
+diciembre se repitió el protocolo de la fase 1 en ambos modos de Docker con
+los mismos datos de prueba. En los 20 documentos de cada escenario por modo,
+Rutas y Progreso pasaron de dos lecturas de rutas a una. La acción posterior
+que guarda la visita se verificó por su resultado, fuera del recuento de GET.
+
+| Documento | Operaciones Prisma antes → después | SQL antes → después |
+| --- | ---: | ---: |
+| Rutas | 12 → 11 | 22 → 20 |
+| Progreso | 22 → 21 | 43 → 41 |
+| Taller de saludo sin sesión | 4 → 3 | 12 → 8 |
+| Taller con borrador | 10 → 8 | 26 → 20 |
+| Inicio | 13 → 13 | 22 → 22 |
+
+Mediana / p95 en ms, antes → después, 20 rondas tras el calentamiento.
+La última columna compara la mediana de bytes transferidos en compilado.
+
+| Escenario | Desarrollo | Compilado | Compilado (B) |
+| --- | ---: | ---: | ---: |
+| Inicio → Continuar visible | 346 / 391 → 356 / 459 | 138 / 181 → 155 / 167 | 602 979 → 602 981 |
+| Rutas | 364 / 370 → 366 / 414 | 332 / 349 → 333 / 349 | 6 914 → 6 913 |
+| Ejercicios | 365 / 367 → 367 / 398 | 333 / 336 → 334 / 350 | 5 312 → 5 311 |
+| Progreso | 384 / 404 → 387 / 450 | 348 / 353 → 351 / 353 | 19 335 → 19 345 |
+| Desde cero → Monaco | 1 093 / 1 181 → 1 127 / 1 264 | 853 / 954 → 854 / 904 | 1 359 185 → 1 359 723 |
+| Continuar → Monaco | 1 151 / 1 258 → 1 204 / 1 248 | 868 / 1 005 → 885 / 977 | 1 392 722 → 1 393 255 |
+| Monaco directo | 1 386 / 1 443 → 1 382 / 1 449 | 960 / 1 093 → 1 003 / 1 064 | 1 997 078 → 1 997 066 |
+| Recarga de Monaco | 916 / 1 002 → 938 / 1 073 | 702 / 735 → 708 / 751 | 24 341 → 24 327 |
+| Sencillo directo | 622 / 662 → 621 / 1 068 | 290 / 322 → 303 / 311 | 765 026 → 765 016 |
+
+Las medianas de entrada directa en compilado subieron 43 ms con Monaco y
+13 ms con el sencillo, aunque bajaron sus p95. Ambos mantienen las metas de
+apertura y recarga. Las series no se alternaron y también varió la portada,
+de 151 a 160 ms. En desarrollo hubo picos simultáneos en varias páginas:
+en la ronda 11, la portada previa al editor sencillo tardó 3 541 ms y Rutas
+2 468 ms. Se conservaron las muestras. No se aisló la causa de esos picos.
+
+Para localizar la espera de navegación se hicieron otras 20 rondas en
+compilado. Se comparó el clic, el `responseEnd` de la petición `_rsc` del
+destino y la aparición del enlace. Hubo una respuesta de ese tipo por clic.
+
+| Destino | Clic → fin de respuesta (ms) | Fin de respuesta → enlace (ms) |
+| --- | ---: | ---: |
+| Rutas | 31 / 37 | 304 / 315 |
+| Ejercicios | 28 / 36 | 308 / 321 |
+| Progreso | 42 / 57 | 308 / 312 |
+
+El tramo posterior a la respuesta ya supera los 300 ms. En la fase 3 conviene
+medir cuándo se reemplaza el estado de carga por el contenido y cuándo se
+puede interactuar. Esta observación no distingue renderizado, planificación
+de la transición y coste de la automatización.
+
+Pasaron los cuatro recorridos de aceptación, movimiento y arrastre en ambos
+modos. El recorrido entre cuentas comprueba ahora la apertura de un repaso,
+el siguiente ejercicio y que una visita sin ruta válida limpia la anterior.
+En compilado se verificaron además el orden de las cuatro rutas, Python como
+lenguaje público y dos recorridos multarchivo, uno con Piston real.
 
 ### Resultados de la fase 1 · 17 de diciembre de 2026
 

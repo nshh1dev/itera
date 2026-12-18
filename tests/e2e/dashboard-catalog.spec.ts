@@ -42,6 +42,12 @@ test("Inicio conserva la recomendación y el progreso de Python al cambiar de cu
     await expect(next).toContainText("Python");
     await expect(next).toContainText(`${path.title} · 1 de ${exercises.length}`);
     await expect(next.getByRole("link", { name: "Ver la ruta completa" })).toHaveAttribute("href", "/rutas/desde-cero?lenguaje=python");
+    const first = exerciseHref(exercises[0].slug, "python", path.slug);
+    const review = `${first}&repaso=1`;
+    await page.goto(review);
+    await expect(page.getByRole("link", { name: "Volver a mi borrador" })).toHaveAttribute("href", first);
+    await expect(page.getByRole("link", { name: "Ejercicio siguiente" })).toHaveAttribute("href", exerciseHref(exercises[1].slug, "python", path.slug));
+    expect(await db.practiceContext.count({ where: { userId: user.id, exerciseId: exercises[0].id } })).toBe(0);
     expect(await db.progress.count({ where: { userId: user.id } })).toBe(1);
     await page.context().clearCookies();
     expect((await postAuth(page.request, "/api/auth/sign-up/email", { name: "Otra cuenta temporal", email: emails[1], password: "Itera-catalogo-local-97531" })).ok()).toBe(true);
@@ -50,5 +56,17 @@ test("Inicio conserva la recomendación y el progreso de Python al cambiar de cu
     await expect(next).toContainText(`${path.title} · 0 de ${exercises.length}`);
     await expect(next.getByRole("link", { name: "Continuar", exact: true })).toHaveCount(0);
     await expect(page.getByRole("region", { name: "Actividad reciente", exact: true })).toContainText("Todavía no hay actividad en Python.");
+    const other = await db.user.findUniqueOrThrow({ where: { email: emails[1] } });
+    await page.goto(review);
+    const visit = () => db.practiceContext.findUnique({
+      where: { userId_exerciseId_language: { userId: other.id, exerciseId: exercises[0].id, language: "python" } },
+      select: { pathSlug: true },
+    });
+    await expect.poll(visit).toEqual({ pathSlug: path.slug });
+    await expect(page.getByRole("link", { name: "Volver a mi borrador" })).toHaveCount(0);
+    await page.goto(exerciseHref(exercises[0].slug, "python", "primeros-pasos"));
+    await expect(page.getByRole("link", { name: "Volver a ejercicios" })).toHaveAttribute("href", "/ejercicios?lenguaje=python");
+    await expect.poll(visit).toEqual({ pathSlug: null });
+    expect(await db.progress.count({ where: { userId: other.id } })).toBe(0);
   } finally { await db.user.deleteMany({ where: { email: { in: emails } } }); }
 });

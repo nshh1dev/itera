@@ -3,7 +3,14 @@ import { db } from "./db";
 import { languages, type ExerciseCard, type Language } from "@/lib/types";
 import { learningPaths } from "@/lib/learning-paths";
 import { orderLanguageCatalog } from "@/lib/language-curriculum";
-import { hasPythonCurriculum, pythonCurriculumMarker, pythonStepMetadata } from "@/lib/python-curriculum";
+import { hasPythonCurriculum, pythonStepMetadata } from "@/lib/python-curriculum";
+
+const ranks = new Map(learningPaths.flatMap(path => path.slugs ?? []).map((slug, index) => [slug, index]));
+
+// Los ejercicios personalizados conservan el orden de la base tras los curriculares.
+function inCurriculumOrder<T extends { slug: string }>(entries: T[]) {
+  return entries.sort((a, b) => (ranks.get(a.slug) ?? ranks.size) - (ranks.get(b.slug) ?? ranks.size));
+}
 
 export async function getCatalog(userId?: string, language: Language = "python"): Promise<ExerciseCard[]> {
   const [catalog] = await getCatalogs(userId, [language]);
@@ -23,11 +30,7 @@ export async function getCatalogs(userId?: string, requestedLanguages: readonly 
     where: { language, version: { exercise: { published: true } }, OR: [{ drafts: { some: { userId } } }, { submissions: { some: { userId, diagnosticItemId: null } } }] },
     select: { version: { select: { exerciseId: true } }, drafts: { where: { userId }, select: { updatedAt: true } }, submissions: { where: { userId, diagnosticItemId: null }, orderBy: { createdAt: "desc" }, take: 1, select: { createdAt: true } } },
   }) : []))]);
-  const curriculum = learningPaths.flatMap(path => path.slugs ?? []);
-  exercises.sort((a, b) => {
-    const rank = (slug: string) => { const index = curriculum.indexOf(slug); return index < 0 ? curriculum.length : index; };
-    return rank(a.slug) - rank(b.slug);
-  });
+  inCurriculumOrder(exercises);
   return requestedLanguages.map((language, languageIndex) => {
     const drafts = new Map<string, string>();
     const submissions = new Map<string, string>();
@@ -56,34 +59,47 @@ export async function getCatalogs(userId?: string, requestedLanguages: readonly 
       const continuationAt = completed ? [draft, completed].filter(Boolean).sort().at(-1) : lastActivityAt;
       return [{ id: e.id, slug: e.slug, category: e.category, order: 0, ...metadata, solved: !!active?.firstPassedAt, started: !!lastActivityAt || (active?.attempts ?? 0) > 0, solvedOther: !!other?.firstPassedAt, lastActivityAt, lastSubmissionAt, continuationAt }];
     });
+    const python = language === "python" && hasPythonCurriculum(entries);
     return orderLanguageCatalog(entries, language).map((entry, order) => {
-      const category = language === "python" && hasPythonCurriculum(entries) ? pythonStepMetadata(entry.slug)?.category ?? entry.category : entry.category;
+      const category = python ? pythonStepMetadata(entry.slug)?.category ?? entry.category : entry.category;
       return { ...entry, category, order };
     });
   });
 }
 
-export async function getExercise(slug: string, language: Language, userId?: string) {
-  const [exercise, pythonCurriculum] = await Promise.all([
-    db.exercise.findUnique({
-      where: { slug, published: true },
-      select: { id: true, slug: true, category: true,
-        versions: { where: { published: true }, orderBy: { number: "desc" }, select: {
-          id: true, title: true, statement: true, constraints: true, hints: true, level: true, minutes: true, number: true,
-          objective: true, prerequisites: true, practiceGoals: true, prerequisiteSlugs: true, activityType: true,
-          runtimeMode: true, complexity: true, commonErrors: true,
-          variants: { where: { language }, select: { id: true, language: true, starter: true, statement: true, project: true,
-            tests: { where: { visible: true }, orderBy: { order: "asc" }, select: { input: true, expected: true, expectedFiles: true, explanation: true } },
-            drafts: { where: { userId: userId ?? "__guest__" }, select: { code: true, files: true, revision: true } },
-          } },
-        } },
+// El taller necesita los títulos para los prerrequisitos, no la actividad de cada ejercicio.
+export async function getExerciseIndex(language: Language) {
+  const exercises = await db.exercise.findMany({
+    where: { published: true }, orderBy: { order: "asc" },
+    select: {
+      id: true, slug: true,
+      versions: {
+        where: { published: true, variants: { some: { language } } },
+        orderBy: { number: "desc" }, take: 1, select: { title: true },
       },
-    }),
-    language === "python" ? db.exercise.findFirst({ where: { slug: pythonCurriculumMarker, published: true, versions: { some: { published: true, variants: { some: { language: "python" } } } } }, select: { id: true } }) : null,
-  ]);
+    },
+  });
+  const entries = exercises.flatMap(({ id, slug, versions }) => versions.length ? [{ id, slug, title: versions[0].title }] : []);
+  return orderLanguageCatalog(inCurriculumOrder(entries), language);
+}
+
+export async function getExercise(slug: string, language: Language, userId?: string) {
+  const exercise = await db.exercise.findUnique({
+    // Sin versiones publicadas es un 404; sin variante para el lenguaje se ofrece volver a Rutas.
+    where: { slug, published: true, versions: { some: { published: true } } },
+    select: { id: true, category: true,
+      progress: userId ? { where: { userId, language, firstPassedAt: { not: null } }, select: { id: true } } : false,
+      versions: { where: { published: true, variants: { some: { language } } }, orderBy: { number: "desc" }, take: 1, select: {
+        title: true, statement: true, constraints: true, hints: true, level: true, minutes: true,
+        objective: true, prerequisites: true, practiceGoals: true, prerequisiteSlugs: true, activityType: true,
+        runtimeMode: true, complexity: true, commonErrors: true,
+        variants: { where: { language }, select: { id: true, starter: true, statement: true, project: true,
+          tests: { where: { visible: true }, orderBy: { order: "asc" }, select: { input: true, expected: true, expectedFiles: true, explanation: true } },
+          drafts: userId ? { where: { userId }, select: { code: true, files: true, revision: true } } : false,
+        } },
+      } },
+    },
+  });
   if (!exercise) return null;
-  const availableLanguages = languages.filter(language => exercise.versions.some(version => version.variants.some(variant => variant.language === language)));
-  const version = exercise.versions.find(version => version.variants.some(variant => variant.language === language)) ?? exercise.versions[0];
-  const category = language === "python" && pythonCurriculum ? pythonStepMetadata(exercise.slug)?.category ?? exercise.category : exercise.category;
-  return { ...exercise, category, availableLanguages, versions: version ? [version] : [] };
+  return { id: exercise.id, category: exercise.category, solved: !!exercise.progress?.length, version: exercise.versions[0] };
 }

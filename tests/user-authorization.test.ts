@@ -6,6 +6,9 @@ test("intentos y borradores usan la identidad de sesión, nunca la enviada por e
   let user: { id: string } | null = { id: "cuenta-b" };
   let calls = 0;
   let projectHistory = false;
+  let curriculumActive = true;
+  let exerciseSlug = "logica-saludo";
+  const visits: (string | null)[] = [];
   const project = { version: 1, entrypoint: "main.js", files: [{ path: "main.js", content: "plantilla" }, { path: "reglas.js", content: "auxiliar" }] };
   const submittedFiles = project.files.map(file => ({ ...file, content: `privado de A: ${file.path}` }));
   const updates: { userId: string; variantId: string; revision: number }[] = [];
@@ -15,7 +18,28 @@ test("intentos y borradores usan la identidad de sesión, nunca la enviada por e
     requireUser: async () => { if (!user) throw new Error("sin sesión"); return user; },
     expireInterruptedSubmissions: async () => { calls++; },
     db: {
-      exerciseVariant: { findFirst: async () => { calls++; return { id: "variante" }; } },
+      exerciseVariant: { findFirst: async ({ where }: { where: { id: string } }) => {
+        calls++;
+        return where.id === "variante" ? { id: "variante", version: { exerciseId: "ejercicio" } } : null;
+      } },
+      exercise: { findMany: async ({ where }: { where: unknown }) => {
+        calls++;
+        assert.deepEqual(where, { published: true, OR: [{ id: "ejercicio" }, { slug: "python-constante" }],
+          versions: { some: { published: true, variants: { some: { language: "python" } } } } });
+        return [{ id: "ejercicio", slug: exerciseSlug }, ...(curriculumActive ? [{ id: "señal", slug: "python-constante" }] : [])];
+      } },
+      learningPath: { findUnique: async ({ where }: { where: { slug: string } }) => {
+        calls++;
+        return where.slug === "inexistente" ? null : { slug: where.slug, items: where.slug === "desde-cero" ? [] : [{ exerciseId: "ejercicio" }] };
+      } },
+      practiceContext: { upsert: async ({ create, update }: {
+        create: { userId: string; exerciseId: string; language: string; pathSlug: string | null };
+        update: { pathSlug: string | null };
+      }) => {
+        calls++;
+        assert.deepEqual(create, { userId: "cuenta-b", exerciseId: "ejercicio", language: "python", pathSlug: update.pathSlug });
+        visits.push(update.pathSlug);
+      } },
       draft: {
         create: async ({ data }: { data: { userId: string; variantId: string; code: string } }) => {
           calls++;
@@ -89,7 +113,7 @@ test("intentos y borradores usan la identidad de sesión, nunca la enviada por e
     },
   });
   try {
-    const { saveDraft, getExerciseAttempts } = await import("../src/server/actions");
+    const { saveDraft, getExerciseAttempts, rememberPractice } = await import("../src/server/actions");
     const { GET } = await import("../src/app/api/executions/[id]/route");
     const query = (id: string) => GET(new Request(`http://127.0.0.1:3000/api/executions/${id}`), { params: Promise.resolve({ id }) });
 
@@ -156,15 +180,35 @@ test("intentos y borradores usan la identidad de sesión, nunca la enviada por e
       ]);
     });
 
+    await t.test("una visita valida la ruta proyectada, las rutas propias y el catálogo anterior con la identidad de sesión", async () => {
+      const visit = (pathSlug?: string) => rememberPractice({ variantId: "variante", language: "python", pathSlug, userId: "cuenta-a" });
+      await visit("desde-cero"); // La proyección incorpora el saludo aunque no esté en los elementos guardados.
+      await visit("primeros-pasos"); // Referencia guardada obsoleta: el saludo pertenece a Desde cero.
+      await visit("inexistente");
+      await visit("personalizada");
+      exerciseSlug = "actividad-propia";
+      await visit("primeros-pasos");
+      exerciseSlug = "logica-saludo";
+      curriculumActive = false;
+      await visit("primeros-pasos");
+      await visit("desde-cero");
+      await visit();
+      await rememberPractice({ variantId: "retirada", language: "python", pathSlug: "desde-cero" });
+      assert.deepEqual(visits, ["desde-cero", null, null, "personalizada", "primeros-pasos", "primeros-pasos", null, null]);
+    });
+
     await t.test("sin sesión o con entradas inválidas no se consulta ni escribe en la base", async () => {
       user = null;
       const before = calls;
+      await rememberPractice({ variantId: "variante", language: "python", pathSlug: "desde-cero" });
       assert.equal((await query("intento-a")).status, 401);
       const draft = await saveDraft({ variantId: "variante", code: "intrusión", revision: 0 });
       assert.equal("kind" in draft && draft.kind, "auth");
       await assert.rejects(getExerciseAttempts({ exerciseId: "ejercicio", language: "python", page: 1 }), /sin sesión/);
       assert.equal(calls, before);
       user = { id: "cuenta-b" };
+      await rememberPractice({ variantId: "variante", language: "javascript", pathSlug: "desde-cero" });
+      await rememberPractice({ variantId: "variante", language: "python", pathSlug: "../desde-cero" });
       assert.equal((await query("x".repeat(101))).status, 400);
       assert.deepEqual(await getExerciseAttempts({ exerciseId: "ejercicio", language: "python", page: -1 }), { error: "No pudimos identificar el historial.", entries: [], more: false });
       const invalid = await saveDraft({ variantId: "variante", code: "intrusión", revision: -1 });

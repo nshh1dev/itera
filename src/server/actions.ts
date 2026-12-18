@@ -8,6 +8,8 @@ import { temporaryDraftFailure, type DraftSaveResult } from "@/lib/draft-sync";
 import { reportOperationalFailure } from "./operational-failure";
 import { Prisma } from "@/generated/prisma/client";
 import { validateProjectDefinition, validateProjectSnapshot, validateProjectSolution } from "@/lib/project";
+import { languagePaths } from "@/lib/language-curriculum";
+import { pythonCurriculumMarker } from "@/lib/python-curriculum";
 
 export async function saveDraft(input: unknown): Promise<DraftSaveResult> {
   try {
@@ -80,15 +82,26 @@ export async function rememberPractice(input: unknown) {
   const variant = await db.exerciseVariant.findFirst({ where: { id: variantId, language, version: { published: true, exercise: { published: true } } }, select: { version: { select: { exerciseId: true } } } });
   if (!variant) return;
   const exerciseId = variant.version.exerciseId;
-  const storedPath = pathSlug ? await db.learningPath.findFirst({ where: { slug: pathSlug }, select: { slug: true, items: { select: { exerciseId: true } } } }) : null;
-  let path = storedPath?.items.some(item => item.exerciseId === exerciseId) ? storedPath : null;
-  if (storedPath && language === "python") {
-    const [{ getCatalog }, { languagePaths }] = await Promise.all([import("./catalog"), import("@/lib/language-curriculum")]);
-    const catalog = await getCatalog(user.id, language);
-    path = languagePaths([storedPath], catalog, language)[0].items.some(item => item.exerciseId === exerciseId) ? storedPath : null;
+  let validPath: string | null = null;
+  if (pathSlug) {
+    // Para proyectar la pertenencia basta el ejercicio visitado y la señal de currículo activo.
+    const [path, entries] = await Promise.all([
+      db.learningPath.findUnique({
+        where: { slug: pathSlug },
+        select: { slug: true, items: { where: { exerciseId }, select: { exerciseId: true } } },
+      }),
+      db.exercise.findMany({
+        where: { published: true, OR: [{ id: exerciseId }, { slug: pythonCurriculumMarker }],
+          versions: { some: { published: true, variants: { some: { language } } } } },
+        select: { id: true, slug: true },
+      }),
+    ]);
+    if (path && languagePaths([path], entries, language)[0].items.some(item => item.exerciseId === exerciseId)) {
+      validPath = path.slug;
+    }
   }
   const key = { userId: user.id, exerciseId, language };
-  await db.practiceContext.upsert({ where: { userId_exerciseId_language: key }, create: { ...key, pathSlug: path?.slug }, update: { pathSlug: path?.slug ?? null, visitedAt: new Date() } });
+  await db.practiceContext.upsert({ where: { userId_exerciseId_language: key }, create: { ...key, pathSlug: validPath }, update: { pathSlug: validPath, visitedAt: new Date() } });
 }
 
 export async function getExerciseAttempts(input: unknown) {
