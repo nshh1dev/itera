@@ -1,165 +1,618 @@
-# Plan de Itera · Lógica de programación y práctica
+# Itera · Plan de lógica de programación y práctica continua
 
-Actualizado el 18 de diciembre de 2026.
+**Plan unificado · 18 de diciembre de 2026 · Revisión L0.1**
 
-**El objetivo es aprender lógica de programación desde cero.** Usaremos Python
-para expresar y comprobar soluciones. Quien aprende debería poder entender
-un problema, seguir los datos, decidir, repetir, dividir el trabajo en partes
-y explicar por qué funciona su solución. La práctica libre sigue disponible.
+**Itera enseña lógica de programación.** Las cuatro rutas usan Python para resolver problemas paso a paso. Con «Un reto más» se podrá seguir practicando lo aprendido durante el recorrido y después de terminarlo.
 
-**Siguiente entrega · L1.** Redactar y revisar los [diez retos piloto](plan-logica-programacion.md#5-primer-lote-piloto-los-primeros-diez-retos).
-Antes de la fase 8 se revisarán también los saltos de dificultad al construir
-una cuenta atrás y al pasar de un contador a varios.
+**Siguiente entrega · L1.** Redactar los [diez retos piloto](#5-primer-lote-piloto-los-primeros-diez-retos) y revisar qué se podrá entrenar con cada uno. Durante la preparación sigue disponible el [recorrido actual de 224 actividades y 57 módulos](recorrido-python.md). El nuevo catálogo y el entrenamiento están en fase de diseño.
 
-## Decisiones de esta etapa
+**Guía de lectura**
 
-- Concentrar el esfuerzo en la página. Mantener la [instalación local](local-setup.md)
-  y los dos modos de Docker, desarrollo y compilado.
-- Sustituir los [224 ejercicios actuales](recorrido-python.md) por un
-  [recorrido nuevo de cuatro rutas](plan-logica-programacion.md#4-mapa-de-aprendizaje).
-  Las tres primeras llevan a resolver problemas con autonomía y la cuarta permite
-  profundizar en algoritmos. El número de ejercicios dependerá de la práctica necesaria.
-- Mantener el catálogo actual durante la preparación. Al activar el nuevo recorrido
-  completo, archivar el anterior con sus versiones, borradores, intentos y progreso.
-  Cada reto nuevo empieza pendiente. Conservar el contenido personalizado y los
-  datos históricos de JavaScript y TypeScript.
-- Mantener la interfaz en español y la identidad [Atlas](DESIGN.md). Dar prioridad
-  al código y a la comprensión del resultado. Las herramientas secundarias se
-  podrán abrir cuando hagan falta.
-- Eliminar duplicaciones y código en desuso comprobado. Antes de retirar una
-  función completa, documentar qué problema resuelve, qué se perdería y cuánto
-  cuesta mantenerla. Acordar la retirada por separado.
-- Trabajar con la arquitectura actual, sin migraciones, dependencias nuevas,
-  reorganizaciones generales de carpetas ni cachés compartidas de datos personales.
+- [Qué se está haciendo y en qué orden](#orden-de-entrega) · [Qué se ha completado](#12-entregas-completadas).
+- [Decisiones de producto](#1-decisión-y-criterio-de-éxito) · [Problemas detectados](#2-qué-justifica-el-cambio) · [Método de aprendizaje](#3-cómo-se-aprende-en-itera).
+- [Cuatro rutas y 49 bloques](#4-mapa-de-aprendizaje) · [Primeros diez retos](#5-primer-lote-piloto-los-primeros-diez-retos) · [Ejemplos](#6-dos-ejemplos-de-profundidad) · [Proyectos](#7-proyectos-que-comprueban-una-idea).
+- [Cómo redactar y evaluar](#8-contrato-de-autoría-y-evaluación) · [Un reto más](#9-un-reto-más) · [Sustitución y archivo](#10-sustitución-y-archivo-sin-pérdida-de-trabajo) · [Verificación](#11-verificación-y-límites).
 
 ## Orden de entrega
 
-Cada fase tendrá una rama corta y una PR en español. Al cerrarla, marcar la
-casilla, enlazar la PR y registrar los resultados y límites de la verificación.
-Las fases numeradas corresponden a la experiencia de práctica. Las entregas L0–L8
-corresponden a la [renovación del recorrido](plan-logica-programacion.md#9-orden-de-entrega-y-relación-con-las-fases-810).
+Las filas indican el orden de trabajo. Los números identifican mejoras del taller y la navegación, **L** el aprendizaje guiado y **E** el entrenamiento. Cada entrega va en una rama corta y una PR en español. Al cerrarla, moverla a [entregas completadas](#12-entregas-completadas) con su PR, resultados y límites. Dividir los lotes grandes por habilidades consecutivas y revisar la transición entre lotes.
 
-- [x] **0. Preparar la verificación.** [PR de la fase 0](https://github.com/nshh1dev/itera/pull/28).
-  Protección de `main` activa,
-  [comprobaciones](verification.md) unificadas y [guía de revisión](code-review.md)
-  incorporada. Las pruebas locales verifican el rechazo de las cuatro acciones
-  editoriales sin sesión y con rol de estudiante. Playwright reconoce cuatro
-  recorridos de aceptación y una prueba de rendimiento.
-- [x] **1. Auditoría y mediciones.** [PR de la fase 1](https://github.com/nshh1dev/itera/pull/29).
-  [Resultados y límites](optimization.md#resultados-de-la-fase-1--17-de-diciembre-de-2026)
-  de 20 repeticiones por modo de Docker. Pasaron los cuatro recorridos de
-  aceptación, movimiento y arrastre. El taller cumple los tiempos previstos
-  en compilado. La navegación supera la meta y Progreso descarga código
-  histórico antes de abrir el archivo.
-- [x] **2. Servidor.** [PR de la fase 2](https://github.com/nshh1dev/itera/pull/30).
-  Rutas y Progreso leen las rutas una vez por petición. El taller usa un índice
-  reducido y valida las visitas sin cargar la actividad completa. Inicio y
-  Progreso solapan las lecturas de repaso con la navegación. Se verificaron
-  orden, recomendación y aislamiento entre cuentas en los
-  [recorridos de la fase 2](optimization.md#resultados-de-la-fase-2).
-- [x] **3. Navegador.** [PR de la fase 3](https://github.com/nshh1dev/itera/pull/31).
-  Rutas, Ejercicios y Progreso pasan a 66, 51 y 85 ms de mediana en compilado.
-  Los enlaces y títulos ya no cargan el currículo completo, se evita la descarga
-  de Nunito cursiva y las ayudas se montan al abrirlas. La entrada directa al
-  taller descarga menos pero tarda más en aceptar texto. [Mediciones y límites](optimization.md#resultados-de-la-fase-3).
-- [x] **4. Portada e Inicio.** [PR de la fase 4](https://github.com/nshh1dev/itera/pull/32).
-  La portada abre el primer paso publicado de Desde cero en un clic. Inicio
-  distingue práctica libre, avance de ruta y ejercicio en progreso. Pasaron
-  659 pruebas locales, la compilación y 10 recorridos por modo de Docker,
-  incluido el [retorno tras el registro](learning-experience.md#inicio-y-contexto).
-  [Tiempos, zoom y límites de la fase 4](optimization.md#resultados-de-la-fase-4).
-- [x] **5. Rutas, Ejercicios y Progreso.** [PR de la fase 5](https://github.com/nshh1dev/itera/pull/33).
-  Rutas señala el módulo actual. Volver al catálogo conserva los filtros y la
-  página. Progreso solicita el código histórico al abrir cada registro. Pasaron
-  662 pruebas locales y 12 recorridos por modo Docker, incluidos los de zoom y
-  separación entre cuentas. [Resultados y límites](optimization.md#resultados-de-la-fase-5).
-- [x] **6. Taller.** [PR de la fase 6](https://github.com/nshh1dev/itera/pull/34).
-  Las ayudas se separan de las herramientas de práctica. La barra del editor
-  reúne las opciones y las secciones permanecen al alcance en móvil. Pasaron
-  662 pruebas locales y [31 recorridos por modo de Docker](browser-interaction.md#taller-de-la-fase-6),
-  incluidos proyectos multarchivo, conflictos de borradores y recuperación del
-  envío al salir del repaso.
-- [x] **7. Mantenimiento.** [PR de la fase 7](https://github.com/nshh1dev/itera/pull/35).
-  Se retiraron `@fontsource/geist`, Nunito cursiva y código sin uso. El
-  editor conserva Geist Mono. Se actualizaron las guías de práctica y fuentes.
-  La mediana del [recorrido local de archivos](optimization.md#seguimiento-de-archivos-en-la-fase-7)
-  bajó de 140,4 a 42,7 ms. Pasaron 663 pruebas locales y la compilación.
-  Quedó fuera la sincronización con un contenedor activo.
-- [x] **L0. Alinear la planificación.** [PR de L0](https://github.com/nshh1dev/itera/pull/37).
-  Se documentaron el mapa de habilidades, el piloto, la evaluación y la transición
-  entre catálogos. Pasaron `check:docs` y la revisión de requisitos de los 49
-  bloques. La validación con principiantes sigue pendiente.
-- [ ] **L1. Revisar el piloto.** Redactar las diez fichas iniciales y comprobar
-  qué decisiones se practican antes de retirar cada ayuda en los bloques B03–B08
-  y C06–C07.
-- [ ] **L2. Preparar la transición.** Probar con datos ficticios que los borradores
-  parciales no alteran la práctica publicada y que una colisión local detiene
-  la sustitución sin perder trabajo.
-- [ ] **8. Entender el resultado.** Usar errores del piloto como ejemplos.
-  Mostrar junto al resumen si se ha editado
-  el código desde el último intento, incluso con una salida larga. Si fallan
-  varios ejemplos, destacar la primera diferencia visible. Si solo fallan
-  pruebas ocultas, orientar a revisar las condiciones del enunciado sin
-  revelar datos ni adivinar la causa. Distinguir estos casos de un error
-  de Python, un concepto pendiente o una ejecución interrumpida.
-- [ ] **9. Corregir y volver a probar.** Facilitar el regreso desde Resultados
-  al código con teclado y en móvil. Comprobar en ambos editores que se conservan
-  el archivo activo, la posición del cursor y el borrador al consultar una
-  pista y volver. Evitar duplicar controles que ya están al alcance.
-- [ ] **L3. Desde cero.** Practicar decisiones y límites hasta poder resolver
-  el proyecto de la sala de lectura y trasladar la regla a otra situación.
-- [ ] **L4. Construye tus bases.** Practicar repetición, secuencias y cambios
-  de estado hasta resolver el recorrido del ascensor.
-- [ ] **L5. Conecta las ideas.** Separar responsabilidades, coordinar estados
-  y recuperar datos antes de combinarlos en el proyecto de la ludoteca.
-- [ ] **L6. Ve un paso más allá.** Comparar estrategias, justificar descartes
-  y elegir un método para cada pregunta de la expedición de rescate.
-- [ ] **L7. Integrar el catálogo.** Verificar el recorrido completo, la instalación
-  limpia, la actualización y el archivo con datos de prueba.
-- [ ] **10. Continuar o repasar.** Con el orden nuevo, revisar el paso del taller a Inicio, Rutas
-  y Progreso al terminar un ejercicio o un módulo. Distinguir el siguiente
-  paso de la ruta de un repaso opcional. Comprobar que, tras repasar un
-  ejercicio resuelto, se puede retomar el pendiente con su borrador intacto.
-  Distinguir el cierre del tramo principal de la profundización opcional.
-  Repetir la aceptación de las fases 8 y 9 con el contenido definitivo.
-- [ ] **L8. Activar y comprobar.** Con autorización para la instalación concreta,
-  respaldo y validación completa en Piston, activar el nuevo recorrido y comprobar
-  el [archivo del catálogo anterior](plan-logica-programacion.md#10-sustitución-y-archivo-sin-pérdida-de-trabajo).
+| Fase | Entrega pendiente | Qué debe poder comprobarse al cerrarla |
+| --- | --- | --- |
+| L1 | **Piloto editorial.** Redactar A01–A03 y simular las transiciones B03–B08 y C06–C07. | Diez [fichas completas](#8-contrato-de-autoría-y-evaluación) con tres pistas, error plausible, antecedentes, ayuda que se retira y decisión que se entrena. Contrastar qué puede proponerse tras A01.3, A02.3 y A03.4. Elaborar variantes de muestra sin publicar el lote. |
+| L2 | **Compatibilidad y transición.** Probar selección de edición, identidades, preparación aislada, archivo y referencias de habilidades con datos ficticios. | Los borradores parciales no cambian el recorrido. Una colisión o una edición incompleta impide la activación. Ninguna respuesta histórica habilita por accidente una familia nueva. |
+| 8 | **Entender el resultado.** Usar errores del piloto para mejorar la lectura del taller. | Se reconoce qué código se evaluó y si se ha editado, incluso con salida larga. Se destaca la primera diferencia visible. Un fallo solo oculto invita a revisar la consigna sin revelar datos ni adivinar la causa. Se distinguen error de Python, concepto pendiente e interrupción. |
+| 9 | **Corregir y volver a probar.** Facilitar el regreso desde Resultados y las pistas al código. | En ambos editores, con teclado y móvil, se conservan archivo activo, cursor y borrador. El siguiente intento se identifica con su código. Evitar controles redundantes. |
+| L3 | **Desde cero.** Completar decisiones, límites y sala de lectura sobre el piloto revisado. | El alumno tiene ocasión de transferir una regla a otra situación. Documentar qué variantes de orden, estado y fronteras son válidas con cada antecedente. |
+| L4 | **Construye tus bases.** Repetición, secuencias, estado y ascensor. | Cubrir cero vueltas, último elemento, repetidos, rechazo seguido de una orden válida y transferencia de la cuenta atrás. Distinguir total, conteo y episodio. |
+| L5 | **Conecta las ideas.** Descomposición, varios estados y ludoteca. | Antes del proyecto hay prácticas de actualización por clave, copias, rechazo, separación de reglas y recuperación de estado. Identificar prácticas breves que puedan entrenarse de forma aislada. |
+| L6 | **Ve un paso más allá.** Estrategias opcionales y expedición de rescate. | Para cada estrategia hay un problema pequeño, una alternativa comprensible y un contraejemplo. Ningún reto de esta ruta se supone practicado por haber completado C. |
+| L7 | **Integración.** Revisar el conjunto completo, requisitos, instalación, activación, cobertura y archivo en pruebas. | Instalación limpia y actualización simulada coherentes. Sin referencias activas al lote retirado, mezcla de ediciones ni exposición de datos privados. Revisar simulaciones de selección para alumnos con recorridos distintos. |
+| 10 | **Continuar o repasar.** Validar con el nuevo orden antes de publicarlo en la instalación del usuario. | Al terminar un ejercicio o módulo, el siguiente pendiente se distingue del repaso. Volver del repaso conserva el borrador. Los cierres de C y D tienen una salida útil aunque el entrenamiento aún no esté disponible. Repetir las comprobaciones de 8–9. |
+| L8 | **Activación solicitada.** Confirmar instalación, respaldo, recuperación y validación íntegra en Piston. | Publicar la edición completa y comprobar recuentos, [archivo](#10-sustitución-y-archivo-sin-pérdida-de-trabajo), aislamiento y continuidad. La activación es independiente de la escritura de las fuentes y de las fases E. |
+| E1 | **[Un reto más](#9-un-reto-más).** Abrir con un clic un reto elegido al azar entre ejercicios ya resueltos y aptos. | Selección automática y ajuste «Más fácil» o «Más difícil» para un solo reto. Alternancia, reanudación, salida y comprobación independientes del avance de ruta. Mostrar claramente cuando sea un repaso. |
+| E2 | **Variantes locales verificadas.** Añadir familias de problemas y contratos reproducibles. | Una misma decisión se practica con reglas y contextos diferentes. Enunciado, plantilla, ayudas, ejemplos, referencia y evaluación corresponden siempre a la misma variante. |
+| E3 | **Ajuste por práctica reciente.** Afinar la elección del siguiente reto según resultados útiles y variedad. | Refuerzo, consolidación, combinación y desafío respetan los requisitos. La adaptación es gradual y no convierte una pista o una incidencia en un descenso de nivel. |
+| E4 | **Formas de razonar.** Introducir modalidades en lotes pequeños según su evaluación. | Resolver, completar, depurar y, cuando exista una comprobación válida, predecir y buscar contraejemplos. Explicar los límites al comparar soluciones o descomponer problemas. |
+| E5 | **Continuidad a largo plazo.** Integrar historial, reintentos, favoritos y resumen por habilidades. | Una persona puede terminar las cuatro rutas, volver cuando quiera y seguir practicando. Las estadísticas de entrenamiento se distinguen de los porcentajes de ruta y no certifican dominio. |
 
-## Experiencia que queremos conseguir
+**Dependencias.** El diseño del entrenamiento entra en L1 para evitar rehacer ejercicios después. El motor se implementa en E1–E5, una vez disponible el nuevo catálogo. A partir de E1 se puede entrenar desde los primeros bloques; la fecha de entrega del motor no es un requisito de nivel para el alumno. Las fases 8 y 9 utilizan el piloto sin esperar a las cuatro rutas. La 10 necesita el orden definitivo y E1 vuelve a comprobar esos recorridos con la nueva acción disponible.
 
-| Pantalla | Acción principal y comportamiento esperado |
+## 1. Decisión y criterio de éxito
+
+El alumno empieza sin experiencia y debería acabar pudiendo enfrentarse a un problema que nunca vio, elegir qué datos necesita, proponer una secuencia de pasos, detectar un fallo y defender su solución con ejemplos.
+
+Decisiones acordadas:
+
+- Rediseñar desde una hoja en blanco todos los ejercicios, su orden, teoría, ejemplos, plantillas, pistas y evaluación. Sustituir los 224 anteriores en la práctica y archivarlos con sus versiones e historial. Cada reto nuevo empieza pendiente.
+- Mantener las cuatro rutas y el acceso libre. Las tres primeras llevan a construir programas pequeños con autonomía. La cuarta, de profundización opcional, enseña a comparar estrategias algorítmicas.
+- Diseñar para personas que aún no conocen vocabulario técnico ni inglés. Usar situaciones concretas, sesiones cortas y explicaciones en español.
+- Permitir que cada persona elija entre seguir aprendiendo, buscar un ejercicio concreto o abrir **Un reto más**. La selección es automática, con ajuste puntual de dificultad para el siguiente problema.
+- Mantener la [instalación local](local-setup.md) y los dos modos de [Docker](docker.md), desarrollo y compilado. La interfaz en español sigue la identidad [Atlas](DESIGN.md). En el taller, el código tiene prioridad y las herramientas secundarias se abren cuando hacen falta.
+- Usar la arquitectura actual como punto de partida. Evitar duplicaciones, dependencias nuevas, migraciones y reorganizaciones generales sin acuerdo previo. Antes de retirar una función, revisar qué problema resuelve, qué se perdería y su coste de mantenimiento. Mantener el aislamiento de los datos personales y la ejecución local.
+
+**Prueba de diseño:** si quitamos el nombre de la instrucción de Python del título, ¿sigue quedando una decisión interesante para el alumno? «Usa `append`» se convierte en «Conserva en orden los pedidos aceptados». «Usa un diccionario» se convierte en «¿Qué necesitas recordar cuando vuelve a aparecer un equipo?».
+
+**Prueba de aprendizaje propuesta:** ante una situación nueva, la persona puede contar qué entra y qué debe salir, resolver un caso a mano, explicar qué recuerda en cada paso, implementar la regla y encontrar un caso que contradiga un error plausible. La aplicación puede comprobar resultados. La explicación, la predicción previa y la independencia requieren observación. No hay todavía sesiones con principiantes que demuestren el efecto de este diseño.
+
+### La experiencia completa
+
+| Lugar | Comportamiento esperado |
 | --- | --- |
-| Portada | Sin sesión, «Empezar a aprender» abre el primer ejercicio publicado de la ruta Desde cero según el orden del catálogo. «Explorar ejercicios» lleva a la práctica libre. Si falta contenido, explicar su disponibilidad y ofrecer una salida válida. Con sesión, «Continuar» lleva a Inicio. |
-| Inicio | Destacar «Continuar» cuando haya un ejercicio pendiente, junto al objetivo de la sesión y el avance de la ruta. Distinguir un catálogo vacío de uno completado. |
-| Rutas | Mostrar las cuatro rutas, abrir el módulo activo y permitir saltar a otros temas. El diagnóstico seguirá siendo opcional. |
-| Ejercicios | Mantener la búsqueda que ignora acentos, los filtros, el orden y la paginación al explorar el catálogo. |
-| Taller | Permitir explorar y escribir como invitado. Avisar antes de escribir que hace falta una cuenta para ejecutar código real y guardar el progreso. Tras el acceso, recuperar el borrador y permitir comparar copias si hay conflicto. |
-| Progreso | Priorizar avance y repasos. Dejar disponibles el diario, las notas, las habilidades, el historial y los archivos bajo demanda. |
-| Configuración y administración | Agrupar cuenta, aprendizaje y preferencias. Mantener las herramientas editoriales separadas del recorrido del estudiante y restringidas a administradores. |
+| Portada | Sin sesión, «Empezar a aprender» abre el primer ejercicio publicado de Desde cero. «Explorar ejercicios» permite buscar libremente. Si falta contenido, explicar la situación y ofrecer una salida válida. Con sesión, «Continuar» lleva a Inicio. |
+| Inicio | Priorizar el pendiente de la ruta, su objetivo y avance. Distinguir catálogo vacío de recorrido terminado. Cuando haya material compatible, «Un reto más» permite entrenar sin abandonar la ruta. |
+| Rutas | Mostrar las cuatro rutas y el módulo activo. Permitir saltar, volver y usar un diagnóstico opcional. El entrenamiento no es una quinta ruta ni un requisito para completar las demás. |
+| Ejercicios | Conservar búsqueda sin distinguir acentos, orden, filtros y paginación. Elegir manualmente un tema sigue siendo posible aquí. Las variantes generadas no llenan el catálogo de duplicados. |
+| Taller | Permitir explorar y escribir como invitado. Avisar antes de escribir de que hace falta una cuenta para ejecutar y guardar progreso. Recuperar borradores y comparar copias tras el acceso. Distinguir el contexto de ruta, práctica libre, repaso o entrenamiento. |
+| Progreso | Priorizar avance y repasos. Conservar diario de actividad, notas, habilidades, historial y archivos bajo demanda. Mostrar la práctica adicional separada de la finalización curricular. |
+| Configuración y administración | Mantener cuenta, aprendizaje y preferencias accesibles. Las herramientas editoriales permanecen restringidas a administradores. El entrenamiento se abre directamente desde la práctica. |
 
-La separación de aprendizaje guiado y práctica libre se inspira en
-[futurecoder](https://futurecoder.io/). [CodingBat](https://codingbat.com/help.html)
-ofrece un ejemplo de continuidad al crear una cuenta. Para las primeras
-actividades tomamos como referencia la secuencia de explicación y ejercicio de
-[LearnPython](https://www.learnpython.org/es/Hello,%20World!), la recuperación
-local del editor de [Programiz](https://www.programiz.com/python-programming/online-compiler/)
-y la organización por temas de [W3Schools](https://www.w3schools.com/python/python_exercises.asp).
+Referencias de interfaz que orientaron las fases previas: [futurecoder](https://futurecoder.io/) para separar ruta y práctica libre, [CodingBat](https://codingbat.com/help.html) para la continuidad al registrarse, [LearnPython](https://www.learnpython.org/es/Hello,%20World!) para los primeros ejemplos, [Programiz](https://www.programiz.com/python-programming/online-compiler/) para recuperar el editor y [W3Schools](https://www.w3schools.com/python/python_exercises.asp) para organizar temas. Los ejercicios de Itera son originales.
 
-## Condiciones de entrega
+## 2. Qué justifica el cambio
 
-- Seguir la [guía de verificación](verification.md) y especificar qué se ejecutó,
-  qué falló y qué quedó pendiente. En cambios de interfaz revisar ambos temas,
-  móvil, teclado, foco, movimiento reducido y [zoom real al 200 %](browser-interaction.md).
-- Conservar la [continuidad de práctica](learning-experience.md), los borradores
-  recuperables, el control de revisiones y los envíos idempotentes. Solo superar
-  la comprobación completa concede progreso. Esto registra práctica realizada
-  sin certificar dominio.
-- Preservar el aislamiento por cuenta y lenguaje, los casos ocultos y los
-  límites de ejecución. La [medición de Piston](runner-timing.md) cubre el
-  ejecutor y deja fuera la navegación, PostgreSQL y la saturación.
-- Mantener separadas la preparación, revisión y [activación del currículo](recorrido-python.md).
-  Conservar los borradores editoriales y actualizar el contenido sin resetear
-  bases de datos. Las bases nativa y de [Docker](docker.md) son independientes.
-- La [validación con principiantes](beginner-validation.md) sigue aplazada
-  hasta coordinar participantes. No hay resultados de sesiones reales.
+Se revisaron el orden de los 57 módulos, las modalidades del catálogo compuesto de 224 pasos y una muestra de transiciones con sus enunciados, plantillas, teoría y pistas. La validación estructural actual pasa. La autoría de un ejercicio no es un criterio de calidad.
+
+| Situación observada | Decisión para el nuevo recorrido |
+| --- | --- |
+| En Iniciación hay 28 guiadas, 1 práctica y 3 integraciones. La etiqueta por sí sola no mide dificultad, pero hay poco espacio explícito entre completar y combinar. | Introducir práctica autónoma breve desde el primer bloque y volver a la misma idea en otro contexto. |
+| En 22–26 se pasa de imprimir a devolver. En 25 la plantilla consulta dos claves; en 30 y 32 ya hay que usarlas con el apoyo del enunciado. La práctica específica de fichas llega en 68–72. | Al cambiar la forma de entregar el resultado, repetir una regla conocida y mantener un único dato sencillo. Enseñar a leer campos antes de pedir que se seleccionen. |
+| En 40 (`logica-uno-n`) se corrige el `0` de un bucle preparado con `range`, lista y `append`. En 41 (`logica-cuenta-atras`) solo queda la firma y un retorno provisional. Hay que construir, retroceder y decidir si se incluye el cero. | Practicar repetición, avance, construcción del resultado y extremo incluido por separado. Véase B02–B08 y el ejemplo del apartado 6. |
+| En 105 (`logica-gastos-registro`) ya se exigen varios subtotales y un total general dentro de un proyecto. La teoría lo anticipa, pero el conteo guiado por clave de 115 (`logica-frecuencias`) llega después. | Pasar de un contador a dos conocidos, después a una cantidad variable de contadores, luego a subtotales y solo después a un proyecto. |
+| En 148 hay que preservar registros interiores. El concepto de copia figura en la teoría anterior, pero la práctica dedicada de copia de filas llega en 177. | Hacer observable la diferencia entre compartir y copiar antes de incorporar esa dificultad a una segunda tarea. |
+| Cada una de las 36 actividades avanzadas es práctica o integración. Al empezar una estrategia nueva también puede hacer falta guía. | Volver a ofrecer un ejemplo trabajado y una tarea acotada al estrenar una forma de razonar, incluso al final. |
+
+Fuentes de contraste: [progresión de Python](progresion-python.md), [auditoría de lógica](auditoria-logica-python.md), `prisma/python-content.ts` (resultado final de `pythonCatalog`), `src/lib/python-curriculum.ts` y `src/lib/python-module-theory.ts`. Son observaciones editoriales, no una medición del alumnado. Las rutas de archivos citadas son relativas a la raíz de `itera`.
+
+## 3. Cómo se aprende en Itera
+
+### Cinco preguntas que se repiten durante todo el recorrido
+
+1. **¿Qué me piden?** Distinguir los datos que pueden cambiar, las reglas fijas y la respuesta. Poder descartar un dato irrelevante.
+2. **¿Qué pasaría en un ejemplo pequeño?** Resolverlo a mano antes de programar. Buscar el ejemplo más pequeño en el que haya que decidir.
+3. **¿Qué necesito recordar?** Dar nombre al estado. Distinguir lo que había antes, lo que llega ahora y lo que queda después.
+4. **¿Cómo lo divido en pasos?** Elegir qué va primero, qué se repite, qué se decide y por qué se termina.
+5. **¿Cómo podría estar equivocado?** Contrastar dos casos, encontrar el primer punto de desacuerdo, corregir y volver a probar.
+
+Al principio se formula una sola pregunta por actividad. Al final quedan como recurso voluntario. Se usan en enunciados, ejemplos, pistas y cierres existentes, sin convertirlas en un formulario.
+
+### Ritmo de un bloque
+
+| Momento | Trabajo de la persona | Qué aporta Itera |
+| --- | --- | --- |
+| Entender | Seguir un caso resuelto y anticipar un cambio. | Explicación corta, un ejemplo distinto del reto y una pregunta concreta. Puede ser la introducción del ejercicio. |
+| Completar | Decidir una operación, una condición o un cambio de estado. | Plantilla ejecutable con la mecánica secundaria preparada. |
+| Corregir | Encontrar la primera diferencia y el supuesto que la explica. | Programa con un error lógico intencional y un contraste visible que lo descubre. |
+| Construir | Resolver una variante conocida con menos apoyo. | Solo los elementos técnicos que todavía no se haya enseñado a escribir. |
+| Transferir | Reconocer la misma idea bajo otra apariencia y distinguirla de una idea parecida. | Problema que no nombra la técnica. Se recupera también después de uno o más bloques. |
+
+Estos momentos no obligan a crear cinco pantallas o cinco ejercicios por tema. Un ejemplo puede vivir en la explicación. Una práctica de corrección puede servir de repaso. En los aprendizajes difíciles se añaden pasos intermedios. En los simples se fusionan los que no aporten decisiones diferentes.
+
+### Reglas contra los saltos bruscos
+
+- **Una novedad de razonamiento por paso de enseñanza.** Si cambia el tipo de entrada, la forma de responder, la notación o el entorno, mantener conocido el problema lógico. Si se estrena la lógica, preparar la mecánica.
+- **Retirar una ayuda cada vez.** Primero se ve una decisión, luego se completa, después se escribe. No retirar a la vez el recorrido, la inicialización y la condición de parada. Mantener disponibles las pistas voluntarias.
+- **Ver no equivale a saber construir.** Para cada habilidad registrar dónde se explica, dónde la suministra la plantilla, dónde se practica y dónde se exige por primera vez sin ese apoyo. Solo un ejercicio anterior que haya dejado tomar la decisión sirve de antecedente autónomo.
+- **Alternar problema y contraste.** Incluir pares donde una palabra cambie la solución: «al menos»/«más de», «cuántos»/«cuánto suman», «primero»/«mejor», «saltar»/«terminar», «ocupa una plaza»/«se acepta el grupo entero».
+- **Recuperar sin repetir por repetir.** Al abrir un bloque recuperar una idea anterior necesaria. Al cerrarlo proponer una situación nueva. Más adelante intercalar un caso en el que aplicar mecánicamente la regla anterior falle.
+- **Integrar solo lo ensayado.** Antes de un proyecto debe existir una práctica autónoma de cada parte y un puente para la primera combinación difícil. No estrenar archivos, estructura de datos y reglas de negocio en el mismo hito.
+- **No exigir saber matemáticas ocultas.** Dar en lenguaje común la regla de dominio y un ejemplo cuando proceda. No convertir un fallo de vocabulario, formato o cálculo especializado en una prueba de lógica.
+- **No inflar el catálogo.** Si dos ejercicios se resuelven cambiando solo nombres o constantes, justificar qué confusión distinta despejan o retirar uno. No hay cuota de 224 pasos ni de 57 módulos.
+
+## 4. Mapa de aprendizaje
+
+El mapa propone **49 bloques de razonamiento**: 11 en A, 12 en B, 12 en C y 14 en D. Cada fila representa una capacidad y una secuencia propuesta de retos, no una obligación de crear un módulo por fila. Las flechas indican orden dentro de la fila. La columna «Recupera» recoge apoyos directos importantes; antes de escribir cada lote se concretan los requisitos por ejercicio, incluyendo los de representación. Cada fila cierra con una pregunta que debería poder responderse sin copiar.
+
+### Cuánta práctica preparar
+
+| Tramo | Bloques | Estimación inicial de ejercicios de ruta | Qué justifica ampliar o recortar |
+| --- | ---: | ---: | --- |
+| A · Entender y decidir | 11 | 60–80 | Separar cada nueva representación de la decisión que se enseña y dar oportunidades tempranas de escribir sin ayuda. |
+| B · Repetir y recordar | 12 | 80–110 | Ensayar por separado estado inicial, avance, parada, orden y extremos. |
+| C · Coordinar reglas | 12 | 90–120 | Resolver cada responsabilidad, la interacción entre ellas y los errores que solo aparecen al combinarlas. |
+| D · Elegir estrategias | 14 | 100–140 | Contrastar soluciones sencillas con alternativas, límites y contraejemplos. |
+| **Total orientativo** | **49** | **330–450** | Ajustar con el piloto, la revisión de transiciones y, cuando sea posible, la observación de principiantes. |
+
+Es una estimación de trabajo editorial, no un mínimo de publicación. Los diez retos de A01–A03 están incluidos. Un bloque breve puede necesitar solo tres ejercicios y uno difícil, más de diez. Antes de cerrar un lote, buscar las habilidades sin práctica autónoma, los pasos con varias novedades y las repeticiones que no cambian la decisión. Las variantes de entrenamiento quedan fuera del recuento y del porcentaje de ruta.
+
+### A · Desde cero — Entender y decidir
+
+**Entrada:** ninguna experiencia. **Salida:** interpretar una consigna breve, seguir cambios de estado y resolver una decisión con sus límites. Usar programas pequeños, inicialmente con datos preparados. Mostrar cómo se obtiene una entrada por separado; la lectura y las conversiones pueden venir resueltas mientras se practica otra idea.
+
+| Bloque | Recupera | Secuencia de situaciones | Comprobación de salida |
+| --- | --- | --- | --- |
+| A01 · Una instrucción después de otra | — | Señales de salida → reparar un orden invertido → construir una secuencia corta. | ¿Cuál es la primera línea que cambia si intercambio dos órdenes? |
+| A02 · Un mensaje o un cálculo | A01 | Mostrar una etiqueta → distinguir una cuenta de su escritura literal → combinar etiqueta y resultado. | ¿Cuándo debería aparecer `2 + 3` y cuándo `5`? |
+| A03 · Dar nombre a un dato | A02 | Leer una cantidad ya guardada → guardarla y reutilizarla → elegir el dato correcto entre dos → transferirlo a otro contexto. | Si cambia un dato, ¿qué salidas deben cambiar con él? |
+| A04 · Antes y después | A03 | Reemplazar un valor → sumar o restar al valor anterior → conservar el dato inicial → detectar una sobrescritura. | ¿En qué instrucción se perdió la información? |
+| A05 · Resolver para datos distintos | A03, A04 | Cambiar un valor de prueba → recibirlo desde fuera → distinguir número y texto → aplicar una regla a dos entradas en orden. | ¿Por qué una respuesta fija acierta un ejemplo y falla otro? |
+| A06 · Dividir un cálculo en pasos | A04, A05 | Identificar cantidades útiles → pasar de grupos iguales a multiplicación → calcular un subtotal → aplicar una regla una sola vez → detectar cuándo importa agrupar. | ¿Qué representa cada resultado intermedio? |
+| A07 · Preguntas de sí o no | A05, A06 | Igualdad → comparar dos cantidades → superar frente a alcanzar → inventar el dato que separa las reglas. | ¿Qué pasa justo por debajo, en el límite y justo por encima? |
+| A08 · Elegir entre dos acciones | A04, A07 | Seguir una rama → completar la alternativa → corregir una frontera → elegir entre cambiar un valor o conservarlo. | ¿Qué dato hace cambiar de camino? |
+| A09 · Cubrir todos los casos | A08 | Tres zonas → revisar un hueco → corregir una rama que tapa otra → clasificar sin solapes. | ¿Existe una entrada para cada respuesta? |
+| A10 · Combinar condiciones | A07, A09 | Cumplir ambos requisitos → bastar uno → negar una regla → resolver una excepción prioritaria → rechazar una operación sin alterar el valor anterior. | ¿Cuál es el caso mínimo que diferencia «y» de «o»? |
+| A11 · Proyecto 1: sala de lectura | A06, A08, A09, A10 | Calcular plazas disponibles → aceptar un grupo completo o hacerlo esperar → informar si se llena la sala. | ¿Por qué rechazar al grupo no cambia las plazas? |
+
+**Transferencia de A:** una carga solo se admite completa si no supera la capacidad restante. El enunciado pide el espacio que queda, no el mensaje de la sala. La persona debe elegir qué calcular y qué conservar.
+
+### B · Construye tus bases — Repetir y recordar
+
+**Entrada:** una regla sobre uno o dos datos, con condiciones. **Salida:** recorrer una secuencia, elegir qué debe cambiar y demostrar con una traza por qué termina y qué devuelve. Empezar con un dato sencillo, luego listas de números que ya proporciona Itera.
+
+| Bloque | Recupera | Secuencia de situaciones | Comprobación de salida |
+| --- | --- | --- | --- |
+| B01 · Entregar una respuesta reutilizable | A06, A08 | Mostrar un resultado conocido de un solo dato → ver quién lo recibe → cambiar solo el retorno → arreglar una función que muestra pero no entrega → devolver por cuenta propia. | ¿Qué recibe quien pidió el cálculo? |
+| B02 · Repetir una cantidad conocida | A04, B01 | Tres actualizaciones escritas → seguir tres vueltas preparadas → cambiar el número de vueltas → incluir cero vueltas. | ¿Qué vale el estado antes de la primera vuelta? |
+| B03 · Repetir hasta que algo ocurra | A07, B02 | Verificar antes de actuar → hacer avanzar el estado → detenerse al llegar → reparar un avance incorrecto → escribir un recorrido descendente sencillo. | ¿Qué se acerca al final y qué pasa si ya empezó allí? |
+| B04 · Varios datos en orden | B01, A07 | Leer una secuencia corta → distinguir valor y posición → consultar una posición válida → tratar el vacío antes de acceder. | ¿Pueden coincidir los valores y diferir las posiciones? |
+| B05 · Resumir con un total | B02, B04 | Recorrer los datos recibidos → completar una suma → explicar un total parcial → generalizar a vacío, repetidos y negativos. | Tras procesar tres datos, ¿qué representa el total? |
+| B06 · Contar o sumar según una regla | A08, B05 | Contar todos → contar solo los que pasan → sumar solo sus importes → elegir entre ambas preguntas. | ¿Qué ejemplo hace que el conteo difiera de la suma? |
+| B07 · Construir una secuencia | B04, B05, B06 | Añadir un valor → conservar el orden → transformar cada dato → seleccionar algunos → distinguir omitir de terminar. | ¿Cuántos resultados puede producir cada entrada? |
+| B08 · Controlar los extremos | B03, B07 | Registrar estados que descienden → decidir si se registra el último → producir una secuencia sin plantilla de bucle → invertir el contexto. | ¿Qué devuelve el caso inicial cero y por qué? |
+| B09 · Encontrar o elegir | B04, B06, B07 | Detectar si existe → buscar la primera posición → manejar ausencia → mantener el mejor candidato → decidir empates. | ¿Cuándo puedo detenerme y cuándo falta mirar el resto? |
+| B10 · Recordar algo de la vuelta anterior | B05, B06, B09 | Comparar vecinos → detectar un cambio → contar entradas en una zona → reiniciar una racha → conservar la más larga. | ¿Cuál es la diferencia entre contar lecturas y contar episodios? |
+| B11 · Aceptar o rechazar un cambio | A11, B05, B06, B07 | Proponer el estado siguiente → descartar un cambio inválido → seguir con el próximo → contar rechazos → reconstruir el historial. | ¿Cuál es el primer paso en que dos historiales se separan? |
+| B12 · Proyecto 2: el ascensor | B06, B07, B11 | Calcular el piso final → contar órdenes rechazadas → entregar el piso tras cada orden, incluidas las rechazadas. | ¿Por qué sumar todos los desplazamientos al principio no basta? |
+
+**Transferencia de B:** dados los niveles de un depósito, identificar el primer episodio de nivel bajo y contar cuántos episodios hubo. Antes se practican por separado «encontrar el primero» y «contar comienzos». Si se piden ambos resultados juntos se proporciona primero el formato de salida.
+
+### C · Conecta las ideas — Descomponer y coordinar reglas
+
+**Entrada:** recorrer, decidir y mantener estado. **Salida:** diseñar varias reglas que colaboran, comprobar cada parte y construir un programa pequeño cuyos datos conservan su significado aunque haya rechazos.
+
+| Bloque | Recupera | Secuencia de situaciones | Comprobación de salida |
+| --- | --- | --- | --- |
+| C01 · Separar responsabilidades | B01, B11 | Señalar una regla repetida → llamar una auxiliar preparada → completar una auxiliar → escribirla → conectar dos resultados. | ¿Qué necesita recibir cada parte y qué promete devolver? |
+| C02 · Separar llamadas y probar hipótesis | A04, C01 | Seguir dos llamadas → localizar estado arrastrado → elegir un caso que falle → reducirlo → conservar una comprobación de regresión. | ¿Por qué la segunda llamada no debería depender de la primera? |
+| C03 · Interpretar textos como secuencias | B04, B07, B10 | Recorrer símbolos → reconocer separadores → formar una palabra → contar grupos con separadores repetidos. | ¿Qué ocurre si no hay separador final? |
+| C04 · Leer y construir fichas | B01, C01 | Un campo preparado → elegir el campo → construir una ficha → distinguir ausencia de cero → recorrer fichas. | ¿Cuándo significa «sin información» algo distinto de cero? |
+| C05 · Recordar presencia | B09, C03 | Buscar repetidos comparando → recordar qué apareció → distinguir primera aparición de repetición → conservar el orden pedido. | ¿Qué información pierde quien solo recuerda los valores distintos? |
+| C06 · Un contador para cada grupo | B06, C04, C05 | Dos contadores conocidos → acceder mediante una clave variable → inicializar una clave nueva → volver a una anterior → contar grupos desconocidos. | ¿Por qué un segundo registro del mismo grupo no empieza de cero? |
+| C07 · Repartir cantidades | C04, C06 | Contar fichas → acumular importes por clave → mantener un total y subtotales → verificar que concuerdan. | ¿Qué se rompe si un grupo aparece en posiciones separadas? |
+| C08 · Compartir o conservar el original | A04, B07, C04 | Dos nombres para una lista → copia independiente → copia de una ficha → evidencia antes/después → modificar un nivel interior sin alterar el original. | ¿Qué parte debe copiarse y qué parte se puede compartir? |
+| C09 · Coordinar varios estados | B11, C06, C07, C08 | Mantener estado por identificador → comprobar la situación previa → validar una transición → rechazar sin cambiar → procesar eventos intercalados. | ¿Se puede aplicar dos veces la misma orden sin cambiar el resultado? |
+| C10 · Seguir una regla entre archivos | C01, C02 | Seguir una llamada en un archivo → trasladar una regla ya resuelta → aislar el origen de un fallo → probar sin duplicar la regla. | ¿Dónde corregirías la decisión si se usa desde dos sitios? |
+| C11 · Recordar entre ejecuciones | C04, C08, C10 | Distinguir estado inicial y recuperado → leer un recurso preparado → guardar un cambio → volver a abrirlo → comprobarlo en otro proceso. | ¿Qué prueba distingue guardar de recordar solo en memoria? |
+| C12 · Proyecto 3: la ludoteca | C02, C09, C10, C11 | Resolver un préstamo → procesar devoluciones y rechazos → intercalar juegos → separar reglas y almacenamiento → recuperar el estado y probar una regresión. | ¿Qué secuencia breve haría desaparecer un préstamo por error? |
+
+**Transferencia de C:** definir con palabras el estado mínimo de un sistema de reservas de herramientas y escribir una regla para cancelar sin afectar reservas ajenas. Contrastar una orden válida, una repetida y otra para una herramienta distinta. No dar la estructura de solución en el título.
+
+### D · Ve un paso más allá — Elegir y justificar estrategias (opcional)
+
+**Entrada:** modelar estados, organizar soluciones y defender sus casos límite. **Salida:** comparar una solución simple y una alternativa, justificar qué candidatos se pueden descartar y reconocer cuándo un método deja de servir. Empezar cada familia con un ejemplo diminuto a mano. Introducir las palabras técnicas después de la intuición.
+
+| Bloque | Recupera | Secuencia de situaciones | Comprobación de salida |
+| --- | --- | --- | --- |
+| D01 · Comparar trabajo | B05, B09, C05 | Contar revisiones → seguir dos recorridos anidados → construir todas las parejas de dos grupos pequeños → contrastar una búsqueda repetida con recordar lo visto → comparar trabajo y memoria al crecer la entrada. | ¿Qué se repite y qué se puede guardar? |
+| D02 · Aprovechar el orden | B04, B09, D01 | Mantener una parte ordenada → insertar sin perder elementos → mezclar dos secuencias → respetar empates. | ¿Qué parte ya está resuelta después de cada paso? |
+| D03 · Descartar sin perder la respuesta | B03, D02 | Delimitar candidatos → calcular el centro con división entera explicada → eliminar una mitad → resolver ausencia y extremos → buscar la primera coincidencia. | ¿Qué dato garantiza que la mitad descartada no contiene la respuesta buscada? |
+| D04 · Evitar recalcular tramos | B05, B10, D01 | Sumar de nuevo → guardar sumas hasta una posición → restar un tramo → deslizar un tramo fijo → razonar cuándo es seguro mover un extremo. | ¿Qué supuesto falla al admitir números negativos en una ventana de suma variable? |
+| D05 · Elegir qué atender primero | B07, B11 | Deshacer la última acción → atender por llegada → contrastar pila y cola → seguir elementos pendientes. | ¿Qué cambia si se invierte el orden de atención? |
+| D06 · Reducir un problema a otro menor | B03, C01, C02, D05 | Resolver el caso más pequeño → seguir llamadas pendientes → devolver en sentido inverso → construir una solución recursiva → detectar falta de reducción. | ¿Qué disminuye en cada llamada y qué queda pendiente? |
+| D07 · Trabajar con jerarquías | C04, C08, D05, D06 | Leer un nodo y sus hijos → tratar ausencia → contar descendientes → comparar alturas → recorrer por niveles. | ¿Cuándo interesa terminar una rama y cuándo completar un nivel? |
+| D08 · Moverse en una cuadrícula | B04, C08, D01 | Localizar fila y columna → separar límites → recorrer celdas → enumerar vecinos → marcar una visita sin alterar el original. | ¿Qué caso rectangular descubre que se confundieron las dimensiones? |
+| D09 · Conectar y visitar | C05, C06, D05, D08 | Registrar vecinos por clave → explorar desde un origen → no repetir visitas → distinguir zonas desconectadas → tratar conexiones con dirección. | ¿Por qué un ciclo no hace que el recorrido sea infinito? |
+| D10 · Buscar un camino | D05, D09 | Medir distancias por capas → elegir el menor número de pasos → distinguir inaccesible de distancia cero → encontrar un contraejemplo cuando los pasos cuestan distinto. | ¿Qué supuesto permite aceptar la primera distancia encontrada? |
+| D11 · Elegir ahora o esperar | B09, D02 | Ensayar una elección local → construir un contraejemplo → ordenar intervalos por cierre → defender cuándo la elección deja sitio a más opciones. | ¿Basta con elegir siempre lo que empieza antes? |
+| D12 · Explorar y deshacer | C08, D06, D11 | Dibujar decisiones posibles → probar una opción → restaurar el estado antes de otra → descartar solo ramas imposibles. | ¿Qué dato quedaría contaminado si se olvida deshacer? |
+| D13 · Aprovechar subproblemas repetidos | C06, D06, D12 | Reconocer el mismo estado en dos ramas → guardar una respuesta → llenar una tabla sencilla → distinguir contar posibilidades de minimizar pasos. | ¿Qué información debe coincidir para reutilizar una respuesta? |
+| D14 · Cierre: expedición de rescate | D08, D09, D10, D13 | Elegir qué destinos son alcanzables → encontrar el mínimo de movimientos uniformes → con movimientos solo a la derecha o abajo, contar rutas válidas → justificar el cambio de método. | ¿Por qué llegar una vez es suficiente para una pregunta y no para la otra? |
+
+Antes de D14 practicar en D13 el paso de una tabla lineal a una cuadrícula pequeña con obstáculos y movimientos restringidos. No pedir contar caminos arbitrarios con ciclos. Si un bloque avanzado todavía exige dos ideas nuevas a la vez, dividirlo antes de redactar.
+
+**Prioridad editorial:** aprender a elegir representaciones y estrategias. Expresiones condicionales compactas, comprensiones, `map`, `filter`, particularidades de parámetros predeterminados o formateo decimal se pueden mostrar como recursos de Python cuando aporten claridad. No son peldaños obligatorios para aprender lógica. Técnicas adicionales como montículos o caminos ponderados requieren su propio puente antes de entrar en el recorrido; no se presupone una réplica uno a uno del temario histórico.
+
+## 5. Primer lote piloto: los primeros diez retos
+
+Objetivo: que la primera sesión permita **predecir, modificar y construir**. No exigir leer teoría larga antes de probar, ni hacer pasar una docena de plantillas resueltas como aprendizaje. Los números son locales al piloto.
+
+| Paso | Título provisional y decisión | Ayuda que se deja | Qué observar |
+| --- | --- | --- | --- |
+| A01.1 | **Señales en el muelle.** Primero se enciende «listo» y después «salir». ¿Qué mensaje verás primero? Repara el segundo mensaje equivocado. | Dos instrucciones visibles; se explica que `print` muestra lo que hay entre comillas. | Puede distinguir una instrucción del texto que produce. |
+| A01.2 | **Primero abre la puerta.** La secuencia dice «pasar» antes de «abrir». Corrige el orden. | Las dos líneas ya existen. | Comprueba la primera diferencia y vuelve a ejecutar. |
+| A01.3 | **Cruzar el puente.** Escribe las señales «esperar» y «cruzar» en ese orden. | Un ejemplo previo distinto y una plantilla mínima ejecutable. | Escribe la secuencia por sí mismo. |
+| A02.1 | **La cuenta en el cartel.** Un cartel debe mostrar literalmente `2 + 3`. | Se contrastan una palabra y una expresión. | Entiende qué hacen las comillas. |
+| A02.2 | **Reunir dos grupos.** Llegan dos personas y después tres. Muestra cuántas hay. | Mismas cantidades, cambia lo que se pregunta. | Distingue representar una cuenta de calcularla. |
+| A02.3 | **Dos líneas para el recuento.** Muestra «personas» y debajo el resultado de reunir dos grupos de otro tamaño. | Sin instrucciones de salida preparadas; ejemplo distinto en teoría. | Combina orden y cálculo sin introducir conversión de tipos. |
+| A03.1 | **Una cifra que puede cambiar.** La cantidad está guardada con el nombre `plazas`. Muestra su valor. | Asignación preparada; se explica cómo leerla. | Distingue escribir «plazas» de usar su valor. |
+| A03.2 | **El mismo dato en dos paneles.** Guarda el número de salidas disponibles para que se muestre dos veces. | Los dos usos están escritos; completa la asignación inicial a partir del ejemplo de A03.1. | Localiza qué dato habría que modificar para cambiar ambos. |
+| A03.3 | **Cajas o botellas.** Hay dos cantidades con nombre. Informa solo de las cajas. | Se suministran los dos datos; elige cuál se necesita. | No opera con todos los números por obligación. |
+| A03.4 | **Público de dos gradas.** Identifica las cantidades, guárdalas y muestra el total. | Solo la consigna y la mecánica de ejecución. | Transfiere la idea de un dato con nombre y distingue qué debe sumar. |
+
+En A03, si el valor necesita variar antes de explicar la lectura, se entrega la línea de entrada ya resuelta y se aclara qué nombre deja disponible. No se retira esa ayuda al mismo tiempo que otra. Si el objetivo es crear nombres en un programa fijo, usar una regla conceptual compatible solo cuando el contrato lo permita. Con una salida fija no afirmar que se comprobó la generalización. A04–A05 recuperan las mismas ideas con cambios reales de estado y entradas variables.
+
+**Criterio del piloto:** revisar el recorrido completo desde el editor, con teoría plegada. Comprobar que cada enunciado permite identificar la acción, que las palabras nuevas se explican al aparecer, que existe una oportunidad de resolver sin copiar y que las pistas ayudan a revisar una decisión. Si la consigna se reduce a transcribir la salida, acortarla a ejemplo o diseñar un contraste que sí obligue a decidir.
+
+### Ensayo de selección que acompaña a L1
+
+En papel, comprobar estos tres recorridos antes de programar el selector. Las situaciones de la última columna no se convierten en nuevos pasos obligatorios.
+
+| Práctica ya realizada | Qué se puede pedir | Qué sería prematuro | Ejemplo de transferencia para E2 |
+| --- | --- | --- | --- |
+| A01.3 · Orden | Ordenar o corregir dos mensajes. | Hacer cuentas o pedir variables. | Señalar primero «detener» y después «revisar»; corregir el orden inverso. |
+| A02.3 · Representación | Distinguir una etiqueta, la escritura de una cuenta y su resultado. | Recibir datos del teclado por cuenta propia. | Un marcador debe mostrar la cuenta en una línea y el valor en la siguiente. |
+| A03.4 · Datos con nombre | Reutilizar una cantidad o elegir entre varias; combinar con la suma si ya se practicó. | Actualizar el estado anterior, usar una condición o procesar listas. | Hay entradas de dos puertas y un dato de capacidad. Informar del total de entradas ignorando la capacidad. |
+
+Hacer también el ensayo con alguien que saltó de A01 a A03: comprobar la evidencia de cada decisión antes de combinarla con A02. Si falta, ofrecer la parte ya practicada o orientar al paso que la introduce. No inferir el resto del recorrido por la posición más alta alcanzada.
+
+## 6. Dos ejemplos de profundidad
+
+### 6.1 Cómo se corrige el salto de la cuenta atrás
+
+No hace falta incluir ocho ejercicios idénticos de cuenta atrás. Se distribuyen estas decisiones entre situaciones diferentes:
+
+| Lugar | Lo que ya se da | Decisión que toma el alumno | Contraste |
+| --- | --- | --- | --- |
+| B02 | Una cantidad inicial y una repetición preparada. | Aplicar un cambio en cada vuelta. | Cero vueltas frente a una. |
+| B03, inicio | Una carga inicial y una condición escrita. | Elegir la actualización que la acerca a cero. | Empezar en cero o en dos. |
+| B03, salida | Solo el dato y el resultado pedido. | Decidir cuándo dejar de descontar y obtener un resultado escalar. | Terminar al llegar al límite o sobrepasarlo. |
+| B04–B05 | Valores en orden, con alguno repetido. | Reconstruir en papel qué valores se leen y en qué orden. | Vacío frente a un solo valor. |
+| B07 | Un recorrido conocido. | Guardar cada lectura conservando el orden; después crear la salida sin ayuda. | Dos lecturas iguales deben producir dos resultados. |
+| B08, inicio | Descenso correcto ya escrito. | Registrar el valor antes o después de modificarlo. | Desde 2: ¿el primer dato debe ser 2 o 1? |
+| B08, práctica | La construcción está resuelta. | Corregir la frontera de un recorrido que omite el último valor. | ¿Qué debe verse al empezar justo en el límite? |
+| B08, salida | Solo el contrato técnico conocido. | Desde un piso inicial, registrar todos los pisos visitados al bajar hasta la planta baja, incluyendo origen y destino. | Desde 2 se ve `[2, 1, 0]`; desde 0 se ve `[0]`. |
+
+Transferencia diferida: registrar cuánta energía queda **después** de cada consumo unitario hasta vaciar una batería de carga entera no negativa. Si empieza vacía no hay consumo y la salida es `[]`. Quien reproduzca mecánicamente la solución de los pisos incluirá una lectura de más. Aceptar estrategias correctas equivalentes.
+
+### 6.2 Ficha de muestra: ¿cuántas veces se abrió la puerta?
+
+**Ubicación:** B10, después de comparar dos lecturas seguidas y practicar el recuerdo de la anterior. **Modalidad:** práctica con `solve(data)`. **Decisión:** reconocer el comienzo de un episodio, frente a contar el tiempo que dura.
+
+**Enunciado para el alumno.** Un sensor anota `0` cuando la puerta está cerrada y `1` cuando está abierta. Antes de la primera lectura estaba cerrada. Recibes las lecturas en orden. Devuelve cuántas veces se abrió la puerta. Si permanece abierta durante varias lecturas, cuenta una sola apertura. Si no hay lecturas, devuelve cero.
+
+**Entrada y resultado.** `data` es una lista de 0 a 100 enteros, todos `0` o `1`. Se devuelve un número entero. La plantilla mantiene la firma conocida y un retorno provisional. No hace falta leer ni imprimir.
+
+| Ejemplo público | Resultado | Explicación |
+| --- | ---: | --- |
+| `[0, 1, 1, 0, 1]` | 2 | Se abre en la segunda lectura, continúa abierta en la tercera y vuelve a abrirse en la quinta. |
+| `[1, 1, 1]` | 1 | Estaba cerrada al empezar. Las tres lecturas forman una sola apertura. |
+| `[]` | 0 | No hay noticia de ninguna apertura. |
+
+**Traza que ilustra la explicación de la solución:**
+
+| Lectura | Antes | Ahora | ¿Empieza una apertura? | Total |
+| --- | --- | --- | --- | ---: |
+| 1 | Cerrada | Cerrada | No | 0 |
+| 2 | Cerrada | Abierta | Sí | 1 |
+| 3 | Abierta | Abierta | No | 1 |
+| 4 | Abierta | Cerrada | No | 1 |
+| 5 | Cerrada | Abierta | Sí | 2 |
+
+**Tres pistas, abiertas a petición:**
+
+1. «Si ves tres lecturas de puerta abierta seguidas, ¿cuántas veces hizo falta abrirla?».
+2. «Compara lo que ocurría justo antes con lo que ocurre ahora. ¿Qué pareja de estados te interesa?».
+3. «Anota el estado anterior, el actual y el total. Antes de preparar la siguiente fila, comprueba que aún puedes comparar los dos estados de esta».
+
+**Revisión editorial:** derivar a mano las salidas antes de mirar la referencia. Descartar respuestas que sumen unos, cuenten todos los cambios, pierdan la primera apertura o dejen de buscar después de una. Aceptar comparaciones de vecinos o una señal de estado. Las variantes privadas se escriben y guardan únicamente en las fuentes privadas de evaluación. No se exige un estilo de código concreto.
+
+**Nuevo contexto, más adelante:** contar episodios de ruido por encima de un umbral. **Contraste:** si ahora piden cuántas lecturas superan el umbral, hay que volver a B06; contar episodios daría otra respuesta. Este par permite distinguir comprensión de repetición.
+
+## 7. Proyectos que comprueban una idea
+
+Cada hito tiene datos iniciales y plantilla propios para poder retomarlo sin copiar el código anterior. La copia entre hitos compatibles es voluntaria y no arrastra completados. Los primeros proyectos pueden ser programas de un solo archivo.
+
+| Proyecto | Contrato resumido | Ejemplo que revela un fallo | Qué debería poder defender la persona |
+| --- | --- | --- | --- |
+| A11 · Sala de lectura | 12 plazas. Ocupación inicial de 0 a 12. Grupo de 1 a 12. Se admite completo si cabe. Responder «esperar» si no cabe, «completa» si entra y llena la sala, «disponible» si entra y sobra lugar. | Con 9 ocupadas, comparar grupos de 2, 3 y 4. | Por qué la igualdad admite al grupo y por qué nunca se acepta solo una parte. |
+| B12 · Ascensor | Pisos 0 a 5, inicio en 0. Cada orden es un desplazamiento entero. Si el destino quedaría fuera, se rechaza la orden completa y se sigue desde el mismo piso. | Con `[3, 4, -1]` queda la traza `[3, 3, 2]`. Recortar al máximo daría otro recorrido. | Qué estado permanece tras un rechazo y por qué importa el orden. |
+| C12 · Ludoteca | Estado por juego: libre o prestado. Prestar solo uno libre; devolver solo uno prestado. Identificador desconocido u orden incompatible se rechaza sin modificar el resto. Guardar el estado aceptado, no los rechazos de llamadas previas. | Prestar A, intentar prestar A de nuevo, prestar B y devolver A. Al reabrir, A está libre y B sigue prestado. | Qué regla controla cada cambio, cómo comprobarla aislada y cómo detectar si solo se guardó en memoria. |
+
+Para C12 enseñar primero la regla en memoria. Después usar archivos ya presentados. Si se usa `verifyPersistence`, los eventos deben entrar como lista, la segunda llamada es `solve([])` en otro proceso del mismo caso y cada caso declara el resultado de esa llamada. Nada depende de que se conserven archivos entre envíos. Referencia: `docs/project-execution.md`.
+
+## 8. Contrato de autoría y evaluación
+
+### Ficha obligatoria antes de redactar cada ejercicio
+
+- **Propósito:** «Al terminar, podrá decidir…». Indicar la confusión que se quiere distinguir y la pregunta de salida.
+- **Entrada pedagógica:** conocimientos anteriores enlazados, qué viene preparado en la plantilla, qué se enseña aquí, qué debe decidir y qué ayuda se retira. Revisar el ejercicio anterior y el siguiente juntos.
+- **Prueba a mano:** un ejemplo normal y un contraste que cambie la decisión. Si dos interpretaciones razonables dan respuestas distintas, corregir la consigna.
+- **Problema:** título orientado al objetivo, enunciado directo, dominio, resultado, orden, empates, vacíos y casos inválidos solo cuando correspondan. Evitar narración decorativa, términos nuevos sin explicar y supuestos matemáticos ocultos.
+- **Ayuda:** teoría breve con un ejemplo de otro contexto, tres pistas distintas (observar, relacionar, comprobar), error común específico y solución voluntaria explicada por estados y decisiones. Una técnica puede mostrarse si enseñarla es el objetivo; no dar la decisión principal en una práctica autónoma.
+- **Prueba editorial:** referencia privada, variante válida cuando la haya, una respuesta incorrecta creíble y el motivo por el que falla. Explicar qué mide el juez y qué solo puede observarse fuera de él.
+- **Continuidad:** habilidad recuperada, siguiente variante y punto de repaso. Los requisitos orientan; no bloquean rutas. Tiempo estimado provisional, sin atribuirlo a mediciones reales.
+
+### Información compartida entre rutas y entrenamiento
+
+Desde L1, cada ficha incluye una descripción corta que permita responder **«¿Qué decisión puede volver a practicar esta persona y en qué condiciones?»**. Estos datos se especifican en el contenido editorial; L0.1 no presupone columnas nuevas en la base de datos.
+
+| Campo de diseño | Ejemplo para el sensor de B10 |
+| --- | --- |
+| Habilidad principal estable | `detectar-inicio-episodio`: distinguir una transición de un estado mantenido. |
+| Habilidades y formas de entrada necesarias | Recorrer una lista, recordar el dato anterior, decidir y contar. Recibir una lista de enteros y devolver un entero con la firma ya conocida. |
+| Qué se practica y qué viene dado | La firma se entrega. La persona decide cuándo contar y qué recordar. Solo esas decisiones aportan evidencia para retos posteriores. |
+| Familia y variante | `cambios-de-estado` · `contar-aperturas`. Dos textos que solo cambian «puerta» por «ventana» son la misma variante lógica. |
+| Dificultad y motivo | Combinar dos decisiones conocidas: recordar y contar el comienzo. Más exigente que sumar lecturas, menor que conservar la racha más larga. |
+| Modalidad y apoyo | Resolver con plantilla mínima. Una variante de depuración puede proporcionar el recorrido y dejar mal la condición. |
+| Aptitud para entrenamiento | Apto cuando se haya practicado la detección de cambios y estén cubiertos los requisitos. Una demostración resuelta o un proyecto largo pueden marcarse como no aptos. |
+| Transformaciones permitidas | Cambiar el estado inicial si se declara, contar cierres o cambiar de contexto. Añadir un umbral solo si comparar con un límite ya está cubierto. |
+| Evidencia y versión | Identificador de la actividad que ejercita cada decisión, edición, versión de la familia y razones para descartar una combinación. |
+
+El nombre de la habilidad se conserva al cambiar un título, idioma de una etiqueta o ejemplo. Se crea una habilidad distinta si cambia la decisión. Los campos técnicos se traducen a texto natural en la interfaz; no son etiquetas que el alumno deba conocer. Preparar una matriz por lote con las correspondencias y comprobar que cada requisito apunta a una práctica anterior válida.
+
+### Reglas de comprobación
+
+1. Respetar `PROGRAM` y `FUNCTION`. Trabajar primero con números, mensajes y datos pequeños. Cambiar de contrato con un problema ya resuelto. No exponer JSON como requisito inicial de programación.
+2. Respetar `src/lib/editorial-tests.ts`: 1–10 casos, al menos uno visible y, con entrada variable, al menos tres entradas diferentes y alguna oculta. Buscar dos ejemplos públicos contrastantes cuando aporte información. Para un programa fijo sin entrada basta la salida correspondiente.
+3. El ejemplo público debe enseñar una distinción. Los casos ocultos combinan reglas ya declaradas; nunca introducen condiciones secretas. Ni sus datos ni errores brutos llegan a las ayudas, mensajes o resumen del cliente.
+4. Plantilla ejecutable y sin resolver todo el reto, salvo modalidad de observación explícita. Usar ejemplos de predicción como actividad de lectura cuando baste. No otorgar dominio por pulsar ejecutar. Reglas conceptuales existentes solo en programas guiados secuenciales sin entrada compatibles.
+5. Aceptar resultados equivalentes de estrategias válidas. No deducir de la salida que se usó un bucle, una función auxiliar, una complejidad determinada o una predicción previa. Si importa un estado intermedio, convertirlo en parte natural del resultado o en pregunta para la reflexión.
+6. En cada bloque incluir un error lógico reparable y una transferencia sin receta. En cada cierre verificar que ninguna técnica, formato ni decisión exigida por primera vez sea imprescindible para aprobarlo.
+
+**Matriz de control a completar por lote** (ejemplo de lectura, no datos medidos):
+
+| Decisión | Primera explicación | Práctica con apoyo | Construcción propia | Recuperación con otra consigna |
+| --- | --- | --- | --- | --- |
+| Incluir la igualdad | A07 | A08 | A09 | A11 y B08 |
+| Rechazar sin perder el estado | A08 | A10, en un caso | Final de A10 y, en secuencia, B11 | A11, B12 y C09 |
+| Detectar el inicio de un episodio | B10, comparar vecinos | B10, detectar un cambio | B10, sensor | C03, grupos de símbolos |
+| Recordar por clave | C04, consulta | C06, contadores | C07, subtotales | C09 y C12 |
+| Justificar un descarte | B09, primera coincidencia | D03, intervalo dibujado | D03, búsqueda | D11 y D12 |
+
+Si falta una columna importante, insertar un puente, volver a preparar la parte mecánica o mover el paso. No resolverlo simplemente agregando una pista que dicte el código.
+
+## 9. Un reto más
+
+**La persona entra con un clic.** Itera elige al azar un problema que se puede resolver con lo practicado. Después de intentarlo, la persona puede corregirlo, pedir otro o terminar. El nivel habitual se decide automáticamente. «Más fácil» y «Más difícil» permiten ajustar solo el próximo reto.
+
+La práctica es continua porque siempre se puede volver a entrenar. Las familias y variantes revisadas son finitas. Si se agotan, se vuelve a practicar una decisión anterior y se identifica como repaso. La variedad útil consiste en que cambie algo que obligue a pensar.
+
+### 9.1 Qué ocurre antes y después de terminar las rutas
+
+| Situación | Respuesta de Itera |
+| --- | --- |
+| Aún no hay una práctica compatible | Ofrecer el primer paso disponible o el siguiente de la ruta. No presentar un botón que abra un entrenamiento vacío. |
+| Hay una única práctica apta | Ofrecer «Volver a practicar» con claridad. En cuanto haya variedad, permitir «Un reto más». |
+| Hay un ejercicio de ruta pendiente | Mantener «Continuar» como acción principal. «Un reto más» es una alternativa que no desplaza el pendiente. |
+| Se termina un bloque | Mostrar la siguiente parte de la ruta y, como opción, un reto que recupere una idea ya practicada. |
+| Se completan A, B y C | Reconocer el final del recorrido principal. Ofrecer entrenamiento y la ruta D como profundización opcional. No introducir temas de D automáticamente. |
+| Se completan las cuatro rutas | Inicio destaca «Un reto más». Permanecen accesibles las rutas completadas, el catálogo, el repaso y el historial. La práctica sigue disponible sin reiniciar porcentajes. |
+| La persona se fue a mitad de un reto | Al volver al entrenamiento, ofrecer «Retomar reto» con el mismo enunciado, versión, código y ejemplos. La ruta conserva su propio «Continuar». |
+| Antes de E1 o si no hay candidatos vigentes | Usar los repasos y el catálogo disponibles. Distinguir una edición sin publicar de haber resuelto todo. |
+
+**Ejemplo al terminar las cuatro rutas:**
+
+> **Has completado las cuatro rutas.**
+>
+> Pon a prueba lo que aprendiste con un problema diferente.
+>
+> **Un reto más** · Ver mis soluciones
+
+El alumno no tiene que escoger duración, cantidad, tema ni nivel antes de empezar. No hay actividad obligatoria ligada al calendario, rachas de asistencia, vidas, clasificación ni cronómetro. El diario de actividad existente sigue siendo un registro consultable. La práctica libre del catálogo mantiene sus filtros.
+
+### 9.2 Qué se ve en el taller
+
+1. **Abrir.** Desde Inicio o un cierre de ruta, entrar directamente en el taller. Mostrar «Entrenamiento» y un enunciado limpio. Evitar anunciar el algoritmo si reconocerlo forma parte del reto. Una explicación breve de la elección puede decir «Recuperas una idea que practicaste antes».
+2. **Resolver.** Usar el editor, las pistas escalonadas, los ejemplos y la comprobación habituales. En un intento incorrecto se conserva el mismo problema para poder revisar la primera diferencia y volver a probar. Pedir otro voluntariamente sigue siendo posible.
+3. **Elegir el siguiente paso.** «Otro reto» mantiene la selección automática. «Más fácil» y «Más difícil» piden directamente otra propuesta en la dirección solicitada. Nunca transforman silenciosamente el reto abierto ni sus pruebas. «Terminar» permite salir sin tener que resolver uno más.
+4. **Retomar.** Recargar la página no sortea un ejercicio nuevo. Al salir se conserva el trabajo recuperable. Cambiar de reto conserva el borrador anterior asociado a su propia instancia, sin copiarlo en la plantilla nueva. Un intento en curso sigue vinculado al problema que se evaluó.
+5. **Volver a la ruta.** Terminar vuelve al punto de entrada con su contexto. Desde Inicio, «Continuar» recupera el pendiente curricular anterior. Si el entrenamiento constituye la única actividad pendiente, se presenta como tal.
+
+Mantener visibles el enunciado, el código y el resultado. En móvil y teclado deben estar al alcance las mismas decisiones. No sustituir una corrección pendiente con una pantalla de felicitación ni cargar automáticamente el siguiente enunciado.
+
+### 9.3 Cómo seleccionar un reto adecuado
+
+**Tres preguntas distintas:** ¿ha tenido ocasión de practicar esta idea?, ¿qué esfuerzo pide esta variante?, ¿cuándo vio algo parecido por última vez? Resolver un ejercicio es evidencia de práctica, no una certificación de dominio.
+
+1. **Reunir candidatos.** Solo de la edición activa, validados, disponibles para Python y marcados como aptos. En E1 se sortea entre ejercicios ya resueltos. En E2 se suman variantes aprobadas de las familias cubiertas, aunque la variante concreta sea nueva.
+2. **Comprobar requisitos uno a uno.** Para cada decisión y representación que el reto exige, buscar una actividad de referencia superada donde el alumno realmente la practicó. Una plantilla que trae el bucle escrito no acredita que ya se haya construido uno. Ver teoría, abrir una pista, ejecutar ejemplos, el nivel declarado o el diagnóstico no sustituyen esa evidencia.
+3. **Respetar los saltos voluntarios.** Si alguien ha resuelto una tarea avanzada suelta, no suponer realizadas todas las anteriores. La elegibilidad se calcula por habilidad, no por el índice del último ejercicio. El filtro limita las sugerencias automáticas; las rutas y el catálogo siguen siendo libres.
+4. **Elegir un esfuerzo.** Partir de variantes cercanas a las prácticas recientes de esa familia. Con poca información, empezar con una tarea breve y conocida. Evitar saltar dos grados de dificultad en una propuesta. El ajuste manual tiene prioridad para la siguiente elección.
+5. **Rotar.** Priorizar familias distintas de las últimas cuando haya alternativas. Elegir primero una familia y después una variante para que una familia grande no monopolice la práctica. Evitar una variante lógica reciente aunque cambien los nombres o las cifras. Permitir que el alumno pida explícitamente repetir un problema.
+6. **Resolver la falta de variedad.** Si escasean candidatos, relajar primero la separación temporal entre familias y después las repeticiones. Nunca relajar los requisitos, la validación ni la privacidad. Si no hay otro nivel válido en la dirección pedida, indicarlo y ofrecer uno equivalente o el siguiente aprendizaje de la ruta.
+7. **Fijar la propuesta.** Una vez elegida, la identidad, versión y casos no cambian por recarga, reintento, revisión editorial posterior o doble clic. Los resultados se atribuyen a esa misma instancia.
+
+### 9.4 Dificultad automática y ajuste puntual
+
+La dificultad se mide por las decisiones que hacen falta y el apoyo disponible, no por el número de líneas o el tamaño de los números. Una tarea difícil de A puede exigir más razonamiento sobre límites sin pedir un bucle de B.
+
+| Grado editorial | Trabajo que exige | Ejemplo, si hay antecedentes suficientes |
+| --- | --- | --- |
+| 1 · Reconocer | Localizar una decisión en una estructura preparada. | Corregir una comparación que deja fuera la igualdad. |
+| 2 · Aplicar | Formular por cuenta propia una regla conocida. | Contar cuántas mediciones alcanzan un umbral. |
+| 3 · Combinar | Coordinar dos decisiones ya practicadas. | Distinguir una medición alta del comienzo de un episodio. |
+| 4 · Elegir estrategia | Decidir qué estado conservar, contrastar alternativas y justificar un límite. | Elegir el episodio más largo y conservar el primero en caso de empate. |
+
+**Ajuste manual.** Intentar subir o bajar un grado respecto del reto mostrado, dentro de la misma habilidad si es posible. Si no existe una opción en ese grado, ofrecer una alternativa compatible y decir qué cambia. No modificar el nivel declarado, el diagnóstico, la ruta recomendada ni una preferencia permanente. El siguiente «Otro reto» vuelve a la selección automática.
+
+**Adaptación posterior, E3.** Usar resultados de comprobaciones completas de instancias distintas. Tras aciertos en contextos diferentes, probar una combinación ligeramente más exigente. Si hay dificultades repetidas en retos distintos con la misma decisión, proponer una variante más aislada y con apoyo. Un fallo aislado, el tiempo transcurrido, un salto, una pista, consultar una solución o un error de infraestructura nunca justifican por sí solos bajar el nivel. Si se consultó la solución, ofrecer luego una transferencia para obtener mejor evidencia. Una respuesta incorrecta en un reto compuesto no identifica por sí misma qué habilidad falló.
+
+Como hipótesis de diseño para E3, probar esta mezcla entre candidatos elegibles. Son pesos de selección que se deberán contrastar, no porcentajes de rendimiento de una persona:
+
+| Finalidad | Peso inicial | Condición |
+| --- | ---: | --- |
+| Reforzar | 40 % | Hay evidencia repetida de una dificultad concreta. Sin ella, repartir el peso entre las otras opciones. |
+| Consolidar | 30 % | Recuperar una idea practicada hace tiempo o en pocos contextos. |
+| Combinar | 20 % | Las decisiones ya se practicaron por separado y su combinación tiene un puente previo. |
+| Desafiar | 10 % | Un grado más de razonamiento dentro de lo aprendido. |
+
+Si una categoría queda vacía, redistribuir solo entre las que tengan candidatos. Con poca evidencia, priorizar consolidación y diversidad. No imponer la mezcla a una persona que ha pedido explícitamente otra dificultad.
+
+### 9.5 Ejemplo de una experiencia completa
+
+Lucía ha llegado a B06. Sabe recorrer, comparar, sumar y contar. Tiene abierto un ejercicio de ruta sobre importes. Todavía no ha practicado recordar la lectura anterior.
+
+| Acción | Propuesta o resultado | Por qué encaja |
+| --- | --- | --- |
+| Abre «Un reto más» | «De estas mediciones, ¿cuántas alcanzan 20 grados?» | Recorrido con una condición conocida. |
+| Pide «Más difícil» | «Suma solo los importes de 10 a 30, ambos incluidos». | Si ya practicó ambas fronteras y la suma condicionada, cambia la decisión sin introducir memoria de la vuelta anterior. |
+| Pide «Más fácil» | «La plantilla excluye los 10 exactos. Corrige esa frontera». | Aísla una decisión y deja preparada la mecánica. |
+| Elige «Otro reto» | Se sortea una familia compatible, por ejemplo, un cálculo de plazas. | El ajuste fue puntual. Se evita repetir tres veces el mismo patrón si existen alternativas. |
+| Termina | En Inicio vuelve a encontrar el ejercicio de importes con su código. | El entrenamiento no completa ni desplaza el pendiente. |
+| Regresa después de practicar B10 | Ahora puede aparecer «¿En cuántas ocasiones empezó un episodio de calor?». | Acaba de practicar la decisión que faltaba. |
+
+### 9.6 Familias y generación local
+
+Una familia agrupa problemas que comparten una forma de razonar. Cada variante declara qué cambia, qué conocimientos necesita y cómo distinguir una respuesta correcta de una equivocación razonable. Las variantes se diseñan en español por adelantado. El motor local selecciona y combina únicamente opciones compatibles.
+
+| Familia | Primera oportunidad de práctica | Variación que exige pensar | Error que debe descubrir la evaluación |
+| --- | --- | --- | --- |
+| Orden de instrucciones | A01 | Corregir un paso que ocurre antes de su requisito. | Mensajes correctos en orden imposible. |
+| Estado y asignación | A03–A04 | Informar del valor inicial, final o cambio neto. | Perder el valor inicial antes de consultarlo. |
+| Fronteras y decisiones | A07–A10 | Cambiar «más de» por «al menos», o introducir una excepción ya practicada. | Aceptar el caso de igualdad cuando no corresponde. |
+| Repetición y extremos | B02–B08 | Registrar antes o después de consumir. | Una lectura de más al empezar en cero. |
+| Resúmenes | B05–B06 | Preguntar por cantidad de elementos o suma de importes. | Sumar cuando había que contar. |
+| Búsqueda y selección | B09 | Pedir primero, último o mejor con empate. | Detenerse demasiado pronto. |
+| Cambios de estado | B10–B11 | Contar aperturas, cierres o episodios y variar el estado inicial. | Confundir duración y cantidad de episodios. |
+| Agrupación | C04–C07 | Contar, sumar o comparar por grupo. | Reiniciar una categoría cuando reaparece. |
+| Transiciones por identificador | C08–C09 | Intercalar órdenes válidas e inválidas de entidades distintas. | Modificar otra entidad cuando se rechaza una orden. |
+| Descarte y exploración | D01–D14 | Elegir entre existencia, mínimo de pasos o número de rutas bajo reglas acotadas. | Usar la misma estrategia para objetivos incompatibles. |
+
+Los bloques indican dónde buscar antecedentes, no desbloqueos automáticos. Una familia avanzada se divide en decisiones más pequeñas antes de implementarla. Cambiar solo cifras o personajes permite practicar con otros datos, pero no se cuenta como diversidad de razonamiento.
+
+**Ejemplo de familia: episodios.** Para las lecturas públicas `[0, 1, 1, 0, 1]`:
+
+| Pregunta | Resultado | Qué debe haberse practicado |
+| --- | ---: | --- |
+| ¿Cuántas lecturas muestran la puerta abierta? | 3 | Contar coincidencias. |
+| Si empieza cerrada, ¿cuántas veces se abre? | 2 | Recordar la lectura anterior y detectar comienzos. |
+| Si empieza cerrada, ¿cuántas veces se cierra? | 1 | Reconocer la transición inversa. |
+| ¿Cuántas lecturas consecutivas dura la apertura más larga? | 2 | Reiniciar una racha y conservar el máximo. |
+
+Estos ejemplos ilustran la progresión editorial. En el entrenamiento se mezclan otras familias entre propuestas para evitar que la persona deduzca mecánicamente qué técnica usar.
+
+### 9.7 Cómo producir variantes fiables
+
+1. Redactar un contrato por variante: dominio, regla, estado inicial, límites, empate, ausencia, forma de entrada y salida. Establecer combinaciones permitidas y prohibidas; no mezclar fragmentos de texto arbitrariamente.
+2. Diseñar ejemplos públicos, plantilla, pistas, solución explicada y errores plausibles específicos. Derivar primero resultados a mano y contrastarlos con una referencia privada. Revisar la gramática de las combinaciones en español.
+3. Empezar en E2 con un conjunto acotado de variantes preparadas y verificadas antes de servirlas. Generar localmente a partir de parámetros versionados; seleccionar solo instancias validadas. No ejecutar código del alumno en el proceso de la aplicación ni depender de IA o de servicios externos.
+4. Comprobar las reglas del apartado 8. Para cada variante, descartar al menos un error plausible, aceptar estrategias equivalentes y validar la plantilla. Rechazar combinaciones ambiguas, imposibles, triviales por accidente o con salidas fuera de los límites. Contrastar con un cálculo independiente en dominios pequeños.
+5. Guardar en el servidor una identidad de instancia que permita reproducir versión, parámetros y pruebas durante reintentos e historial. Evitar enviar al navegador información que permita reconstruir los casos ocultos. No crear una nueva fila pública del catálogo por cada pulsación.
+6. Si falla una validación, retirar esa variante del sorteo y usar otra verificada. Si no hay alternativas, ofrecer un repaso compatible. Una incidencia de generación o ejecución no es un fallo del estudiante.
+
+### 9.8 Modalidades y seguimiento
+
+| Modalidad | Qué hace la persona | Qué se puede verificar |
+| --- | --- | --- |
+| Resolver | Construir una solución. | Resultados para el contrato publicado. |
+| Completar | Tomar una decisión que falta en una plantilla. | Casos que distinguen esa decisión de la inicial. |
+| Depurar | Reproducir un fallo, localizarlo y corregirlo. | Corrección del resultado, incluida una regresión. |
+| Predecir | Anticipar una salida o estado antes de ejecutar. | Comparar una predicción explícita si se añade esa interacción. Hasta entonces, reflexión voluntaria. |
+| Buscar contraejemplos | Encontrar una entrada válida que revele un defecto. | Comprobar dominio y diferencia entre la referencia y la versión defectuosa, sin exigir una entrada exacta ni revelar datos ocultos. |
+| Simplificar o descomponer | Comparar alternativas y dividir responsabilidades. | Probar resultados; la claridad y la calidad del diseño se trabajan con ejemplos y autoevaluación. |
+
+La variedad se ofrece automáticamente, sin menú de configuración previo. Las modalidades que necesiten otro evaluador se estudian por separado en E4. En E5, «Volver a intentar» permite retomar un reto anterior o practicar una variante cercana. Los favoritos permiten guardar problemas interesantes. El historial y la evolución por habilidad muestran hechos observables: qué se practicó, en qué contextos y cuándo, evitando etiquetas como «dominado» o puntuaciones de inteligencia.
+
+### 9.9 Compatibilidad con Itera
+
+| Situación actual comprobada | Decisión para el entrenamiento |
+| --- | --- |
+| `src/lib/skill-map.ts` resume módulos y `src/lib/exercise-skills.ts` produce textos descriptivos. | Usar identificadores editoriales estables de decisiones. No deducir aptitud de palabras en el título ni del porcentaje global de una ruta. |
+| `src/lib/reviews.ts` prioriza repasos de ejercicios resueltos según actividad. | Mantener ese repaso como opción reconocible. Entrenar puede recuperar una idea distinta en otro contexto sin desplazar la recomendación de ruta. |
+| `prisma/schema.prisma` asocia el borrador a usuario y variante; el avance, a usuario, ejercicio y lenguaje. | Distinguir borrador de ruta, borrador de reto y versión concreta. No reutilizar la misma clave para dos instancias. Separar ejemplos, ayudas, intentos y estadísticas de entrenamiento. |
+| `src/server/execution/service.ts` incrementa el progreso de comprobaciones ordinarias fuera del diagnóstico. | Dar al entrenamiento una finalidad propia comprobada por el servidor. Un envío de entrenamiento no debe actualizar `Progress`, `PracticeContext`, el diagnóstico ni el número de intentos curriculares. No basta con ocultar un contador en pantalla. |
+| La evaluación actual toma los casos de la variante asociada al envío. | Vincular cada intento al contrato exacto de la instancia emitida para esa cuenta. Rechazar instancias ajenas o alteradas. Mantener idempotencia, límites y comparación privada de casos. |
+| El registro y los diagnósticos tienen reglas propias de continuidad. | Para la selección basada en historial se usa la cuenta local. Respetar la exploración como invitado. Aislar datos por cuenta, lenguaje, edición y finalidad. No simular un diagnóstico para ejecutar entrenamiento. |
+
+Antes de E1, confirmar cómo guardar el contexto independiente y cómo recuperar una instancia interrumpida. Si el modelo actual no lo permite, especificar el cambio mínimo, compatibilidad y recuperación y acordarlo antes de modificar el esquema. El requisito funcional es que entrenar no pueda sobrescribir el trabajo ordinario.
+
+## 10. Sustitución y archivo sin pérdida de trabajo
+
+### Conflictos reales encontrados en el repositorio
+
+| Zona | Implicación para la implementación posterior |
+| --- | --- |
+| `src/lib/python-curriculum.ts`, `src/lib/language-curriculum.ts`, `src/lib/learning-modules.ts` | Hoy `python-constante` señala el recorrido específico. La proyección conserva elementos ajenos al conjunto y el ordenamiento no retira los sobrantes. Diseñar una selección inequívoca por edición publicada, coherente en todos los lectores. No basta con quitar entradas del arreglo. |
+| `prisma/python-content.ts`, `prisma/python-install.ts`, `prisma/python-releases.ts` | El instalador publica los elementos nuevos pero no archiva automáticamente los 224. Distinguir manifiestos y huellas de cada edición; conservar todas las huellas históricas. Validar una instantánea completa y releerla antes de activar. |
+| `prisma/logic-install.ts` y `prisma/schema.prisma` | Existe un antecedente de retirada por identidad conocida. `Exercise.published` es global. Revisar las 176 identidades compartidas y 48 propias de Python; preservar variantes JS/TS, versiones y datos. No reutilizar el reemplazo histórico ni retirar por prefijo. |
+| `src/server/learning.ts`, `src/server/actions.ts`, `src/lib/learning-profile.ts` | Hay consultas al marcador y diagnósticos con identificadores anteriores. Ajustar puntos de entrada, recomendaciones, validación de visitas y versión del diagnóstico. Conservar diagnósticos históricos sin reinterpretarlos como nuevas respuestas. |
+| `src/lib/python-route-copy.ts`, `src/lib/consolidation.ts`, ayudas y mapa de habilidades | Alinear objetivos, teoría, cierres, glosario, ejemplos, repasos y denominadores con la edición activa. Revisar rutas, portada, Inicio, filtros, taller, Progreso y enlaces directos antiguos. |
+| `src/app/(platform)/progreso/page.tsx`, `src/app/api/progreso/archivo/[id]/route.ts` | El archivo actual consulta ejercicios con `published: false` y comprueba titularidad. Reutilizarlo si la retirada es compatible. Ocultar solo en el índice dejaría el archivo incompleto. |
+| `tests/`, guías, preparación local y Docker | Existen expectativas de 224 pasos y ejemplos fijados a `logica-saludo`, `logica-merienda` o `python-constante`. Mantener escenarios del recorrido antiguo para la actualización y crear equivalentes del nuevo. Revisar también instalaciones nuevas y mediciones de navegador. |
+
+### Reglas de transición
+
+1. Identidades nuevas y estables para todos los retos y módulos nuevos. Mantener los cuatro identificadores de ruta. No copiar aprobados, intentos ni código del catálogo anterior al nuevo. Conservar el contenido personalizado y los borradores editoriales.
+2. Preparar por separado sin que una importación, un despliegue del código o un borrador cambien el primer ejercicio, la teoría ni la continuación del usuario. En instalaciones nuevas, permitir activar el recorrido nuevo sin publicar antes el antiguo.
+3. Mantener una lista explícita de identidades editoriales anteriores y comprobar su procedencia y revisiones. Si hay una colisión, contenido local incompatible, borrador distinto o una edición incompleta, parar y conservar lo publicado. No asumir que todo lo que empiece por `logica-` o `python-` es descartable.
+4. Verificar primero si la arquitectura actual permite la transición sin migración. Si hicieran falta cambios de esquema, reestructuración o dependencias nuevas, plantearlos aparte antes de implementarlos.
+5. Validar referencias, plantillas, proyectos y reglas en Piston antes de activar. Revalidar la instantánea bajo el bloqueo y la transacción de activación. Publicar lo nuevo, retirar de la práctica solo las identidades aprobadas, resolver la proyección de rutas y asegurar que los borradores no cuentan como publicación. Si algo falla, mantener íntegra la edición previa.
+6. Probar la carrera con una pestaña antigua que guarda un borrador o tiene un envío en curso. Preservar el trabajo recuperable, sin mezclarlo con un reto nuevo. Para enlaces retirados dar una salida al archivo propio o al recorrido vigente. Tratar las copias locales de invitado como locales; no presuponer que estén en el servidor.
+7. Para cualquier actualización real, confirmar antes la instalación de destino, la copia de seguridad y cómo recuperar el estado. Las bases nativa y Docker son independientes. No usar reset, borrado de volúmenes, `db:seed` ni `content:replace` como atajo. Probar la recuperación con datos ficticios antes de la publicación. Tras una activación, cualquier reversión debe preservar también el trabajo nuevo.
+
+### Escenarios mínimos de aceptación
+
+- **Cuenta nueva:** la portada abre A01.1, el orden coincide en rutas y catálogo; puede saltar y volver. La profundización sigue siendo opcional.
+- **Cuenta con historial:** un aprobado anterior aparece en el archivo y no completa ningún reto nuevo. Un borrador e intento antiguos se recuperan únicamente con la cuenta propietaria. No hay recomendaciones hacia retirados.
+- **Cuenta a mitad de un módulo nuevo:** tras repasar una práctica resuelta, «Continuar» vuelve al pendiente con su borrador. Los ejemplos, pruebas propias y pistas no otorgan progreso.
+- **Cierre del recorrido principal:** el alumno distingue haber terminado C, practicar de nuevo y explorar D. El avance numérico sigue reflejando exactamente la ruta o conjunto indicado.
+- **Catálogo local modificado:** una actividad personalizada ajena al lote se conserva. Una colisión sobre una identidad a retirar no se sobrescribe en silencio.
+- **Preparación interrumpida o validación fallida:** sigue accesible la edición anterior completa. Una segunda preparación idéntica no duplica contenido y repetir la activación autorizada no duplica progreso.
+- **Acceso antiguo y datos privados:** un enlace viejo no abre otro enunciado con código ajeno. Otra cuenta no accede al archivo; ni los casos ocultos ni las soluciones privadas se incluyen en el taller inicial.
+- **Edición y entrenamiento:** al cambiar el catálogo, solo se proponen variantes de la edición activa. Un reto antiguo se puede consultar con su versión histórica sin reasignarlo a otra familia. Las selecciones nuevas excluyen variantes retiradas o incompletas.
+
+## 11. Verificación y límites
+
+**Alcance de L0.1:** revisión documental del catálogo compuesto, la selección de repasos y la relación entre ejercicios, envíos y progreso. Los ejercicios nuevos y el entrenamiento no están implementados ni evaluados. La cifra final se deriva de las fichas revisadas. Los hitos y ejemplos son propuestas editoriales, no resultados observados.
+
+### Escenarios de aceptación para «Un reto más»
+
+| Escenario | Resultado esperado |
+| --- | --- |
+| Persona nueva, un único candidato, varios candidatos o catálogo vacío | Siempre hay una salida útil. No presentar una repetición exacta como contenido nuevo. |
+| Persona que ha practicado hasta B06 | Puede contar y sumar según condiciones. Aunque pida más dificultad, no aparecen episodios de B10, fichas de C ni grafos de D sin evidencia previa. |
+| Alguien salta a un reto de C | No adquiere automáticamente todas las habilidades anteriores. Los controles de práctica libre siguen disponibles. |
+| Ajuste puntual | El siguiente reto se mueve en la dirección pedida si existe. Si no existe, se explica el límite. La próxima elección vuelve a ser automática. |
+| Variedad con un banco pequeño | No hay repeticiones inmediatas si existen opciones compatibles. Si toda una familia está agotada, la selección termina sin bucles y se identifica el repaso. |
+| Una ayuda, un error técnico o un único fallo | No modifica automáticamente el nivel. Varias comprobaciones del mismo reto no se cuentan como varias oportunidades independientes. |
+| Recarga, doble clic o edición publicada durante un intento | Se recuperan la misma instancia y su código. La respuesta se evalúa con los casos de esa instancia. Ningún envío se duplica. |
+| Salir del reto con una ruta pendiente | «Continuar» vuelve al ejercicio, archivo y borrador de ruta previos. Ni los aciertos ni los fallos de entrenamiento cambian su avance, sus intentos ni su posición. |
+| Dos cuentas en el mismo equipo | Una cuenta no puede acceder al reto, resultados privados, borradores o favoritos de la otra. |
+| C completada y D pendiente; después las cuatro completadas | Se distingue profundizar de seguir practicando. Al completar D, el porcentaje permanece completo y existe una acción útil en Inicio. |
+| Variante defectuosa o retirada | Se deja de ofrecer. Se conserva el trabajo recuperable. No se atribuye el defecto al alumno. |
+
+Para revisar el azar, usar escenarios reproducibles con bancos pequeños y distintos historiales. Comprobar requisitos, diversidad, distribución, límites y salidas sin candidatos. No exigir una secuencia aleatoria exacta al alumno. Las proporciones de E3 se revisan sobre muchas selecciones simuladas y solo donde las cuatro finalidades sean posibles.
+
+### Comprobaciones por entrega
+
+- Solo documentación del repositorio: `npm.cmd run check:docs`. Para desarrollo: `npm.cmd run check:quick`; para entrega de código: `npm.cmd run check`, según la [guía de verificación](verification.md). Registrar aprobaciones, fallos y omisiones.
+- Progresión: `node --import tsx --test tests/python-curriculum.test.ts tests/python-progression.test.ts tests/python-module-theory.test.ts tests/python-prerequisite-vocabulary.test.ts`. Actualizar las expectativas con justificación y conservar cobertura del catálogo histórico donde corresponda.
+- Evaluación: `npm.cmd run content:audit -- --python` y `node --import tsx --test tests/python-*audit.test.ts tests/concept-validation.test.ts`. Asegurar que las comprobaciones apuntan a la nueva edición además de preservar la compatibilidad. Comprobar contratos, variantes correctas, errores plausibles y relaciones de orden.
+- Instalación y publicación: comprobar la validación de fuentes sin conexión a datos, las pruebas de instalación y la selección de edición. Preparación que escriba borradores, Piston real, servidores, Docker, E2E y publicación solo con los permisos pertinentes. La suite local no sustituye una validación real completa.
+- Interfaz: ambos editores, temas, teclado, foco, móvil, [zoom real al 200 %](browser-interaction.md) y movimiento reducido. Mantener la identidad Atlas y el código como prioridad en el taller.
+- Aprendizaje: respetar el aplazamiento de la [validación con principiantes](beginner-validation.md). Cuando se coordine, observar a principiantes en el inicio real y, al llegar a cada transición, pedir predicción, explicación del primer fallo y una variante diferente. Registrar qué ayuda necesitaron; no saltar con principiantes desde el piloto a temas sin antecedentes. Una dificultad repetida obliga a revisar el paso anterior y la ayuda retirada.
+
+**Condición de cierre:** toda decisión importante tiene antecedentes comprobables, aplicación autónoma y recuperación posterior; cada proyecto integra conocimientos previos; cada evaluación distingue al menos un error plausible; el recorrido nuevo se puede activar y el trabajo anterior se puede consultar sin contaminar el avance. La persona puede practicar a mitad de una ruta o después de terminarlas todas, ajustar el siguiente reto y regresar a su trabajo. Solo tras observaciones reales se podrá valorar si el aprendizaje resulta más fluido.
+
+## 12. Entregas completadas
+
+Registro histórico de la experiencia de práctica y del recorrido. Las cifras se refieren a la entrega indicada, no a una medición del entrenamiento futuro. Las guías de referencia se encuentran en `docs/`.
+
+| Fase | Resultado comprobado y límites | Evidencia |
+| --- | --- | --- |
+| [0 · Preparar la verificación](https://github.com/nshh1dev/itera/pull/28) | Protección de `main`, comprobaciones unificadas y guía de revisión. Rechazo de cuatro acciones editoriales sin sesión y con rol de estudiante. Playwright reconoce cuatro recorridos de aceptación y una prueba de rendimiento. | [Verificación](verification.md) y [revisión](code-review.md) |
+| [1 · Auditoría y mediciones](https://github.com/nshh1dev/itera/pull/29) | 20 repeticiones por modo de Docker. Pasaron aceptación, movimiento y arrastre. El taller cumplía tiempos en compilado; la navegación superaba la meta y Progreso solicitaba código histórico antes de abrirlo. | [Mediciones iniciales](optimization.md#resultados-de-la-fase-1--17-de-diciembre-de-2026) |
+| [2 · Servidor](https://github.com/nshh1dev/itera/pull/30) | Rutas y Progreso leen las rutas una vez por petición. El taller usa un índice reducido y valida visitas sin cargar toda la actividad. Inicio y Progreso solapan las lecturas. Se verificaron orden, recomendación y aislamiento entre cuentas. | [Resultados de la fase 2](optimization.md#resultados-de-la-fase-2) |
+| [3 · Navegador](https://github.com/nshh1dev/itera/pull/31) | Medianas de Rutas, Ejercicios y Progreso de 66, 51 y 85 ms en compilado. Los enlaces y títulos evitan cargar todo el currículo; se evita la descarga de Nunito cursiva y las ayudas se montan al abrirlas. La entrada directa al taller descarga menos, pero tarda más en aceptar texto. | [Resultados de la fase 3](optimization.md#resultados-de-la-fase-3) |
+| [4 · Portada e Inicio](https://github.com/nshh1dev/itera/pull/32) | Primer paso de Desde cero en un clic. Inicio distingue práctica libre, ruta y ejercicio pendiente. Pasaron 659 pruebas locales, compilación y 10 recorridos por modo Docker, incluido el retorno tras el registro. | [Inicio y contexto](learning-experience.md#inicio-y-contexto) y [resultados de la fase 4](optimization.md#resultados-de-la-fase-4) |
+| [5 · Rutas, Ejercicios y Progreso](https://github.com/nshh1dev/itera/pull/33) | Módulo actual señalado, filtros y página conservados. Código histórico bajo demanda. Pasaron 662 pruebas y 12 recorridos por modo Docker, incluidos zoom y separación entre cuentas. | [Resultados de la fase 5](optimization.md#resultados-de-la-fase-5) |
+| [6 · Taller](https://github.com/nshh1dev/itera/pull/34) | Ayudas separadas de herramientas, opciones agrupadas y secciones accesibles en móvil. Pasaron 662 pruebas y 31 recorridos por modo Docker, incluidos proyectos multarchivo, conflictos de borradores y recuperación al salir del repaso. | [Taller de la fase 6](browser-interaction.md#taller-de-la-fase-6) |
+| [7 · Mantenimiento](https://github.com/nshh1dev/itera/pull/35) | Se retiraron `@fontsource/geist`, Nunito cursiva y código sin uso; se conservó Geist Mono. Guías actualizadas. La mediana del recorrido local de archivos pasó de 140,4 a 42,7 ms. Pasaron 663 pruebas y compilación. Quedó fuera la sincronización con un contenedor activo. | [Seguimiento de archivos](optimization.md#seguimiento-de-archivos-en-la-fase-7) |
+| [L0 · Alinear la planificación](https://github.com/nshh1dev/itera/pull/37) | Se incorporaron las cuatro rutas, 49 bloques, diez propuestas piloto, evaluación y estrategia de archivo. Pasaron `check:docs`, la revisión de dependencias y los cinco controles de la PR. Sigue pendiente la observación con principiantes. | [Mapa de aprendizaje](#4-mapa-de-aprendizaje) y [piloto](#5-primer-lote-piloto-los-primeros-diez-retos) |
+
+### Guías de apoyo
+
+- [Producto](PRODUCT.md), [diseño Atlas](DESIGN.md), [continuidad](learning-experience.md), [diagnóstico](learning-personalization.md) y [accesibilidad](browser-interaction.md).
+- [Contrato de ejercicios](exercise-contract.md), [validación educativa](educational-validation.md) y [proyectos multarchivo](project-execution.md).
+- [Instalación](local-setup.md), [Docker](docker.md), [respaldos](data-and-git.md), [revisión](code-review.md) y [activación del catálogo](recorrido-python.md).
+- La [medición de Piston](runner-timing.md) cubre el ejecutor, no la navegación, PostgreSQL ni el comportamiento bajo saturación.
