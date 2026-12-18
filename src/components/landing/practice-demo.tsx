@@ -43,7 +43,7 @@ export function PracticeDemo() {
   return <section className="landing-demo" aria-labelledby="demo-title">
     <div className="landing-demo-toolbar"><span className="flex items-center gap-2"><Code2 className="size-4" aria-hidden="true" /> Prueba la idea</span><span className="text-muted-foreground">Python · código fijo</span></div>
     <div className="landing-demo-problem">
-      <h2 id="demo-title">Dos números, una suma.</h2>
+      <h2 id="demo-title" tabIndex={-1}>Dos números, una suma.</h2>
       <p>Elige dos números. ¿Qué devolverá la última línea?</p>
     </div>
     <div className="landing-demo-workbench">

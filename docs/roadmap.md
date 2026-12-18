@@ -6,11 +6,9 @@ Actualizado el 18 de diciembre de 2026.
 qué falla un intento y volver a su código sin perderse.** Quien ya sepa qué
 quiere practicar podrá ir directamente al catálogo y trabajar a su ritmo.
 
-**Siguiente entrega · Fase 3.** Medir por qué transcurren unos 300 ms entre
-recibir los datos y disponer del enlace de destino al navegar. Revisar también
-qué JavaScript, fuentes y secciones necesita el taller antes de poder escribir.
-La [comparación de la fase 2](optimization.md#resultados-de-la-fase-2) muestra
-menos consultas y tiempos de navegación similares.
+**Siguiente entrega · Fase 5.** Destacar el módulo activo en Rutas, conservar
+los filtros y la página al explorar Ejercicios y evitar que Progreso descargue
+código histórico antes de abrir el archivo.
 
 ## Decisiones de esta etapa
 
@@ -58,9 +56,12 @@ Las casillas describen trabajo pendiente.
   Los enlaces y títulos ya no cargan el currículo completo, se evita la descarga
   de Nunito cursiva y las ayudas se montan al abrirlas. La entrada directa al
   taller descarga menos pero tarda más en aceptar texto. [Mediciones y límites](optimization.md#resultados-de-la-fase-3).
-- [ ] **4. Portada e Inicio.** Llegar al primer ejercicio desde la portada
-  con una acción. Al registrarse desde el taller, recuperar el ejercicio, la
-  ruta y el código. Al volver con una cuenta, destacar el siguiente paso.
+- [x] **4. Portada e Inicio.** [PR de la fase 4](https://github.com/nshh1dev/itera/pull/32).
+  La portada abre el primer paso publicado de Desde cero en un clic. Inicio
+  distingue práctica libre, avance de ruta y ejercicio en progreso. Pasaron
+  659 pruebas locales, la compilación y 10 recorridos por modo de Docker,
+  incluido el [retorno tras el registro](learning-experience.md#inicio-y-contexto).
+  [Tiempos, zoom y límites de la fase 4](optimization.md#resultados-de-la-fase-4).
 - [ ] **5. Rutas, Ejercicios y Progreso.** Destacar el módulo activo, conservar
   filtros y paginación y cargar el código histórico solo al solicitarlo.
   Verificar enlaces directos, páginas de archivo y separación entre cuentas.

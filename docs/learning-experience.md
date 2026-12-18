@@ -26,10 +26,16 @@ o del catálogo del lenguaje, incluidos los ejercicios resueltos. No se confunde
 con recomendaciones por similitud. Al terminar la secuencia, los resultados ofrecen
 volver a la ruta o al catálogo, sin reiniciar el recorrido silenciosamente.
 
-La portada invita a los visitantes a Desde cero en Python, sin depender de un
-ejercicio histórico retirado; las cuentas acceden a su continuación desde Inicio.
-El editor explica antes de escribir que ejecutar y guardar progreso requiere
-cuenta; explorar y conservar un borrador local sigue disponible sin sesión.
+En la portada, «Empezar a aprender» abre en un clic el primer ejercicio
+publicado de Desde cero en Python, con el mismo orden que la ruta. «Explorar
+ejercicios» lleva al catálogo. Si la ruta no está disponible, se ofrece el
+catálogo o, si tampoco hay ejercicios publicados, la demo interactiva.
+
+Sin cuenta se puede escribir y conservar un borrador local. La portada y el
+editor avisan de que ejecutar código y guardar progreso requiere iniciar sesión.
+Tras registrarse desde el taller se vuelve al mismo ejercicio y ruta. Con sesión,
+«Continuar» en la portada lleva a Inicio, que muestra el objetivo y el avance
+de la ruta o identifica la práctica libre.
 
 `PracticeContext` conserva por usuario, ejercicio y lenguaje la última visita y
 el origen validado: `pathSlug` para una ruta o `null` para práctica libre. No

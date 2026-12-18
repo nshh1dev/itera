@@ -148,22 +148,15 @@ test("navegación y escritura en los dos editores", { tag: "@linea-base" }, asyn
           try {
             await tab.addInitScript(configure, simple);
             const url = guest ? "/" : "/inicio";
-            const link = guest ? first : next;
             await tab.goto(url, { waitUntil: "commit" });
-            await ready(tab, guest ? ".landing-hero-actions a" : next);
+            await ready(tab, guest ? '.landing-hero-actions a[href*="logica-saludo"]' : next);
             samples[`${key}-entrada`] = await sample(tab);
-            let start = 0;
-            if (guest) {
-              start = await click(tab.getByRole("link", { name: "Empezar", exact: true }));
-              await ready(tab, first);
-              samples[`${key}-ruta`] = await sample(tab, start);
-            }
-            const open = await click(tab.locator(link).first());
+            const open = await click(guest ? tab.getByRole("link", { name: "Empezar a aprender", exact: true }) : tab.locator(next));
             const end = await write(tab, simple, guest ? greeting : draft);
-            samples[`${key}-abrir`] = await sample(tab, open, end);
-            if (guest) samples[`${key}-empezar`] = await sample(tab, start, end);
+            // Comparar desde la misma acción inicial, ahora sin el clic intermedio en la ruta.
+            samples[`${key}-${guest ? "empezar" : "abrir"}`] = await sample(tab, open, end);
             await tab.goto(guest ? "/rutas/desde-cero?lenguaje=python" : url);
-            const reopen = await click(tab.locator(link).first());
+            const reopen = await click(tab.locator(guest ? first : next));
             samples[`${key}-volver`] = await sample(tab, reopen, await write(tab, simple, guest ? greeting : draft));
           } finally { await tab.close(); }
         }

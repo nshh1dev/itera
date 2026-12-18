@@ -47,12 +47,12 @@ test("retoma el último pendiente y conserva su origen en otro navegador", async
   await db.draft.create({ data: { userId: user.id, variantId: second.id, code: "def solve(data):\n    return 1\n" } });
   await db.practiceContext.create({ data: { userId: user.id, exerciseId: exercises[1].id, language: "python", pathSlug: prefix } });
   await page.goto("/inicio");
-  await expect(page.getByRole("link", { name: "Continuar ejercicio", exact: true })).toHaveAttribute("href", `/ejercicios/${exercises[1].slug}?lenguaje=python&ruta=${prefix}`);
+  await expect(page.getByRole("region", { name: "Tu siguiente paso" }).getByRole("link", { name: "Continuar", exact: true })).toHaveAttribute("href", `/ejercicios/${exercises[1].slug}?lenguaje=python&ruta=${prefix}`);
   const context = await browser.newContext({ baseURL, storageState: await page.context().storageState() });
   try {
     const other = await context.newPage();
     await other.goto("/inicio");
-    await other.getByRole("link", { name: "Continuar ejercicio", exact: true }).click();
+    await other.getByRole("region", { name: "Tu siguiente paso" }).getByRole("link", { name: "Continuar", exact: true }).click();
     await expect(other.getByRole("link", { name: "Volver a la ruta" })).toHaveAttribute("href", `/rutas/${prefix}?lenguaje=python`);
     await expect.poll(async () => (await db.practiceContext.findUniqueOrThrow({ where: { userId_exerciseId_language: { userId: user.id, exerciseId: exercises[1].id, language: "python" } } })).pathSlug).toBe(prefix);
     await other.goto(`/ejercicios/${exercises[1].slug}?lenguaje=python`);

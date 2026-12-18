@@ -6,6 +6,30 @@ import { personalizedPractice } from "@/lib/practice-navigation";
 import { getLearningSummary } from "./learning";
 import { dashboardOverview } from "@/lib/dashboard";
 import { languagePaths } from "@/lib/language-curriculum";
+import { exerciseHref } from "@/lib/path-navigation";
+
+// Misma secuencia que la ruta, sin traer títulos, versiones ni actividad a la portada.
+export async function getIntroPractice() {
+  const [path, catalog] = await Promise.all([
+    db.learningPath.findUnique({
+      where: { slug: "desde-cero" },
+      select: { slug: true, items: { orderBy: { position: "asc" }, select: { exerciseId: true } } },
+    }),
+    db.exercise.findMany({
+      where: { published: true, versions: { some: { published: true, variants: { some: { language: "python" } } } } },
+      select: { id: true, slug: true },
+    }),
+  ]);
+  const byId = new Map(catalog.map(exercise => [exercise.id, exercise.slug]));
+  const route = path && languagePaths([path], catalog, "python")[0];
+  if (route) {
+    for (const item of route.items) {
+      const slug = byId.get(item.exerciseId);
+      if (slug) return { href: exerciseHref(slug, "python", route.slug), hasExercises: true };
+    }
+  }
+  return { href: null, hasExercises: catalog.length > 0 };
+}
 
 export async function getPracticeNavigation(userId: string | undefined, preference: Language) {
   const preferred = publicLanguage(preference);
