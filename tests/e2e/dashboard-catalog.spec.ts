@@ -11,6 +11,35 @@ import { postAuth } from "./auth-request";
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 test.afterAll(async () => { await db.$disconnect(); });
 
+test("el catálogo conserva búsqueda, orden y página al volver desde el taller", async ({ page }) => {
+  await page.goto("/ejercicios?lenguaje=python&q=a&nivel=INITIATION&estado=pendientes&orden=duracion");
+  await page.getByRole("navigation", { name: "Paginación" }).getByRole("link", { name: "Siguiente" }).click();
+  await expect(page).toHaveURL(/pagina=2/);
+  const url = page.url();
+  const first = page.locator(".exercise-list a").first();
+  const title = await first.locator(".exercise-row-title").innerText();
+  await first.press("Enter");
+  const back = page.getByRole("link", { name: "Volver a ejercicios" });
+  await expect(back).toHaveAttribute("href", url.slice(new URL(url).origin.length));
+  await page.reload();
+  await back.press("Enter");
+  await expect(page).toHaveURL(url);
+  await expect(first.locator(".exercise-row-title")).toHaveText(title);
+  await expect(page.locator("#order")).toHaveValue("duracion");
+  await expect(page.locator("#search")).toHaveValue("a");
+});
+
+test("Rutas identifica el módulo actual y permite saltar a su encabezado", async ({ page }) => {
+  await page.goto("/rutas");
+  const suggested = page.locator("[data-suggested] .path-index-entry");
+  await expect(suggested).toContainText("Módulo actual:");
+  await suggested.click();
+  await page.getByRole("link", { name: /Ir al módulo actual/ }).press("Enter");
+  await expect(page).toHaveURL(/#modulo-/);
+  await expect(page.locator(".route-module-active .route-toggle")).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator(".route-module-active .route-module-name:target")).toBeInViewport();
+});
+
 test("al navegar en móvil se conserva la página hasta recibir el destino", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });

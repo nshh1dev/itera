@@ -88,7 +88,7 @@ test("el cierre de ruta depende del catálogo del usuario y lenguaje, sin escrib
       assert.match(html, /href="#path-readiness"/);
       assert.match(html, /id="path-readiness"/);
       assert.match(html, /Continuar con Construye tus bases/);
-      assert.doesNotMatch(html, /Siguiente ejercicio de la ruta/);
+      assert.doesNotMatch(html, /Siguiente ejercicio de la ruta|Ir al módulo actual/);
       assert.doesNotMatch(html, /0 \/ 0/);
       const published = new Set(catalog.map(entry => entry.slug));
       for (const match of html.matchAll(/href="\/ejercicios\/([^?"#]+)/g)) assert.ok(published.has(decodeURIComponent(match[1])), `Enlace a actividad no publicada: ${match[1]}`);
@@ -107,6 +107,9 @@ test("el cierre de ruta depende del catálogo del usuario y lenguaje, sin escrib
       const html = await render();
       assert.doesNotMatch(html, /Ruta completada en/);
       assert.match(html, /Continuar<\/span>/);
+      assert.ok(html.includes(`href="#modulo-${modules[0].slug}"`));
+      assert.ok(html.includes(`id="modulo-${modules[0].slug}"`));
+      assert.match(html, /route-module-active.*?aria-expanded="true"/s);
       assert.equal(JSON.stringify(catalog), before);
     });
     await t.test("invitados, rutas vacías y rutas sin módulos no tienen un cierre falso", async () => {

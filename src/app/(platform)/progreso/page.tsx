@@ -8,12 +8,12 @@ import { db } from "@/server/db";
 import { getHistoryGroups, getJournalActivity } from "@/server/progress-history";
 import { getPracticeNavigation } from "@/server/practice-navigation";
 import { exerciseHref } from "@/lib/learning-paths";
-import { languageNames, publicLanguage, type Language } from "@/lib/types";
+import { languageNames, publicLanguage } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { ExerciseHistory } from "@/components/exercise-history";
 import { Progress } from "@/components/arc/progress";
 import { Disclosure } from "@/components/arc/disclosure";
-import { historicalCode } from "@/lib/historical-code";
+import { ArchiveCode } from "@/components/archive-code";
 
 export const metadata = { title: "Mi progreso" };
 const landmarks = [Tent, Trees, Mountain, Flag];
@@ -35,22 +35,29 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
   </div>;
   const params = await searchParams;
   const language = publicLanguage(params.lenguaje ?? user.preference?.language);
-  const archivePage = Math.min(100000, Math.max(1, Number.parseInt(params.archivo ?? "1") || 1));
-  const draftPage = Math.min(100000, Math.max(1, Number.parseInt(params.borradores ?? "1") || 1));
+  const archivePage = archiveNumber(params.archivo);
+  const draftPage = archiveNumber(params.borradores);
   const [{ catalog, recommendation, paths }, history, reviewActivity, activity, archivedProgress, archivedDrafts, archivedSubmissions, currentVersions] = await Promise.all([
     getPracticeNavigation(user.id, language),
     getHistoryGroups(user.id, language),
     getReviewActivity(user.id, language),
     getJournalActivity(user.id, language),
     db.progress.count({ where: { userId: user.id, language, firstPassedAt: { not: null }, exercise: { published: false } } }),
-    db.draft.findMany({ where: { userId: user.id, variant: { language, version: { exercise: { published: false } } } }, orderBy: [{ updatedAt: "desc" }, { id: "desc" }], skip: (archivePage - 1) * 20, take: 21, select: { id: true, code: true, files: language === "python", variant: { select: { language: true, version: { select: { title: true } } } } } }),
-    db.submission.findMany({ where: { userId: user.id, diagnosticItemId: null, variant: { language, version: { exercise: { published: false } } } }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: (archivePage - 1) * 20, take: 21, select: { id: true, code: true, files: language === "python", status: true, variant: { select: { language: true, version: { select: { title: true } } } } } }),
+    db.draft.findMany({ where: { userId: user.id, variant: { language, version: { exercise: { published: false } } } }, orderBy: [{ updatedAt: "desc" }, { id: "desc" }], skip: (archivePage - 1) * 20, take: 21, select: { id: true, variant: { select: { version: { select: { title: true } } } } } }),
+    db.submission.findMany({ where: { userId: user.id, diagnosticItemId: null, variant: { language, version: { exercise: { published: false } } } }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: (archivePage - 1) * 20, take: 21, select: { id: true, status: true, variant: { select: { version: { select: { title: true } } } } } }),
     db.exerciseVersion.findMany({ where: { published: true, variants: { some: { language } }, exercise: { published: true } }, distinct: ["exerciseId"], orderBy: { number: "desc" }, select: { id: true } }),
   ]);
-  const historicalDrafts = await db.draft.findMany({ where: { userId: user.id, variant: { language, version: { id: { notIn: currentVersions.map(version => version.id) }, exercise: { published: true } } } }, orderBy: [{ updatedAt: "desc" }, { id: "desc" }], skip: (draftPage - 1) * 20, take: 21, select: { id: true, code: true, files: language === "python", updatedAt: true, variant: { select: { version: { select: { title: true, number: true } } } } } });
+  const historicalDrafts = await db.draft.findMany({ where: { userId: user.id, variant: { language, version: { id: { notIn: currentVersions.map(version => version.id) }, exercise: { published: true } } } }, orderBy: [{ updatedAt: "desc" }, { id: "desc" }], skip: (draftPage - 1) * 20, take: 21, select: { id: true, updatedAt: true, variant: { select: { version: { select: { title: true, number: true } } } } } });
   const solved = catalog.filter(e => e.solved).length;
   const pages = Math.max(1, Math.ceil(history.length / 10));
   const page = Math.min(pages, Math.max(1, Number.parseInt(params.pagina ?? "1") || 1));
+  function pageHref(parameter: "pagina" | "archivo" | "borradores", number: number) {
+    const query = new URLSearchParams({ lenguaje: language, [parameter]: String(number) });
+    if (parameter !== "pagina" && page > 1) query.set("pagina", String(page));
+    if (parameter !== "archivo" && params.archivo) query.set("archivo", String(archivePage));
+    if (parameter !== "borradores" && params.borradores) query.set("borradores", String(draftPage));
+    return `/progreso?${query}`;
+  }
   const toReview = catalog.filter(exercise => exercise.started && !exercise.solved);
   const { helped, reviews } = getReviews(catalog, reviewActivity);
   return <div className="page-container journal">
@@ -90,27 +97,45 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
       entries={activity} />
     <SkillMap catalog={catalog} paths={paths} language={language} />
     <section className="activity-journal progress-section" aria-labelledby="history-title"><h2 id="history-title" className="progress-section-title">Historial por ejercicio</h2>
-      {history.length ? <>{history.slice((page - 1) * 10, page * 10).map(group => { const exercise = catalog.find(item => item.id === group.exerciseId); return exercise ? <ExerciseHistory key={`${language}-${group.exerciseId}`} {...group} title={exercise.title} slug={exercise.slug} language={language} solved={exercise.solved} /> : null; })}{pages > 1 && <nav aria-label="Paginación del historial" className="mt-4 flex flex-wrap items-center justify-between gap-3">{page > 1 ? <Link className="text-link" href={`/progreso?lenguaje=${language}&pagina=${page - 1}`}>Anterior</Link> : <span />}<span className="text-muted-foreground">{page} de {pages}</span>{page < pages && <Link className="text-link" href={`/progreso?lenguaje=${language}&pagina=${page + 1}`}>Siguiente</Link>}</nav>}</>
+      {history.length ? <>{history.slice((page - 1) * 10, page * 10).map(group => { const exercise = catalog.find(item => item.id === group.exerciseId); return exercise ? <ExerciseHistory key={`${language}-${group.exerciseId}`} {...group} title={exercise.title} slug={exercise.slug} language={language} solved={exercise.solved} /> : null; })}{pages > 1 && <nav aria-label="Paginación del historial" className="mt-4 flex flex-wrap items-center justify-between gap-3">{page > 1 ? <Link className="text-link" href={pageHref("pagina", page - 1)}>Anterior</Link> : <span />}<span className="text-muted-foreground">{page} de {pages}</span>{page < pages && <Link className="text-link" href={pageHref("pagina", page + 1)}>Siguiente</Link>}</nav>}</>
       : <div className="progress-empty"><p>{toReview.length ? "Tienes borradores guardados, sin intentos todavía." : `Aún no hay intentos en ${languageNames[language]}.`}</p>{!recommendation && <Link href={`/ejercicios?lenguaje=${language}${toReview.length ? "&estado=en-progreso" : ""}`} className="progress-text-link">{toReview.length ? "Retomar un borrador" : "Explorar ejercicios"}<ArrowRight className="size-5" aria-hidden="true" /></Link>}</div>}
     </section>
 
     <Disclosure title="Por categoría" className="progress-section progress-disclosure"><div className="progress-rows">{[...new Set(catalog.map(e => e.category))].map(category => { const items = catalog.filter(e => e.category === category); const done = items.filter(e => e.solved).length; return <div className="progress-row" key={category}><span className="progress-row-name-static">{category}</span><span className="progress-row-count">{done} / {items.length}</span><Progress label={category} value={done} max={items.length} /></div>; })}</div></Disclosure>
     <p className="progress-note">Un ejercicio cuenta como resuelto solo al superar la comprobación completa.</p>
     {toReview.length > 0 && <p className="progress-retake"><Link href={`/ejercicios?lenguaje=${language}&estado=en-progreso`} className="progress-text-link">Ver los {toReview.length} ejercicios en progreso<ArrowRight className="size-5" aria-hidden="true" /></Link></p>}
-    {(historicalDrafts.length > 0 || draftPage > 1) && <Disclosure key={`drafts-${language}-${draftPage}`} defaultOpen={draftPage > 1} title="Borradores de versiones anteriores" className="mt-10"><p className="text-sm leading-6 text-muted-foreground">Borradores históricos en {languageNames[language]}, en páginas de 20. Puedes copiar su código para consultarlo; no reemplazan el borrador de la versión actual.</p>{historicalDrafts.slice(0, 20).map(draft => <Disclosure key={draft.id} title={`${draft.variant.version.title} · Versión ${draft.variant.version.number}`}><time dateTime={draft.updatedAt.toISOString()} className="text-xs text-muted-foreground">{new Intl.DateTimeFormat("es", { dateStyle: "medium", timeZone: "UTC" }).format(draft.updatedAt)}</time><pre tabIndex={0} className="code-block mt-3" aria-label={`Borrador de ${draft.variant.version.title}, versión ${draft.variant.version.number}`}><code>{historicalCode(language, draft.code, draft.files)}</code></pre></Disclosure>)}<ArchivePagination language={language} page={draftPage} more={historicalDrafts.length > 20} parameter="borradores" /></Disclosure>}
+    {(historicalDrafts.length > 0 || draftPage > 1) && <Disclosure key={`drafts-${user.id}-${draftPage}`} defaultOpen={!!params.borradores} title="Borradores de versiones anteriores" className="mt-10">
+      <p className="text-sm leading-6 text-muted-foreground">Borradores históricos en {languageNames[language]}, en páginas de 20. Puedes copiar su código para consultarlo; no reemplazan el borrador de la versión actual.</p>
+      {!historicalDrafts.length && <p>No hay borradores en esta página.</p>}
+      {historicalDrafts.slice(0, 20).map(({ id, updatedAt, variant: { version } }) => <Disclosure defer key={id} title={`${version.title} · Versión ${version.number}`}>
+        <time dateTime={updatedAt.toISOString()} className="text-xs text-muted-foreground">{new Intl.DateTimeFormat("es", { dateStyle: "medium", timeZone: "UTC" }).format(updatedAt)}</time>
+        <ArchiveCode type="borrador" id={id} label={`Borrador de ${version.title}, versión ${version.number}`} />
+      </Disclosure>)}
+      <ArchivePagination pageHref={pageHref} page={draftPage} more={historicalDrafts.length > 20} parameter="borradores" />
+    </Disclosure>}
     {(archivedProgress > 0 || archivedDrafts.length > 0 || archivedSubmissions.length > 0 || archivePage > 1) && <section id="historial-anterior" className="mt-10" aria-labelledby="archive-title">
-      <Disclosure key={`archive-${language}-${archivePage}`} defaultOpen={archivePage > 1} title="Tu catálogo anterior">
+      <Disclosure key={`archive-${user.id}-${archivePage}`} defaultOpen={!!params.archivo} title="Tu catálogo anterior">
       <h2 id="archive-title" className="sr-only">Archivo del catálogo anterior</h2>
       <p className="mt-2 max-w-prose text-sm leading-7 text-muted-foreground">Tus registros anteriores se conservan y no completan los ejercicios nuevos. Resueltos en el catálogo anterior: {archivedProgress} en {languageNames[language]}. Consulta borradores e intentos archivados en páginas de 20 por tipo.</p>
-      <div className="mt-5 flex flex-col gap-3">{archivedDrafts.slice(0, 20).map(draft => <Disclosure key={draft.id} title={`Borrador · ${draft.variant.version.title} · ${languageNames[draft.variant.language as Language]}`}><pre tabIndex={0} aria-label={`Código guardado de ${draft.variant.version.title}`} className="code-block mt-2"><code>{historicalCode(language, draft.code, draft.files)}</code></pre></Disclosure>)}</div>
-      <div className="mt-5 flex flex-col gap-3">{archivedSubmissions.slice(0, 20).map(submission => <Disclosure key={submission.id} title={`Intento · ${submission.variant.version.title} · ${languageNames[submission.variant.language as Language]}`}><p className="text-sm text-muted-foreground">{submission.status === "PASSED" ? "Pruebas superadas" : submission.status === "FAILED" ? "Pruebas no superadas" : "Sin evaluación completada"}</p><pre tabIndex={0} aria-label={`Código enviado a ${submission.variant.version.title}`} className="code-block mt-2"><code>{historicalCode(language, submission.code, submission.files)}</code></pre></Disclosure>)}</div>
-      <ArchivePagination language={language} page={archivePage} more={archivedDrafts.length > 20 || archivedSubmissions.length > 20} parameter="archivo" />
+      {!archivedDrafts.length && !archivedSubmissions.length && <p>No hay borradores ni intentos en esta página.</p>}
+      <div className="mt-5 flex flex-col gap-3">{archivedDrafts.slice(0, 20).map(({ id, variant: { version } }) => <Disclosure defer key={id} title={`Borrador · ${version.title} · ${languageNames[language]}`}>
+        <ArchiveCode type="borrador" id={id} label={`Código guardado de ${version.title}`} />
+      </Disclosure>)}</div>
+      <div className="mt-5 flex flex-col gap-3">{archivedSubmissions.slice(0, 20).map(({ id, status, variant: { version } }) => <Disclosure defer key={id} title={`Intento · ${version.title} · ${languageNames[language]}`}>
+        <p className="text-sm text-muted-foreground">{status === "PASSED" ? "Pruebas superadas" : status === "FAILED" ? "Pruebas no superadas" : "Sin evaluación completada"}</p>
+        <ArchiveCode type="intento" id={id} label={`Código enviado a ${version.title}`} />
+      </Disclosure>)}</div>
+      <ArchivePagination pageHref={pageHref} page={archivePage} more={archivedDrafts.length > 20 || archivedSubmissions.length > 20} parameter="archivo" />
       </Disclosure>
     </section>}
   </div>;
 }
 
-function ArchivePagination({ language, page, more, parameter }: { language: Language; page: number; more: boolean; parameter: "archivo" | "borradores" }) {
+function archiveNumber(value?: string) {
+  return Math.min(100000, Math.max(1, Number.parseInt(value ?? "1", 10) || 1));
+}
+
+function ArchivePagination({ pageHref, page, more, parameter }: { pageHref: (key: "archivo" | "borradores", page: number) => string; page: number; more: boolean; parameter: "archivo" | "borradores" }) {
   if (page === 1 && !more) return null;
-  return <nav aria-label={parameter === "archivo" ? "Paginación del archivo" : "Paginación de borradores históricos"} className="mt-4 flex items-center justify-between gap-3 text-sm">{page > 1 ? <Link className="text-link" href={`/progreso?lenguaje=${language}&${parameter}=${page - 1}`}>Anterior</Link> : <span />}<span className="text-muted-foreground">Página {page}</span>{more && <Link className="text-link" href={`/progreso?lenguaje=${language}&${parameter}=${page + 1}`}>Siguiente</Link>}</nav>;
+  return <nav aria-label={parameter === "archivo" ? "Paginación del archivo" : "Paginación de borradores históricos"} className="mt-4 flex items-center justify-between gap-3 text-sm">{page > 1 ? <Link className="text-link" scroll={false} href={pageHref(parameter, page - 1)}>Anterior</Link> : <span />}<span className="text-muted-foreground">Página {page}</span>{more && <Link className="text-link" scroll={false} href={pageHref(parameter, page + 1)}>Siguiente</Link>}</nav>;
 }

@@ -1,13 +1,17 @@
 "use client";
 import Link from "next/link";
 import { changedLines } from "@/lib/attempt-diff";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { ChevronDown, ArrowRight } from "lucide-react";
 import { getExerciseAttempts } from "@/server/actions";
 import { Disclosure } from "@/components/arc/disclosure";
 import { Button } from "@/components/ui/button";
 import type { Language } from "@/lib/types";
 import { exerciseHref } from "@/lib/path-navigation";
+
+const subscribe = () => () => {};
+const dateFormat = new Intl.DateTimeFormat("es", { dateStyle: "medium", timeStyle: "short" });
+const dateLabel = (value: string) => dateFormat.format(new Date(value));
 
 type Attempts = Awaited<ReturnType<typeof getExerciseAttempts>>["entries"];
 function AttemptDiff({ entries }: { entries: Attempts }) {
@@ -53,10 +57,11 @@ export function ExerciseHistory({ exerciseId, title, slug, language, solved, cou
     finally { setBusy(false); }
   }
   const contentId = `history-${exerciseId}`;
-  const dateLabel = (value: string) => new Intl.DateTimeFormat("es", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+  // Docker y el navegador pueden tener zonas horarias distintas. Hidratar primero el mismo instante en UTC.
+  const lastAttempt = useSyncExternalStore(subscribe, () => dateLabel(date), () => `${date.slice(0, 16).replace("T", " ")} UTC`);
   return <article className="py-3">
     <button className="flex min-h-11 w-full items-start gap-3 rounded-lg p-3 text-left hover:bg-selection" aria-expanded={open} aria-controls={contentId} onClick={() => { setOpen(!open); if (!open && !entries.length) void load(); }}>
-      <span className="min-w-0 flex-1"><span className="block text-sm font-medium">{title}</span><span className="mt-1 block text-xs text-muted-foreground">{solved ? "Resuelto" : "En progreso"} · {count} {count === 1 ? "intento" : "intentos"}</span><span className="mt-1 block text-xs text-muted-foreground">Último intento · {lastResult}</span><time dateTime={date} className="mt-1 block text-xs text-muted-foreground">{dateLabel(date)}</time></span><ChevronDown className="mt-1 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <span className="min-w-0 flex-1"><span className="block text-sm font-medium">{title}</span><span className="mt-1 block text-xs text-muted-foreground">{solved ? "Resuelto" : "En progreso"} · {count} {count === 1 ? "intento" : "intentos"}</span><span className="mt-1 block text-xs text-muted-foreground">Último intento · {lastResult}</span><time dateTime={date} className="mt-1 block text-xs text-muted-foreground">{lastAttempt}</time></span><ChevronDown className="mt-1 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
     </button>
     <div id={contentId} hidden={!open} className="px-3 pb-3" aria-busy={busy}>
       <Link href={exerciseHref(slug, language)} className="text-link my-3 text-sm">Abrir ejercicio<ArrowRight className="size-4" aria-hidden="true" /></Link>

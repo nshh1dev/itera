@@ -192,7 +192,7 @@ for (const theme of ["light", "dark"] as const) {
     const context = await chromium.launchPersistentContext(profile, {
       channel: "chromium", headless: true, baseURL,
       viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1,
-      colorScheme: theme, reducedMotion: "reduce",
+      colorScheme: theme, reducedMotion: "reduce", timezoneId: "America/Santiago",
       args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
     });
     try {
@@ -238,8 +238,14 @@ for (const theme of ["light", "dark"] as const) {
         await page.goto("/progreso?lenguaje=python");
         await expect(page.locator("html")).toHaveClass(new RegExp(theme));
         const archive = page.getByRole("button", { name: "Borradores de versiones anteriores", exact: true });
+        const localTime = await page.evaluate(at => new Date(at).toLocaleString("es", { dateStyle: "medium", timeStyle: "short" }), before.submissions[0].createdAt.toISOString());
+        await expect(page.locator(".activity-journal button time")).toHaveText(localTime);
+        // El control está deshabilitado hasta la hidratación. press no espera a que se habilite.
+        await expect(archive).toBeEnabled();
         await archive.focus(); await archive.press("Enter");
+        await expect(archive).toHaveAttribute("aria-expanded", "true");
         const version = page.getByRole("button", { name: `${title} · Versión 1`, exact: true });
+        await expect(version).toBeVisible();
         await version.focus(); await version.press("Enter");
         const historical = page.getByLabel(`Borrador de ${title}, versión 1`, { exact: true });
         for (const file of files) await expect(historical).toContainText(`${file.path}${file.readOnly ? " · lectura" : ""}\n${file.content}`);
@@ -264,7 +270,9 @@ for (const theme of ["light", "dark"] as const) {
       await db.exercise.update({ where: { id: exercise.id }, data: { published: false } });
       await page.goto("/progreso?lenguaje=python");
       const retired = page.getByRole("button", { name: "Tu catálogo anterior", exact: true });
+      await expect(retired).toBeEnabled();
       await retired.focus(); await retired.press("Enter");
+      await expect(retired).toHaveAttribute("aria-expanded", "true");
       for (const [kind, label] of [["Borrador", "Código guardado de"], ["Intento", "Código enviado a"]]) {
         const toggle = page.getByRole("button", { name: `${kind} · ${title} · Python`, exact: true });
         await toggle.focus(); await toggle.press("Enter");

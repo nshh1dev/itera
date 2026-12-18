@@ -126,7 +126,8 @@ actualización de npm no implicaron cambios de dependencias.
 ## Consulta de instantáneas históricas Python
 
 Los borradores multarchivo se guardan en `Draft.files` con `code` vacío. Progreso
-consulta esos archivos, además de los de envíos archivados, **solo para Python**:
+solo obtiene metadatos al paginar. Al abrir un registro, `GET /api/progreso/archivo/[id]`
+consulta el borrador o intento de la cuenta actual sin caché compartida, **solo para Python**:
 los muestra como texto escapado con nombre de archivo y marca de lectura,
 manteniendo orden y contenido de la instantánea. Conserva el bloque de código
 simple cuando no hay archivos válidos. JavaScript/TypeScript no cambian su

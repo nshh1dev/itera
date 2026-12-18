@@ -32,6 +32,7 @@ export default async function PathPage({ params, searchParams }: { params: Promi
   const definition = learningPaths.find(path => path.slug === slug);
   const next = definition ? learningPaths.find(path => path.order > definition.order) : undefined;
   const nextExercise = activePathExercise(exercises);
+  const activeModule = nextExercise && modules.find(module => module.slugs.includes(nextExercise.slug));
   const completed = Boolean(user) && modules.length > 0 && exercises.length > 0 && exercises.every(exercise => exercise.solved);
   const done = exercises.filter(e => e.solved).length;
   return <div className="trail-page">
@@ -46,6 +47,7 @@ export default async function PathPage({ params, searchParams }: { params: Promi
       {nextExercise && <Link className="text-link mt-3" href={exerciseHref(nextExercise.slug, language, slug)}>
         {nextExercise.started ? "Retomar" : "Empezar"} · {nextExercise.title}
       </Link>}
+      {activeModule && <a className="text-link" href={`#modulo-${activeModule.slug}`}>Ir al módulo actual: {activeModule.title.replace(/^\d+\.\s*/, "")}</a>}
     </header>
     <div className="trail-syllabus">
     {completed && <PathCompletion language={language} count={exercises.length} />}
@@ -53,7 +55,7 @@ export default async function PathPage({ params, searchParams }: { params: Promi
     {modules.map((module, index) => {
       const entries = module.slugs.flatMap(slug => exercises.filter(exercise => exercise.slug === slug));
       if (!entries.length) return null;
-      const active = entries.some(exercise => exercise.id === nextExercise?.id);
+      const active = module === activeModule;
       const count = entries.filter(exercise => exercise.solved).length;
       const state = count === entries.length ? "Completado" : active ? "Siguiente paso" : entries.some(e => e.started || e.solved) ? "En curso" : "Pendiente";
       const group = module.group && module.group !== modules[index - 1]?.group ? module.group : undefined;
@@ -63,7 +65,7 @@ export default async function PathPage({ params, searchParams }: { params: Promi
           triggerClassName="route-toggle"
           title={<>
             <span className="path-index-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
-            <span className="route-module-name"><span className="route-stage">{state}</span>{module.title.replace(/^\d+\.\s*/, "")}</span>
+            <span id={`modulo-${module.slug}`} className="route-module-name scroll-mt-24"><span className="route-stage">{state}</span>{module.title.replace(/^\d+\.\s*/, "")}</span>
             <span className="route-module-count">{count} / {entries.length}</span>
           </>}>
         <section id={`module-${module.slug}`} aria-label={module.title}>

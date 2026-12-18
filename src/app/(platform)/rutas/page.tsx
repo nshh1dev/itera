@@ -5,6 +5,9 @@ import { currentUser } from "@/server/auth";
 import { getPracticeNavigation } from "@/server/practice-navigation";
 import { levelNames, publicLanguage } from "@/lib/types";
 import { learningPathLevel } from "@/lib/learning-paths";
+import { moduleForExercise } from "@/lib/learning-modules";
+import { activePathExercise } from "@/lib/practice-navigation";
+import { hasPythonCurriculum } from "@/lib/python-curriculum";
 
 export const metadata = { title: "Rutas de aprendizaje" };
 export default async function PathsPage({ searchParams }: { searchParams: Promise<{ lenguaje?: string }> }) {
@@ -15,6 +18,8 @@ export default async function PathsPage({ searchParams }: { searchParams: Promis
   const paths = routes.map(path => ({ ...path, exercises: path.items.flatMap(item => byId.get(item.exerciseId) ?? []) }));
   const suggestedPath = recommendation ? paths.find(path => path.slug === recommendation.pathSlug)
     ?? paths.find(path => path.exercises.some(exercise => exercise.id === recommendation.exercise.id)) : undefined;
+  const next = suggestedPath && activePathExercise(suggestedPath.exercises);
+  const activeModule = next && moduleForExercise(next.slug, hasPythonCurriculum(catalog) ? language : undefined);
   return <div className="atlas-page">
     <div className="atlas-guide">
     <header><Compass aria-hidden="true" /><h1>Rutas</h1></header>
@@ -29,7 +34,10 @@ export default async function PathsPage({ searchParams }: { searchParams: Promis
             <span className="path-index-main">
               <span className="path-index-title">{path.title}</span>
               <span className="path-index-meta">{level && `${levelNames[level]} · `}{done} de {total} ejercicios</span>
-              <span className="path-index-desc" id={`atlas-desc-${i}`}>{path.description}</span>
+              <span className="path-index-desc" id={`atlas-desc-${i}`}>
+                {suggestedPath?.slug === path.slug && activeModule?.path === path.slug && <strong className="block text-primary-text">Módulo actual: {activeModule.title.replace(/^\d+\.\s*/, "")}</strong>}
+                {path.description}
+              </span>
             </span>
             <ArrowUpRight className="path-index-arrow" aria-hidden="true" />
           </Link>

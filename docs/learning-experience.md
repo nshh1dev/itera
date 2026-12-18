@@ -64,22 +64,25 @@ borradores, soluciones, intentos ni finalizaciones existentes.
   ruta y práctica libre, y un repaso opcional cuando corresponde.
 - **Catálogo:** filtros automáticos, búsqueda por conceptos editoriales y orden
   curricular, dificultad o duración. Cambiar filtros reinicia la página; quitar
-  uno conserva el resto y el lenguaje. En móvil, las opciones se despliegan.
-- **Rutas:** módulos independientes, recomendado abierto y «Empezar/Continuar»
-  en la fila del ejercicio, sin tarjeta duplicada de siguiente paso; integradores publicados
+  uno conserva el resto y el lenguaje. «Volver a ejercicios» recupera búsqueda,
+  filtros, orden y página incluso tras recargar el taller. Las flechas siguen el
+  orden curricular. En móvil, las opciones se despliegan.
+- **Rutas:** el índice identifica el módulo actual de la ruta sugerida. En la ruta
+  se puede saltar a su encabezado y el módulo se abre inicialmente. La fila
+  recomendada ofrece «Empezar/Continuar»; integradores publicados
   al cierre. No hay bloqueos ni casillas que simulen progreso. Si falta un
   integrador publicado se explica, sin inventar contenido.
-- **Progreso.** Se puede elegir otro lenguaje sin cambiar la preferencia.
-  Tras el resumen y la continuación aparecen los repasos disponibles, el diario,
-  el mapa de habilidades y el historial. Se pueden comparar dos intentos
-  archivo por archivo.
-  El historial precede a las rutas también en el orden del documento y en móvil.
+- **Progreso.** Tras el resumen, la continuación y el avance por ruta aparecen
+  los repasos disponibles, el diario, el mapa de habilidades y el historial.
+  Se pueden comparar dos intentos archivo por archivo.
   Las categorías y la interpretación se consultan en desplegables secundarios.
   Se conservan el avance por ruta y las versiones anteriores. Los
   intentos se cargan de diez en diez mediante una acción que exige la cuenta
   actual y devuelve solo su código y resultado global, nunca casos ocultos.
-  Los archivos y borradores históricos son secundarios y se paginan de veinte
-  en veinte, sin descartar registros más antiguos.
+  El archivo y los borradores históricos se paginan de veinte en veinte.
+  `?archivo=1` y `?borradores=1` abren la primera página de cada listado, sin
+  descargar código. Al desplegar un registro se consulta solo su contenido;
+  el servidor comprueba de nuevo la cuenta y la versión de Python.
 
 En Progreso, las instantáneas multarchivo históricas Python se consultan con sus
 nombres y contenidos originales, también tras retirar el ejercicio. No se aplican

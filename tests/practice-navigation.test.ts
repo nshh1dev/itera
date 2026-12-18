@@ -3,8 +3,18 @@ import assert from "node:assert/strict";
 import { exerciseState, nextPractice, relatedExercise, sortExercises, type PracticeEntry } from "../src/lib/practice-navigation";
 import type { ExerciseCard } from "../src/lib/types";
 import { nextExerciseSlug, previousExerciseSlug } from "../src/lib/learning-paths";
+import { catalogSuffix, exerciseHref } from "../src/lib/path-navigation";
 
 const exercise = (id: string, order: number, extra: Partial<ExerciseCard> = {}): ExerciseCard => ({ id, slug: id, title: id, description: "", category: "Fundamentos", level: "INITIATION", order, minutes: 5, runtimeMode: "FUNCTION", solved: false, started: false, solvedOther: false, ...extra });
+test("el retorno al catálogo conserva solo filtros, búsqueda y página sin inyectar ruta ni repaso", () => {
+  const filters = { q: "árbol &ruta=otra", nivel: "BEGINNER", categoria: "Texto y números", estado: "pendientes", orden: "duracion", pagina: "2" };
+  const suffix = catalogSuffix({ ...filters, volver: "//externo", repaso: "1", ruta: "otra", lenguaje: "typescript" });
+  const target = new URL(exerciseHref("reto", "python") + suffix, "http://localhost");
+  assert.deepEqual(Object.fromEntries(target.searchParams), { lenguaje: "python", ...filters });
+  assert.equal(catalogSuffix({ pagina: "1", orden: "curricular", q: " ", categoria: ["a", "b"] }), "");
+  assert.equal(catalogSuffix({ pagina: "-2", ruta: "otra", q: "x".repeat(150) }), `&q=${"x".repeat(100)}`);
+});
+
 test("los estados distinguen borradores e intentos de la finalización", () => {
   assert.equal(exerciseState(exercise("a", 0)), "Sin empezar");
   assert.equal(exerciseState(exercise("a", 0, { started: true })), "En progreso");
