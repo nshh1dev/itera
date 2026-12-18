@@ -3,6 +3,44 @@ import { openSimpleEditor } from "../workspace";
 
 const exerciseUrl = "/ejercicios/logica-dos-parametros?lenguaje=python";
 
+test("la teoría y las herramientas se montan al abrir y conservan el estado al volver", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
+  await page.goto(exerciseUrl);
+  await openSimpleEditor(page);
+  const editor = page.getByRole("textbox", { name: "Editor sencillo de Python" });
+  await editor.fill("# mi borrador");
+  const toggle = (name: string) => page.getByRole("button", { name, exact: true });
+  const theory = toggle("Teoría y objetivos");
+  const example = page.locator('[aria-label="Teoría y ejemplo"] pre');
+  const search = page.locator('input[aria-label="Buscar en el glosario"]');
+  await expect(theory).toHaveAttribute("aria-expanded", "false");
+  await expect(example).toHaveCount(0);
+  await expect(search).toHaveCount(0);
+  await theory.press("Enter");
+  await expect(example).toBeVisible();
+  await expect(example).not.toBeEmpty();
+  await theory.press("Enter");
+  await expect(theory).toBeFocused();
+  await expect(example).toBeAttached();
+  await expect(example).toBeHidden();
+  const glossary = toggle("Glosario de Python");
+  await glossary.press("Space");
+  await search.fill("indice");
+  await expect(page.getByText("Índice", { exact: true })).toBeVisible();
+  await glossary.press("Space");
+  await expect(glossary).toBeFocused();
+  await expect(search).toBeHidden();
+  await glossary.press("Enter");
+  await expect(search).toHaveValue("indice");
+  const trace = toggle("Python paso a paso");
+  await trace.click();
+  await toggle("Siguiente paso").click();
+  await trace.click();
+  await trace.click();
+  await expect(page.getByText(/^Paso 2 de /)).toBeVisible();
+  await expect(editor).toHaveValue("# mi borrador");
+});
+
 test("el enunciado y los ejemplos se pueden leer antes de ejecutar JavaScript", { tag: "@aceptacion" }, async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
   try {

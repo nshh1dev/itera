@@ -70,7 +70,10 @@ Esta configuración usa la aplicación Docker y publica PostgreSQL solo en
 loopback. Incluye las cuatro pruebas de aceptación, movimiento, arrastre y una
 serie con cuenta temporal y como invitado. Para repetir solo la serie, añadir
 `--grep @linea-base`. Los JSON de `.local/performance/` contienen tiempos y
-tamaños de recursos por escenario, sin cookies ni código. Separar la ronda
+tamaños de recursos por escenario, sin cookies ni código. Para Rutas, Ejercicios
+y Progreso, `responseMs` mide desde el clic hasta el fin de la respuesta `_rsc`
+del destino si hay exactamente una dentro del intervalo. Restarlo de `ms` en
+cada muestra da el tiempo posterior hasta detectar el enlace. Separar la ronda
 `-0` de calentamiento de las 20 siguientes. `ITERA_PERF_RUNS` permite acortar
 una prueba del procedimiento. La tabla de consola resume mediana y p95 de
 tiempos y bytes. El recuento de consultas y los arranques se

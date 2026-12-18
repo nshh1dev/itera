@@ -7,7 +7,7 @@ import { saveLearningPreferences, startDiagnostic } from "@/server/learning-acti
 import { declaredLevelNames, levelDescriptions } from "@/lib/learning-profile";
 import { languageNames, levels, type Language, type Level } from "@/lib/types";
 import { Button } from "./ui/button";
-import { learningPaths } from "@/lib/learning-paths";
+import { pathOptions } from "@/lib/path-navigation";
 
 export type LearningProfiles = { language: string; declaredLevel: Level }[];
 
@@ -20,7 +20,7 @@ export function LearningPreferences({ language, profiles, onboardingReturnTo }: 
   const [dirty, setDirty] = useState(false);
   const level = choices[language];
   const onboarding = onboardingReturnTo !== undefined;
-  const path = learningPaths.find(path => path.level === level);
+  const path = pathOptions.find(path => path.level === level);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setMessage(""); setError("");

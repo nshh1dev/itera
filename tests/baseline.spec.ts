@@ -78,19 +78,25 @@ async function write(page: Page, simple: boolean, code: string) {
   return end;
 }
 
-async function sample(page: Page, start = 0, end?: number) {
-  return page.evaluate(({ start, end }) => {
+async function sample(page: Page, start = 0, end?: number, destination?: string) {
+  return page.evaluate(({ start, end, destination }) => {
     const until = end ?? performance.now();
     const since = start ? start - performance.timeOrigin : 0;
     const entries = [...performance.getEntriesByType("navigation"), ...performance.getEntriesByType("resource")] as PerformanceResourceTiming[];
-    const resources = entries.filter(entry => entry.startTime >= since && entry.responseEnd <= until)
-      .map(entry => {
-        const { transferSize, encodedBodySize, name } = entry;
-        const path = new URL(name).pathname;
-        return { path: /^\/(_next\/static|monaco)\//.test(path) ? path : entry.entryType, transferSize, encodedBodySize };
-      });
-    return { ms: until - since, bytes: resources.reduce((sum, r) => sum + r.transferSize, 0), resources };
-  }, { start, end });
+    const completed = entries.filter(entry => entry.startTime >= since && entry.responseEnd <= until);
+    const resources = completed.map(entry => {
+      const { transferSize, encodedBodySize, name } = entry;
+      const path = new URL(name).pathname;
+      return { path: /^\/(_next\/static|monaco)\//.test(path) ? path : entry.entryType, transferSize, encodedBodySize };
+    });
+    // No atribuir al renderizado una precarga previa ni elegir entre varias respuestas.
+    const responses = destination ? completed.filter(entry => {
+      const url = new URL(entry.name);
+      return url.pathname === destination && url.searchParams.has("_rsc");
+    }) : [];
+    const responseMs = responses.length === 1 ? responses[0].responseEnd - since : undefined;
+    return { ms: until - since, responseMs, bytes: resources.reduce((sum, r) => sum + r.transferSize, 0), resources };
+  }, { start, end, destination });
 }
 
 type Round = Record<string, Awaited<ReturnType<typeof sample>>>;
@@ -175,7 +181,7 @@ test("navegación y escritura en los dos editores", { tag: "@linea-base" }, asyn
       for (const [name, target] of [["rutas", ".path-index-entry"], ["ejercicios", ".exercise-list a"], ["progreso", ".progress-next a"]]) {
         const start = await click(page.locator(`.design-nav a[href="/${name}"]`));
         await ready(page, target);
-        samples[name] = await sample(page, start);
+        samples[name] = await sample(page, start, undefined, `/${name}`);
         if (name === "ejercicios") {
           const before = await page.evaluate(() => performance.timeOrigin + performance.now());
           await page.locator("#level").selectOption("INITIATION");

@@ -1,27 +1,13 @@
-import type { Language, Level } from "./types";
+import type { Level } from "./types";
 import { stepsForPath } from "./learning-modules";
+import { pathOptions } from "./path-navigation";
+export { exerciseHref } from "./path-navigation";
 
-const introductorySteps = stepsForPath("desde-cero");
-const foundationSteps = stepsForPath("primeros-pasos");
-const intermediateSteps = stepsForPath("pensar-en-soluciones");
-const advancedSteps = stepsForPath("un-paso-mas");
+export const learningPaths = pathOptions.map(path => ({ ...path, slugs: stepsForPath(path.slug) }));
 
 // No deducir el nivel a partir de la posición: puede haber varias rutas del mismo nivel.
-export const learningPaths: { slug: string; title: string; description: string; level: Level; order: number; slugs?: string[] }[] = [
-  { slug: "desde-cero", title: "Desde cero", description: "Sin experiencia previa: instrucciones, valores, variables, entradas, operaciones y primeras funciones. Termina escribiendo y explicando una solución pequeña por tu cuenta.", level: "INITIATION", order: -1, slugs: introductorySteps },
-  { slug: "primeros-pasos", title: "Construye tus bases", description: "Decisiones, bucles, listas y funciones; comprende alcance, referencias, validación y pruebas antes de construir tu gestor de gastos.", level: "BEGINNER", order: 0, slugs: foundationSteps },
-  { slug: "pensar-en-soluciones", title: "Conecta las ideas", description: "Conjuntos y mapas, módulos y archivos reales: construye inventario y agenda, y conecta búsqueda, matrices, recursión y recorridos eficientes.", level: "INTERMEDIATE", order: 1, slugs: intermediateSteps },
-  { slug: "un-paso-mas", title: "Ve un paso más allá", description: "Recursión avanzada, programación dinámica, árboles, grafos y estrategias voraces. Problemas que invitan a mirar desde otro ángulo.", level: "ADVANCED", order: 2, slugs: advancedSteps },
-];
-
 export function learningPathLevel(slug: string): Level | undefined {
   return learningPaths.find(path => path.slug === slug)?.level;
-}
-
-export function exerciseHref(slug: string, language: Language, pathSlug?: string): string {
-  const query = new URLSearchParams({ lenguaje: language });
-  if (pathSlug) query.set("ruta", pathSlug);
-  return `/ejercicios/${encodeURIComponent(slug)}?${query}`;
 }
 
 export function nextExerciseSlug(slug: string, slugs: string[]): string | undefined {

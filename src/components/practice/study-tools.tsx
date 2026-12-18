@@ -24,37 +24,50 @@ const glossary = [
 ];
 
 export function StudyTools({ advanced }: { advanced: boolean }) {
+  return <>
+    <Disclosure defer triggerClassName="help-row" title={<><Footprints aria-hidden="true" />Python paso a paso</>}>
+      <TraceExample advanced={advanced} />
+    </Disclosure>
+    <Disclosure defer triggerClassName="help-row" title={<><BookOpen aria-hidden="true" />Glosario de Python</>}>
+      <Glossary />
+    </Disclosure>
+  </>;
+}
+
+function TraceExample({ advanced }: { advanced: boolean }) {
   const [example, setExample] = useState(advanced ? 2 : 0);
   const [position, setPosition] = useState(0);
-  const [query, setQuery] = useState("");
-  const normalize = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
-  const matches = glossary.filter(pair => normalize(pair.join(" ")).includes(normalize(query)));
   const { lines, steps } = traces[example];
   const frame = steps[position];
   return <>
-    <Disclosure triggerClassName="help-row" title={<><Footprints aria-hidden="true" />Python paso a paso</>}>
-      <label className="field-label">Ejemplo preparado
-        <select className="field mt-1" value={example} onChange={e => { setPosition(0); setExample(Number(e.target.value)); }}>
-          {traces.map((trace, index) => <option key={trace.title} value={index}>{trace.title}</option>)}
-        </select>
-      </label>
-      <pre className="code-block my-3 overflow-auto" tabIndex={0}>{lines.map((line, index) =>
-        <span key={index} className={frame.line === index + 1 ? "block bg-selection font-bold" : "block"}>{frame.line === index + 1 ? "→" : " "} {index + 1}  {line}</span>)}</pre>
-      <div aria-live="polite" aria-atomic="true" className="text-sm leading-6">
-        <p>Paso {position + 1} de {steps.length} · Línea {frame.line}</p>
-        <code className="font-bold text-primary-text">{frame.state}</code><p>{frame.note}</p>
-      </div>
-      <div className="my-3 flex flex-wrap gap-2">
-        <Button size="sm" variant="outline" disabled={!position} onClick={() => setPosition(position - 1)}>Anterior</Button>
-        <Button size="sm" onClick={() => setPosition((position + 1) % steps.length)}>{position + 1 === steps.length ? "Reiniciar" : "Siguiente paso"}</Button>
-      </div>
-    </Disclosure>
-    <Disclosure triggerClassName="help-row" title={<><BookOpen aria-hidden="true" />Glosario de Python</>}>
-      <input type="search" className="field" aria-label="Buscar en el glosario" placeholder="Busca una palabra o instrucción" value={query} onChange={e => setQuery(e.target.value)} />
-      <dl className="max-h-64 overflow-auto py-2 text-sm leading-6" tabIndex={0}>{matches.map(([term, meaning]) =>
-        <div key={term} className="py-1"><dt className="font-bold">{term}</dt><dd>{meaning}</dd></div>)}</dl>
-      {!matches.length && <p role="status">Prueba con otra palabra.</p>}
-    </Disclosure>
+    <label className="field-label">Ejemplo preparado
+      <select className="field mt-1" value={example} onChange={e => { setPosition(0); setExample(Number(e.target.value)); }}>
+        {traces.map((trace, index) => <option key={trace.title} value={index}>{trace.title}</option>)}
+      </select>
+    </label>
+    <pre className="code-block my-3 overflow-auto" tabIndex={0}>{lines.map((line, index) =>
+      <span key={index} className={frame.line === index + 1 ? "block bg-selection font-bold" : "block"}>{frame.line === index + 1 ? "→" : " "} {index + 1}  {line}</span>)}</pre>
+    <div aria-live="polite" aria-atomic="true" className="text-sm leading-6">
+      <p>Paso {position + 1} de {steps.length} · Línea {frame.line}</p>
+      <code className="font-bold text-primary-text">{frame.state}</code><p>{frame.note}</p>
+    </div>
+    <div className="my-3 flex flex-wrap gap-2">
+      <Button size="sm" variant="outline" disabled={!position} onClick={() => setPosition(position - 1)}>Anterior</Button>
+      <Button size="sm" onClick={() => setPosition((position + 1) % steps.length)}>{position + 1 === steps.length ? "Reiniciar" : "Siguiente paso"}</Button>
+    </div>
+  </>;
+}
+
+function Glossary() {
+  const [query, setQuery] = useState("");
+  const normalize = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+  const term = normalize(query);
+  const matches = glossary.filter(pair => normalize(pair.join(" ")).includes(term));
+  return <>
+    <input type="search" className="field" aria-label="Buscar en el glosario" placeholder="Busca una palabra o instrucción" value={query} onChange={e => setQuery(e.target.value)} />
+    <dl className="max-h-64 overflow-auto py-2 text-sm leading-6" tabIndex={0}>{matches.map(([term, meaning]) =>
+      <div key={term} className="py-1"><dt className="font-bold">{term}</dt><dd>{meaning}</dd></div>)}</dl>
+    {!matches.length && <p role="status">Prueba con otra palabra.</p>}
   </>;
 }
 
@@ -64,7 +77,7 @@ export function PersonalCase({ example, mode, disabled, run }: {
   const [input, setInput] = useState(example ? mode === "PROGRAM" ? String(example.input) : JSON.stringify(example.input) : "");
   const [expected, setExpected] = useState("");
   const [error, setError] = useState(false);
-  return <Disclosure triggerClassName="help-row" title={<><FlaskConical aria-hidden="true" />Probar mis datos</>}>
+  return <Disclosure defer triggerClassName="help-row" title={<><FlaskConical aria-hidden="true" />Probar mis datos</>}>
     <form className="grid gap-3 pb-4 text-sm" onSubmit={event => {
       event.preventDefault();
       const data = practiceCase(input, expected, mode);

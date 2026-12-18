@@ -13,9 +13,10 @@ anterior al cursor en el archivo actual. Reconocen definiciones y asignaciones
 sencillas, sin inferir tipos ni consultar soluciones. El editor sencillo y el
 diagnóstico no usan estas sugerencias.
 
-La columna de enunciado muestra directamente las instrucciones, los ejemplos y la teoría esencial:
+La columna de enunciado muestra directamente las instrucciones, las condiciones y los ejemplos del ejercicio. En Python puedes abrir estas ayudas:
 
-- **Guía visible:** habilidades concretas (o el objetivo general si no hay habilidades), teoría y ejemplo del módulo para el lenguaje seleccionado y coste orientativo. «Antes de empezar» conserva el repaso opcional plegado. Se omiten campos vacíos, relleno conocido y duplicados literales; no se deducen conocimientos previos inexistentes.
+- **Teoría y objetivos:** habilidades concretas (o el objetivo general si no hay habilidades), teoría y ejemplo del módulo y coste orientativo. «Antes de empezar» permite repasar los requisitos por separado. Se omiten campos vacíos, relleno conocido y duplicados literales.
+- **Python paso a paso** y **Glosario de Python:** al cerrar y volver a abrir estas herramientas en el mismo ejercicio, se conservan el paso y la búsqueda.
 - **Mostrar una pista:** revela y registra una pista cada vez, sin tener que abrir antes otro panel. Los errores comunes se consultan mediante «Revisar errores comunes». Se eliminan los errores que ya repiten una pista.
 - **Ver solución explicada:** carga la solución al desplegar la fila y muestra la explicación y el código en el enunciado. La misma fila permite plegarla y volver a consultarla sin repetir la carga. Consultar ayuda no concede progreso.
 

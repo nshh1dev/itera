@@ -5,10 +5,78 @@ import { PrismaClient } from "../../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { exerciseHref } from "../../src/lib/learning-paths";
 import { languagePaths } from "../../src/lib/language-curriculum";
+import { journalKey } from "../../src/lib/practice-journal";
 import { postAuth } from "./auth-request";
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 test.afterAll(async () => { await db.$disconnect(); });
+
+test("al navegar en móvil se conserva la página hasta recibir el destino", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const pending = Promise.withResolvers<void>();
+  await page.route("**/ejercicios?*", async route => {
+    await pending.promise;
+    await route.continue();
+  });
+  await page.goto("/rutas");
+  const nav = page.getByRole("navigation", { name: "Navegación principal" });
+  const link = nav.getByRole("link", { name: "Ejercicios", exact: true });
+  try {
+    await link.press("Enter");
+    await expect(link.locator("[aria-busy=true]")).toBeVisible();
+    await expect(page.locator(".path-index-entry").first()).toBeVisible();
+    await expect(link).toBeFocused();
+  } finally { pending.resolve(); }
+  await expect(page.locator(".exercise-list a").first()).toBeVisible();
+  await expect(link).toHaveAttribute("aria-current", "page");
+  await expect(link.locator("[aria-busy=true]")).toHaveCount(0);
+});
+
+test("el cuaderno, el mapa y la comparación conservan el contenido al volver a abrirlos", async ({ page }) => {
+  const email = `catalogo-${randomUUID()}@example.test`;
+  try {
+    expect((await postAuth(page.request, "/api/auth/sign-up/email", { name: "Cuaderno temporal", email, password: randomUUID() })).ok()).toBe(true);
+    const { id: userId } = await db.user.findUniqueOrThrow({ where: { email } });
+    const slug = "logica-dos-parametros";
+    const variant = await db.exerciseVariant.findFirstOrThrow({
+      where: { language: "python", version: { published: true, exercise: { slug } } },
+      orderBy: { version: { number: "desc" } }, select: { id: true },
+    });
+    await db.submission.createMany({ data: [1, 2].map(n => ({
+      userId, variantId: variant.id, mode: "submit" as const, status: "FAILED" as const, code: `# intento ${n}`, idempotencyKey: randomUUID(),
+    })) });
+    await page.goto(exerciseHref(slug, "python"));
+    const notebook = page.getByRole("button", { name: "Mi cuaderno" });
+    await expect(notebook).toBeEnabled();
+    await page.evaluate(key => localStorage.setItem(key, "Nota reciente"), journalKey(userId, "python", slug));
+    await notebook.click();
+    const note = page.getByLabel("Notas de este ejercicio");
+    await expect(note).toHaveValue("Nota reciente");
+    await note.fill("Nota editada");
+    await notebook.click();
+    await notebook.click();
+    await expect(note).toHaveValue("Nota editada");
+    await page.goto("/progreso");
+    await notebook.click();
+    await expect(page.getByText("Nota editada", { exact: true })).toBeVisible();
+    const map = page.getByRole("region", { name: "Mapa de habilidades" });
+    await expect(map.locator("ol")).toHaveCount(0);
+    await map.getByRole("button", { name: /Desde cero/ }).click();
+    await expect(map.getByRole("link").first()).toBeVisible();
+    await page.getByRole("button", { name: /2 intentos/ }).click();
+    const compare = page.getByRole("button", { name: "Comparar intentos" });
+    await expect(compare).toBeEnabled();
+    const before = page.getByLabel(/Antes \(−\)/);
+    await expect(before).toHaveCount(0);
+    await compare.click();
+    await before.selectOption("0");
+    await compare.click();
+    await compare.click();
+    await expect(before).toHaveValue("0");
+    await expect(page.getByText("Elige dos intentos distintos.")).toBeVisible();
+  } finally { await db.user.deleteMany({ where: { email } }); }
+});
 
 test("Inicio conserva la recomendación y el progreso de Python al cambiar de cuenta", { tag: "@aceptacion" }, async ({ page }) => {
   const emails = [0, 1].map(() => `catalogo-${randomUUID()}@example.test`);

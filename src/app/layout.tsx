@@ -7,10 +7,9 @@ import "@/components/arc/motion.css";
 import { MotionProvider } from "@/components/arc/motion-provider";
 
 const nunito = localFont({
-  src: [
-    { path: "./fonts/nunito.ttf", weight: "200 1000", style: "normal" },
-    { path: "./fonts/nunito-italic.ttf", weight: "200 1000", style: "italic" },
-  ],
+  src: "./fonts/nunito.ttf",
+  weight: "200 1000",
+  style: "normal",
   variable: "--font-nunito",
   display: "swap",
 });

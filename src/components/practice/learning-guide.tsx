@@ -19,6 +19,6 @@ export function LearningGuide({ objective, prerequisites, practiceGoals = [], pr
     {content.prerequisites.length > 0 && <ul className="mt-2 list-disc space-y-1 pl-4 text-base leading-7 text-muted-foreground">{content.prerequisites.map(item => <li key={item}>{item}</li>)}</ul>}
     {previousExercises.length > 0 && <nav aria-label="Ejercicios previos recomendados" className="mt-3"><p className="text-sm text-muted-foreground">Repaso opcional</p><ul className="mt-1 flex flex-col items-start">{previousExercises.map(exercise => <li key={exercise.href}><Link className="text-link min-h-11 py-2 text-sm" href={exercise.href}>{exercise.title}</Link></li>)}</ul></nav>}
     </div></Disclosure>}
-    {hasDetails && (collapsibleTheory ? <Disclosure triggerClassName="help-row" title={<><BookOpen aria-hidden="true" />Teoría y objetivos</>}>{details}</Disclosure> : details)}
+    {hasDetails && (collapsibleTheory ? <Disclosure defer triggerClassName="help-row" title={<><BookOpen aria-hidden="true" />Teoría y objetivos</>}>{details}</Disclosure> : details)}
   </section>;
 }
