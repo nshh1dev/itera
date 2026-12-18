@@ -50,7 +50,7 @@ variantes, con selección de versión publicada y filtrado de casos visibles.
 
 ## Mediciones de la etapa de consolidación
 
-La [fase 1 del plan](roadmap.md#orden-de-entrega) estableció la línea base.
+La [fase 1 del plan](roadmap.md#12-entregas-completadas) estableció la línea base.
 Los siguientes objetivos son provisionales y se aplican al modo compilado local.
 Registrar el modo de desarrollo por separado para distinguir la compilación
 inicial de las esperas que también afectan a la versión compilada.
