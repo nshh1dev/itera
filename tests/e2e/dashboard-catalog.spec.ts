@@ -76,6 +76,8 @@ test("el cuaderno, el mapa y la comparación conservan el contenido al volver a 
       userId, variantId: variant.id, mode: "submit" as const, status: "FAILED" as const, code: `# intento ${n}`, idempotencyKey: randomUUID(),
     })) });
     await page.goto(exerciseHref(slug, "python"));
+    const tools = page.getByRole("tab", { name: "Herramientas", exact: true });
+    await tools.click();
     const notebook = page.getByRole("button", { name: "Mi cuaderno" });
     await expect(notebook).toBeEnabled();
     await page.evaluate(key => localStorage.setItem(key, "Nota reciente"), journalKey(userId, "python", slug));
@@ -83,6 +85,13 @@ test("el cuaderno, el mapa y la comparación conservan el contenido al volver a 
     const note = page.getByLabel("Notas de este ejercicio");
     await expect(note).toHaveValue("Nota reciente");
     await note.fill("Nota editada");
+    await page.getByRole("button", { name: "Probar mis datos" }).click();
+    const prediction = page.getByRole("textbox", { name: "Mi predicción", exact: true });
+    await prediction.fill("42");
+    await page.getByRole("tab", { name: "Ayudas" }).click();
+    await expect(note).toBeHidden();
+    await tools.click();
+    await expect(prediction).toHaveValue("42");
     await notebook.click();
     await notebook.click();
     await expect(note).toHaveValue("Nota editada");

@@ -13,12 +13,15 @@ anterior al cursor en el archivo actual. Reconocen definiciones y asignaciones
 sencillas, sin inferir tipos ni consultar soluciones. El editor sencillo y el
 diagnóstico no usan estas sugerencias.
 
-La columna de enunciado muestra directamente las instrucciones, las condiciones y los ejemplos del ejercicio. En Python puedes abrir estas ayudas:
+La barra del editor permite cambiar entre el editor sencillo y el avanzado sin perder el texto. En proyectos también muestra el archivo activo. **Opciones del editor** reúne el tamaño del código, el autocompletado cuando está disponible, los atajos, la copia del código y el restablecimiento de la plantilla con confirmación. En hitos compatibles, **Copiar hito anterior** abre una comparación antes de sustituir archivos.
+
+La columna de enunciado muestra directamente las instrucciones, las condiciones y los ejemplos del ejercicio. Debajo se abre **Ayudas** de forma predeterminada:
 
 - **Teoría y objetivos:** habilidades concretas (o el objetivo general si no hay habilidades), teoría y ejemplo del módulo y coste orientativo. «Antes de empezar» permite repasar los requisitos por separado. Se omiten campos vacíos, relleno conocido y duplicados literales.
-- **Python paso a paso** y **Glosario de Python:** al cerrar y volver a abrir estas herramientas en el mismo ejercicio, se conservan el paso y la búsqueda.
 - **Mostrar una pista:** revela y registra una pista cada vez, sin tener que abrir antes otro panel. Los errores comunes se consultan mediante «Revisar errores comunes». Se eliminan los errores que ya repiten una pista.
 - **Ver solución explicada:** carga la solución al desplegar la fila y muestra la explicación y el código en el enunciado. La misma fila permite plegarla y volver a consultarla sin repetir la carga. Consultar ayuda no concede progreso.
+
+En **Herramientas** están **Python paso a paso** y **Glosario de Python**. Con sesión también aparecen **Mi cuaderno** y, salvo en proyectos, **Probar mis datos**. Cambiar de pestaña en el mismo ejercicio conserva la búsqueda, el paso, la predicción, las notas y las pistas abiertas. En móvil, las secciones **Enunciado**, **Código** y **Resultados** quedan al alcance al desplazarse por el ejercicio.
 
 La teoría ya no repite el objetivo general del módulo ni instrucciones de cierre genéricas. Los conocimientos previos son recomendaciones con enlaces, no bloqueos. La deduplicación es conservadora: no se eliminan conceptos distintos mediante similitud de palabras.
 

@@ -23,7 +23,15 @@ test("la teoría y las herramientas se montan al abrir y conservan el estado al 
   await expect(theory).toBeFocused();
   await expect(example).toBeAttached();
   await expect(example).toBeHidden();
+  const help = page.getByRole("tab", { name: "Ayudas", exact: true });
+  const tools = page.getByRole("tab", { name: "Herramientas", exact: true });
   const glossary = toggle("Glosario de Python");
+  await expect(help).toHaveAttribute("aria-selected", "true");
+  await expect(glossary).toBeHidden();
+  await help.press("ArrowRight");
+  await expect(tools).toBeFocused();
+  await expect(theory).toBeHidden();
+  await expect(search).toHaveCount(0);
   await glossary.press("Space");
   await search.fill("indice");
   await expect(page.getByText("Índice", { exact: true })).toBeVisible();
@@ -37,8 +45,38 @@ test("la teoría y las herramientas se montan al abrir y conservan el estado al 
   await toggle("Siguiente paso").click();
   await trace.click();
   await trace.click();
-  await expect(page.getByText(/^Paso 2 de /)).toBeVisible();
+  const step = page.getByText(/^Paso 2 de /);
+  await expect(step).toBeVisible();
+  await tools.press("ArrowLeft");
+  await expect(help).toBeFocused();
+  await expect(step).toBeHidden();
+  await expect(toggle("Ver solución explicada")).toHaveAttribute("aria-expanded", "false");
+  await tools.click();
+  await expect(step).toBeVisible();
+  await expect(search).toHaveValue("indice");
   await expect(editor).toHaveValue("# mi borrador");
+});
+
+test("a 320 px se cambia de sección desde el final de las ayudas sin perder la búsqueda", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 480 });
+  await page.goto(exerciseUrl);
+  await page.getByRole("tab", { name: "Herramientas" }).click();
+  await page.getByRole("button", { name: "Glosario de Python" }).click();
+  const search = page.getByRole("searchbox", { name: "Buscar en el glosario" });
+  await search.fill("índice");
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  const section = (name: string) => page.getByRole("button", { name, exact: true });
+  await expect(section("Código")).toBeInViewport({ ratio: 1 });
+  await section("Código").click();
+  await expect(section("Opciones del editor")).toBeInViewport();
+  await expect(section("Comprobar solución")).toBeInViewport();
+  await section("Resultados").click();
+  await expect(page.getByRole("region", { name: "Resultados de ejecución" })).toBeInViewport();
+  await section("Enunciado").click();
+  await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
+  await expect(search).toBeVisible();
+  await expect(search).toHaveValue("índice");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
 test("el enunciado y los ejemplos se pueden leer antes de ejecutar JavaScript", { tag: "@aceptacion" }, async ({ browser, baseURL }) => {
@@ -86,6 +124,41 @@ for (const shortcut of ["Control+Enter", "Control+Shift+Enter", "Meta+Enter", "M
     expect(transfers).toContain(code);
   });
 }
+
+test("el proyecto permite comparar el hito anterior sin reemplazar el archivo activo en móvil", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const picker = page.getByLabel("Archivo del proyecto", { exact: true });
+  const rules = page.getByRole("textbox", { name: "Editor sencillo de reglas.py" });
+  for (const step of ["modular", "persistente"]) {
+    await page.goto(`/ejercicios/logica-inventario-${step}?lenguaje=python`);
+    await button("Código").click();
+    await openSimpleEditor(page);
+    await picker.selectOption("reglas.py");
+    await rules.fill(`# inventario ${step}`);
+  }
+  await button("Usar editor avanzado").click();
+  await expect(page.locator(".monaco-editor .view-lines")).toContainText(/inventario\s+persistente/);
+  await openSimpleEditor(page);
+  await expect(rules).toHaveValue("# inventario persistente");
+  await button("Opciones del editor").click();
+  await button("Copiar hito anterior").click();
+  await expect(rules).not.toBeEditable();
+  for (const action of ["Ejecutar mis pruebas", "Ejecutar ejemplos", "Comprobar solución"]) {
+    await expect(button(action)).toBeDisabled();
+  }
+  await page.getByRole("button", { name: /^Hito anterior ·/ }).click();
+  await expect(page.getByRole("textbox", { name: /Copia \d+: reglas.py/ })).toHaveValue("# inventario modular");
+  await page.getByRole("button", { name: /^Copia local 1 ·/ }).click();
+  await button("Usar esta copia").click();
+  await expect(picker).toHaveValue("reglas.py");
+  await expect(rules).toBeEditable();
+  await expect(rules).toHaveValue("# inventario persistente");
+  await expect(button("Comprobar solución")).toBeEnabled();
+  await picker.selectOption("estado.json");
+  await expect(page.getByRole("textbox", { name: "Editor sencillo de estado.json" })).not.toBeEditable();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
 
 test("el arrastre confirma el tamaño al soltar y lo conserva al recargar", async ({ page }) => {
   await page.goto(exerciseUrl);

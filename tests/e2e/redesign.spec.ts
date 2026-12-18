@@ -52,7 +52,8 @@ test("los accesos de teclado y las ayudas tienen nombres claros", async ({ page 
   await hints.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "Pista 1", exact: true })).toBeVisible();
-  await page.getByText("Atajos de teclado", { exact: true }).click();
+  await page.getByRole("button", { name: "Opciones del editor" }).press("Enter");
+  await expect(page.getByRole("heading", { name: "Atajos de teclado" })).toBeVisible();
   await expect(page.getByText("Ctrl / ⌘ + Enter: comprobar solución.", { exact: false })).toBeVisible();
 });
 

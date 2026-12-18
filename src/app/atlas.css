@@ -145,7 +145,10 @@
 .workspace-actions { border-top: 1px solid var(--border-soft); }
 .workspace-actions #execution-help { flex: 1 1 12rem; line-height: 1.45; }
 .workspace-mobile-tabs button[aria-pressed="true"] { color: var(--primary-text); font-weight: 750; }
-.workspace-editor-footer { border-top: 1px solid var(--border-soft); }
+@media (width < 1200px) {
+  /* Al desplazarse, se fijan las secciones del ejercicio, no dos barras. */
+  .shell[data-workspace] .shell-topbar { position: static; }
+}
 @media (min-width: 1200px) {
   .workspace-grid[data-wide-code="true"] { grid-template-columns: minmax(0,1fr); }
   .workspace-grid[data-wide-code="true"] > :is(.workspace-statement, .panel-resizer) { display: none; }

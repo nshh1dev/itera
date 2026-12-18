@@ -229,10 +229,9 @@
 .editor-region { height: 56dvh; min-height: 300px; background: var(--editor-background); }
 .workspace-code { background: var(--editor-background); }
 .workspace-toolbar { background: var(--editor-background); box-shadow: inset 0 -1px 0 var(--border-soft); }
-.workspace-editor-footer { background: var(--editor-background); }
 .workspace-results { background: var(--surface-inset); }
 .workspace-actions { position: sticky; bottom: 0; z-index: 10; background: var(--surface); padding-bottom: max(12px, env(safe-area-inset-bottom)); box-shadow: 0 -1px 0 var(--border-soft); }
-.workspace-mobile-tabs { display: flex; gap: 4px; padding: 4px 8px; background: var(--surface-inset); }
+.workspace-mobile-tabs { position: sticky; top: 0; z-index: 20; display: flex; gap: 4px; padding: 4px 8px; background: var(--surface-inset); }
 .workspace-mobile-tabs button { min-height: 44px; min-width: 0; flex: 1; border-radius: 10px; padding: 8px 4px; font-size: .8125rem; color: var(--tonal-foreground); }
 .workspace-mobile-tabs button[aria-pressed="true"] { color: var(--foreground); }
 .results-toolbar { background: var(--surface-inset); }
@@ -240,9 +239,7 @@
 .panel-resizer:hover, .panel-resizer:focus-visible { background: color-mix(in srgb, var(--primary) 15%, var(--background)); }
 .panel-resizer:focus-visible { position: relative; z-index: 1; outline-offset: -2px; }
 .workspace-statement, .workspace-results { scrollbar-width: thin; scrollbar-color: var(--border) transparent; overscroll-behavior: contain; }
-.action-menu > summary::-webkit-details-marker { display: none; }
 .dialog-overlay { background: var(--overlay); }
-.floating-menu { border: 1px solid var(--border-soft); box-shadow: var(--elevation-floating); }
 
 /* Select personalizable: conserva formularios, etiquetas y teclado nativos.
    Los navegadores sin base-select conservan su selector del sistema. */
@@ -450,7 +447,7 @@
 }
 .workspace-section-label { margin-bottom: 20px; font-size: .8125rem; font-weight: 500; color: var(--muted-foreground); }
 .challenge-sheet { padding-bottom: 24px; border-bottom: 1px solid var(--border); }
-.workspace-reference { margin-top: 8px; }
+.workspace-reference { margin-top: 20px; }
 .workspace-reference .help-row {
   display: flex;
   width: 100%;
@@ -690,7 +687,7 @@
 .landing-demo-inputs > label { padding-left: 8px; }
 
 @media (pointer: coarse) {
-  button, [role="button"], .action-menu > summary { min-height: 44px; min-width: 44px; }
+  button, [role="button"] { min-height: 44px; min-width: 44px; }
   .text-link, .landing-quiet-link, .landing-nav-link { min-height: 44px; }
   summary, .segment { min-height: 44px; }
   [role="separator"][aria-orientation="vertical"]::after { content: ""; position: absolute; inset-block: 0; inset-inline: -18px; }

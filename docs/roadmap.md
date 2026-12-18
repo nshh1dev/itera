@@ -6,9 +6,9 @@ Actualizado el 18 de diciembre de 2026.
 qué falla un intento y volver a su código sin perderse.** Quien ya sepa qué
 quiere practicar podrá ir directamente al catálogo y trabajar a su ritmo.
 
-**Siguiente entrega · Fase 6.** Organizar las ayudas y herramientas del taller
-sin alejar el enunciado, el editor, la ejecución ni los resultados en móvil y
-escritorio.
+**Siguiente entrega · Fase 7.** Revisar dependencias, código sin uso y
+documentación desactualizada. Medir el seguimiento de archivos en desarrollo
+antes de decidir si conviene modificarlo.
 
 ## Decisiones de esta etapa
 
@@ -67,10 +67,12 @@ Las casillas describen trabajo pendiente.
   página. Progreso solicita el código histórico al abrir cada registro. Pasaron
   662 pruebas locales y 12 recorridos por modo Docker, incluidos los de zoom y
   separación entre cuentas. [Resultados y límites](optimization.md#resultados-de-la-fase-5).
-- [ ] **6. Taller.** Agrupar ayudas y herramientas secundarias. Mantener
-  accesibles el enunciado, el editor, la ejecución y los resultados en móvil
-  y escritorio. Probar ambos editores, proyectos multarchivo, conflictos de
-  borradores y recuperación de envíos al salir de un repaso.
+- [x] **6. Taller.** [PR de la fase 6](https://github.com/nshh1dev/itera/pull/34).
+  Las ayudas se separan de las herramientas de práctica. La barra del editor
+  reúne las opciones y las secciones permanecen al alcance en móvil. Pasaron
+  662 pruebas locales y [31 recorridos por modo de Docker](browser-interaction.md#taller-de-la-fase-6),
+  incluidos proyectos multarchivo, conflictos de borradores y recuperación del
+  envío al salir del repaso.
 - [ ] **7. Mantenimiento.** Confirmar si se puede retirar `@fontsource/geist`
   conservando Geist Mono. Revisar código sin consumidores y documentación
   desactualizada. Medir el seguimiento de archivos en desarrollo y optimizarlo
