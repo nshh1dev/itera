@@ -10,7 +10,7 @@ export const conceptMessages: Record<ConceptRule, string> = {
   variable: "La salida coincide. Guarda el valor en una variable y utiliza esa variable al mostrarlo.",
   update: "La salida coincide. Actualiza la variable usando su valor anterior y muestra el valor actualizado.",
   swap: "La salida coincide. Conserva un valor en una variable auxiliar e intercambia los valores de las dos variables antes de mostrarlas.",
-  expression: "La salida coincide. Utiliza una expresión numérica para calcular la primera línea; conserva el texto literal en la segunda.",
+  expression: "La salida coincide. En la línea que pide el resultado, haz la suma con + en lugar de escribir el total.",
   addition: "La salida coincide. Calcula la suma a partir de las cantidades guardadas en variables, en lugar de escribir el resultado.",
   subtraction: "La salida coincide. Calcula el cambio con una resta entre las cantidades guardadas en variables, en lugar de escribir el resultado.",
   multiplication: "La salida coincide. Multiplica las cantidades guardadas en variables y muestra el resultado del cálculo.",

@@ -1,10 +1,10 @@
 # Itera · Plan de lógica de programación y práctica continua
 
-**Plan unificado · 18 de diciembre de 2026 · Revisión L0.1**
+**Plan unificado · 18 de diciembre de 2026 · Revisión L1**
 
 **Itera enseña lógica de programación.** Las cuatro rutas usan Python para resolver problemas paso a paso. Con «Un reto más» se podrá seguir practicando lo aprendido durante el recorrido y después de terminarlo.
 
-**Siguiente entrega · L1.** Redactar los [diez retos piloto](#5-primer-lote-piloto-los-primeros-diez-retos) y revisar qué se podrá entrenar con cada uno. Durante la preparación sigue disponible el [recorrido actual de 224 actividades y 57 módulos](recorrido-python.md). El nuevo catálogo y el entrenamiento están en fase de diseño.
+**Siguiente entrega · L2.** Probar la [transición entre ediciones](#10-sustitución-y-archivo-sin-pérdida-de-trabajo) con datos ficticios. Los [diez retos piloto](#5-primer-lote-piloto-los-primeros-diez-retos) y tres muestras de entrenamiento ya se pueden revisar en las fuentes. El [recorrido publicado de 224 actividades y 57 módulos](recorrido-python.md) sigue vigente.
 
 **Guía de lectura**
 
@@ -19,7 +19,6 @@ Las filas indican el orden de trabajo. Los números identifican mejoras del tall
 
 | Fase | Entrega pendiente | Qué debe poder comprobarse al cerrarla |
 | --- | --- | --- |
-| L1 | **Piloto editorial.** Redactar A01–A03 y simular las transiciones B03–B08 y C06–C07. | Diez [fichas completas](#8-contrato-de-autoría-y-evaluación) con tres pistas, error plausible, antecedentes, ayuda que se retira y decisión que se entrena. Contrastar qué puede proponerse tras A01.3, A02.3 y A03.4. Elaborar variantes de muestra sin publicar el lote. |
 | L2 | **Compatibilidad y transición.** Probar selección de edición, identidades, preparación aislada, archivo y referencias de habilidades con datos ficticios. | Los borradores parciales no cambian el recorrido. Una colisión o una edición incompleta impide la activación. Ninguna respuesta histórica habilita por accidente una familia nueva. |
 | 8 | **Entender el resultado.** Usar errores del piloto para mejorar la lectura del taller. | Se reconoce qué código se evaluó y si se ha editado, incluso con salida larga. Se destaca la primera diferencia visible. Un fallo solo oculto invita a revisar la consigna sin revelar datos ni adivinar la causa. Se distinguen error de Python, concepto pendiente e interrupción. |
 | 9 | **Corregir y volver a probar.** Facilitar el regreso desde Resultados y las pistas al código. | En ambos editores, con teclado y móvil, se conservan archivo activo, cursor y borrador. El siguiente intento se identifica con su código. Evitar controles redundantes. |
@@ -224,36 +223,38 @@ Antes de D14 practicar en D13 el paso de una tabla lineal a una cuadrícula pequ
 
 ## 5. Primer lote piloto: los primeros diez retos
 
-Objetivo: que la primera sesión permita **predecir, modificar y construir**. No exigir leer teoría larga antes de probar, ni hacer pasar una docena de plantillas resueltas como aprendizaje. Los números son locales al piloto.
+**Predecir, modificar y construir.** Las [fichas de L1](../prisma/python-logic-pilot.ts) contienen los enunciados, teoría, plantillas, ejemplos, tres pistas por reto, explicación y pregunta de salida. Para revisar el primer intento con la teoría plegada, leer solo `task`, `starter` y los casos visibles. Hacer la predicción antes de ejecutar. Mostrar la explicación después de comparar el resultado con lo que se esperaba.
 
-| Paso | Título provisional y decisión | Ayuda que se deja | Qué observar |
+La matriz completa las fichas: cada fila indica qué práctica se recupera, qué apoyo cambia y cómo variar la pregunta. Los grados [1–3](#94-dificultad-automática-y-ajuste-puntual) describen el trabajo de esa versión. Los minutos son estimaciones. Las referencias de la edición piloto L1 y sus familias (versión 1) son locales, sin identidad de publicación.
+
+| Paso | Decisión y apoyo | Prueba a mano y contraste | Variante o repaso |
 | --- | --- | --- | --- |
-| A01.1 | **Señales en el muelle.** Primero se enciende «listo» y después «salir». ¿Qué mensaje verás primero? Repara el segundo mensaje equivocado. | Dos instrucciones visibles; se explica que `print` muestra lo que hay entre comillas. | Puede distinguir una instrucción del texto que produce. |
-| A01.2 | **Primero abre la puerta.** La secuencia dice «pasar» antes de «abrir». Corrige el orden. | Las dos líneas ya existen. | Comprueba la primera diferencia y vuelve a ejecutar. |
-| A01.3 | **Cruzar el puente.** Escribe las señales «esperar» y «cruzar» en ese orden. | Un ejemplo previo distinto y una plantilla mínima ejecutable. | Escribe la secuencia por sí mismo. |
-| A02.1 | **La cuenta en el cartel.** Un cartel debe mostrar literalmente `2 + 3`. | Se contrastan una palabra y una expresión. | Entiende qué hacen las comillas. |
-| A02.2 | **Reunir dos grupos.** Llegan dos personas y después tres. Muestra cuántas hay. | Mismas cantidades, cambia lo que se pregunta. | Distingue representar una cuenta de calcularla. |
-| A02.3 | **Dos líneas para el recuento.** Muestra «personas» y debajo el resultado de reunir dos grupos de otro tamaño. | Sin instrucciones de salida preparadas; ejemplo distinto en teoría. | Combina orden y cálculo sin introducir conversión de tipos. |
-| A03.1 | **Una cifra que puede cambiar.** La cantidad está guardada con el nombre `plazas`. Muestra su valor. | Asignación preparada; se explica cómo leerla. | Distingue escribir «plazas» de usar su valor. |
-| A03.2 | **El mismo dato en dos paneles.** Guarda el número de salidas disponibles para que se muestre dos veces. | Los dos usos están escritos; completa la asignación inicial a partir del ejemplo de A03.1. | Localiza qué dato habría que modificar para cambiar ambos. |
-| A03.3 | **Cajas o botellas.** Hay dos cantidades con nombre. Informa solo de las cajas. | Se suministran los dos datos; elige cuál se necesita. | No opera con todos los números por obligación. |
-| A03.4 | **Público de dos gradas.** Identifica las cantidades, guárdalas y muestra el total. | Solo la consigna y la mecánica de ejecución. | Transfiere la idea de un dato con nombre y distingue qué debe sumar. |
+| A01.1 | **Señales en el muelle · 1.** Se explica `print` y se ven dos órdenes. Localizar el aviso que falla. | `listo → volver`: el primer aviso sirve, el segundo debería ser `salir`. Invertirlos estropearía también el primero. | Primera toma de contacto, fuera del sorteo. Recuperar la lectura de arriba abajo en A01.2. |
+| A01.2 | **Primero abre la puerta · 1.** Ya no sobra ninguna palabra. Corregir el orden de dos instrucciones dadas. | Con la puerta cerrada, `pasar` falla ya en el primer paso. `abrir → pasar` permite ambos. | V01: cambiar el requisito de la segunda acción. Si se pierde una línea, volver a A01.1. |
+| A01.3 | **Cruzar el puente · 2.** Retirar las dos instrucciones. Se explica la nota `#`. | Puente levantado: `esperar → cruzar`. Si ya estuviera abajo, sobraría el primer aviso. | Escribir señales en otro contexto; recuperar el orden al construir A02.3. |
+| A02.1 | **La cuenta en el cartel · 1.** Conservar la instrucción y distinguir un mensaje de una operación. | Sin comillas sale `5` y se pierde la pregunta. Con ellas se lee `2 + 3`. | Cambiar la cuenta manteniendo los signos. Contrastar con A02.2 y recuperar en V02. |
+| A02.2 | **Reunir dos grupos · 1.** Se conserva la cuenta del cartel y cambia el objetivo. | Al reunir 2 y 3 hay 5 personas. El texto `2 + 3` deja el trabajo al lector. | Cambiar un grupo y predecir qué debe variar. Si se muestra el signo, volver a A02.1. |
+| A02.3 | **Dos líneas para el recuento · 3.** Se retira el programa y se combinan la secuencia de A01.3 y la suma de A02.2. | `personas` y debajo `10`. Intercambiar 4 y 6 conserva el resultado; invertir las líneas no. | V02: sustituir la etiqueta por la cuenta. Repasar por separado el orden y el cálculo. |
+| A03.1 | **Una cifra que puede cambiar · 1.** Itera deja la lectura hecha y explica el nombre. Reparar la consulta. | Con 7 y con 0, el aviso debe cambiar; la palabra `plazas` permanece igual. | Cambiar el valor sin tocar el código. Recuperar la diferencia entre texto y dato en A03.3. |
+| A03.2 | **El mismo dato en dos paneles · 1.** Se retira la lectura automática. Reconstruir la línea que alimenta dos usos dados. | Una cantidad de 3 produce dos avisos de 3. Cambiarla a 1 debe cambiar ambos, no solo uno. | Variar un único origen. Retomar la escritura de nombres en A03.4 y el cambio de valor en A04. |
+| A03.3 | **Cajas o botellas · 2.** Se mantienen las dos lecturas y se retira la instrucción de salida. Elegir un dato. | Con 2 cajas y 9 botellas interesan 2; con 5 y 1 interesan 5. Elegir siempre el menor falla. | Preguntar por el otro dato. Comparar con A03.4 y recuperar la selección en V03. |
+| A03.4 | **Público de dos gradas · 3.** Los datos son fijos. Crear dos nombres como en A03.2 y usar sus valores en una suma conocida. | 8 y 5 aportan 13 personas. Si solo cambia la segunda grada a 6, el total pasa a 14. En A03.3 cambiaba un dato irrelevante. | V03: distinguir dos aportes de una capacidad. Pasar a lecturas propias solo en A05. |
 
-En A03, si el valor necesita variar antes de explicar la lectura, se entrega la línea de entrada ya resuelta y se aclara qué nombre deja disponible. No se retira esa ayuda al mismo tiempo que otra. Si el objetivo es crear nombres en un programa fijo, usar una regla conceptual compatible solo cuando el contrato lo permita. Con una salida fija no afirmar que se comprobó la generalización. A04–A05 recuperan las mismas ideas con cambios reales de estado y entradas variables.
+**Alcance del juez.** Los programas fijos tienen un único ejemplo. En A01 y A02.1 se observa el texto y el orden, no una predicción ni el número de instrucciones. En A02.2, A02.3 y V02 se pide una suma calculada (`expression`); en A03.4 deben influir dos cantidades guardadas (`addition`). En A03.2 `variable` detecta dos literales, pero basta que una salida use una variable: comprobar a mano que ambas cambian juntas. Estas reglas se limitan a programas guiados. Los ejemplos de A03.1, A03.3 y V03 varían la entrada con la lectura ya preparada; acertarlos no demuestra saber escribir `int(input())`.
 
-**Criterio del piloto:** revisar el recorrido completo desde el editor, con teoría plegada. Comprobar que cada enunciado permite identificar la acción, que las palabras nuevas se explican al aparecer, que existe una oportunidad de resolver sin copiar y que las pistas ayudan a revisar una decisión. Si la consigna se reduce a transcribir la salida, acortarla a ejemplo o diseñar un contraste que sí obligue a decidir.
+La [auditoría del piloto](../tests/python-pilot-audit.test.ts) contrasta el contrato editorial, dos soluciones, la plantilla y un error plausible por ficha, incluidas las muestras. Son fuentes de revisión separadas del instalador. Antes de publicar, revisar también el recorrido en el taller con la teoría plegada y observar qué decisión se puede explicar sin copiar el ejemplo.
 
 ### Ensayo de selección que acompaña a L1
 
-En papel, comprobar estos tres recorridos antes de programar el selector. Las situaciones de la última columna no se convierten en nuevos pasos obligatorios.
+Ensayo sobre fichas, sin selector. En E1 se repiten pasos aptos ya resueltos. Para las muestras de E2 se exige evidencia de cada antecedente de `requires`, incluida la propia decisión que se recupera. No cuentan las operaciones que ya daba la plantilla.
 
 | Práctica ya realizada | Qué se puede pedir | Qué sería prematuro | Ejemplo de transferencia para E2 |
 | --- | --- | --- | --- |
-| A01.3 · Orden | Ordenar o corregir dos mensajes. | Hacer cuentas o pedir variables. | Señalar primero «detener» y después «revisar»; corregir el orden inverso. |
-| A02.3 · Representación | Distinguir una etiqueta, la escritura de una cuenta y su resultado. | Recibir datos del teclado por cuenta propia. | Un marcador debe mostrar la cuenta en una línea y el valor en la siguiente. |
-| A03.4 · Datos con nombre | Reutilizar una cantidad o elegir entre varias; combinar con la suma si ya se practicó. | Actualizar el estado anterior, usar una condición o procesar listas. | Hay entradas de dos puertas y un dato de capacidad. Informar del total de entradas ignorando la capacidad. |
+| Hasta A01.3 · Orden | Corregir A01.2 o escribir como en A01.3. | Hacer cuentas o pedir variables. | **V01:** detener antes de revisar. Comparte `invertir-par` con A01.2: marcar como repaso aunque cambie la historia. |
+| Hasta A02.3 · Representación | Recuperar también el contraste del cartel y el cálculo. | Recibir datos del teclado por cuenta propia. | **V02:** mostrar `3 + 6` y debajo `9`. Cambia la función de la primera línea; calcular ambas pierde la pregunta. |
+| Hasta A03.4 · Datos con nombre | Elegir los datos útiles y combinar dos aportes. | Actualizar un estado, usar una condición o procesar listas. | **V03:** entran 2 y 3 por puertas distintas. Con capacidad de 10 o de 20 siguen entrando 5. Las tres lecturas vienen dadas. |
 
-Hacer también el ensayo con alguien que saltó de A01 a A03: comprobar la evidencia de cada decisión antes de combinarla con A02. Si falta, ofrecer la parte ya practicada o orientar al paso que la introduce. No inferir el resto del recorrido por la posición más alta alcanzada.
+**Salto de A01 a A03.** Con ambos bloques resueltos pero sin A02, ofrecer A03.3 para elegir un dato o V01 para ordenar. Descartar V02 y V03: falta la práctica de calcular una suma en A02.2, incluso si se resolvió A03.4 por separado. Con solo A03.4 no hay muestra compatible. «Más difícil» no elimina requisitos. Tras A01.3, si ya se está construyendo la secuencia y no hay otro grado superior compatible, ofrecer repaso o el siguiente paso de ruta.
 
 ## 6. Dos ejemplos de profundidad
 
@@ -273,6 +274,16 @@ No hace falta incluir ocho ejercicios idénticos de cuenta atrás. Se distribuye
 | B08, salida | Solo el contrato técnico conocido. | Desde un piso inicial, registrar todos los pisos visitados al bajar hasta la planta baja, incluyendo origen y destino. | Desde 2 se ve `[2, 1, 0]`; desde 0 se ve `[0]`. |
 
 Transferencia diferida: registrar cuánta energía queda **después** de cada consumo unitario hasta vaciar una batería de carga entera no negativa. Si empieza vacía no hay consumo y la salida es `[]`. Quien reproduzca mecánicamente la solución de los pisos incluirá una lectura de más. Aceptar estrategias correctas equivalentes.
+
+**Ensayo L1 · Del valor final a la secuencia.** Mantener la firma de B01. Retirar primero la condición de parada en una tarea de un solo número. Retirar la construcción de la lista por separado antes de combinar ambas decisiones.
+
+| Paso | Prueba a mano | Error que separa las respuestas |
+| --- | --- | --- |
+| B03 | Descontar 2 mientras queden al menos 2 unidades. Desde 5: `5 → 3 → 1`, devolver `1`. Desde 2 queda `0`; desde 0 no hay vuelta. | Continuar mientras quede algo deja `-1` desde 5. Detenerse antes de consumir las últimas 2 deja `2` desde 2. |
+| B04–B05 | Recibir `[3, 3, 1]`: las posiciones son distintas, aunque los dos primeros valores coincidan. Totales parciales: `3 → 6 → 7`. Con `[]`, total 0 sin acceder a la primera posición. | Saltarse una lectura repetida deja 4. El vacío descarta empezar siempre por el primer dato. |
+| B06 | Con esos mismos datos, tomar los mayores que 1. Son 2 lecturas y suman 6. | Añadir siempre 1 sirve para contar, pero no para sumar los importes. |
+| B07 | Conservar las lecturas mayores que 1 de `[3, 1, 3]`: `[3] → [3] → [3, 3]`. Con `[]` devolver `[]`. | Cortar al encontrar 1 pierde la última lectura. Repetir sin plantilla de construcción antes de pasar a B08. |
+| B08 | Desde 2, pisos visitados `[2, 1, 0]`, cargas tras consumir `[1, 0]`. Desde 0, pisos `[0]`, cargas `[]`. | El origen es una visita, pero no es un consumo. La primera diferencia aparece antes de descontar nada. |
 
 ### 6.2 Ficha de muestra: ¿cuántas veces se abrió la puerta?
 
@@ -307,6 +318,21 @@ Transferencia diferida: registrar cuánta energía queda **después** de cada co
 **Revisión editorial:** derivar a mano las salidas antes de mirar la referencia. Descartar respuestas que sumen unos, cuenten todos los cambios, pierdan la primera apertura o dejen de buscar después de una. Aceptar comparaciones de vecinos o una señal de estado. Las variantes privadas se escriben y guardan únicamente en las fuentes privadas de evaluación. No se exige un estilo de código concreto.
 
 **Nuevo contexto, más adelante:** contar episodios de ruido por encima de un umbral. **Contraste:** si ahora piden cuántas lecturas superan el umbral, hay que volver a B06; contar episodios daría otra respuesta. Este par permite distinguir comprensión de repetición.
+
+### 6.3 Ensayo L1 · De contar fichas a repartir cantidades
+
+Cada ficha registra un grupo y una cantidad entera no negativa. Usar primero la lectura de campos de C04 y la detección de una primera aparición de C05. En C06 empezar con dos contadores ya preparados; después dar solo el acceso por el nombre del grupo. Antes de C07 pedir que se construyan los contadores desde cero para cualquier grupo, también si aparece intercalado.
+
+| Ficha recibida | C06: número de fichas por grupo | C07: cantidad acumulada por grupo | Total general |
+| --- | --- | --- | ---: |
+| Ninguna | `{}` | `{}` | 0 |
+| Azul, 4 | Azul: 1 | Azul: 4 | 4 |
+| Verde, 0 | Azul: 1, Verde: 1 | Azul: 4, Verde: 0 | 4 |
+| Azul, 3 | Azul: 2, Verde: 1 | Azul: 7, Verde: 0 | 7 |
+
+**Primera diferencia.** Sumar uno en vez del importe falla ya en la primera ficha. Omitir cantidades de cero borra Verde en la segunda. Reiniciar cada grupo al verlo pierde el 4 de Azul en la tercera. Si todas las cantidades fueran 1, contar y sumar parecerían equivalentes.
+
+**Retirada de ayuda.** En C07 mantener primero el recorrido de C06 y cambiar solo qué se añade. Después retirar el recorrido. Al pedir también el total, proporcionar la forma de devolver ambos resultados y comprobar que `7 + 0 = 7`. Repetir con el orden Azul, Azul, Verde: cambian los pasos intermedios, no los totales. Si se pierde una clave, volver a C06 antes de sumar otra responsabilidad.
 
 ## 7. Proyectos que comprueban una idea
 
