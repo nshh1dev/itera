@@ -87,6 +87,36 @@ inicial de las esperas que también afectan a la versión compilada.
    Mantener las trazas locales fuera de Git y excluir código personal,
    credenciales y datos de sesión de los informes.
 
+### Resultados de la fase 4
+
+El 18 de diciembre se compararon `0f2eea7` y `648c38e` con los 224 ejercicios
+publicados, Chromium y 20 rondas por modo tras el calentamiento. Mediana / p95
+en ms, antes → después. La última columna muestra la mediana de bytes en
+compilado. «Empezar» mide desde el primer clic hasta escribir, sin incluir la
+carga de la portada. Ahora basta un clic en vez de dos.
+
+| Escenario | Desarrollo | Compilado | Compilado (B) |
+| --- | ---: | ---: | ---: |
+| Portada | 343 / 369 → 373 / 430 | 186 / 197 → 169 / 176 | 438 655 → 438 876 |
+| Empezar → Monaco | 1 681 / 1 806 → 1 233 / 1 348 | 1 106 / 1 143 → 897 / 939 | 1 407 090 → 1 360 728 |
+| Empezar → sencillo | 903 / 928 → 491 / 524 | 313 / 332 → 158 / 165 | 164 558 → 118 197 |
+| Inicio → Continuar visible | 285 / 370 → 310 / 467 | 163 / 197 → 155 / 178 | 458 641 → 458 756 |
+| Continuar → Monaco | 1 288 / 1 338 → 1 303 / 1 513 | 974 / 1 009 → 934 / 958 | 1 366 647 → 1 364 074 |
+
+La mediana desde la acción inicial hasta escribir bajó en ambos modos. En
+cambio, en desarrollo la portada tardó 30 ms más e Inicio 25 ms más. Las
+series no se alternaron. La portada sin sesión añade dos lecturas Prisma en
+paralelo; no se midió el número de sentencias SQL ni se aisló su coste.
+Progreso aún incluía los dos marcadores de código histórico en todas las rondas.
+
+Pasaron 10 recorridos por modo: aceptación, movimiento, arrastre, registro por
+enlace directo y tres de Inicio. En compilado se repitieron cuatro tras perder
+la conexión con la aplicación y PostgreSQL entre tandas; se mantuvo WSL activo
+durante la repetición. En desarrollo se comprobó el foco de la acción principal
+y la ausencia de desborde horizontal en portada e Inicio con zoom real al 200 %,
+720, 390 y 320 px útiles, ambos temas y movimiento reducido. No se inició
+Piston ni se probaron dispositivos físicos.
+
 ### Resultados de la fase 3
 
 **Las tres navegaciones internas cumplen la meta de 300 ms en compilado.**

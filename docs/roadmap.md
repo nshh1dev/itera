@@ -59,9 +59,9 @@ Las casillas describen trabajo pendiente.
 - [x] **4. Portada e Inicio.** [PR de la fase 4](https://github.com/nshh1dev/itera/pull/32).
   La portada abre el primer paso publicado de Desde cero en un clic. Inicio
   distingue práctica libre, avance de ruta y ejercicio en progreso. Pasaron
-  659 pruebas locales y la compilación. Quedan pendientes la comprobación en
-  navegador del [retorno tras el registro](learning-experience.md#inicio-y-contexto),
-  la revisión visual y la [medición en Docker](optimization.md#cómo-comparar-antes-y-después).
+  659 pruebas locales, la compilación y 10 recorridos por modo de Docker,
+  incluido el [retorno tras el registro](learning-experience.md#inicio-y-contexto).
+  [Tiempos, zoom y límites de la fase 4](optimization.md#resultados-de-la-fase-4).
 - [ ] **5. Rutas, Ejercicios y Progreso.** Destacar el módulo activo, conservar
   filtros y paginación y cargar el código histórico solo al solicitarlo.
   Verificar enlaces directos, páginas de archivo y separación entre cuentas.
