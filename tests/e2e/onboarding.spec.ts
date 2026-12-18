@@ -115,6 +115,7 @@ test("el alta sin ejercicio elige nivel intermedio y termina la bienvenida sin d
     const user = await db.user.findUniqueOrThrow({ where: { email } });
     expect(user.onboardingStep).toBe(2);
     await page.getByRole("radio", { name: /Intermedio/ }).check();
+    await expect(page.getByText("Conecta las ideas", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Guardar y empezar mi ruta", exact: true }).click();
     await expect(page).toHaveURL("/rutas/pensar-en-soluciones?lenguaje=python");
     expect((await db.user.findUniqueOrThrow({ where: { id: user.id } })).onboardingStep).toBe(0);

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
-import { exerciseHref } from "@/lib/learning-paths";
+import { exerciseHref } from "@/lib/path-navigation";
 import { journalKey, journalSummary, type JournalEntry } from "@/lib/practice-journal";
 import type { Language } from "@/lib/types";
 import { Disclosure } from "@/components/arc/disclosure";

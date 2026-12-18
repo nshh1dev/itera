@@ -36,7 +36,8 @@ Los tiempos CSS complementarios en `arc/motion.css` corresponden a `fast`
 - `MotionRegion` presenta cambios de contenido con un fundido localizado, sin
   claves que desmonten sus hijos. Abrir Configuración sobre el taller conserva
   el editor. Su activador se recuerda únicamente para devolverle el foco.
-- `Disclosure` mantiene el contenido montado; los paneles cerrados son inertes
+- `Disclosure` permite aplazar el montaje hasta la primera apertura con `defer`.
+  Después conserva el contenido al cerrar. Los paneles cerrados son inertes
   y quedan fuera del árbol accesible. Las aperturas pueden invertirse.
 - El menú del editor conserva cierre exterior, Escape y devolución de foco.
 - Los filtros mantienen todos sus campos y el envío nativo. Los selectores

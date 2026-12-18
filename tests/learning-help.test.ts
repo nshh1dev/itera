@@ -35,16 +35,19 @@ test("una guía sin contenido no deja un desplegable vacío aunque reciba hijos 
   assert.equal(renderToStaticMarkup(createElement(LearningGuide, { objective: "", prerequisites: [], collapsibleTheory: true }, null, false, "")), "");
 });
 
-test("la teoría opcional se conserva cerrada e inerte sin duplicar objetivos ni plegar el repaso con ella", () => {
-  const html = renderToStaticMarkup(createElement(LearningGuide, {
-    objective: "Consultar una clave.", practiceGoals: ["Consultar una clave."], prerequisites: ["Usar return."], collapsibleTheory: true,
+test("la teoría opcional se monta bajo demanda sin plegar el repaso con ella", () => {
+  const guide = (collapsibleTheory: boolean) => renderToStaticMarkup(createElement(LearningGuide, {
+    objective: "Consultar una clave.", practiceGoals: ["Consultar una clave."], prerequisites: ["Usar return."], collapsibleTheory,
   }, createElement(ModuleLesson, { lesson: { title: "Diccionarios", objective: "Consultar una clave.", theory: "Una clave identifica un valor <seguro>.", example: "dato = {'a': 2}" }, language: "python" }),
   createElement(ExerciseNotes, { complexity: "Tiempo O(1) en esta referencia.", commonErrors: [] })));
-  assert.equal((html.match(/<button/g) ?? []).length, 2);
-  assert.equal((html.match(/aria-expanded="false"/g) ?? []).length, 2);
-  assert.equal((html.match(/inert=""/g) ?? []).length, 2);
+  const closed = guide(true);
+  assert.equal((closed.match(/<button/g) ?? []).length, 2);
+  assert.equal((closed.match(/aria-expanded="false"/g) ?? []).length, 2);
+  assert.equal((closed.match(/inert=""/g) ?? []).length, 2);
+  assert.match(closed, /Antes de empezar.*Usar return\..*Teoría y objetivos/);
+  assert.doesNotMatch(closed, /Consultar una clave|Diccionarios|Tiempo O/);
+  const html = guide(false);
   assert.equal((html.match(/Consultar una clave\./g) ?? []).length, 1);
-  assert.ok(html.indexOf("Antes de empezar") < html.indexOf("Teoría y objetivos"));
   assert.match(html, /Una clave identifica un valor &lt;seguro&gt;/);
   assert.match(html, /No es la solución del reto/);
   assert.match(html, /Tiempo O\(1\) en esta referencia/);

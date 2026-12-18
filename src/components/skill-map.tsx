@@ -17,7 +17,7 @@ export function SkillMap({ catalog, paths, language }: {
       const ids = new Set(path.items.map(item => item.exerciseId));
       const skills = moduleSkills(modulesForPath(path.slug, python ? language : undefined), catalog.filter(item => ids.has(item.id)));
       if (!skills.length) return null;
-      return <Disclosure key={path.slug} className="border-b" title={<><strong>{path.title}</strong>
+      return <Disclosure defer key={path.slug} className="border-b" title={<><strong>{path.title}</strong>
         <span className="ml-auto shrink-0 tabular-nums">{skills.filter(s => s.done === s.total).length} / {skills.length} módulos</span></>}>
         <ol className="grid gap-4 pb-5 sm:grid-cols-2">{skills.map(({ unit, done, total, target, state }) =>
           <li key={unit.slug} className="min-w-0 border-l-2 border-border-soft pl-3">

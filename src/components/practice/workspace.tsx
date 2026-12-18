@@ -8,7 +8,7 @@ import type { Language, Level, RuntimeMode } from "@/lib/types";
 import { activityNames, type ActivityType } from "@/lib/types";
 import { languageNames, levelNames } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { exerciseHref } from "@/lib/learning-paths";
+import { exerciseHref } from "@/lib/path-navigation";
 import { exerciseConditions, uniqueHelp } from "@/lib/learning-help";
 import { draftSaveFeedback, temporaryDraftFailure } from "@/lib/draft-sync";
 import { saveDraft, recordHint, revealSolution, rememberPractice } from "@/server/actions";

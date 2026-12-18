@@ -86,6 +86,96 @@ inicial de las esperas que también afectan a la versión compilada.
    Mantener las trazas locales fuera de Git y excluir código personal,
    credenciales y datos de sesión de los informes.
 
+### Resultados de la fase 3
+
+**Las tres navegaciones internas cumplen la meta de 300 ms en compilado.**
+El 18 de diciembre se repitió la serie de la fase 2 (`98bc2e4`) con los
+mismos 224 ejercicios y el mismo protocolo. Cada celda de tiempos muestra
+mediana / p95 en ms de 20 rondas tras el calentamiento, antes → después.
+La última columna compara medianas de transferencia en compilado.
+
+| Escenario | Desarrollo | Compilado | Compilado (B) |
+| --- | ---: | ---: | ---: |
+| Rutas | 366 / 414 → 164 / 187 | 333 / 349 → 66 / 87 | 6 913 → 9 535 |
+| Ejercicios | 367 / 398 → 160 / 178 | 334 / 350 → 51 / 60 | 5 311 → 5 313 |
+| Filtro | 144 / 191 → 157 / 169 | 77 / 81 → 69 / 80 | 16 500 → 10 047 |
+| Progreso | 387 / 450 → 301 / 343 | 351 / 353 → 85 / 93 | 19 345 → 19 346 |
+| Portada | 312 / 349 → 343 / 369 | 160 / 169 → 186 / 197 | 580 170 → 438 655 |
+| Empezar → Desde cero | 388 / 432 → 421 / 503 | 372 / 377 → 115 / 124 | 34 206 → 62 847 |
+| Desde cero → Monaco | 1 127 / 1 264 → 1 202 / 1 333 | 854 / 904 → 948 / 977 | 1 359 723 → 1 331 413 |
+| Empezar → Monaco (dos clics) | 1 564 / 1 713 → 1 681 / 1 806 | 1 258 / 1 301 → 1 106 / 1 143 | 1 403 184 → 1 407 090 |
+| Empezar → sencillo (dos clics) | 873 / 2 005 → 903 / 928 | 557 / 568 → 313 / 332 | 171 132 → 164 558 |
+| Inicio → Continuar visible | 356 / 459 → 285 / 370 | 155 / 167 → 163 / 197 | 602 981 → 458 641 |
+| Continuar → Monaco | 1 204 / 1 248 → 1 288 / 1 338 | 885 / 977 → 974 / 1 009 | 1 393 255 → 1 366 647 |
+| Monaco directo | 1 382 / 1 449 → 1 523 / 1 582 | 1 003 / 1 064 → 1 078 / 1 102 | 1 997 066 → 1 814 117 |
+| Recarga de Monaco | 938 / 1 073 → 1 005 / 1 160 | 708 / 751 → 740 / 775 | 24 327 → 23 549 |
+| Sencillo directo | 621 / 1 068 → 725 / 766 | 303 / 311 → 325 / 346 | 765 016 → 571 585 |
+| Recarga del sencillo | 467 / 633 → 492 / 517 | 164 / 189 → 174 / 205 | 18 926 → 18 149 |
+
+En compilado hubo una respuesta `_rsc` por clic en las 20 rondas con sesión
+por destino. Desde su fin hasta detectar el enlace, la mediana / p95 pasó de
+304 / 315 a 19 / 23 ms en Rutas, de 308 / 321 a 21 / 23 ms en Ejercicios y
+de 308 / 312 a 37 / 42 ms en Progreso. Se incluye el coste de detección de
+Playwright. La fase 2 usó una tanda independiente; ahora la
+[serie habitual](verification.md#línea-base-con-docker) registra ambas marcas.
+
+#### Pantalla de carga
+
+Para aislar la espera de la fase 2 se cambió solo `loading.tsx` en el
+contenedor de desarrollo de esa revisión. Un observador del DOM midió desde
+el clic hasta el primer enlace de destino con dimensiones. Se descartó la
+primera vuelta y se hicieron 20 por variante como invitado, en el mismo
+navegador y sin recargar entre clics.
+
+| Destino | Con pantalla de carga (ms, mediana / p95) | Sin ella |
+| --- | ---: | ---: |
+| Rutas | 333 / 340 | 81 / 97 |
+| Ejercicios | 331 / 334 | 84 / 97 |
+
+La pantalla de carga aparecía a los 22 ms de mediana. En Ejercicios el tiempo
+desde el fin de la respuesta hasta el enlace bajó de 264 a 20 ms. El cambio
+evita sustituir la página por un estado intermedio. La navegación principal
+marca el enlace pendiente con `useLinkStatus` y mantiene la página anterior
+disponible. Se pierde la vista previa de carga compartida en las rutas de
+plataforma; los enlaces fuera de esa navegación no tienen el indicador.
+El cambio también afecta a la precarga. En compilado se transfirieron
+28 641 B más entre el clic de portada y Desde cero; la medición excluye
+los recursos iniciados antes del clic.
+
+#### Descarga y montaje
+
+Los enlaces y la selección de nivel usan `path-navigation`, sin importar
+los módulos del currículo. Solo se precarga la variante normal de Nunito;
+los comentarios en cursiva del editor usan la fuente de código. El taller
+sigue recibiendo la lección del ejercicio abierto. Se aplaza el montaje
+de su teoría, el glosario, los pasos preparados, el caso personal y las
+notas, así como el detalle de habilidades y la comparación de intentos de
+Progreso. Una vez abiertos conservan su estado al cerrar. Aplazar el montaje
+no evita que los datos de los componentes de servidor viajen al navegador:
+el archivo histórico sigue pendiente para la fase 5.
+
+En la entrada directa en compilado, Nunito normal transfirió 130 307 B y la
+cursiva pasó de 141 434 B a cero. Los bloques JavaScript de Next bajaron
+40 651 B con ambos editores. Ya no aparece el bloque de 31 462 B del
+currículo ni se encontraron sus textos de control en los 37 bloques de la
+imagen. En una comprobación de movimiento por modo, los nodos del documento
+con Monaco bajaron de 565 a 489 en compilado y de 571 a 498 en desarrollo.
+
+**Límites.** Descargar menos no aceleró la escritura directa: en compilado
+la mediana subió 75 ms con Monaco y 22 ms con el sencillo. También subieron
+las recargas, aunque se cumplen las dos metas del taller en compilado. El
+recorrido completo desde Empezar ganó 152 y 244 ms respectivamente solo en
+compilado. Las series no se alternaron, y no se aisló la causa del aumento
+ni el efecto individual de cada cambio sobre la escritura. No se repitieron
+el arranque ni los recuentos SQL y Prisma.
+
+Se probaron 15 recorridos por modo, incluidos el teclado con respuesta
+retenida en móvil, la elección de nivel, el foco, las notas, el glosario,
+los pasos, la comparación de intentos, las rutas y el arrastre. En desarrollo
+el primer intento de abrir el último ejercicio de «Conecta las ideas» agotó
+la espera y seguía en la ruta. Pasó dos veces al repetir sin cambios y a la
+primera en compilado. No se identificó la causa.
+
 ### Resultados de la fase 2
 
 **Se redujeron las consultas, pero no se acortó la navegación.** El 18 de

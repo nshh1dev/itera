@@ -53,10 +53,11 @@ Las casillas describen trabajo pendiente.
   Progreso solapan las lecturas de repaso con la navegación. Se verificaron
   orden, recomendación y aislamiento entre cuentas en los
   [recorridos de la fase 2](optimization.md#resultados-de-la-fase-2).
-- [ ] **3. Navegador.** Separar la construcción de enlaces y los títulos de
-  ruta del currículo completo. Revisar la precarga de Nunito cursiva y montar
-  bajo demanda las secciones pesadas. Comparar bytes y tiempo hasta poder
-  escribir, conservando foco, preferencias y contenido al volver a abrirlas.
+- [x] **3. Navegador.** [PR de la fase 3](https://github.com/nshh1dev/itera/pull/31).
+  Rutas, Ejercicios y Progreso pasan a 66, 51 y 85 ms de mediana en compilado.
+  Los enlaces y títulos ya no cargan el currículo completo, se evita la descarga
+  de Nunito cursiva y las ayudas se montan al abrirlas. La entrada directa al
+  taller descarga menos pero tarda más en aceptar texto. [Mediciones y límites](optimization.md#resultados-de-la-fase-3).
 - [ ] **4. Portada e Inicio.** Llegar al primer ejercicio desde la portada
   con una acción. Al registrarse desde el taller, recuperar el ejercicio, la
   ruta y el código. Al volver con una cuenta, destacar el siguiente paso.

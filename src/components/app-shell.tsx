@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { Home, Code2, Route, ChartNoAxesCombined, Settings2, Shield } from "lucide-react";
 import { useState } from "react";
@@ -22,6 +22,11 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+function NavigationLabel({ label }: { label: string }) {
+  const { pending } = useLinkStatus();
+  return <span aria-busy={pending} className={pending ? "arc-loading underline decoration-dotted underline-offset-4" : undefined}>{label}</span>;
+}
+
 export function AppShell({ children, user, workspace = false, header }: { children: React.ReactNode; user: ShellUser | null; workspace?: boolean; header?: React.ReactNode }) {
   const pathname = usePathname();
   const [signingOut, setSigningOut] = useState(false);
@@ -40,7 +45,7 @@ export function AppShell({ children, user, workspace = false, header }: { childr
   function link({ href, label, icon: Icon }: typeof navigation[number]) {
     const active = isActive(pathname, href);
     return <Link key={href} href={href} className="shell-nav-link" aria-current={active ? "page" : undefined}>
-      <Icon aria-hidden="true" /><span>{label}</span>
+      <Icon aria-hidden="true" /><NavigationLabel label={label} />
     </Link>;
   }
 
@@ -67,7 +72,7 @@ export function AppShell({ children, user, workspace = false, header }: { childr
       {navigation.map(({ href, label, icon: Icon }) => {
         const active = isActive(pathname, href);
         return <Link key={href} href={href} className="shell-bottomnav-link" aria-current={active ? "page" : undefined}>
-          <Icon aria-hidden="true" /><span>{label}</span>
+          <Icon aria-hidden="true" /><NavigationLabel label={label} />
         </Link>;
       })}
     </nav>}
