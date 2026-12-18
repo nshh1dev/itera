@@ -12,7 +12,7 @@ export async function getPracticeNavigation(userId: string | undefined, preferen
   const [catalog, contexts, paths, learning] = await Promise.all([
     getCatalog(userId, preferred),
     userId ? db.practiceContext.findMany({ where: { userId, language: preferred, exercise: { published: true } }, orderBy: { visitedAt: "desc" } }) : [],
-    db.learningPath.findMany({ orderBy: { order: "asc" }, select: { slug: true, title: true, items: { orderBy: { position: "asc" }, select: { exerciseId: true } } } }),
+    db.learningPath.findMany({ orderBy: { order: "asc" }, select: { id: true, slug: true, title: true, description: true, items: { orderBy: { position: "asc" }, select: { exerciseId: true } } } }),
     userId ? getLearningSummary(userId, preferred) : null,
   ]);
   const routesForPython = languagePaths(paths, catalog, preferred);
@@ -29,5 +29,5 @@ export async function getPracticeNavigation(userId: string | undefined, preferen
   // Una ruta completada sigue siendo la ruta actual: no ocultar su finalización
   // sustituyéndola automáticamente por otra con ejercicios pendientes.
   const overview = dashboardOverview({ catalog, paths: routesForPython, recommendation, currentPathSlug: lastPath?.pathSlug ?? learning?.path.slug });
-  return { recommendation, language, catalog, ...overview };
+  return { recommendation, language, catalog, paths: routesForPython, ...overview };
 }

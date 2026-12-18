@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { SkillMap } from "@/components/skill-map";
 import { PracticeJournal } from "@/components/practice-journal";
-import { getReviews } from "@/server/reviews";
+import { getReviewActivity, getReviews } from "@/server/reviews";
 import { ArrowRight, Check, CircleDashed, Trees, Mountain, LifeBuoy, Tent, Flag, LockKeyhole } from "lucide-react";
 import { currentUser } from "@/server/auth";
 import { db } from "@/server/db";
@@ -13,7 +13,6 @@ import { Button } from "@/components/ui/button";
 import { ExerciseHistory } from "@/components/exercise-history";
 import { Progress } from "@/components/arc/progress";
 import { Disclosure } from "@/components/arc/disclosure";
-import { languagePaths } from "@/lib/language-curriculum";
 import { historicalCode } from "@/lib/historical-code";
 
 export const metadata = { title: "Mi progreso" };
@@ -38,23 +37,22 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
   const language = publicLanguage(params.lenguaje ?? user.preference?.language);
   const archivePage = Math.min(100000, Math.max(1, Number.parseInt(params.archivo ?? "1") || 1));
   const draftPage = Math.min(100000, Math.max(1, Number.parseInt(params.borradores ?? "1") || 1));
-  const [{ catalog, recommendation }, history, storedPaths, activity, archivedProgress, archivedDrafts, archivedSubmissions, currentVersions] = await Promise.all([
+  const [{ catalog, recommendation, paths }, history, reviewActivity, activity, archivedProgress, archivedDrafts, archivedSubmissions, currentVersions] = await Promise.all([
     getPracticeNavigation(user.id, language),
     getHistoryGroups(user.id, language),
-    db.learningPath.findMany({ orderBy: { order: "asc" }, select: { slug: true, title: true, items: { select: { exerciseId: true } } } }),
+    getReviewActivity(user.id, language),
     getJournalActivity(user.id, language),
     db.progress.count({ where: { userId: user.id, language, firstPassedAt: { not: null }, exercise: { published: false } } }),
     db.draft.findMany({ where: { userId: user.id, variant: { language, version: { exercise: { published: false } } } }, orderBy: [{ updatedAt: "desc" }, { id: "desc" }], skip: (archivePage - 1) * 20, take: 21, select: { id: true, code: true, files: language === "python", variant: { select: { language: true, version: { select: { title: true } } } } } }),
     db.submission.findMany({ where: { userId: user.id, diagnosticItemId: null, variant: { language, version: { exercise: { published: false } } } }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: (archivePage - 1) * 20, take: 21, select: { id: true, code: true, files: language === "python", status: true, variant: { select: { language: true, version: { select: { title: true } } } } } }),
     db.exerciseVersion.findMany({ where: { published: true, variants: { some: { language } }, exercise: { published: true } }, distinct: ["exerciseId"], orderBy: { number: "desc" }, select: { id: true } }),
   ]);
-  const paths = languagePaths(storedPaths, catalog, language);
   const historicalDrafts = await db.draft.findMany({ where: { userId: user.id, variant: { language, version: { id: { notIn: currentVersions.map(version => version.id) }, exercise: { published: true } } } }, orderBy: [{ updatedAt: "desc" }, { id: "desc" }], skip: (draftPage - 1) * 20, take: 21, select: { id: true, code: true, files: language === "python", updatedAt: true, variant: { select: { version: { select: { title: true, number: true } } } } } });
   const solved = catalog.filter(e => e.solved).length;
   const pages = Math.max(1, Math.ceil(history.length / 10));
   const page = Math.min(pages, Math.max(1, Number.parseInt(params.pagina ?? "1") || 1));
   const toReview = catalog.filter(exercise => exercise.started && !exercise.solved);
-  const { helped, reviews } = await getReviews(user.id, language, catalog);
+  const { helped, reviews } = getReviews(catalog, reviewActivity);
   return <div className="page-container journal">
     <header className="page-heading-row"><h1 className="page-title">Progreso</h1></header>
     <div className="journal-grid">

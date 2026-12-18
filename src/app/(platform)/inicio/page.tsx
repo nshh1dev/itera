@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { currentUser } from "@/server/auth";
 import { getPracticeNavigation } from "@/server/practice-navigation";
-import { getReviews } from "@/server/reviews";
+import { getReviewActivity, getReviews } from "@/server/reviews";
 import { levelNames, languageNames, publicLanguage } from "@/lib/types";
 import { exerciseHref } from "@/lib/learning-paths";
 import { exerciseSkillSummary } from "@/lib/exercise-skills";
@@ -13,8 +13,12 @@ import { Button } from "@/components/ui/button";
 export const metadata = { title: "Inicio" };
 export default async function DashboardPage() {
   const user = await currentUser();
-  const { recommendation, language, catalog, path, recent } = await getPracticeNavigation(user?.id, publicLanguage(user?.preference?.language));
-  const review = user ? (await getReviews(user.id, language, catalog)).reviews[0] : undefined;
+  const language = publicLanguage(user?.preference?.language);
+  const [{ recommendation, catalog, path, recent }, activity] = await Promise.all([
+    getPracticeNavigation(user?.id, language),
+    user ? getReviewActivity(user.id, language) : null,
+  ]);
+  const review = activity ? getReviews(catalog, activity).reviews[0] : undefined;
   const progressHref = `/progreso?lenguaje=${language}`;
   const complete = catalog.length > 0 && catalog.every(exercise => exercise.solved);
   const solved = catalog.filter(exercise => exercise.solved).length;

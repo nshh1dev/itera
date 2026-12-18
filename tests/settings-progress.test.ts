@@ -67,7 +67,8 @@ test("Progreso prioriza continuidad e historial sin perder archivos, páginas o 
     currentUser: async () => signedIn ? { id: userId, preference: { language: "python" } } : null,
     getPracticeNavigation: async (id: string, language: Language) => {
       assert.equal(id, userId); assert.equal(language, selected);
-      return { catalog, recommendation: { exercise: catalog[1], language, pathSlug: "bases", resume: true } };
+      const paths = [{ slug: "bases", title: "Bases", items: catalog.map(exercise => ({ exerciseId: exercise.id })) }];
+      return { catalog, paths, recommendation: { exercise: catalog[1], language, pathSlug: "bases", resume: true } };
     },
     getJournalActivity: async (id: string, language: Language) => {
       assert.equal(id, userId); assert.equal(language, selected);
@@ -78,7 +79,6 @@ test("Progreso prioriza continuidad e historial sin perder archivos, páginas o 
       return catalog.map(exercise => ({ exerciseId: exercise.id, count: 2, date: "2026-10-30", lastResult: "Ejemplos" }));
     },
     db: {
-      learningPath: { findMany: async () => [{ slug: "bases", title: "Bases", items: catalog.map(exercise => ({ exerciseId: exercise.id })) }] },
       helpUsage: { findMany: async (query: Parameters<typeof scoped>[0]) => { scoped(query); return []; } },
       progress: {
         findMany: async (query: Parameters<typeof scoped>[0]) => {
@@ -128,6 +128,7 @@ test("Progreso prioriza continuidad e historial sin perder archivos, páginas o 
         assert.match(html, new RegExp(`/ejercicios/reto-1\\?lenguaje=${language}&amp;ruta=bases`));
         assert.match(html, /reto-0\?lenguaje=python&amp;repaso=1/);
         assert.ok(html.indexOf("Retomar:") < html.indexOf("Por ruta"));
+        assert.match(html, /\/rutas\/bases\?lenguaje=python/);
         assert.ok(html.indexOf("Por ruta") < html.indexOf("Historial por ejercicio"));
         assert.equal((html.match(/data-history="true"/g) ?? []).length, 2);
         assert.match(html, /Reto 10/); assert.match(html, /Reto 11/);

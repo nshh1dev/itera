@@ -1,16 +1,16 @@
 # Plan de Itera · Consolidación de la experiencia de práctica
 
-Actualizado el 17 de diciembre de 2026.
+Actualizado el 18 de diciembre de 2026.
 
 **El objetivo es que una persona pueda empezar Python desde cero, entender por
 qué falla un intento y volver a su código sin perderse.** Quien ya sepa qué
 quiere practicar podrá ir directamente al catálogo y trabajar a su ritmo.
 
-**Siguiente entrega · Fase 2.** Reducir las consultas del servidor. Rutas y
-Progreso leen dos veces la lista de rutas por petición. En compilado, navegar
-a estas páginas tarda 332 y 348 ms de mediana, respectivamente. Comparar con la
-[línea base](optimization.md#resultados-de-la-fase-1--17-de-diciembre-de-2026)
-para comprobar cuánto cambia la espera al compartir una lectura.
+**Siguiente entrega · Fase 3.** Medir por qué transcurren unos 300 ms entre
+recibir los datos y disponer del enlace de destino al navegar. Revisar también
+qué JavaScript, fuentes y secciones necesita el taller antes de poder escribir.
+La [comparación de la fase 2](optimization.md#resultados-de-la-fase-2) muestra
+menos consultas y tiempos de navegación similares.
 
 ## Decisiones de esta etapa
 
@@ -47,11 +47,12 @@ Las casillas describen trabajo pendiente.
   aceptación, movimiento y arrastre. El taller cumple los tiempos previstos
   en compilado. La navegación supera la meta y Progreso descarga código
   histórico antes de abrir el archivo.
-- [ ] **2. Servidor.** Compartir la lectura de rutas dentro de cada petición
-  de Rutas y Progreso. Consultar solo los datos necesarios para navegar entre
-  ejercicios y validar la ruta al guardar una visita. Ejecutar en paralelo
-  las consultas independientes de repaso. Verificar
-  que la recomendación, el orden y el progreso por cuenta siguen siendo correctos.
+- [x] **2. Servidor.** [PR de la fase 2](https://github.com/nshh1dev/itera/pull/30).
+  Rutas y Progreso leen las rutas una vez por petición. El taller usa un índice
+  reducido y valida las visitas sin cargar la actividad completa. Inicio y
+  Progreso solapan las lecturas de repaso con la navegación. Se verificaron
+  orden, recomendación y aislamiento entre cuentas en los
+  [recorridos de la fase 2](optimization.md#resultados-de-la-fase-2).
 - [ ] **3. Navegador.** Separar la construcción de enlaces y los títulos de
   ruta del currículo completo. Revisar la precarga de Nunito cursiva y montar
   bajo demanda las secciones pesadas. Comparar bytes y tiempo hasta poder

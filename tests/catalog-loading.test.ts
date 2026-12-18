@@ -5,21 +5,35 @@ import { languages, type Language } from "../src/lib/types";
 
 test("Inicio comparte metadatos sin compartir actividad o progreso entre lenguajes y cuentas", async t => {
   let catalogReads = 0;
+  let pathReads = 0;
   let activityReads: Language[] = [];
   let pythonRevision = false;
   let visitedOther = false;
-  const reset = () => { catalogReads = 0; activityReads = []; };
+  const reset = () => { catalogReads = 0; pathReads = 0; activityReads = []; };
   const date = (day: number) => new Date(`2026-10-${day}T00:00:00.000Z`);
   const version = { title: "Título publicado", description: "Descripción", level: "INITIATION", minutes: 5, runtimeMode: "FUNCTION", practiceGoals: ["Practicar"], activityType: "PRACTICE", variants: languages.map(language => ({ language })) };
-  const path = { slug: "desde-cero", title: "Desde cero", items: [{ exerciseId: "saludo" }, { exerciseId: "signo" }] };
+  const path = { id: "ruta", slug: "desde-cero", title: "Desde cero", description: "Descripción", items: [{ exerciseId: "saludo" }, { exerciseId: "signo" }] };
   const key = Symbol.for("itera:test:catalog-loading");
   const globals = globalThis as typeof globalThis & { [key: symbol]: unknown };
   globals[key] = { db: {
     exercise: { findMany: async (query: {
       where: unknown; orderBy: unknown;
-      select: { versions: { where: unknown; orderBy: unknown; take: number }; progress: { where: { userId: string; language: { in: string[] } } } };
+      select: { versions: { where: unknown; orderBy: unknown; take: number }; progress?: { where: { userId: string; language: { in: string[] } } } };
     }) => {
       catalogReads++;
+      if (!query.select.progress) {
+        assert.deepEqual(query.where, { published: true });
+        assert.deepEqual(query.select.versions.where, { published: true, variants: { some: { language: "python" } } });
+        assert.deepEqual(query.select.versions.orderBy, { number: "desc" });
+        assert.equal(query.select.versions.take, 1);
+        return [
+          { id: "extra-b", slug: "extra-b", versions: [{ title: "Primero de los propios" }] },
+          { id: "otro", slug: "otro", versions: [] },
+          { id: "extra-a", slug: "extra-a", versions: [{ title: "Segundo de los propios" }] },
+          { id: "constante", slug: "python-constante", versions: [{ title: "Constante" }] },
+          { id: "saludo", slug: "logica-saludo", versions: [{ title: "Último saludo publicado" }] },
+        ];
+      }
       assert.deepEqual(query.where, { published: true, versions: { some: { published: true } } });
       assert.deepEqual(query.orderBy, { order: "asc" });
       assert.deepEqual(query.select.versions.where, { published: true });
@@ -56,7 +70,7 @@ test("Inicio comparte metadatos sin compartir actividad o progreso entre lenguaj
     practiceContext: { findMany: async () => visitedOther ? [
       { exerciseId: "personalizado", language: "python", visitedAt: new Date("2026-10-20T12:00:00Z") },
     ] : [] },
-    learningPath: { findMany: async () => [path] },
+    learningPath: { findMany: async () => { pathReads++; return [path]; } },
   }, getLearningSummary: async () => ({ path: { slug: "desde-cero" } }) };
   const hooks = registerHooks({
     resolve(specifier, context, next) {
@@ -74,7 +88,25 @@ test("Inicio comparte metadatos sin compartir actividad o progreso entre lenguaj
   });
   try {
     const { getPracticeNavigation } = await import("../src/server/practice-navigation");
-    const { getCatalog } = await import("../src/server/catalog");
+    const { getCatalog, getExerciseIndex } = await import("../src/server/catalog");
+    await t.test("el índice del taller omite variantes ausentes y conserva el orden curricular y el de ejercicios propios", async () => {
+      reset();
+      const entries = await getExerciseIndex("python");
+      assert.deepEqual(entries.map(entry => entry.id), ["saludo", "constante", "extra-b", "extra-a"]);
+      assert.equal(entries[0].title, "Último saludo publicado");
+      assert.equal(catalogReads, 1);
+      assert.deepEqual(activityReads, []);
+    });
+    await t.test("las rutas y la recomendación comparten una lectura por petición sin compartir el progreso", async () => {
+      reset();
+      const own = await getPracticeNavigation("cuenta", "python");
+      assert.equal(pathReads, 1);
+      assert.deepEqual(own.paths, [path]);
+      assert.equal(own.path?.completed, 1);
+      const guest = await getPracticeNavigation(undefined, "python");
+      assert.equal(pathReads, 2);
+      assert.equal(guest.path?.completed, 0);
+    });
     await t.test("Inicio ignora preferencias y actividad antiguas de otros lenguajes", async () => {
       reset();
       const result = await getPracticeNavigation("cuenta", "javascript");

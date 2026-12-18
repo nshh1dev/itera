@@ -1,22 +1,18 @@
 import Link from "next/link";
 import { ArrowUpRight, Compass } from "lucide-react";
 import { Cordillera } from "./cordillera";
-import { db } from "@/server/db";
 import { currentUser } from "@/server/auth";
 import { getPracticeNavigation } from "@/server/practice-navigation";
 import { levelNames, publicLanguage } from "@/lib/types";
 import { learningPathLevel } from "@/lib/learning-paths";
-import { languagePaths } from "@/lib/language-curriculum";
 
 export const metadata = { title: "Rutas de aprendizaje" };
 export default async function PathsPage({ searchParams }: { searchParams: Promise<{ lenguaje?: string }> }) {
   const user = await currentUser();
   const language = publicLanguage((await searchParams).lenguaje ?? user?.preference?.language);
-  const [storedPaths, { catalog, recommendation }] = await Promise.all([
-    db.learningPath.findMany({ orderBy: { order: "asc" }, include: { items: { orderBy: { position: "asc" }, select: { exerciseId: true } } } }),
-    getPracticeNavigation(user?.id, language),
-  ]);
-  const paths = languagePaths(storedPaths, catalog, language).map(path => ({ ...path, exercises: path.items.flatMap(item => catalog.filter(exercise => exercise.id === item.exerciseId)) }));
+  const { paths: routes, catalog, recommendation } = await getPracticeNavigation(user?.id, language);
+  const byId = new Map(catalog.map(exercise => [exercise.id, exercise]));
+  const paths = routes.map(path => ({ ...path, exercises: path.items.flatMap(item => byId.get(item.exerciseId) ?? []) }));
   const suggestedPath = recommendation ? paths.find(path => path.slug === recommendation.pathSlug)
     ?? paths.find(path => path.exercises.some(exercise => exercise.id === recommendation.exercise.id)) : undefined;
   return <div className="atlas-page">
