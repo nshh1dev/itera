@@ -45,6 +45,39 @@ Cambiar `ITERA_PERF_LABEL` entre series para conservarlas. La aparición de text
 en Monaco es una señal visual. La disponibilidad para escribir, los tiempos
 de Docker y las consultas siguen el [protocolo de rendimiento](optimization.md#mediciones-de-la-etapa-de-consolidación).
 
+### Línea base con Docker
+
+Con permiso para usar Docker y Playwright, las imágenes actualizadas, el
+catálogo de Python activo y los puertos 3000, 2000 y 55434 libres, ejecutar
+desde la raíz en PowerShell. Usar una etiqueta distinta en cada serie. Si el
+motor corre dentro de WSL, mantener una terminal de esa distribución abierta
+durante las pruebas para evitar que se suspenda.
+
+```powershell
+$modo = @() # Para desarrollo: $modo = @("--dev")
+$env:ITERA_PERF_LABEL = "compilado-01"
+try {
+  node scripts/docker.mjs @modo -f docker/compose.verify.yaml up -d --wait --no-build
+  if ($LASTEXITCODE -ne 0) { throw "Falló el arranque" }
+  npx.cmd playwright test -c tests/playwright.baseline.config.ts
+} finally {
+  node scripts/docker.mjs @modo -f docker/compose.verify.yaml down
+  Remove-Item Env:ITERA_PERF_LABEL
+}
+```
+
+Esta configuración usa la aplicación Docker y publica PostgreSQL solo en
+loopback. Incluye las cuatro pruebas de aceptación, movimiento, arrastre y una
+serie con cuenta temporal y como invitado. Para repetir solo la serie, añadir
+`--grep @linea-base`. Los JSON de `.local/performance/` contienen tiempos y
+tamaños de recursos por escenario, sin cookies ni código. Separar la ronda
+`-0` de calentamiento de las 20 siguientes. `ITERA_PERF_RUNS` permite acortar
+una prueba del procedimiento. La tabla de consola resume mediana y p95 de
+tiempos y bytes. El recuento de consultas y los arranques se
+miden por separado.
+
+### Límites de las suites
+
 `tests/e2e/flows.spec.ts` es serial y comparte estado: ejecutar el archivo
 completo. Una suite con doble HTTP no acredita aislamiento; una muestra de
 referencias no valida todo el catálogo. La validación con principiantes está

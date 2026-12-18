@@ -6,11 +6,11 @@ Actualizado el 17 de diciembre de 2026.
 qué falla un intento y volver a su código sin perderse.** Quien ya sepa qué
 quiere practicar podrá ir directamente al catálogo y trabajar a su ritmo.
 
-**Siguiente entrega · Fase 1.** Medir cuánto tiempo lleva abrir Itera, navegar
-y empezar a escribir en el taller. La revisión inicial detectó trabajo duplicado
-y contenido que se carga antes de necesitarlo. Falta medir su impacto en el
-navegador. El [protocolo de rendimiento](optimization.md#mediciones-de-la-etapa-de-consolidación)
-define los escenarios, las metas y los datos que se deben recoger.
+**Siguiente entrega · Fase 2.** Reducir las consultas del servidor. Rutas y
+Progreso leen dos veces la lista de rutas por petición. En compilado, navegar
+a estas páginas tarda 332 y 348 ms de mediana, respectivamente. Comparar con la
+[línea base](optimization.md#resultados-de-la-fase-1--17-de-diciembre-de-2026)
+para comprobar cuánto cambia la espera al compartir una lectura.
 
 ## Decisiones de esta etapa
 
@@ -40,12 +40,13 @@ Las casillas describen trabajo pendiente.
   [comprobaciones](verification.md) unificadas y [guía de revisión](code-review.md)
   incorporada. Las pruebas locales verifican el rechazo de las cuatro acciones
   editoriales sin sesión y con rol de estudiante. Playwright reconoce cuatro
-  recorridos de aceptación y una prueba de rendimiento. Su ejecución con
-  navegador y servicios queda pendiente para la fase 1.
-- [ ] **1. Auditoría y mediciones.** Comparar arranque, primera visita y
-  navegación en ambos modos de Docker. Registrar la mediana, el percentil 95,
-  los bytes y las consultas por escenario. Comprobar los recorridos de
-  aceptación de la fase 0 en el entorno autorizado.
+  recorridos de aceptación y una prueba de rendimiento.
+- [x] **1. Auditoría y mediciones.** [PR de la fase 1](https://github.com/nshh1dev/itera/pull/29).
+  [Resultados y límites](optimization.md#resultados-de-la-fase-1--17-de-diciembre-de-2026)
+  de 20 repeticiones por modo de Docker. Pasaron los cuatro recorridos de
+  aceptación, movimiento y arrastre. El taller cumple los tiempos previstos
+  en compilado. La navegación supera la meta y Progreso descarga código
+  histórico antes de abrir el archivo.
 - [ ] **2. Servidor.** Compartir la lectura de rutas dentro de cada petición
   de Rutas y Progreso. Consultar solo los datos necesarios para navegar entre
   ejercicios y validar la ruta al guardar una visita. Ejecutar en paralelo

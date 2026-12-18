@@ -61,7 +61,8 @@ test("el movimiento no multiplica suscripciones ni redimensiona el editor por fo
   await mkdir(".local/performance", { recursive: true });
   const label = process.env.ITERA_PERF_LABEL ?? "actual";
   if (!/^[a-zA-Z0-9_-]{1,64}$/.test(label)) throw new Error("Etiqueta de medición inválida.");
-  const suffix = test.info().project.repeatEach > 1 ? `-${test.info().repeatEachIndex + 1}` : "";
+  // --repeat-each puede dejar project.repeatEach en 1; el índice sí distingue las pasadas.
+  const suffix = test.info().repeatEachIndex === 0 ? "" : `-${test.info().repeatEachIndex + 1}`;
   await writeFile(`.local/performance/motion-${label}${suffix}.json`, JSON.stringify(metrics, null, 2));
   await expect(editor).toBeVisible();
   await page.emulateMedia({ reducedMotion: "reduce" });
