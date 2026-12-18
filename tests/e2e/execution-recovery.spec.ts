@@ -109,6 +109,37 @@ test("recarga y consulta fallida conservan una única reserva y la instantánea 
   expect(await db.progress.count({ where: { userId: account.userId } })).toBe(0);
 });
 
+test("al salir del repaso se recupera el envío sin sustituir el borrador ni repetir el POST", async ({ page, account }) => {
+  const { userId, variantId } = account;
+  const { version } = await db.exerciseVariant.findUniqueOrThrow({ where: { id: variantId }, select: { version: { select: { exerciseId: true } } } });
+  await db.progress.create({ data: { userId, exerciseId: version.exerciseId, language: "python", firstPassedAt: new Date(), attempts: 1 } });
+  const draft = "def solve(data):\n    return 101\n";
+  const review = "def solve(data):\n    return 202\n";
+  await db.draft.create({ data: { userId, variantId, code: draft } });
+  await page.goto(`${exerciseUrl}&repaso=1`);
+  await openSimpleEditor(page);
+  const editor = page.getByRole("textbox", { name: "Editor sencillo de Python" });
+  await editor.fill(review);
+  const network = await uncertainConnection(page);
+  network.loseResponse = false;
+  const run = page.getByRole("button", { name: "Ejecutar ejemplos", exact: true });
+  await run.click();
+  const retry = page.getByRole("status").filter({ hasText: "Conservamos el intento" });
+  await expect(retry).toBeVisible();
+  await page.getByRole("link", { name: "Volver a mi borrador" }).click();
+  await expect(editor).toHaveValue(draft);
+  await expect(retry).toBeVisible();
+  await expect(run).toBeDisabled();
+  network.failQueries = false;
+  await expect(run).toBeEnabled();
+  await expect(page.getByText(/Has editado el código desde la última ejecución/)).toBeVisible();
+  expect(network.bodies).toHaveLength(1);
+  expect(network.bodies[0].code).toBe(review);
+  expect(await db.submission.findMany({ where: { userId }, select: { code: true } })).toEqual([{ code: review }]);
+  expect((await db.draft.findUniqueOrThrow({ where: { userId_variantId: { userId, variantId } } })).code).toBe(draft);
+  expect(await page.evaluate(key => localStorage.getItem(key), `itera:execution:${userId}:${variantId}`)).toBeNull();
+});
+
 test("el diagnóstico recupera su petición perdida sin duplicar ni completar práctica", async ({ page, account }) => {
   const code = "def solve(data):\n    return 303\n";
   const diagnostic = await db.diagnostic.create({ data: { userId: account.userId, language: "python", declaredLevel: "BEGINNER", items: { create: [0, 1, 2].map(position => ({ variantId: account.variantId, code, position })) } }, include: { items: { orderBy: { position: "asc" } } } });

@@ -35,7 +35,8 @@ for (const { width, height, theme } of [
     await editor.evaluate(node => node.setAttribute("data-preserved", "true"));
     const solution = page.getByRole("button", { name: "Ver solución explicada", exact: true });
     const help = page.locator(".workspace-reference");
-    await expect(help.locator(".arc-disclosure-trigger")).toHaveCount(2);
+    const guide = help.getByRole("region", { name: "Guía de aprendizaje" });
+    await expect(guide.locator(".arc-disclosure-trigger")).toHaveCount(2);
     const theory = help.getByRole("button", { name: "Teoría y objetivos", exact: true });
     await expect(theory).toHaveAttribute("aria-expanded", "false");
     await expect(help.getByRole("region", { name: "Teoría y ejemplo" })).not.toBeVisible();
@@ -76,6 +77,10 @@ for (const { width, height, theme } of [
     await solution.click();
     await expect(solutionPanel).toBeHidden();
     await expect(solution).toBeFocused();
+    await page.getByRole("tab", { name: "Herramientas" }).click();
+    await expect(firstHint).toBeHidden();
+    await expect(page.getByRole("button", { name: "Mi cuaderno" })).toBeVisible();
+    await page.getByRole("tab", { name: "Ayudas" }).click();
     await expect(firstHint).toBeVisible();
     await expect(firstHint).toHaveAttribute("data-preserved-hint", "true");
     await theory.click();

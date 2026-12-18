@@ -3,7 +3,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { memo, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ArrowLeft, ArrowRight, ChevronLeft, Play, Check, Lightbulb, PanelLeftOpen, PanelLeftClose, Clock3, ChevronRight, FileCode2, CircleAlert, Plus, GripVertical, GripHorizontal } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronLeft, Play, Check, Lightbulb, PanelLeftOpen, PanelLeftClose, Maximize2, Minimize2, History, Clock3, ChevronRight, FileCode2, CircleAlert, Plus, GripVertical, GripHorizontal } from "lucide-react";
 import type { Language, Level, RuntimeMode } from "@/lib/types";
 import { activityNames, type ActivityType } from "@/lib/types";
 import { languageNames, levelNames } from "@/lib/types";
@@ -28,6 +28,7 @@ import { ExerciseNotes } from "./exercise-notes";
 import { ActivityList, type Activity } from "@/components/activity-list";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ModuleLesson, type Lesson } from "./module-lesson";
 import { usePanelSize } from "./use-panel-size";
 import { Disclosure } from "@/components/arc/disclosure";
@@ -118,6 +119,10 @@ function WorkspaceReady(props: Props) {
   const savedResultsHeight = resultSize.committed;
   const [wideCode, setWideCode] = useState(false);
   const [resultsCollapsed, setResultsCollapsed] = useState(false);
+  const focused = wideCode && resultsCollapsed;
+  const focusLabel = focused ? "Salir de concentración" : "Concentración";
+  const statementLabel = wideCode ? "Ver enunciado" : "Ocultar enunciado";
+  const resultsPanel = useRef<HTMLDivElement>(null);
   const toggleResults = useCallback(() => setResultsCollapsed(value => !value), []);
   const codePanel = useRef<HTMLDivElement>(null);
   const [focusCodeRequest, setFocusCodeRequest] = useState(0);
@@ -149,6 +154,12 @@ function WorkspaceReady(props: Props) {
       (target ?? codePanel.current)?.focus();
     }
   }, [focusCodeRequest, mobileTab]);
+
+  function showSection(section: string) {
+    setMobileTab(section);
+    // No heredar el desplazamiento de un enunciado o resultado largo.
+    if (window.matchMedia("(width < 1200px)").matches) window.scrollTo({ top: 0, behavior: "instant" });
+  }
 
   function preserveGuestCode() {
     if (!props.userId) {
@@ -260,7 +271,9 @@ function WorkspaceReady(props: Props) {
   function execute(mode: "examples" | "submit" | "tests" | "custom", custom?: PracticeCase) {
     if (busy || recovery.pending || projectRecovery.pending || (mode === "tests" && !props.project?.testEntrypoint)) return;
     if (!props.userId) { preserveGuestCode(); router.push(`/iniciar-sesion?volver=${encodeURIComponent(currentHref)}`); return; }
-    setMobileTab("results"); setResultsCollapsed(false);
+    showSection("results");
+    setResultsCollapsed(false);
+    resultsPanel.current?.scrollTo({ top: 0 });
     const codeKey = props.project ? JSON.stringify(projectFilesRef.current) : codeRef.current;
     if (execution.start(props.project ? "" : codeRef.current, mode, props.project ? cloneProjectFiles(projectFilesRef.current) : undefined, custom)) setExecutedCode(codeKey);
   }
@@ -291,100 +304,128 @@ function WorkspaceReady(props: Props) {
     <main id="main-content" className="workspace-main">
       <p className="sr-only" role="status">Borrador: {saveNotice || saveState}</p>
       {(recovery.pending || projectRecovery.pending) && <p role="status" className="bg-surface px-4 py-2 text-sm min-[1200px]:hidden">Hay copias pendientes de comparar. Abre la sección Código para elegir cuál continuar.</p>}
-      <LayoutGroup id="workspace-sections"><div className="workspace-mobile-tabs" role="group" aria-label="Secciones del ejercicio">{[{id:"statement",name:"Enunciado"},{id:"code",name:"Código"},{id:"results",name:"Resultados"}].map(tab=><button className="relative isolate" key={tab.id} onClick={()=>setMobileTab(tab.id)} aria-pressed={mobileTab === tab.id} aria-controls={`workspace-${tab.id}`}>{mobileTab === tab.id && <Selection id="workspace-selection" className="bg-control shadow-control" />}{tab.name}</button>)}</div></LayoutGroup>
+      <LayoutGroup id="workspace-sections"><div className="workspace-mobile-tabs" role="group" aria-label="Secciones del ejercicio">{[{id:"statement",name:"Enunciado"},{id:"code",name:"Código"},{id:"results",name:"Resultados"}].map(tab=><button className="relative isolate" key={tab.id} onClick={()=>showSection(tab.id)} aria-pressed={mobileTab === tab.id} aria-controls={`workspace-${tab.id}`}>{mobileTab === tab.id && <Selection id="workspace-selection" className="bg-control shadow-control" />}{tab.name}</button>)}</div></LayoutGroup>
       <div ref={grid} className="workspace-grid" data-wide-code={wideCode} style={{"--statement-width":`${width}%`} as React.CSSProperties}>
         <section id="workspace-statement" className={cn("workspace-statement px-5 py-6 sm:px-7 min-[1200px]:block", mobileTab !== "statement" && "hidden")} aria-label="Enunciado">
           <Challenge exercise={props} />
           {!props.userId && <p className="mt-4 text-sm leading-6 text-muted-foreground">Puedes explorar y escribir un borrador aquí. Para ejecutar código y guardar tu progreso necesitas una cuenta. Tu borrador se conserva en este navegador.</p>}
-          <Button variant="outline" className="mt-6 w-full min-[1200px]:hidden" onClick={()=>{setMobileTab("code");setFocusCodeRequest(value=>value+1);}}>Ir al código<ArrowRight /></Button>
+          <Button variant="outline" className="mt-6 w-full min-[1200px]:hidden" onClick={()=>{showSection("code");setFocusCodeRequest(value=>value+1);}}>Ir al código<ArrowRight /></Button>
           {props.solved && <p className="my-4 text-sm leading-6">
             {props.review && "Repaso temporal. Al salir se descartan los cambios y se conservan los envíos. "}
             <Link className="text-link" href={currentHref + (props.review ? "" : "&repaso=1")}>
               {props.review ? "Volver a mi borrador" : "Reintentar desde cero"}
             </Link>
           </p>}
-          <div className="workspace-reference">
-          <LearningGuide title={props.title} statement={props.statement} objective={props.objective} prerequisites={props.prerequisites} practiceGoals={props.practiceGoals} previousExercises={props.previousExercises} collapsibleTheory={props.language === "python"}>
-            {props.lesson && <ModuleLesson lesson={props.lesson} language={props.language} />}
-            {props.complexity.trim() && <ExerciseNotes complexity={props.complexity} commonErrors={[]} />}
-          </LearningGuide>
-          {props.userId && !props.project && <PersonalCase example={props.examples[0]} mode={props.runtimeMode}
-            disabled={busy || recovery.pending || !code.trim()} run={data => execute("custom", data)} />}
-          {props.challenge && <Disclosure triggerClassName="help-row" title="Reto de cierre del módulo" defaultOpen={props.solved}>
-            <p className="pb-3 leading-7">{props.challenge}</p>
-            <p className="pb-3 text-sm text-muted-foreground">Practica sin pistas. Esta variante opcional queda fuera de la evaluación.</p>
-          </Disclosure>}
-          <StudyTools advanced={props.level === "ADVANCED"} />
-          {props.userId && <Notebook userId={props.userId} slug={props.slug} language={props.language} />}
-          {(props.hints.length > 0 || commonErrors.length > 0) && <section aria-label="Pistas">
-            {props.hints.length > 0 && <Disclosure
-              triggerClassName="help-row"
-              title={<><Lightbulb aria-hidden="true" />{hintCount ? "Pistas" : "Mostrar una pista"}
-                <span aria-hidden="true" className="ml-auto text-sm tabular-nums text-muted-foreground">{hintCount} / {props.hints.length}</span>
-              </>}
-              onOpenChange={open => { if (open && !hintCount) revealHint(); }}
-            >
-              <div className="help-hints">
-                <div aria-live="polite">
-                  {props.hints.slice(0, hintCount).map((hint, index) => <MotionReveal key={index}>
-                    <h3 className="text-sm font-bold text-primary-text">Pista {index + 1}</h3>
-                    <p className="mt-1 mb-3 leading-7">{hint}</p>
-                  </MotionReveal>)}
-                </div>
-                {hintCount < props.hints.length && <Button variant="outline" size="sm" onClick={revealHint}><Plus />Mostrar otra pista</Button>}
-              </div>
-            </Disclosure>}
-            {commonErrors.length > 0 && <Disclosure triggerClassName="help-row" title={<><CircleAlert aria-hidden="true" />Revisar errores comunes</>}>
-              <div className="help-errors"><ExerciseNotes complexity="" commonErrors={commonErrors} /></div>
-            </Disclosure>}
-          </section>}
-          <Disclosure
-            triggerClassName="help-row"
-            title={<><FileCode2 aria-hidden="true" />Ver solución explicada</>}
-            onOpenChange={open => { if (open) void loadSolution(); }}
-          >
-            <div className="py-4 [overflow-wrap:anywhere]">
-              {solutionBusy ? <p role="status" className="text-sm text-muted-foreground">Cargando la solución…</p>
-                : solution?.error ? <>
-                  <p role="alert" className="text-sm text-destructive">{solution.error}</p>
-                  <Button className="mt-4" variant="secondary" onClick={() => void loadSolution()}>Reintentar</Button>
-                </> : solution && <>
-                  <p className="mb-4 text-sm text-muted-foreground">Leerla no marca el ejercicio como resuelto.</p>
-                  <p className="whitespace-pre-line text-base leading-7">{solution.explanation}</p>
-                  {(solution.files ?? [{ path: undefined, content: solution.code ?? "" }]).map(file =>
-                    <div key={file.path ?? "solution"} className="mt-4">
-                      {file.path && <h3 className="text-sm font-semibold">{file.path}</h3>}
-                      <pre className="code-block mt-2 max-h-80 bg-editor-background">{file.content}</pre>
-                      <CopySolutionButton code={file.content} filename={file.path} />
+          <Tabs defaultValue="help" className="workspace-reference">
+            <TabsList aria-label="Recursos del ejercicio" className="flex w-full">
+              <TabsTrigger value="help" className="flex-1 font-bold">Ayudas</TabsTrigger>
+              <TabsTrigger value="tools" className="flex-1 font-bold">Herramientas</TabsTrigger>
+            </TabsList>
+            <TabsContent value="help" forceMount className="data-[state=inactive]:hidden">
+              <LearningGuide title={props.title} statement={props.statement} objective={props.objective} prerequisites={props.prerequisites} practiceGoals={props.practiceGoals} previousExercises={props.previousExercises} collapsibleTheory={props.language === "python"}>
+                {props.lesson && <ModuleLesson lesson={props.lesson} language={props.language} />}
+                {props.complexity.trim() && <ExerciseNotes complexity={props.complexity} commonErrors={[]} />}
+              </LearningGuide>
+              {(props.hints.length > 0 || commonErrors.length > 0) && <section aria-label="Pistas">
+                {props.hints.length > 0 && <Disclosure
+                  triggerClassName="help-row"
+                  title={<><Lightbulb aria-hidden="true" />{hintCount ? "Pistas" : "Mostrar una pista"}
+                    <span aria-hidden="true" className="ml-auto text-sm tabular-nums text-muted-foreground">{hintCount} / {props.hints.length}</span>
+                  </>}
+                  onOpenChange={open => { if (open && !hintCount) revealHint(); }}
+                >
+                  <div className="help-hints">
+                    <div aria-live="polite">
+                      {props.hints.slice(0, hintCount).map((hint, index) => <MotionReveal key={index}>
+                        <h3 className="text-sm font-bold text-primary-text">Pista {index + 1}</h3>
+                        <p className="mt-1 mb-3 leading-7">{hint}</p>
+                      </MotionReveal>)}
                     </div>
-                  )}
-                </>}
-            </div>
-          </Disclosure>
-          </div>
+                    {hintCount < props.hints.length && <Button variant="outline" size="sm" onClick={revealHint}><Plus />Mostrar otra pista</Button>}
+                  </div>
+                </Disclosure>}
+                {commonErrors.length > 0 && <Disclosure triggerClassName="help-row" title={<><CircleAlert aria-hidden="true" />Revisar errores comunes</>}>
+                  <div className="help-errors"><ExerciseNotes complexity="" commonErrors={commonErrors} /></div>
+                </Disclosure>}
+              </section>}
+              <Disclosure
+                triggerClassName="help-row"
+                title={<><FileCode2 aria-hidden="true" />Ver solución explicada</>}
+                onOpenChange={open => { if (open) void loadSolution(); }}
+              >
+                <div className="py-4 [overflow-wrap:anywhere]">
+                  {solutionBusy ? <p role="status" className="text-sm text-muted-foreground">Cargando la solución…</p>
+                    : solution?.error ? <>
+                      <p role="alert" className="text-sm text-destructive">{solution.error}</p>
+                      <Button className="mt-4" variant="secondary" onClick={() => void loadSolution()}>Reintentar</Button>
+                    </> : solution && <>
+                      <p className="mb-4 text-sm text-muted-foreground">Leerla no marca el ejercicio como resuelto.</p>
+                      <p className="whitespace-pre-line text-base leading-7">{solution.explanation}</p>
+                      {(solution.files ?? [{ path: undefined, content: solution.code ?? "" }]).map(file =>
+                        <div key={file.path ?? "solution"} className="mt-4">
+                          {file.path && <h3 className="text-sm font-semibold">{file.path}</h3>}
+                          <pre className="code-block mt-2 max-h-80 bg-editor-background">{file.content}</pre>
+                          <CopySolutionButton code={file.content} filename={file.path} />
+                        </div>
+                      )}
+                    </>}
+                </div>
+              </Disclosure>
+            </TabsContent>
+            <TabsContent value="tools" forceMount className="data-[state=inactive]:hidden">
+              {props.userId && !props.project && <PersonalCase example={props.examples[0]} mode={props.runtimeMode}
+                disabled={busy || recovery.pending || !code.trim()} run={data => execute("custom", data)} />}
+              <StudyTools advanced={props.level === "ADVANCED"} />
+              {props.userId && <Notebook userId={props.userId} slug={props.slug} language={props.language} />}
+            </TabsContent>
+            {props.challenge && <Disclosure triggerClassName="help-row" title="Reto de cierre del módulo" defaultOpen={props.solved}>
+              <p className="pb-3 leading-7">{props.challenge}</p>
+              <p className="pb-3 text-sm text-muted-foreground">Practica sin pistas. Esta variante opcional queda fuera de la evaluación.</p>
+            </Disclosure>}
+          </Tabs>
           {!props.userId && <Link onClick={preserveGuestCode} href={`/registro?volver=${encodeURIComponent(currentHref)}`} className="text-link mt-5 text-xs sm:hidden">Crear cuenta para practicar<ArrowRight className="size-3.5" /></Link>}
         </section>
         <div role="separator" aria-label="Ajustar ancho de los paneles" aria-orientation="vertical" aria-valuenow={width} aria-valuemin={28} aria-valuemax={55} aria-valuetext={`${Math.round(width)} % del ancho`} tabIndex={0} className="panel-resizer hidden cursor-col-resize items-center justify-center min-[1200px]:flex" onKeyDown={event=>{if(event.key==="ArrowLeft"||event.key==="ArrowRight"){event.preventDefault();statementSize.step(event.key==="ArrowRight"?1:-1);}}} onPointerDown={event=>event.currentTarget.setPointerCapture(event.pointerId)} onPointerMove={event=>{if(event.currentTarget.hasPointerCapture(event.pointerId)&&grid.current){const rect=grid.current.getBoundingClientRect();statementSize.move((event.clientX-rect.left)/rect.width*100);}}} onPointerUp={event=>{statementSize.finish();event.currentTarget.releasePointerCapture(event.pointerId);}} onLostPointerCapture={statementSize.finish} onPointerCancel={statementSize.finish}><GripVertical className="size-3 shrink-0 text-muted-foreground" /></div>
         <div ref={editorColumn} className="workspace-editor-column min-w-0" style={{"--results-height":`${resultsHeight}px`} as React.CSSProperties}>
           <div ref={codePanel} id="workspace-code" tabIndex={-1} aria-label="Tu código" className={cn("workspace-code",mobileTab !== "code" && "hidden")}>
-            <div className="workspace-toolbar flex min-h-12 shrink-0 flex-wrap items-center gap-2 px-4 py-1">
-              <Button variant="ghost" size="sm" className="hidden min-[1200px]:inline-flex" aria-controls="workspace-statement" aria-expanded={!wideCode} onClick={() => setWideCode(value => !value)}>
-                {wideCode ? <PanelLeftOpen /> : <PanelLeftClose />}{wideCode ? "Ver enunciado" : "Ocultar enunciado"}
+            <div className="workspace-toolbar flex min-h-12 shrink-0 flex-wrap items-center gap-x-2 px-3 py-1">
+              <Button variant="ghost" size="icon" className="hidden min-[1200px]:inline-flex" aria-label={statementLabel} title={statementLabel}
+                aria-controls="workspace-statement" aria-expanded={!wideCode} onClick={() => setWideCode(value => !value)}>
+                {wideCode ? <PanelLeftOpen /> : <PanelLeftClose />}
               </Button>
-              <span className="mr-2 hidden text-sm font-medium sm:inline">{props.project ? "Archivos del proyecto" : "Tu solución"}</span><span className="rounded-md bg-surface-secondary px-2 py-1 text-xs font-medium"><span className="sr-only">Lenguaje del ejercicio: </span>{languageNames[props.language]}</span>{props.project && <><label className="sr-only" htmlFor="project-file">Archivo del proyecto</label><select id="project-file" value={activeFile} onChange={event=>selectProjectFile(event.target.value)} className="min-h-11 max-w-40 truncate rounded-md bg-surface-secondary px-2 text-xs font-medium md:min-h-8">{projectFiles.map(file=><option key={file.path} value={file.path}>{file.path}{file.readOnly ? " · lectura" : ""}</option>)}</select>{!props.review && props.previousFiles && <Button variant="ghost" size="sm" disabled={busy || projectRecovery.pending} onClick={offerPreviousProject}>Copiar hito anterior</Button>}</>}<span className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground">{saveState === "Guardado" && <Check className="size-3" />}{saveState}</span>{props.recentSubmissions.length > 0 && <Dialog><DialogTrigger asChild><Button variant="ghost" size="sm">Historial</Button></DialogTrigger><DialogContent><DialogTitle className="pr-7 text-lg font-semibold">Historial de este ejercicio</DialogTitle><DialogDescription className="mt-2 text-sm text-muted-foreground">Últimas ejecuciones en {languageNames[props.language]}. No es el resultado del código que estás editando.</DialogDescription><ActivityList entries={props.recentSubmissions} compact /></DialogContent></Dialog>}
-              <Button variant="ghost" size="sm" className="hidden min-[1200px]:inline-flex" aria-pressed={wideCode && resultsCollapsed}
-                onClick={() => { const focus = !(wideCode && resultsCollapsed); setWideCode(focus); setResultsCollapsed(focus); }}>
-                {wideCode && resultsCollapsed ? "Salir de concentración" : "Concentración"}
-              </Button>
-              <EditorOptions fontSize={fontSize} onFontSize={setFontSize} code={code} onReset={resetTemplate} autocomplete={canSuggest ? autocomplete : undefined} onAutocomplete={setAutocomplete} />
+              <span className="sr-only sm:not-sr-only sm:text-sm">{props.project ? "Archivos del proyecto" : "Tu solución"}</span>
+              <span className="text-xs font-medium"><span className="sr-only">Lenguaje del ejercicio: </span>{languageNames[props.language]}</span>
+              {props.project && <>
+                <label className="sr-only" htmlFor="project-file">Archivo del proyecto</label>
+                <select id="project-file" value={activeFile} onChange={event => selectProjectFile(event.target.value)} className="min-h-11 max-w-40 truncate rounded-md bg-surface-secondary px-2 text-xs font-medium md:min-h-8">
+                  {projectFiles.map(file => <option key={file.path} value={file.path}>{file.path}{file.readOnly ? " · lectura" : ""}</option>)}
+                </select>
+              </>}
+              <span className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground">{saveState === "Guardado" && <Check className="size-3" />}{saveState}</span>
+              <div className="flex items-center gap-1 max-sm:ml-auto">
+                <Button variant="ghost" size="sm" className="px-2" aria-pressed={simple} onClick={() => setSimple(!simple)}>{simple ? "Usar editor avanzado" : "Editor sencillo"}</Button>
+                {props.recentSubmissions.length > 0 && <Dialog>
+                  <DialogTrigger asChild><Button variant="ghost" size="icon" aria-label="Historial" title="Historial"><History /></Button></DialogTrigger>
+                  <DialogContent>
+                    <DialogTitle className="pr-7 text-lg font-semibold">Historial de este ejercicio</DialogTitle>
+                    <DialogDescription className="mt-2 text-sm text-muted-foreground">Últimas ejecuciones en {languageNames[props.language]}. No es el resultado del código que estás editando.</DialogDescription>
+                    <ActivityList entries={props.recentSubmissions} compact />
+                  </DialogContent>
+                </Dialog>}
+                <Button variant="ghost" size="icon" className="hidden min-[1200px]:inline-flex" aria-label={focusLabel} title={focusLabel} aria-pressed={focused}
+                  onClick={() => { setWideCode(!focused); setResultsCollapsed(!focused); }}>
+                  {focused ? <Minimize2 /> : <Maximize2 />}
+                </Button>
+                <EditorOptions fontSize={fontSize} onFontSize={setFontSize} code={code} onReset={resetTemplate}
+                  simple={simple} singleAction={singleAction} autocomplete={canSuggest ? autocomplete : undefined} onAutocomplete={setAutocomplete}
+                  onPrevious={props.project && !props.review && props.previousFiles ? offerPreviousProject : undefined}
+                  project={!!props.project} pending={recovery.pending || projectRecovery.pending} busy={busy} />
+              </div>
             </div>
             {saveNotice && <p role="alert" className="border-b bg-surface px-4 py-3 text-xs leading-6">{saveNotice}</p>}
             {props.project ? <ProjectDraftRecovery pending={projectRecovery.pending} copies={projectRecovery.copies} current={{ files: projectFiles, revision: displayRevision, source: "local" }} unknownRaw={projectRecovery.unknownRaw} onChoose={recoverProject} /> : <DraftRecovery pending={recovery.pending} copies={recovery.copies} current={{ code, revision: displayRevision, source: "local" }} onChoose={recoverCode} />}
             <div className="editor-region">{simple ? <textarea aria-label={`${props.project ? `Editor sencillo de ${activeFile}` : `Editor sencillo de ${languageNames[props.language]}`}`} readOnly={recovery.pending || projectRecovery.pending || !!projectFiles.find(file=>file.path===activeFile)?.readOnly} className="h-full w-full resize-none bg-editor-background px-5 py-5 font-mono leading-7 focus-visible:-outline-offset-2" style={{fontSize}} value={code} onChange={event=>updateCode(event.target.value)} onKeyDown={event=>{if(event.key === "Enter" && (event.ctrlKey || event.metaKey) && !event.nativeEvent.isComposing){event.preventDefault();if(!event.repeat && code.trim()) void execute(singleAction || event.shiftKey ? "submit" : "examples");}}} spellCheck={false} autoCapitalize="off" autoCorrect="off" /> :
               <CodeEditor code={code} autocomplete={autocomplete} readOnly={recovery.pending || projectRecovery.pending || !!projectFiles.find(file=>file.path===activeFile)?.readOnly} language={props.language} modelPath={props.project ? `${props.variantId}/${activeFile}` : undefined} onChange={updateCode} fontSize={fontSize} onRun={()=>execute(singleAction ? "submit" : "examples")} onSubmit={()=>execute("submit")} />}</div>
-            <div className="workspace-editor-footer flex shrink-0 flex-wrap items-center gap-2 px-4 py-1"><Button variant="ghost" size="sm" className="text-xs" aria-pressed={simple} onClick={()=>setSimple(!simple)}>{simple ? "Usar editor avanzado" : "Editor sencillo"}</Button><Disclosure className="ml-auto text-xs text-muted-foreground" title="Atajos de teclado" triggerClassName="text-xs md:min-h-8"><p className="max-w-sm pb-3 leading-6">Ctrl / ⌘ + Enter: {singleAction ? "comprobar solución" : "ejecutar ejemplos"}.<br />Ctrl / ⌘ + Shift + Enter: comprobar solución.
-              {canSuggest && autocomplete && <><br />Ctrl + Espacio: mostrar sugerencias.<br />Tab o Enter: aceptar. Esc: descartar.</>}
-              {!simple && <><br />Ctrl + M: permitir que Tab salga del editor.</>}</p></Disclosure></div>
           </div>
           <div className={cn("workspace-actions flex shrink-0 flex-wrap items-center justify-end gap-2 px-4 py-3 min-[1200px]:flex",mobileTab === "statement" && "hidden")}>
             <p id="execution-help" className="mr-auto text-xs leading-6 text-muted-foreground">{singleAction ? "Comprobar guarda tu avance si aciertas." : "Solo «Comprobar solución» guarda tu avance."}{props.project?.testEntrypoint && " Tus pruebas no verifican la cobertura."}{!props.userId && " Para ejecutar, inicia sesión. Tu código queda en este navegador."}</p>
@@ -393,7 +434,7 @@ function WorkspaceReady(props: Props) {
             <Button aria-describedby="execution-help" className="min-w-0 flex-1 whitespace-normal px-2 text-xs [&_svg]:hidden min-[380px]:[&_svg]:block sm:flex-none sm:px-3" loading={busy} disabled={recovery.pending || projectRecovery.pending || (!props.project && !code.trim())} onClick={()=>execute("submit")}><Check data-icon="inline-start" />Comprobar solución</Button>
           </div>
           {!resultsCollapsed && <div role="separator" aria-label="Ajustar altura de resultados" aria-orientation="horizontal" aria-valuenow={resultsHeight} aria-valuemin={140} aria-valuemax={400} aria-valuetext={`${resultsHeight} píxeles`} tabIndex={0} className="panel-resizer hidden h-[7px] shrink-0 cursor-row-resize items-center justify-center min-[1200px]:flex" onKeyDown={event=>{if(event.key==="ArrowUp"||event.key==="ArrowDown"){event.preventDefault();resultSize.step(event.key==="ArrowUp"?20:-20);}}} onPointerDown={event=>event.currentTarget.setPointerCapture(event.pointerId)} onPointerMove={event=>{if(event.currentTarget.hasPointerCapture(event.pointerId)&&editorColumn.current){const rect=editorColumn.current.getBoundingClientRect();resultSize.move(rect.bottom-event.clientY);}}} onPointerUp={event=>{resultSize.finish();event.currentTarget.releasePointerCapture(event.pointerId);}} onLostPointerCapture={resultSize.finish} onPointerCancel={resultSize.finish}><GripHorizontal className="size-3 text-muted-foreground" /></div>}
-           <div id="workspace-results" data-collapsed={resultsCollapsed} className={cn("workspace-results min-[1200px]:block",mobileTab !== "results" && "hidden")}><Results result={result} busy={busy} error={error} notice={executionNotice} nextHref={props.nextHref ?? backHref} nextLabel={props.nextHref ? "Siguiente ejercicio" : props.pathSlug ? "Volver a la ruta" : "Volver a ejercicios"} collapsed={resultsCollapsed} onToggle={toggleResults} runtimeMode={props.runtimeMode} />{executedCode !== null && executedCode !== (props.project ? JSON.stringify(projectFiles) : code) && (result || error) && <p className={cn("px-5 pb-4 text-xs text-muted-foreground", resultsCollapsed && "min-[1200px]:hidden")}>Has editado el código desde la última ejecución. Vuelve a comprobarlo.</p>}</div>
+           <div ref={resultsPanel} id="workspace-results" data-collapsed={resultsCollapsed} className={cn("workspace-results min-[1200px]:block",mobileTab !== "results" && "hidden")}><Results result={result} busy={busy} error={error} notice={executionNotice} nextHref={props.nextHref ?? backHref} nextLabel={props.nextHref ? "Siguiente ejercicio" : props.pathSlug ? "Volver a la ruta" : "Volver a ejercicios"} collapsed={resultsCollapsed} onToggle={toggleResults} runtimeMode={props.runtimeMode} />{executedCode !== null && executedCode !== (props.project ? JSON.stringify(projectFiles) : code) && (result || error) && <p className={cn("px-5 pb-4 text-xs text-muted-foreground", resultsCollapsed && "min-[1200px]:hidden")}>Has editado el código desde la última ejecución. Vuelve a comprobarlo.</p>}</div>
         </div>
       </div>
     </main>

@@ -12,8 +12,10 @@ test("la ayuda esencial y avanzada se separa sin revelar soluciones en Python", 
   expect(fonts.local).not.toBe("");
   const firstFamily = (value: string) => value.split(",")[0].trim().replace(/^["']|["']$/g, "");
   expect(firstFamily(fonts.applied)).toBe(firstFamily(fonts.local));
-  const help = page.locator(".workspace-reference");
-  await expect(help.locator(".arc-disclosure-trigger")).toHaveCount(2);
+  const help = page.getByRole("tabpanel", { name: "Ayudas", exact: true });
+  const guide = help.getByRole("region", { name: "Guía de aprendizaje" });
+  await expect(guide.locator(".arc-disclosure-trigger")).toHaveCount(2);
+  await expect(help.getByRole("button", { name: "Glosario de Python" })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Condiciones del ejercicio", exact: true })).toBeVisible();
   for (const name of ["Comprender la idea", "Pistas progresivas"]) await expect(help.getByRole("button", { name, exact: true })).toHaveCount(0);
   const theory = help.getByRole("button", { name: "Teoría y objetivos", exact: true });
