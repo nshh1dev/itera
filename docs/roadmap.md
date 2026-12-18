@@ -6,9 +6,9 @@ Actualizado el 18 de diciembre de 2026.
 qué falla un intento y volver a su código sin perderse.** Quien ya sepa qué
 quiere practicar podrá ir directamente al catálogo y trabajar a su ritmo.
 
-**Siguiente entrega · Fase 5.** Destacar el módulo activo en Rutas, conservar
-los filtros y la página al explorar Ejercicios y evitar que Progreso descargue
-código histórico antes de abrir el archivo.
+**Siguiente entrega · Fase 6.** Organizar las ayudas y herramientas del taller
+sin alejar el enunciado, el editor, la ejecución ni los resultados en móvil y
+escritorio.
 
 ## Decisiones de esta etapa
 
@@ -62,9 +62,11 @@ Las casillas describen trabajo pendiente.
   659 pruebas locales, la compilación y 10 recorridos por modo de Docker,
   incluido el [retorno tras el registro](learning-experience.md#inicio-y-contexto).
   [Tiempos, zoom y límites de la fase 4](optimization.md#resultados-de-la-fase-4).
-- [ ] **5. Rutas, Ejercicios y Progreso.** Destacar el módulo activo, conservar
-  filtros y paginación y cargar el código histórico solo al solicitarlo.
-  Verificar enlaces directos, páginas de archivo y separación entre cuentas.
+- [x] **5. Rutas, Ejercicios y Progreso.** [PR de la fase 5](https://github.com/nshh1dev/itera/pull/33).
+  Rutas señala el módulo actual. Volver al catálogo conserva los filtros y la
+  página. Progreso solicita el código histórico al abrir cada registro. Pasaron
+  662 pruebas locales y 12 recorridos por modo Docker, incluidos los de zoom y
+  separación entre cuentas. [Resultados y límites](optimization.md#resultados-de-la-fase-5).
 - [ ] **6. Taller.** Agrupar ayudas y herramientas secundarias. Mantener
   accesibles el enunciado, el editor, la ejecución y los resultados en móvil
   y escritorio. Probar ambos editores, proyectos multarchivo, conflictos de

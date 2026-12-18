@@ -87,6 +87,43 @@ inicial de las esperas que también afectan a la versión compilada.
    Mantener las trazas locales fuera de Git y excluir código personal,
    credenciales y datos de sesión de los informes.
 
+### Resultados de la fase 5
+
+**Progreso dejó de enviar el código histórico al entrar.** Con los dos casos de
+prueba presentes, el HTML inicial contenía los marcadores del borrador y del
+intento archivado en 20 de 20 rondas por modo en la fase 4 y en 0 de 20 en la
+fase 5. La prueba local comprueba que las tres consultas de listado no seleccionan
+`code` ni `files`. Al entrar por enlace directo en la segunda página de ambas
+listas (21 borradores y 21 intentos), ir a la primera y volver en compilado,
+no hubo solicitudes de código. Abrir dos registros generó dos solicitudes.
+
+Comparación de `b1cdb4b` y `c68fc9a` el 18 de diciembre, Chromium y 224 ejercicios
+publicados. Mediana / p95 en ms de 20 rondas por modo tras el calentamiento,
+antes → después. La última columna muestra la mediana de bytes en compilado.
+
+| Escenario | Desarrollo | Compilado | Compilado (B) |
+| --- | ---: | ---: | ---: |
+| Rutas | 177 / 297 → 156 / 171 | 51 / 85 → 57 / 72 | 6 918 → 8 542 |
+| Ejercicios | 167 / 213 → 147 / 166 | 49 / 51 → 49 / 54 | 5 315 → 5 285 |
+| Filtro | 170 / 194 → 155 / 170 | 63 / 68 → 63 / 79 | 10 061 → 10 045 |
+| Progreso | 307 / 338 → 288 / 331 | 76 / 81 → 76 / 88 | 19 345 → 19 346 |
+
+En compilado Rutas tardó 6 ms más de mediana. Progreso no mejoró su mediana
+y el p95 subió 7 ms. Los marcadores son breves: la ausencia de código en la
+respuesta no implica que la transferencia total sea menor. Series sin alternar;
+no se aisló el coste de las precargas ni se contaron sentencias SQL.
+
+Pasaron 12 recorridos por modo: cuatro de aceptación, movimiento, arrastre,
+retorno al catálogo, salto al módulo, conservación de código simple y multarchivo
+y dos de zoom del archivo. Se comprobó el rechazo sin sesión y con otra cuenta.
+Las dos primeras pruebas de zoom en desarrollo agotaron el tiempo. Tras esperar
+a que los controles estuvieran habilitados se detectó que React reconstruía
+Progreso porque el servidor y el navegador mostraban horas diferentes. Se
+corrigió la hidratación y se verificó la hora local de `America/Santiago`.
+Se comprobó el archivo al 200 % en ambos temas y, en compilado, también Rutas,
+Desde cero y Ejercicios con 720, 390 y 320 px útiles. No se ejecutó Piston ni
+se probaron dispositivos físicos.
+
 ### Resultados de la fase 4
 
 El 18 de diciembre se compararon `0f2eea7` y `648c38e` con los 224 ejercicios
