@@ -3,10 +3,10 @@
 La [guía principal](../README.md) explica instalación, uso y comandos. Este índice
 agrupa los contratos y procedimientos vigentes.
 
-El [plan de Itera](roadmap.md) organiza las próximas entregas y sus criterios
-de aceptación. La fase 0 prepara la [revisión de cambios](code-review.md).
-La fase 1 establece las [mediciones de rendimiento](optimization.md#mediciones-de-la-etapa-de-consolidación)
-en desarrollo y en la versión compilada local.
+El [plan de Itera](roadmap.md) organiza las entregas y sus criterios de aceptación.
+La [renovación del recorrido de lógica de programación](plan-logica-programacion.md)
+detalla las cuatro rutas propuestas, los diez retos piloto y la transición desde
+el catálogo actual.
 
 ## Instalación y operación
 
@@ -34,6 +34,7 @@ en desarrollo y en la versión compilada local.
 
 ## Interfaz y verificación
 
+- [Revisión de cambios y operaciones sensibles](code-review.md).
 - [Producto](PRODUCT.md), [sistema visual](DESIGN.md),
   [decisiones de interfaz](ui-redesign.md) y [movimiento](motion.md).
 - [Rendimiento](optimization.md), [comprobaciones y límites](verification.md) y
