@@ -1,18 +1,21 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
+import { isDeepStrictEqual } from "node:util";
 import { logicCalculations } from "../prisma/python-logic-calculations";
 import { logicDecisions } from "../prisma/python-logic-decisions";
-import { logicPilot, pilotSamples, type Pilot } from "../prisma/python-logic-pilot";
+import { logicLists } from "../prisma/python-logic-lists";
+import { logicPilot, pilotSamples } from "../prisma/python-logic-pilot";
 import { logicReadingRoom } from "../prisma/python-logic-reading-room";
-import { logicRepetition, type ScalarExercise } from "../prisma/python-logic-repetition";
+import { logicRepetition } from "../prisma/python-logic-repetition";
 import { conceptMessages, satisfiesConcept } from "../src/lib/concept-validation";
 import { editorialSchema } from "../src/lib/editorial";
 import { executionSummary } from "../src/lib/execution-feedback";
 import { pythonConceptParser } from "../src/server/execution/concept-parsers";
 import { judge, judgeProgram } from "../src/server/execution/judge";
 
-const route = [...logicPilot, ...logicCalculations, ...logicDecisions, ...logicReadingRoom, ...logicRepetition];
+const route = [...logicPilot, ...logicCalculations, ...logicDecisions, ...logicReadingRoom, ...logicRepetition, ...logicLists];
+type Exercise = (typeof route)[number];
 const entries = [...route, ...pilotSamples];
 
 test("Las fichas cumplen su contrato de programa o función y solo recuperan decisiones anteriores de la ruta", () => {
@@ -36,14 +39,14 @@ test("Las fichas cumplen su contrato de programa o función y solo recuperan dec
     Array.from({ length: count }, (_, step) => `${prefix}${String(block + 1).padStart(2, "0")}.${step + 1}`),
   );
   assert.deepEqual([...previous.keys()], [
-    ...steps("A", [3, 3, 4, 5, 5, 6, 6, 6, 5, 7, 5]), ...steps("B", [5, 6, 6]),
+    ...steps("A", [3, 3, 4, 5, 5, 6, 6, 6, 5, 7, 5]), ...steps("B", [5, 6, 6, 6, 5, 6]),
   ]);
   assert.equal(new Set(entries.map(entry => entry.id)).size, entries.length);
 });
 
 test("Cada reto con entrada ofrece un contraste público y no repite casos", () => {
   for (const { id, tests } of route) {
-    assert.equal(new Set(tests.map(item => item.input)).size, tests.length, id);
+    assert.equal(new Set(tests.map(item => JSON.stringify(item.input))).size, tests.length, id);
     if (tests.some(item => item.input !== "")) {
       const examples = tests.filter(item => item.visible);
       assert.ok(new Set(examples.map(item => item.expected)).size >= 2, id);
@@ -68,7 +71,7 @@ test("Saltar una práctica excluye solo los repasos que la necesitan", () => {
     .filter(entry => entry.trainable && completed.includes(entry.id) && entry.requires.every(id => completed.includes(id)))
     .map(entry => entry.id);
   const order = route.map(entry => entry.id);
-  assert.deepEqual(reviewAfter(order), order.filter(id => !["A01.1", "A05.1", "A11.4", "B01.1"].includes(id)));
+  assert.deepEqual(reviewAfter(order), order.filter(id => !["A01.1", "A05.1", "A11.4", "B01.1", "B04.1"].includes(id)));
   assert.ok(reviewAfter(order.filter(id => id !== "A11.4")).includes("A11.5"), "La carga no exige los tres avisos de la sala");
   for (const [missing, blocked, available] of [
     ["A04.4", "A04.5", "A04.3"], ["A05.2", "A05.4", "A04.5"],
@@ -78,6 +81,8 @@ test("Saltar una práctica excluye solo los repasos que la necesitan", () => {
     ["A10.7", "A11.3", "A11.2"], ["A11.3", "A11.5", "A11.1"],
     ["B01.2", "B01.4", "A11.1"], ["B02.5", "B02.6", "B02.3"],
     ["B02.4", "B03.1", "B02.2"], ["B03.4", "B03.6", "B03.3"],
+    ["B04.5", "B04.6", "B04.4"], ["B05.4", "B05.5", "B05.3"],
+    ["B06.2", "B06.3", "B06.1"], ["B06.4", "B06.6", "B06.3"],
   ]) {
     const reviews = reviewAfter(order.filter(id => id !== missing));
     assert.ok(!reviews.includes(blocked), `${blocked} sin ${missing}`);
@@ -132,7 +137,7 @@ test("L3.2: ambas meriendas y el reparto prueban las cuatro combinaciones de req
 type ProgramKind = "solution" | "alternative" | "starter" | "mistake";
 
 // Solo programas fijos del repositorio. Cada ejecución recibe una entrada y un ámbito nuevos.
-function runPrograms(exercises: (Pilot | ScalarExercise)[], kinds: readonly ProgramKind[]): [string[], unknown][] {
+function runPrograms(exercises: Exercise[], kinds: readonly ProgramKind[]): [string[], unknown][] {
   const runner = `import contextlib, io, json, sys
 entries, kinds = json.load(sys.stdin)
 results = []
@@ -165,7 +170,7 @@ print(json.dumps(results))`;
   return JSON.parse(run.stdout);
 }
 
-function checkSolutions(exhaustive: (Pilot | ScalarExercise)[]) {
+function checkSolutions(exhaustive: Exercise[]) {
   const kinds = ["solution", "alternative"] as const;
   const results = runPrograms(exhaustive, kinds);
   for (const [i, entry] of exhaustive.entries()) {
@@ -246,6 +251,71 @@ test("B01–B03: ambas soluciones devuelven el número correcto en todo el domin
     return { ...entry, tests };
   });
   checkSolutions(exhaustive);
+});
+
+test("B04–B06: ambas soluciones cubren todas las listas del dominio de cada ficha", () => {
+  function lists(min: number, max: number, shortest: number, longest: number) {
+    const inputs: number[][] = [];
+    function extend(prefix: number[]) {
+      if (prefix.length >= shortest) inputs.push(prefix);
+      if (prefix.length === longest) return;
+      for (let value = min; value <= max; value++) extend([...prefix, value]);
+    }
+    extend([]);
+    return inputs;
+  }
+  const shifts = lists(0, 4, 0, 4);
+  const openDays = shifts.filter(data => data.length > 0);
+  const rounds = lists(-2, 3, 0, 4);
+  const sum = (data: number[]) => data.reduce((total, n) => total + n, 0);
+  const last = (data: number[]) => data.at(-1) ?? 0;
+  const gains = (data: number[]) => data.filter(n => n > 1);
+  const rules: Record<string, [number[][], (data: number[]) => number]> = {
+    "B04.1": [lists(0, 12, 2, 2), data => 12 - data[0]],
+    "B04.2": [lists(0, 4, 3, 3), data => data[1]],
+    "B04.3": [openDays, data => data.length - 1],
+    "B04.4": [openDays, last],
+    "B04.5": [shifts, last],
+    "B04.6": [shifts, data => data[1] ?? 2],
+    "B05.1": [shifts, last],
+    "B05.2": [openDays, sum],
+    "B05.3": [shifts, sum],
+    "B05.4": [rounds, sum],
+    "B05.5": [rounds, data => 5 + sum(data)],
+    "B06.1": [rounds, data => data.length],
+    "B06.2": [rounds, data => gains(data).length],
+    "B06.3": [rounds, data => sum(gains(data))],
+    "B06.4": [rounds, data => sum(gains(data))],
+    "B06.5": [rounds, data => data.filter(n => n <= 0).length],
+    "B06.6": [lists(1, 4, 0, 4), data => sum(data.filter(n => n >= 3))],
+  };
+  const exhaustive = logicLists.map(entry => {
+    const [domain, expected] = rules[entry.id];
+    for (const item of entry.tests) {
+      assert.ok(domain.some(data => isDeepStrictEqual(data, item.input)), entry.id);
+      assert.equal(item.expected, expected(item.input), entry.id);
+    }
+    const tests = domain.map(input => ({ input, expected: expected(input), visible: false }));
+    return { ...entry, tests };
+  });
+  checkSolutions(exhaustive);
+});
+
+test("B04–B06: los ejemplos públicos distinguen posición, último dato, total y conteo con las mismas entradas", () => {
+  function example(id: string, input: number[]) {
+    const entry = logicLists.find(item => item.id === id)!;
+    return entry.tests.find(item => item.visible && isDeepStrictEqual(item.input, input))?.expected;
+  }
+  for (const [id, expected] of [
+    ["B04.3", 2], ["B04.4", 1], ["B05.1", 1], ["B05.2", 7], ["B06.1", 3], ["B06.2", 2], ["B06.3", 6], ["B06.4", 6],
+  ] as const) assert.equal(example(id, [3, 3, 1]), expected, id);
+  assert.equal(example("B04.6", [4]), 2);
+  assert.equal(example("B04.6", [4, 0]), 0);
+  assert.equal(example("B05.4", [3, -2, -2]), -1);
+  assert.equal(example("B05.5", []), 5);
+  assert.equal(example("B06.4", [3, 1, 3]), 6);
+  assert.equal(example("B06.5", [0, 0]), 2);
+  assert.equal(example("B06.6", [3, 2, 4]), 7);
 });
 
 test("Las dos soluciones pasan, la plantilla se ejecuta y un error plausible falla por salida o concepto", () => {

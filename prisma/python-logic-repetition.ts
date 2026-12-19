@@ -8,7 +8,7 @@ export type ScalarExercise = Omit<Pilot, "tests" | "conceptRule"> & {
 
 const example = (input: number, expected: number) => ({ input, expected, visible: true });
 const hidden = (input: number, expected: number) => ({ input, expected, visible: false });
-const solve = (body: string) => `def solve(data):\n    ${body.replaceAll("\n", "\n    ")}`;
+export const solve = (body: string) => `def solve(data):\n    ${body.replaceAll("\n", "\n    ")}`;
 
 export const logicRepetition: ScalarExercise[] = [
   {

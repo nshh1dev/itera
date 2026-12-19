@@ -1,10 +1,10 @@
 # Itera · Plan de lógica de programación y práctica continua
 
-**Plan unificado · 19 de diciembre de 2026 · Revisión 13**
+**Plan unificado · 19 de diciembre de 2026 · Revisión 14**
 
 **Itera enseña lógica de programación.** Las cuatro rutas usan Python para resolver problemas paso a paso. Con «Un reto más» se podrá seguir practicando lo aprendido durante el recorrido y después de terminarlo.
 
-**Siguiente entrega · L4.2. Construye tus bases.** Pasar de [un número y una repetición](#l41--devolver-y-repetir) a varios datos en orden, totales y conteos (B04–B06). El [ensayo de transición](#ensayo-l2-con-datos-ficticios) mantiene vigente el [recorrido publicado de 224 actividades y 57 módulos](recorrido-python.md).
+**Siguiente entrega · L4.3. Construye tus bases.** Pasar de [resumir varios datos en un número](#l42--listas-totales-y-conteos) a construir una lista, controlar sus extremos y buscar o elegir un elemento (B07–B09). El [ensayo de transición](#ensayo-l2-con-datos-ficticios) mantiene vigente el [recorrido publicado de 224 actividades y 57 módulos](recorrido-python.md).
 
 **Guía de lectura**
 
@@ -19,8 +19,8 @@ Las filas indican el orden de trabajo. Los números identifican mejoras del tall
 
 | Fase | Entrega pendiente | Qué debe poder comprobarse al cerrarla |
 | --- | --- | --- |
-| L4.2 | **Construye tus bases · B04–B06.** Secuencias, totales y conteos. | Distinguir posición y valor, total y conteo. Cubrir vacío, último elemento, repetidos y negativos. |
-| L4 · Resto | **Construye tus bases · B07–B12.** Construcción de secuencias, extremos, búsqueda, estado y ascensor. | Comprobar la transferencia de la cuenta atrás, distinguir un episodio de un conteo y recuperar el estado tras un rechazo seguido de una orden válida. |
+| L4.3 | **Construye tus bases · B07–B09.** Construcción de secuencias, extremos y búsqueda. | Conservar el orden y los repetidos, comprobar la transferencia de la cuenta atrás y distinguir primera coincidencia, ausencia y empate. |
+| L4 · Resto | **Construye tus bases · B10–B12.** Estado y ascensor. | Distinguir un episodio de un conteo y recuperar el estado tras un rechazo seguido de una orden válida. |
 | L5 | **Conecta las ideas.** Descomposición, varios estados y ludoteca. | Antes del proyecto hay prácticas de actualización por clave, copias, rechazo, separación de reglas y recuperación de estado. Identificar prácticas breves que puedan entrenarse de forma aislada. |
 | L6 | **Ve un paso más allá.** Estrategias opcionales y expedición de rescate. | Para cada estrategia hay un problema pequeño, una alternativa comprensible y un contraejemplo. Ningún reto de esta ruta se supone practicado por haber completado C. |
 | L7 | **Integración.** Revisar el conjunto completo, requisitos, instalación, activación, cobertura y archivo en pruebas. | Instalación limpia y actualización simulada coherentes. Sin referencias activas al lote retirado, mezcla de ediciones ni exposición de datos privados. Revisar simulaciones de selección para alumnos con recorridos distintos. |
@@ -378,7 +378,39 @@ Las [fichas B01–B03](../prisma/python-logic-repetition.ts) reciben y devuelven
 | Distinguir inicio, vueltas y cambio | B02.1–4 | B02.5–6 | B03.1 conserva un estado pero cambia quién decide el final. |
 | Progresar hasta una condición de parada | B03.1–4 | B03.5–6 | B08 podrá separar qué se registra de cuándo se detiene el descenso. |
 
-**Límites.** El juez comprueba resultados, no si se escribió un bucle o se hizo la predicción. Una plantilla con `range` no acredita construir el recorrido. Para repasar se exige haber resuelto el paso y sus antecedentes; no se deduce de B03.5 aislado que se domine B02.6. B04 introducirá una lista ya entregada por Itera: primero distinguir posición y valor, sin pedir crear la lista, leer varios campos ni escribir un bucle nuevo.
+**Límites.** El juez comprueba resultados, no si se escribió un bucle o se hizo la predicción. Una plantilla con `range` no acredita construir el recorrido. Para repasar se exige haber resuelto el paso y sus antecedentes; no se deduce de B03.5 aislado que se domine B02.6. B04 introduce una lista ya entregada por Itera: primero distinguir posición y valor, sin pedir crear la lista, leer varios campos ni escribir un bucle nuevo.
+
+### L4.2 · Listas, totales y conteos
+
+En las [fichas B04–B06](../prisma/python-logic-lists.ts) cambia la entrada de `solve(data)`, no la respuesta. Itera entrega una lista de enteros y espera un entero. Se conservan la cabecera, los identificadores locales, los tiempos provisionales y las familias en versión 1.
+
+| Paso | Decisión y apoyo | Contraste a mano | Recuperación o variante |
+| --- | --- | --- | --- |
+| B04.1 | Recuperar las plazas de B01.1. La resta está hecha; elegir la sala en una lista de dos. | `[9, 4]` deja 3 plazas en la primera sala; `[4, 9]` deja 8. | Estreno de la lista, fuera del sorteo. No hace falta construirla. |
+| B04.2 | Corregir la consulta del segundo turno. | En `[3, 3, 1]` los dos primeros coinciden; en `[2, 3, 1]` no. | Cambiar el turno solo si existe. |
+| B04.3 | Pasar de longitud a último índice, con la longitud dada por `len`. | Una marca ocupa el índice 0; tres llegan al 2. | Cambiar los valores no mueve el final. |
+| B04.4 | Consultar el valor del último turno, ya sin índice preparado. | Con `[3, 3, 1]` el índice es 2 y la respuesta 1. | Volver a B04.2 si se devuelve una posición. |
+| B04.5 | Reparar el caso sin turnos antes de consultar. | `[]` da 0, `[4]` da 4. | Recupera las dos salidas de B01.4. |
+| B04.6 | Sin plantilla de decisión, aplicar una tarifa por defecto si falta el segundo tramo. | `[4]` no tiene segundo precio; `[4, 0]` sí, y es cero. | Variar la tarifa sin confundir ausencia y gratuidad. |
+| B05.1 | Repetir B04.5 recorriendo valores, no posiciones. | En `[3, 3, 1]` se lee 3, 3 y 1; en `[]` se conserva el inicio. | Reparar la cabecera de B02.2: cambiar los índices por los datos, sin tocar la actualización. |
+| B05.2 | Completar una suma en vez de sustituir lo anterior. | `[3, 3, 1]` pasa por 3, 6 y 7; `[1]` termina en 1. | Contrastar con guardar solo el último dato. |
+| B05.3 | Reparar el reinicio en cada vuelta, también sin datos. | `[3, 3]` aporta 6; `[]` aporta 0. | Volver a B02.4 si la entrega ocurre demasiado pronto. |
+| B05.4 | Aplicar cambios con signo con el recorrido preparado. | `[3, -2, -2]` pasa por 3, 1 y −1. Sin cambios queda 0. | El signo forma parte del cambio; no se decide si se acepta. |
+| B05.5 | Sin recorrido, transferir a una partida que empieza con puntos. | Desde 5, `[]` deja 5 y `[3, -2]` deja 6. | Variar el inicio sin repetirlo por turno. |
+| B06.1 | Cambiar la unidad de la respuesta: turnos, no puntos. | `[3, 3, 1]` son 3 turnos; `[0]` también ocupa un turno. | Contrastar con el total de cambios de B05.4. |
+| B06.2 | Contar solo mejoras mayores que uno. Reparar la condición dentro del recorrido. | `[3, 3, 1]` da 2; `[1]` da 0. | Recuperar el límite estricto de A07.2 y la actualización opcional de A08.5. |
+| B06.3 | Mantener la selección y cambiar la pregunta a puntos. | Para las mismas mejoras, 3 y 3 suman 6, no 2. | Cambiar el límite a la vez en ambas preguntas. |
+| B06.4 | Corregir la salida al encontrar un turno que no aporta. | `[3, 1, 3]` y `[3, 3, 1]` aportan lo mismo. | Volver a B02.4; en B07 se conservarán los valores, no su suma. |
+| B06.5 | Sin recorrido, decidir cuántas mediciones marcan cero o menos. | `[-2, 0, 3]` da 2; `[3]` da 0. | Incluir la igualdad y contar cada medición, no episodios. |
+| B06.6 | Transferir a plazas ocupadas por grupos de al menos tres. | `[3, 2, 4]` ocupa 7 plazas, aunque solo pasan dos grupos. | Cambiar el mínimo conservando casos por debajo, en el límite y por encima. |
+
+| Decisión | Explicación y apoyo | Construcción propia | Recuperación |
+| --- | --- | --- | --- |
+| Consultar solo una posición que existe | B04.1–3 y B04.5 | B04.4 y B04.6 | B05.1 resuelve el mismo final sin acceso directo. B09 retomará las posiciones. |
+| Conservar el total tras cada valor | B05.1–4 | B05.5 | B06.3 y B06.6 cambian qué valores aportan. |
+| Elegir entre una unidad y el valor al cumplir una regla | B06.1–4 | B06.5–6 | B07 recuperará la selección antes de B10, donde cambiará qué se cuenta. |
+
+**Límites.** El juez observa el resultado, no cómo se recorrió la lista ni la explicación de los pasos intermedios. Acertar con `len` no demuestra que se haya escrito un contador. Las fichas aptas solo se repasan con el paso y sus requisitos resueltos. B07 introducirá una lista de salida vacía y cómo añadir un valor antes de pedir una transformación completa.
 
 ## 6. Ejemplos de progresión
 
@@ -779,6 +811,7 @@ Registro histórico de la experiencia de práctica y del recorrido. Las cifras s
 | [L3.2 · Desde cero: A07–A10](https://github.com/nshh1dev/itera/pull/44) | 24 retos con 80 ejemplos y 86 casos ocultos. Se contrastaron ambas soluciones con un cálculo independiente en las 847.440 combinaciones válidas de los dominios enteros. Piston ejecutó los 166 casos con los cuatro programas de cada ficha. Pasaron 12 pruebas del adaptador y cuatro recorridos del taller existente. Sin activación ni observación con principiantes. | [Matriz](#l32--decisiones-y-límites) y [auditoría](../tests/python-pilot-audit.test.ts) |
 | [L3.3 · Desde cero: A11 y revisión](https://github.com/nshh1dev/itera/pull/45) | Cinco retos cierran los 11 bloques. Se comprobaron ambas soluciones de cada hito de A11 en todo su dominio. En la ruta completa, 55 retos y 305 casos (145 visibles, 160 ocultos) dieron 1.220 ejecuciones y 20 comprobaciones de concepto en Piston. Pasaron las 12 pruebas del adaptador y cuatro recorridos del taller existente. Sin activación ni validación con principiantes. | [Proyecto y revisión de la ruta](#l33--sala-de-lectura-y-cierre-de-desde-cero) y [auditoría](../tests/python-pilot-audit.test.ts) |
 | [L4.1 · Construye tus bases: B01–B03](https://github.com/nshh1dev/itera/pull/46) | 17 funciones con 59 ejemplos y 55 casos ocultos. Ambas soluciones se contrastaron localmente en las 329 entradas de sus dominios. Piston ejecutó los 114 casos con cuatro programas por ficha. Pasaron 12 pruebas del adaptador y seis recorridos del taller existente, tres con Piston. Sin activación ni observación con principiantes. | [Matriz de retorno y repetición](#l41--devolver-y-repetir) y [auditoría](../tests/python-pilot-audit.test.ts) |
+| [L4.2 · Construye tus bases: B04–B06](https://github.com/nshh1dev/itera/pull/47) | 17 funciones, 61 ejemplos y 54 casos ocultos. Se contrastaron ambas soluciones en las 16.984 combinaciones de ficha y entrada. Piston ejecutó los 115 casos con cuatro programas por ficha. Pasaron 12 pruebas del adaptador y 14 recorridos del taller existente, tres con Piston. Sin activación ni observación con principiantes. | [Matriz de listas, totales y conteos](#l42--listas-totales-y-conteos) y [auditoría](../tests/python-pilot-audit.test.ts) |
 
 ### Guías de apoyo
 
