@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { logicPilot, pilotSamples } from "../prisma/python-logic-pilot";
-import { satisfiesConcept } from "../src/lib/concept-validation";
+import { conceptMessages, satisfiesConcept } from "../src/lib/concept-validation";
 import { editorialSchema } from "../src/lib/editorial";
+import { executionSummary } from "../src/lib/execution-feedback";
 import { pythonConceptParser } from "../src/server/execution/concept-parsers";
 import { judgeProgram } from "../src/server/execution/judge";
 
@@ -68,11 +69,28 @@ print(json.dumps(results))`;
   for (const [i, entry] of entries.entries()) {
     for (const [j, kind] of kinds.entries()) {
       const [outputs, program] = results[i * kinds.length + j];
-      const passes = entry.tests.every((item, order) => judgeProgram(
+      const cases = entry.tests.map((item, order) => judgeProgram(
         { stdout: outputs[order], stderr: "", signal: null, code: 0 }, { ...item, order },
-      ).passed);
+      ));
+      const passedCount = cases.filter(item => item.passed).length;
+      const passes = passedCount === cases.length;
       const concept = !entry.conceptRule || satisfiesConcept(program, entry.conceptRule);
       assert.equal(passes && concept, kind === "solution" || kind === "alternative", `${entry.id}: ${kind}`);
+
+      if (kind !== "mistake" || !logicPilot.includes(entry)) continue;
+      const message = passes && entry.conceptRule ? conceptMessages[entry.conceptRule] : null;
+      const summary = executionSummary({
+        id: entry.id, mode: "submit", status: "FAILED", results: cases, passedCount, totalCount: cases.length, message,
+      }, "PROGRAM", false);
+      if (["A02.2", "A03.2", "A03.4"].includes(entry.id)) {
+        assert.match(summary.title, /falta aplicar el concepto/, entry.id);
+        assert.equal(`La salida coincide. ${summary.detail}`, message);
+      } else {
+        assert.match(summary.title, /Primera diferencia/, entry.id);
+        if (entry.id === "A01.3") assert.match(summary.detail, /salto de línea y recibiste un espacio/);
+        if (entry.id === "A02.3") assert.match(summary.detail, /línea 2, columna 1/);
+        if (entry.id === "A03.1") assert.match(summary.title, /Comprobación 2/);
+      }
     }
   }
 });

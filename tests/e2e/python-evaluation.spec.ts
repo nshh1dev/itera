@@ -147,7 +147,9 @@ test("los casos ocultos fallidos no filtran datos, depuración ni errores en API
   await page.getByRole("textbox", { name: "Editor sencillo de Python", exact: true }).fill(code("python", "DOBLE_WRONG"));
   await page.getByRole("button", { name: "Comprobar solución", exact: true }).click();
   const results = page.getByRole("region", { name: "Resultados de ejecución", exact: true });
-  await expect(results.getByText("Tu solución todavía puede mejorar.", { exact: true })).toBeVisible();
+  await expect(results.getByRole("heading", { name: "No se superaron todas las pruebas ocultas." })).toBeVisible();
+  await expect(results.getByText(/Relee la consigna/)).toBeVisible();
+  await expect(results.getByText(/Primera diferencia|Error de Python/)).toHaveCount(0);
   await expect(results.getByText("0 de 1 pruebas ocultas superadas", { exact: true })).toBeVisible();
   await expect(results.getByText("DEPURACION_VISIBLE", { exact: true })).toBeVisible();
   const wrong = await db.submission.findFirstOrThrow({ where: { userId: account } });

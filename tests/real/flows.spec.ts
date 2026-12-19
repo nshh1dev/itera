@@ -77,7 +77,7 @@ test("un resultado distinto y un bucle infinito no aprueban",async({page})=>{
   await page.context().addCookies(authCookies);
   await solve(page,"logica-vocales","python","def solve(data):\n    return 42\n");
   await page.getByRole("button",{name:"Comprobar solución",exact:true}).click();
-  await expect(page.getByText("Tu solución todavía puede mejorar.")).toBeVisible({timeout:40000});
+  await expect(page.getByRole("heading",{name:/Primera diferencia · Comprobación 1/})).toBeVisible({timeout:40000});
   await expect(page.getByText("Resultado diferente").first()).toBeVisible();
   await solve(page,"logica-vocales","python","def solve(data):\n    while True:\n        pass\n");
   await page.getByRole("button",{name:"Ejecutar ejemplos",exact:true}).click();
@@ -92,7 +92,7 @@ test("las URLs de lenguajes próximos abren Python y no crean progreso ajeno",as
   await openSimpleEditor(page);
   await page.getByRole("textbox",{name:"Editor sencillo de Python",exact:true}).fill("def solve(data):\n    return False\n");
   await page.getByRole("button",{name:"Comprobar solución",exact:true}).click();
-  await expect(page.getByText("Tu solución todavía puede mejorar.")).toBeVisible({timeout:40000});
+  await expect(page.getByRole("heading",{name:/Primera diferencia · Comprobación 1/})).toBeVisible({timeout:40000});
   const user=await db.user.findUniqueOrThrow({where:{email}});
   expect(await db.progress.count({where:{userId:user.id,language:"javascript",firstPassedAt:{not:null}}})).toBe(0);
   expect(await db.progress.count({where:{userId:user.id,language:"typescript",firstPassedAt:{not:null}}})).toBe(0);

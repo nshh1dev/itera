@@ -238,7 +238,7 @@ test("fallos del proveedor no crean aprobados",async({page})=>{
     expect(await db.submission.count({where:{userId:user.id}})).toBe(before);
   }finally{providerOnline=true;}
   await page.getByRole("button",{name:"Comprobar solución",exact:true}).click();
-  await expect(page.getByText("Tu solución todavía puede mejorar.")).toBeVisible();
+  await expect(page.getByRole("heading",{name:/Primera diferencia · Comprobación 1/})).toBeVisible();
   expect(await db.progress.count({where:{userId:user.id,exercise:{slug:"logica-dos-parametros"},language:"python",firstPassedAt:{not:null}}})).toBe(1);
 });
 
