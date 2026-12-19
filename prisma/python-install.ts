@@ -1,14 +1,14 @@
 import { learningPaths } from "../src/lib/learning-paths";
 import { languagePaths } from "../src/lib/language-curriculum";
 import { Prisma, type PrismaClient } from "../src/generated/prisma/client";
-import { catalogRevisionDecision } from "./editorial-revision";
+import { catalogRevisionDecision, type VersionContent } from "./editorial-revision";
 import { pythonCatalog, validatePythonCatalog } from "./python-content";
 import type { Json } from "../src/lib/types";
 import { knownPythonReleases, pythonReleaseFingerprint } from "./python-releases";
 
 const include = { versions: { orderBy: { number: "desc" as const }, include: { variants: { include: { tests: { orderBy: { order: "asc" as const } } } } } } };
 const json = (value: unknown) => value === null ? Prisma.JsonNull : value as Exclude<Json, null>;
-function data(entry: typeof pythonCatalog[number], number: number) {
+function data(entry: { content: VersionContent }, number: number) {
   const { variants, ...content } = entry.content;
   return { ...content, number, published: false, variants: { create: variants.map(variant => ({
     language: "python", starter: variant.starter, solution: variant.solution, explanation: variant.explanation,
@@ -17,6 +17,10 @@ function data(entry: typeof pythonCatalog[number], number: number) {
     tests: { create: variant.tests.map(test => ({ order: test.order, visible: test.visible, explanation: test.explanation ?? "", input: json(test.input), expected: json(test.expected), ...(test.expectedFiles ? { expectedFiles: test.expectedFiles } : {}), ...(test.expectedPersistence !== undefined ? { expectedPersistence: test.expectedPersistence } : {}) })) },
   })) } };
 }
+export function pythonDraft(entry: { slug: string; category: string; content: VersionContent }, order: number) {
+  return { slug: entry.slug, category: entry.category, order: 10000 + order, published: false, versions: { create: data(entry, 1) } };
+}
+
 function onlyPython<T extends { variants: { language: string }[] }>(version: T): T {
   return { ...version, variants: version.variants.filter(variant => variant.language === "python") };
 }
@@ -36,7 +40,7 @@ export async function preparePythonCatalog(db: PrismaClient) {
     for (const [order, entry] of pythonCatalog.entries()) {
       const exercise = await tx.exercise.findUnique({ where: { slug: entry.slug }, include });
       if (!exercise) {
-        await tx.exercise.create({ data: { slug: entry.slug, category: entry.category, order: 10000 + order, published: false, versions: { create: data(entry, 1) } } });
+        await tx.exercise.create({ data: pythonDraft(entry, order) });
         created++;
         continue;
       }
