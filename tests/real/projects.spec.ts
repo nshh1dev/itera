@@ -1,7 +1,7 @@
 import "dotenv/config";
 import { randomUUID } from "node:crypto";
 import { hashPassword } from "better-auth/crypto";
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { Prisma, PrismaClient } from "../../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { availableLanguages } from "../../src/lib/types";
@@ -21,18 +21,84 @@ test.afterEach(async () => {
 });
 test.afterAll(async () => { await db.$disconnect(); });
 
-for (const language of ["python"] as const) test(`proyecto ${language}: archivos, recarga, pruebas propias y persistencia oficial`, async ({ page }) => {
-  test.setTimeout(180000);
+async function projectSession(page: Page) {
   const id = randomUUID(), email = `proyecto-${id}@example.test`, password = "Itera-proyectos-12345";
   users.push(id);
   await db.user.create({ data: { id, email, name: "Prueba Proyectos", accounts: { create: { id: randomUUID(), accountId: id, providerId: "credential", password: await hashPassword(password) } } } });
   const login = await postAuth(page.request, "/api/auth/sign-in/email", { email, password });
   expect(login.ok()).toBeTruthy();
-  const variant = await db.exerciseVariant.findFirstOrThrow({ where: { language, version: { published: true, exercise: { slug: "logica-inventario-persistente" } } }, orderBy: { version: { number: "desc" } } });
+  const variant = await db.exerciseVariant.findFirstOrThrow({ where: { language: "python", version: { published: true, exercise: { slug: "logica-inventario-persistente" } } }, orderBy: { version: { number: "desc" } } });
   const project = validateProjectDefinition(variant.project);
   const files = validateProjectSolution(project, variant.solutionFiles);
+  return { id, variant, project, files };
+}
+
+test.describe("volver al código", () => {
+  test.use({ hasTouch: true });
+  for (const simple of [true, false]) for (const mobile of [true, false]) {
+    test(`${simple ? "sencillo" : "Monaco"} en ${mobile ? "móvil" : "escritorio"}: corregir la selección tras una pista y un fallo`, async ({ page }) => {
+      const { id, variant, files } = await projectSession(page);
+      const path = "reglas.py";
+      const draft = (mark: string) => files.map(file => file.path === path
+        ? { ...file, content: file.content + `\n${mark}# corregir aquí\n` } : file);
+      await db.draft.create({ data: { userId: id, variantId: variant.id, code: "", files: draft("!") } });
+      await page.setViewportSize({ width: mobile ? 390 : 1440, height: 844 });
+      await page.emulateMedia({ reducedMotion: "reduce", colorScheme: mobile ? "dark" : "light" });
+      await page.goto("/ejercicios/logica-inventario-persistente?lenguaje=python");
+      const button = (name: string) => page.getByRole("button", { name, exact: true });
+      if (mobile) await button("Código").tap();
+      if (simple) await openSimpleEditor(page);
+      const picker = page.getByLabel("Archivo del proyecto", { exact: true });
+      await picker.selectOption(path);
+      const region = page.locator(".editor-region");
+      const assertEditing = async () => {
+        await expect(picker).toHaveValue(path);
+        await expect.poll(() => region.evaluate(node => node.contains(document.activeElement))).toBe(true);
+      };
+      if (simple) await region.locator("textarea").click();
+      else await region.locator(".monaco-editor .view-lines").click({ position: { x: 40, y: 10 } });
+      await assertEditing();
+      // Solo se puede corregir con una tecla si se conservan el archivo y la selección.
+      for (const key of ["Control+End", "ArrowUp", "Home", "Shift+ArrowRight"]) await page.keyboard.press(key);
+      if (mobile) await button("Enunciado").tap();
+      const hints = page.getByRole("region", { name: "Pistas", exact: true });
+      await button("Mostrar una pista").press("Enter");
+      await expect(hints.getByRole("heading", { name: "Pista 1" })).toBeVisible();
+      if (mobile) await button("Código").tap();
+      else if (simple) await page.keyboard.press("Escape");
+      else await hints.getByRole("button", { name: "Volver al código" }).press("Enter");
+      await assertEditing();
+      await page.keyboard.press("Control+Enter");
+      const results = page.getByRole("region", { name: "Resultados de ejecución" });
+      await expect(results.getByRole("heading", { name: /Error de Python/ })).toBeVisible({ timeout: 60000 });
+      if (!mobile) await assertEditing();
+      const back = results.getByRole("button", { name: "Volver al código" });
+      if (mobile) {
+        await expect(back).toHaveCount(0);
+        if (simple) await page.keyboard.press("Escape");
+        else await button("Código").tap();
+      } else {
+        await expect(back).toBeInViewport();
+        await back.press("Enter");
+      }
+      await assertEditing();
+      await page.keyboard.press("Delete");
+      if (!mobile) await expect(results.getByText("El editor tiene cambios")).toBeVisible();
+      await page.keyboard.press("Control+Enter");
+      await expect(results.getByRole("heading", { name: "Los ejemplos funcionan." })).toBeVisible({ timeout: 60000 });
+      await expect(results.getByText("Coincide con el editor")).toBeVisible();
+      const submissions = await db.submission.findMany({ where: { userId: id }, orderBy: { createdAt: "asc" }, select: { status: true, files: true } });
+      expect(submissions).toEqual([{ status: "FAILED", files: draft("!") }, { status: "PASSED", files: draft("") }]);
+      expect(await db.progress.count({ where: { userId: id } })).toBe(0);
+    });
+  }
+});
+
+test("proyecto python: archivos, recarga, pruebas propias y persistencia oficial", async ({ page }) => {
+  test.setTimeout(180000);
+  const { id, variant, project, files } = await projectSession(page);
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
-  await page.goto(`/ejercicios/logica-inventario-persistente?lenguaje=${language}`);
+  await page.goto("/ejercicios/logica-inventario-persistente?lenguaje=python");
   await openSimpleEditor(page);
   const picker = page.getByLabel("Archivo del proyecto", { exact: true });
   for (const file of files.filter(file => !file.readOnly)) {
@@ -65,7 +131,7 @@ for (const language of ["python"] as const) test(`proyecto ${language}: archivos
   await expect(page.getByRole("heading", { name: "Un paso más. Ejercicio resuelto.", exact: true })).toBeVisible({ timeout: 90000 });
   const progress = await db.progress.findMany({ where: { userId: id, firstPassedAt: { not: null } } });
   expect(progress).toHaveLength(1);
-  expect(progress[0].language).toBe(language);
+  expect(progress[0].language).toBe("python");
   const submission = await db.submission.findFirstOrThrow({ where: { userId: id, mode: "submit" } });
   expect(submission.files).toEqual(files);
   const hidden = (submission.results as { visible: boolean }[]).filter(result => !result.visible);

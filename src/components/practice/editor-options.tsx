@@ -70,6 +70,7 @@ export function EditorOptions({ fontSize, onFontSize, simple, singleAction, auto
         </div>
         <h3 className="text-sm font-bold">Atajos de teclado</h3>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">Ctrl / ⌘ + Enter: {singleAction ? "comprobar solución" : "ejecutar ejemplos"}.<br />Ctrl / ⌘ + Shift + Enter: comprobar solución.
+          <br />Esc en Resultados o Pistas: volver al código.
           {autocomplete && <><br />Ctrl + Espacio: mostrar sugerencias.<br />Tab o Enter: aceptar. Esc: descartar.</>}
           {!simple && <><br />Ctrl + M: permitir que Tab salga del editor.</>}
         </p>
