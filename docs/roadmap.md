@@ -1,10 +1,10 @@
 # Itera · Plan de lógica de programación y práctica continua
 
-**Plan unificado · 19 de diciembre de 2026 · Revisión 10**
+**Plan unificado · 19 de diciembre de 2026 · Revisión 11**
 
 **Itera enseña lógica de programación.** Las cuatro rutas usan Python para resolver problemas paso a paso. Con «Un reto más» se podrá seguir practicando lo aprendido durante el recorrido y después de terminarlo.
 
-**Siguiente entrega · L3.2. Desde cero.** Practicar decisiones y límites (A07–A10) a partir de [los cálculos por pasos](#l31--antes-y-después-entradas-y-cálculos). Después, integrar las reglas en la sala de lectura (L3.3). El [ensayo de transición](#ensayo-l2-con-datos-ficticios) mantiene vigente el [recorrido publicado de 224 actividades y 57 módulos](recorrido-python.md).
+**Siguiente entrega · L3.3. Desde cero.** Integrar [las decisiones y los límites](#l32--decisiones-y-límites) en la sala de lectura (A11), probar la transferencia a una carga y revisar la ruta completa. El [ensayo de transición](#ensayo-l2-con-datos-ficticios) mantiene vigente el [recorrido publicado de 224 actividades y 57 módulos](recorrido-python.md).
 
 **Guía de lectura**
 
@@ -19,7 +19,6 @@ Las filas indican el orden de trabajo. Los números identifican mejoras del tall
 
 | Fase | Entrega pendiente | Qué debe poder comprobarse al cerrarla |
 | --- | --- | --- |
-| L3.2 | **Desde cero · A07–A10.** Decisiones y límites. | Contrastar igualdad, extremos y excepciones. Documentar qué variantes de frontera son válidas con cada antecedente. |
 | L3.3 | **Desde cero · A11.** Sala de lectura y revisión de la ruta. | Transferir la regla de admisión a otro contexto y comprobar qué se conserva tras un rechazo. |
 | L4 | **Construye tus bases.** Repetición, secuencias, estado y ascensor. | Cubrir cero vueltas, último elemento, repetidos, rechazo seguido de una orden válida y transferencia de la cuenta atrás. Distinguir total, conteo y episodio. |
 | L5 | **Conecta las ideas.** Descomposición, varios estados y ludoteca. | Antes del proyecto hay prácticas de actualización por clave, copias, rechazo, separación de reglas y recuperación de estado. Identificar prácticas breves que puedan entrenarse de forma aislada. |
@@ -285,6 +284,46 @@ Las [fichas A04–A06](../prisma/python-logic-calculations.ts) continúan A03.4.
 | Separar lo repetido de lo único | A06.2 | A06.3–5 | A06.6 | A07 podrá recuperar el subtotal con el cálculo preparado al estrenar comparaciones. |
 
 **Límite de la evidencia.** El juez observa las salidas, no cómo se guardó una copia ni si se usaron paréntesis. En A05.1 comprueba una actualización (`update`), no el cambio manual de dato. Para un repaso exigir el paso resuelto y sus antecedentes: A04.5 no acredita lectura propia, A05.4 no acredita conservar ceros y A06.4 no basta para reagrupar en A06.6. Saltar una práctica no bloquea la ruta.
+
+### L3.2 · Decisiones y límites
+
+Las [fichas A07–A10](../prisma/python-logic-decisions.ts) mantienen las lecturas preparadas. Los tiempos son estimaciones y los identificadores locales; familias en versión 1. En A07 se ve el resultado de la pregunta. A08 usa esa respuesta para elegir una acción. A09 y A10 distinguen dos problemas: cubrir todas las situaciones y decidir qué regla manda si coinciden varias.
+
+| Paso | Decisión y apoyo | Contraste a mano | Recuperación o variante |
+| --- | --- | --- | --- |
+| A07.1 | Leer `True` y `False`; distinguir `==` de guardar con `=`. | Solo 6 completa exactamente la caja; 5 y 7 no. | Cambiar la cantidad exacta, no pedir todavía un intervalo. |
+| A07.2 | Comparar dos datos con `>` en la dirección correcta. | 4 supera a 3, no a 4 ni a 5. | Invertir la pregunta conservando el empate. |
+| A07.3 | Corregir `>` frente a `>=` con el subtotal del torneo preparado. | Se necesitan 6: 5 no bastan, 6 y 7 sí. | Variar equipos y reserva. No inferir cálculo autónomo de A06.6. |
+| A07.4 | Mirar desde el máximo: `<` frente a `<=`. | Un bulto de 8 cabe con máximo 8, no con 7. | Alternar máximo y mínimo tras A07.3. |
+| A07.5 | Construir dos preguntas y proponer el dato que las separa. | Alcanzar y superar 10 discrepan solo al llegar a 10. | Variar la meta y el orden de las preguntas. |
+| A07.6 | Calcular lo que queda antes de contrastar un mínimo. | De 9, gastar 5 deja 4; gastar 6 deja 3. Con reserva mínima 4 solo sirve el primero. | Recuperar A04.3 si se compara el gasto. |
+| A08.1 | Seguir los dos caminos dados y reparar los avisos. | Con 0 encargos se descansa, con 1 se trabaja. | Cambiar los mensajes manteniendo la pregunta. |
+| A08.2 | Añadir la alternativa que falta, con la primera rama dada. | En una carrera, 4 minutos mejoran 5; 5 no mejoran 5. | Variar el tiempo de referencia. |
+| A08.3 | Localizar el primer dato que recibe un aviso incorrecto. | Un paquete de 2 kg aún viaja con tarifa normal; 3 no. | Cambiar «hasta» por «menos de» con A07.4. |
+| A08.4 | Construir dos caminos sin plantilla de decisión. | Con 7 firmas de 7 se abre; con 6 no. | Pedir más de la meta solo tras A07.5. |
+| A08.5 | Cambiar un dato solo cuando corresponde y mostrarlo siempre. | Con 3 sellos no hay premio; con 4 se añaden 2 puntos. | Cambiar el premio, no duplicar el aviso. |
+| A08.6 | Decidir si se puede retirar todo lo solicitado. | Con 5 litros, retirar 5 deja 0; pedir 6 deja 5. | Cambiar la cantidad disponible. No introducir aún dos requisitos. |
+| A09.1 | Seguir `elif` y completar el aviso central. | 4, 5 y 6 quedan por debajo, justo en la marca y por encima. | Mover la marca, mantener tres respuestas posibles. |
+| A09.2 | Encontrar el único valor sin respuesta. | En 2 empieza la zona media y en 6 termina; 7 ya está fuera. | Mover un extremo sin vaciar el centro. |
+| A09.3 | Reparar una pregunta amplia que oculta otra. | Desde 5 hay plata y desde 10 oro. Con 10 se cumplen ambas. | Probar si cada premio se alcanza. |
+| A09.4 | Construir la clasificación con dos fronteras distintas. | A los 6 empieza el segundo turno y a los 12 el tercero. | Cambiar extremos, no solapar turnos. |
+| A09.5 | Comparar un total con un objetivo variable. | Con meta 8, 3 y 4 no alcanzan; 3 y 5 igualan; 3 y 6 sobran. | Recuperar en A11 con la ocupación tras una llegada. |
+| A10.1 | Exigir dos mínimos con `and`. | Para 2 panes y 1 fruta no basta tener solo los panes. | Variar un requisito por vez. |
+| A10.2 | Permitir cualquiera con `or`, incluidos ambos. | Con el mismo inventario, ahora los panes solos sí bastan. | Alternar con A10.1 después de practicar ambos. |
+| A10.3 | Negar la pregunta completa con `not`. | Una avería o una revisión impiden salir. Sin ninguna se puede. | Recuperar A10.2 antes de negar una alternativa. |
+| A10.4 | Construir un intervalo con extremos distintos. | Se abre a las 9 y se cierra a las 17: 9 entra, 17 no. | Preguntar por el cierre en vez de la apertura. |
+| A10.5 | Dar prioridad a una excepción aunque haya otra razón para avisar. | Con viento de 60 se suspende incluso si llueve. Con 59 solo hay cautela. | Cambiar el umbral sin perder la zona intermedia. |
+| A10.6 | Reparar un rechazo que da el aviso correcto pero modifica el saldo. | Con 5 fichas, pagar 5 deja 0; pagar 6 se rechaza y deja 5. | Contrastar ambos avisos antes de retirar la estructura. |
+| A10.7 | Decidir, actualizar y comunicar sin estructura preparada. | Con 8 semillas se pueden entregar 5 pero no 6 por el tope. Con 3, pedir 4 falla por existencias. | Pasar a A11: conservar tras rechazo y distinguirlo de una aceptación que llena la sala. |
+
+| Decisión | Primera explicación | Con apoyo | Construcción propia | Recuperación |
+| --- | --- | --- | --- | --- |
+| Incluir la igualdad | A07.1–3 | A07.3–4 | A07.5–6 | A08.3–4 y A10.4 |
+| Elegir y conservar | A08.1 | A08.2–3, A08.5 | A08.4 y A08.6 | A10.6–7 |
+| Separar tres resultados | A09.1 | A09.2–3 | A09.4–5 | A10.5 y, después, A11 |
+| Combinar y priorizar | A10.1–3 | A10.3 y A10.5 | A10.4 y A10.7 | A11 retomará la prioridad del rechazo. |
+
+**Límites del repaso.** Para repetir un paso se pide el propio paso y cada antecedente de `requires`. Resolver A09.5 aislado no acredita reparar una rama inaccesible. No introducir una excepción prioritaria sin A09.3 ni dar por practicada la conservación del saldo por producir un aviso correcto. La predicción de A07.5 es voluntaria. El juez comprueba las salidas, no si se empleó una palabra concreta de Python ni cómo se encontró el ejemplo. Las variantes de esta tabla son propuestas, no un selector activo.
 
 ## 6. Ejemplos de progresión
 
@@ -682,6 +721,7 @@ Registro histórico de la experiencia de práctica y del recorrido. Las cifras s
 | [8 · Entender el resultado](https://github.com/nshh1dev/itera/pull/41) | El taller identifica el envío y los cambios del editor. Los diez errores del piloto produjeron siete diferencias de salida y tres avisos de concepto pendiente. Pasaron 676 pruebas locales, la compilación, 25 recorridos con doble HTTP, 12 con Piston real y 12 pruebas del adaptador real. La selección no cubre todo el catálogo. | [Lectura del resultado](learning-experience.md#leer-el-resultado-en-el-taller) y [casos de prueba](../tests/text-diff.test.ts) |
 | [9 · Corregir y volver a probar](https://github.com/nshh1dev/itera/pull/42) | En ambos editores se pudo consultar una pista, ejecutar, volver al archivo activo y corregir la selección con una tecla. Se contrastaron las dos copias enviadas. Pasaron 676 pruebas locales, la compilación, 31 recorridos E2E, 7 con Piston real y 12 pruebas del adaptador. El tacto se simuló en Chromium. | [Ayuda del editor](editor-help.md) y [recorridos multarchivo](../tests/real/projects.spec.ts) |
 | [L3.1 · Desde cero: A04–A06](https://github.com/nshh1dev/itera/pull/43) | 16 retos con 35 ejemplos y 44 casos ocultos. Piston ejecutó los 79 casos con la referencia, la alternativa, la plantilla y el error previsto, además de comprobar `update` en A05.1. Pasaron las 12 pruebas del adaptador y cuatro recorridos de navegador, tres con Piston. Los recorridos cubren el taller existente, no la edición nueva. Sin instalación ni observación con principiantes. | [Matriz](#l31--antes-y-después-entradas-y-cálculos) y [auditoría](../tests/python-pilot-audit.test.ts) |
+| [L3.2 · Desde cero: A07–A10](https://github.com/nshh1dev/itera/pull/44) | 24 retos con 80 ejemplos y 86 casos ocultos. Se contrastaron ambas soluciones con un cálculo independiente en las 847.440 combinaciones válidas de los dominios enteros. Piston ejecutó los 166 casos con los cuatro programas de cada ficha. Pasaron 12 pruebas del adaptador y cuatro recorridos del taller existente. Sin activación ni observación con principiantes. | [Matriz](#l32--decisiones-y-límites) y [auditoría](../tests/python-pilot-audit.test.ts) |
 
 ### Guías de apoyo
 

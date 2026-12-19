@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { logicCalculations } from "../prisma/python-logic-calculations";
+import { logicDecisions } from "../prisma/python-logic-decisions";
 import { logicPilot, pilotSamples } from "../prisma/python-logic-pilot";
 import { conceptMessages, satisfiesConcept } from "../src/lib/concept-validation";
 import { editorialSchema } from "../src/lib/editorial";
@@ -9,10 +10,10 @@ import { executionSummary } from "../src/lib/execution-feedback";
 import { pythonConceptParser } from "../src/server/execution/concept-parsers";
 import { judgeProgram } from "../src/server/execution/judge";
 
-const route = [...logicPilot, ...logicCalculations];
+const route = [...logicPilot, ...logicCalculations, ...logicDecisions];
 const entries = [...route, ...pilotSamples];
 
-test("L1 y L3.1: las fichas cumplen el contrato de programa y solo recuperan decisiones anteriores de la ruta", () => {
+test("Desde cero: las fichas cumplen el contrato de programa y solo recuperan decisiones anteriores de la ruta", () => {
   const previous = new Map<string, string>();
   for (const entry of entries) {
     for (const id of entry.requires) assert.ok(previous.has(id), `${entry.id} requiere ${id}`);
@@ -27,8 +28,8 @@ test("L1 y L3.1: las fichas cumplen el contrato de programa y solo recuperan dec
     });
     if (route.includes(entry)) previous.set(entry.id, entry.title);
   }
-  assert.deepEqual([...previous.keys()], [3, 3, 4, 5, 5, 6].flatMap((count, block) =>
-    Array.from({ length: count }, (_, step) => `A0${block + 1}.${step + 1}`),
+  assert.deepEqual([...previous.keys()], [3, 3, 4, 5, 5, 6, 6, 6, 5, 7].flatMap((count, block) =>
+    Array.from({ length: count }, (_, step) => `A${String(block + 1).padStart(2, "0")}.${step + 1}`),
   ));
   assert.equal(new Set(entries.map(entry => entry.id)).size, entries.length);
 });
@@ -45,15 +46,18 @@ test("L1: los ensayos exigen evidencia de cada decisión, incluso al saltar A02"
   assert.deepEqual(samplesAfter(["A03.4"]), []);
 });
 
-test("L3.1: los repasos distinguen lectura propia, conservación y agrupación al saltar prácticas", () => {
-  const reviewAfter = (completed: string[]) => logicCalculations
+test("Desde cero: saltar una práctica excluye solo los repasos que la necesitan", () => {
+  const batches = [...logicCalculations, ...logicDecisions];
+  const reviewAfter = (completed: string[]) => batches
     .filter(entry => entry.trainable && completed.includes(entry.id) && entry.requires.every(id => completed.includes(id)))
     .map(entry => entry.id);
   const order = route.map(entry => entry.id);
-  assert.deepEqual(reviewAfter(order), logicCalculations.map(entry => entry.id).filter(id => id !== "A05.1"));
+  assert.deepEqual(reviewAfter(order), batches.map(entry => entry.id).filter(id => id !== "A05.1"));
   for (const [missing, blocked, available] of [
     ["A04.4", "A04.5", "A04.3"], ["A05.2", "A05.4", "A04.5"],
     ["A05.3", "A05.5", "A05.4"], ["A06.5", "A06.6", "A06.4"],
+    ["A07.5", "A08.3", "A08.2"], ["A08.6", "A10.6", "A08.5"],
+    ["A09.3", "A10.5", "A09.5"], ["A10.6", "A10.7", "A10.4"],
   ]) {
     const reviews = reviewAfter(order.filter(id => id !== missing));
     assert.ok(!reviews.includes(blocked), `${blocked} sin ${missing}`);
@@ -74,7 +78,38 @@ test("L3.1: el cierre descuenta la reserva una vez, incluso cuando cubre a todos
   assert.deepEqual(coverage, new Set(["ninguno", "parte", "todos"]));
 });
 
-test("L1 y L3.1: ambas soluciones pasan, la plantilla se ejecuta y un error plausible falla por salida o concepto", () => {
+test("L3.2: los ejemplos públicos distinguen las fronteras y alcanzan las tres respuestas", () => {
+  const visible = (id: string) => logicDecisions.find(entry => entry.id === id)!.tests.filter(item => item.visible);
+  assert.deepEqual(new Set(visible("A07.5").map(item => item.expected)), new Set(["False\nFalse", "True\nFalse", "True\nTrue"]));
+  for (const entry of logicDecisions.filter(entry => entry.id.startsWith("A09.") || entry.id === "A10.5")) {
+    assert.equal(new Set(visible(entry.id).map(item => item.expected)).size, 3, entry.id);
+  }
+  for (const [id, edges] of [["A08.3", [1, 2, 3]], ["A09.2", [1, 2, 6, 7]], ["A09.4", [5, 6, 11, 12]], ["A10.4", [8, 9, 16, 17]]] as const) {
+    const inputs = visible(id).map(item => Number(item.input));
+    for (const edge of edges) assert.ok(inputs.includes(edge), `${id}: ${edge}`);
+  }
+});
+
+test("L3.2: ambas meriendas y el reparto prueban las cuatro combinaciones de requisitos", () => {
+  for (const id of ["A10.1", "A10.2", "A10.7"]) {
+    const combinations = new Set<string>();
+    for (const { input, expected } of logicDecisions.find(entry => entry.id === id)!.tests) {
+      const [a, b] = input.split("\n").map(Number);
+      if (id === "A10.7") {
+        const limit = Math.min(a, 5);
+        assert.equal(expected, b > limit ? `rechazado\n${a}` : `entregado\n${a - b}`);
+        combinations.add(`${b <= a}:${b <= 5}`);
+      } else {
+        const options = Number(a >= 2) + Number(b >= 1);
+        assert.equal(expected, options >= (id === "A10.1" ? 2 : 1) ? "True" : "False");
+        combinations.add(`${a >= 2}:${b >= 1}`);
+      }
+    }
+    assert.equal(combinations.size, 4, id);
+  }
+});
+
+test("Desde cero: ambas soluciones pasan, la plantilla se ejecuta y un error plausible falla por salida o concepto", () => {
   // Solo programas fijos del repositorio. Cada ejecución recibe una entrada y un ámbito nuevos.
   const kinds = ["solution", "alternative", "starter", "mistake"] as const;
   const runner = `import contextlib, io, json, sys
