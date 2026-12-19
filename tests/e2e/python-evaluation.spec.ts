@@ -160,7 +160,7 @@ test("los casos ocultos fallidos no filtran datos, depuración ni errores en API
   expect(await db.progress.findUniqueOrThrow({ where: { userId_exerciseId_language: { userId: account, exerciseId, language: "python" } } })).toMatchObject({ attempts: 2, firstPassedAt: null });
 });
 
-test("una reserva concurrente y sus consultas no duplican finalización; cada lenguaje conserva su progreso", async ({ page, account }) => {
+test("una reserva concurrente no duplica la finalización y solo Python puede crear progreso", async ({ page, account }) => {
   const body = { variantId: variants.get("python")!, code: code("python"), mode: "submit", idempotencyKey: randomUUID() };
   const before = executions;
   const responses = await Promise.all([page.request.post("/api/executions", { headers, data: body }), page.request.post("/api/executions", { headers, data: body })]);
@@ -179,11 +179,16 @@ test("una reserva concurrente y sus consultas no duplican finalización; cada le
   expect(await db.submission.count({ where: { userId: account } })).toBe(1);
   expect((await page.request.post("/api/executions", { headers, data: { ...body, code: "otro código" } })).status()).toBe(409);
   for (const language of ["javascript", "typescript"] as const) {
-    const attempt = await submit(page.request, language);
-    expect((await finished(page.request, attempt.id)).status).toBe("PASSED");
+    const unavailable = await page.request.post("/api/executions", { headers, data: {
+      ...body, variantId: variants.get(language), code: code(language), idempotencyKey: randomUUID(),
+    } });
+    expect(unavailable.status()).toBe(404);
+    expect(await unavailable.json()).toEqual({ error: "Ejercicio no disponible." });
   }
   const progress = await db.progress.findMany({ where: { userId: account }, orderBy: { language: "asc" } });
-  expect(progress.map(row => row.language)).toEqual(["javascript", "python", "typescript"]);
+  expect(executions - before).toBe(2);
+  expect(await db.submission.count({ where: { userId: account } })).toBe(1);
+  expect(progress.map(row => row.language)).toEqual(["python"]);
   for (const row of progress) { expect(row.attempts).toBe(1); expect(row.firstPassedAt).not.toBeNull(); }
 });
 

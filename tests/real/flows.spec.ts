@@ -101,7 +101,9 @@ test("las URLs de lenguajes próximos abren Python y no crean progreso ajeno",as
 test("el progreso publica el ejercicio como resuelto en el catálogo",async({page})=>{
   await page.context().addCookies(authCookies);
   await page.goto("/ejercicios?lenguaje=python&estado=resueltos");
-  await expect(page.locator('a[href="/ejercicios/logica-dos-requisitos?lenguaje=python"]').getByText("Resuelto",{exact:true})).toBeVisible();
+  const solved = page.getByRole("link", { name: /Comprueba dos requisitos simultáneos.*Resuelto/ });
+  await expect(solved).toBeVisible();
+  await expect(solved).toHaveAttribute("href", "/ejercicios/logica-dos-requisitos?lenguaje=python&estado=resueltos");
   await page.goto("/progreso?lenguaje=python");
   await expect(page.getByRole("button",{name:/Comprueba dos requisitos simultáneos Resuelto/})).toBeVisible();
 });
@@ -124,14 +126,7 @@ test("la administración publica tras ejecutar las referencias y rechaza una ref
   await page.getByRole("tab",{name:"Python",exact:true}).click();
   await page.locator("#python-solution").fill("def solve(data):\n    return 0");
   await page.locator("#python-explanation").fill("Referencia defectuosa a propósito para comprobar la validación.");
-  await page.getByRole("tab",{name:"JavaScript",exact:true}).click();
-  await page.locator("#javascript-solution").fill("function solve(data) { return data.a + data.b; }");
-  await page.locator("#javascript-explanation").fill("Referencia defectuosa a propósito para comprobar la validación.");
-  await page.getByRole("tab",{name:"TypeScript",exact:true}).click();
-  await page.locator("#typescript-starter").fill("function solve(data: {a: number; b: number}): number { return 0; }");
-  await page.locator("#typescript-solution").fill("function solve(data: {a: number; b: number}): number { return data.a + data.b; }");
-  await page.locator("#typescript-explanation").fill("El contrato describe una entrada con dos propiedades numéricas y un retorno numérico.");
-  await page.locator("#typescript-typeContract").fill("const __iteraContract: (data: {a: number; b: number}) => number = solve;");
+  await expect(page.getByRole("tab", { name: /JavaScript|TypeScript/ })).toHaveCount(0);
   await page.getByRole("button",{name:"Guardar versión"}).click();
   await expect(page).toHaveURL(new RegExp(`/admin/ejercicios/${badSlug}`));
   await page.getByRole("button",{name:"Validar y publicar",exact:true}).click();
@@ -153,14 +148,7 @@ test("la administración publica tras ejecutar las referencias y rechaza una ref
   await page.getByRole("tab",{name:"Python",exact:true}).click();
   await page.locator("#python-solution").fill("def solve(data):\n    return data['a'] + data['b']");
   await page.locator("#python-explanation").fill("Accede a ambos valores y devuelve la suma. Tiempo constante.");
-  await page.getByRole("tab",{name:"JavaScript",exact:true}).click();
-  await page.locator("#javascript-solution").fill("function solve(data) { return data.a + data.b; }");
-  await page.locator("#javascript-explanation").fill("Accede a ambos valores y devuelve la suma. Tiempo constante.");
-  await page.getByRole("tab",{name:"TypeScript",exact:true}).click();
-  await page.locator("#typescript-starter").fill("function solve(data: {a: number; b: number}): number { return 0; }");
-  await page.locator("#typescript-solution").fill("function solve(data: {a: number; b: number}): number { return data.a + data.b; }");
-  await page.locator("#typescript-explanation").fill("El contrato describe una entrada con dos propiedades numéricas y un retorno numérico.");
-  await page.locator("#typescript-typeContract").fill("const __iteraContract: (data: {a: number; b: number}) => number = solve;");
+  await expect(page.getByRole("tab", { name: /JavaScript|TypeScript/ })).toHaveCount(0);
   await page.getByRole("button",{name:"Guardar versión"}).click();
   await expect(page).toHaveURL(new RegExp(`/admin/ejercicios/${goodSlug}`));
   expect((await page.request.get(`/ejercicios/${goodSlug}`)).status()).toBe(404);
