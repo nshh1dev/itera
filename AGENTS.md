@@ -13,7 +13,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Trabajar siempre desde la carpeta principal `itera`, cambiando de rama según corresponda. No crear worktrees, clones ni carpetas adicionales del proyecto sin autorización explícita del usuario.
 - Resolver con el menor cambio necesario. Acordar antes renombrados, reestructuraciones, dependencias nuevas o arreglos independientes que no sean necesarios para la tarea.
 - Preservar el trabajo ajeno, incluidos archivos sin seguimiento. Investigar cambios desconocidos antes de sobrescribirlos o eliminarlos.
-- El usuario inicia y controla el servidor. No iniciar, reiniciar ni dejar `next dev` / `next start`, E2E o Docker sin permiso explícito; no detener su servidor para liberar puertos.
+- El usuario controla su servidor habitual. Para verificar cambios hay autorización permanente para ejecutar E2E y Piston real y levantar temporalmente Next, PostgreSQL y Docker de Itera. Comprobar antes el estado y los puertos; al terminar, cerrar solo lo iniciado para las pruebas, sin tocar servicios ajenos ni borrar volúmenes.
 - Itera es una aplicación local y en español. No añadir IA, nube, telemetría ni servicios externos sin una decisión explícita.
 - Ejecutar comandos desde la raíz. En PowerShell usar `npm.cmd` / `npx.cmd` si los envoltorios `.ps1` están bloqueados.
 - Definir qué demostrará que el cambio funciona antes de implementarlo. Revisar [operaciones sensibles](docs/code-review.md#operaciones-sensibles) antes de afectar datos, permisos o historial.
@@ -23,11 +23,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Usar `npm run check` para la entrega, `npm run check:quick` durante el desarrollo y `npm run check:docs` para cambios solo documentales. Reutilizar resultados recientes si el código comprobado no cambió.
 - Informar de aprobaciones, fallos y omisiones. Distinguir fallos previos de regresiones, justificar cambios de pruebas y comparar antes y después en optimizaciones.
 - No ejecutar `typecheck` a la vez que el build regenera Prisma; no ejecutar `lint` mientras Playwright crea o elimina resultados.
-- `npm test` no ejecuta Piston real ni E2E. Las suites con servicios requieren autorización y pueden omitirse; límites en `docs/verification.md`.
+- `npm test` no ejecuta Piston real ni E2E. Antes de abrir la PR, ejecutar sin pedir permiso adicional los recorridos E2E pertinentes y, si interviene la ejecución, las pruebas con Piston real. Comprobar que no se omitieron y resolver las regresiones. Si hay un bloqueo, documentarlo. Ver [verificación](docs/verification.md#suites-con-servicios).
 
 ## Entrega
 
-- Toda implementación va en una rama corta `feat/...`, `fix/...` o `docs/...` y una PR en español; no hacer commit en `main` ni fusionar sin petición explícita.
+- Toda implementación va en una rama corta `feat/...`, `fix/...` o `docs/...` y una PR en español. Comprobar los controles del último commit y dejar la PR lista para revisar. No hacer commit en `main` ni fusionar sin petición explícita.
 - Commits con prefijo Conventional en español. El cuerpo explica qué cambió, por qué, qué se verificó y qué límites quedan.
 - Antes del commit: revisar `git status`, diff, rama y remoto; ejecutar `git diff --cached --check`; añadir rutas explícitas; excluir secretos, `.env`, archivos generados, `.local`, capturas y resultados.
 - No forzar pushes ni reescribir historial publicado sin aprobación explícita.

@@ -22,10 +22,19 @@ independientes y valida la estructura de la descripción. Los controles de
 
 ## Suites con servicios
 
-Iniciar servicios requiere autorización previa. El usuario controla el arranque
-normal; no detener su servidor para liberar un puerto. Las dos suites de
-navegador inician su propio Next y no reutilizan uno existente: el puerto 3000
-debe estar libre.
+Las pruebas locales E2E y con Piston real están autorizadas de forma permanente,
+incluido el arranque temporal de los servicios de Itera que necesiten. Antes de
+abrir la PR, ejecutar los recorridos afectados y, si interviene la ejecución,
+probar también el adaptador y los recorridos con Piston real. Comprobar el
+recuento de aprobados, fallos y omisiones: una suite omitida por falta de
+Piston no verifica el ejecutor.
+
+Comprobar el estado inicial, la base de destino y los puertos. Las dos suites
+de navegador inician su propio Next en el puerto 3000; no detener el servidor
+del usuario para liberarlo. Usar cuentas y datos de prueba. Al terminar, incluso
+si hay fallos, cerrar solo los servicios iniciados para verificar y retirar los
+puertos temporales sin borrar volúmenes. Esta autorización no incluye restaurar
+datos, activar catálogos ni ejecutar las sondas optativas de seguridad.
 
 | Comando | Preparación y alcance |
 | --- | --- |
@@ -47,7 +56,7 @@ de Docker y las consultas siguen el [protocolo de rendimiento](optimization.md#m
 
 ### Línea base con Docker
 
-Con permiso para usar Docker y Playwright, las imágenes actualizadas, el
+Con las imágenes de Docker actualizadas, Playwright instalado, el
 catálogo de Python activo y los puertos 3000, 2000 y 55434 libres, ejecutar
 desde la raíz en PowerShell. Usar una etiqueta distinta en cada serie. Si el
 motor corre dentro de WSL, mantener una terminal de esa distribución abierta

@@ -30,9 +30,9 @@ y la configuración que deciden si ese cambio puede llegar a `main`.
 - **Datos privados.** Excluir de commits, trazas compartidas y PR los archivos
   de entorno, la carpeta `.local`, credenciales, enlaces de recuperación,
   respaldos, código personal y pruebas ocultas. Usar datos ficticios en CI.
-- **Servicios y Git.** Respetar el control del usuario sobre servidores, Docker
-  y E2E. Conservar cambios ajenos. Exigir petición explícita para fusionar
-  o para descartar trabajo y reescribir historial publicado.
+- **Servicios y Git.** Las [pruebas locales con servicios](verification.md#suites-con-servicios)
+  están autorizadas. Respetar los servidores y cambios ajenos. Exigir petición
+  explícita para fusionar o para descartar trabajo y reescribir historial publicado.
 
 Las [reglas locales](../.codex/rules/itera.rules) piden confirmación para
 prefijos concretos de comandos sensibles. [Codex](https://developers.openai.com/codex/rules/)
