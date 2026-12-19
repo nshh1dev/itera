@@ -8,13 +8,14 @@ import { logicLists } from "../prisma/python-logic-lists";
 import { logicPilot, pilotSamples } from "../prisma/python-logic-pilot";
 import { logicReadingRoom } from "../prisma/python-logic-reading-room";
 import { logicRepetition } from "../prisma/python-logic-repetition";
+import { logicSequences } from "../prisma/python-logic-sequences";
 import { conceptMessages, satisfiesConcept } from "../src/lib/concept-validation";
 import { editorialSchema } from "../src/lib/editorial";
 import { executionSummary } from "../src/lib/execution-feedback";
 import { pythonConceptParser } from "../src/server/execution/concept-parsers";
 import { judge, judgeProgram } from "../src/server/execution/judge";
 
-const route = [...logicPilot, ...logicCalculations, ...logicDecisions, ...logicReadingRoom, ...logicRepetition, ...logicLists];
+const route = [...logicPilot, ...logicCalculations, ...logicDecisions, ...logicReadingRoom, ...logicRepetition, ...logicLists, ...logicSequences];
 type Exercise = (typeof route)[number];
 const entries = [...route, ...pilotSamples];
 
@@ -39,7 +40,7 @@ test("Las fichas cumplen su contrato de programa o función y solo recuperan dec
     Array.from({ length: count }, (_, step) => `${prefix}${String(block + 1).padStart(2, "0")}.${step + 1}`),
   );
   assert.deepEqual([...previous.keys()], [
-    ...steps("A", [3, 3, 4, 5, 5, 6, 6, 6, 5, 7, 5]), ...steps("B", [5, 6, 6, 6, 5, 6]),
+    ...steps("A", [3, 3, 4, 5, 5, 6, 6, 6, 5, 7, 5]), ...steps("B", [5, 6, 6, 6, 5, 6, 6, 5, 7]),
   ]);
   assert.equal(new Set(entries.map(entry => entry.id)).size, entries.length);
 });
@@ -49,7 +50,7 @@ test("Cada reto con entrada ofrece un contraste público y no repite casos", () 
     assert.equal(new Set(tests.map(item => JSON.stringify(item.input))).size, tests.length, id);
     if (tests.some(item => item.input !== "")) {
       const examples = tests.filter(item => item.visible);
-      assert.ok(new Set(examples.map(item => item.expected)).size >= 2, id);
+      assert.ok(new Set(examples.map(item => JSON.stringify(item.expected))).size >= 2, id);
     }
   }
 });
@@ -71,7 +72,7 @@ test("Saltar una práctica excluye solo los repasos que la necesitan", () => {
     .filter(entry => entry.trainable && completed.includes(entry.id) && entry.requires.every(id => completed.includes(id)))
     .map(entry => entry.id);
   const order = route.map(entry => entry.id);
-  assert.deepEqual(reviewAfter(order), order.filter(id => !["A01.1", "A05.1", "A11.4", "B01.1", "B04.1"].includes(id)));
+  assert.deepEqual(reviewAfter(order), order.filter(id => !["A01.1", "A05.1", "A11.4", "B01.1", "B04.1", "B07.1"].includes(id)));
   assert.ok(reviewAfter(order.filter(id => id !== "A11.4")).includes("A11.5"), "La carga no exige los tres avisos de la sala");
   for (const [missing, blocked, available] of [
     ["A04.4", "A04.5", "A04.3"], ["A05.2", "A05.4", "A04.5"],
@@ -83,6 +84,9 @@ test("Saltar una práctica excluye solo los repasos que la necesitan", () => {
     ["B02.4", "B03.1", "B02.2"], ["B03.4", "B03.6", "B03.3"],
     ["B04.5", "B04.6", "B04.4"], ["B05.4", "B05.5", "B05.3"],
     ["B06.2", "B06.3", "B06.1"], ["B06.4", "B06.6", "B06.3"],
+    ["B07.3", "B07.6", "B07.4"], ["B07.6", "B08.3", "B08.2"],
+    ["B08.4", "B08.5", "B08.3"], ["B09.3", "B09.4", "B09.2"],
+    ["B09.6", "B09.7", "B09.5"],
   ]) {
     const reviews = reviewAfter(order.filter(id => id !== missing));
     assert.ok(!reviews.includes(blocked), `${blocked} sin ${missing}`);
@@ -153,7 +157,9 @@ for entry in entries:
                 scope = {}
                 exec(code, scope)
                 if function:
-                    print(json.dumps(scope["solve"](case["input"]), allow_nan=False))
+                    data = case["input"]
+                    answer = scope["solve"](data.copy() if isinstance(data, list) else data)
+                    print(json.dumps(answer, allow_nan=False))
             outputs.append(output.getvalue())
         program = None
         if entry.get("conceptRule"):
@@ -253,17 +259,18 @@ test("B01–B03: ambas soluciones devuelven el número correcto en todo el domin
   checkSolutions(exhaustive);
 });
 
-test("B04–B06: ambas soluciones cubren todas las listas del dominio de cada ficha", () => {
-  function lists(min: number, max: number, shortest: number, longest: number) {
-    const inputs: number[][] = [];
-    function extend(prefix: number[]) {
-      if (prefix.length >= shortest) inputs.push(prefix);
-      if (prefix.length === longest) return;
-      for (let value = min; value <= max; value++) extend([...prefix, value]);
-    }
-    extend([]);
-    return inputs;
+function lists(min: number, max: number, shortest: number, longest: number) {
+  const inputs: number[][] = [];
+  function extend(prefix: number[]) {
+    if (prefix.length >= shortest) inputs.push(prefix);
+    if (prefix.length === longest) return;
+    for (let value = min; value <= max; value++) extend([...prefix, value]);
   }
+  extend([]);
+  return inputs;
+}
+
+test("B04–B06: ambas soluciones cubren todas las listas del dominio de cada ficha", () => {
   const shifts = lists(0, 4, 0, 4);
   const openDays = shifts.filter(data => data.length > 0);
   const rounds = lists(-2, 3, 0, 4);
@@ -301,11 +308,12 @@ test("B04–B06: ambas soluciones cubren todas las listas del dominio de cada fi
   checkSolutions(exhaustive);
 });
 
+function example(id: string, input: number | number[]) {
+  const entry = route.find(item => item.id === id)!;
+  return entry.tests.find(item => item.visible && isDeepStrictEqual(item.input, input))?.expected;
+}
+
 test("B04–B06: los ejemplos públicos distinguen posición, último dato, total y conteo con las mismas entradas", () => {
-  function example(id: string, input: number[]) {
-    const entry = logicLists.find(item => item.id === id)!;
-    return entry.tests.find(item => item.visible && isDeepStrictEqual(item.input, input))?.expected;
-  }
   for (const [id, expected] of [
     ["B04.3", 2], ["B04.4", 1], ["B05.1", 1], ["B05.2", 7], ["B06.1", 3], ["B06.2", 2], ["B06.3", 6], ["B06.4", 6],
   ] as const) assert.equal(example(id, [3, 3, 1]), expected, id);
@@ -316,6 +324,70 @@ test("B04–B06: los ejemplos públicos distinguen posición, último dato, tota
   assert.equal(example("B06.4", [3, 1, 3]), 6);
   assert.equal(example("B06.5", [0, 0]), 2);
   assert.equal(example("B06.6", [3, 2, 4]), 7);
+});
+
+test("B07–B09: ambas soluciones conservan la forma y el orden, los extremos y los desempates en todo el dominio", () => {
+  const changes = lists(-2, 3, 0, 4);
+  const scores = lists(0, 3, 0, 4);
+  const positive = lists(1, 4, 0, 4);
+  const starts = Array.from({ length: 13 }, (_, i) => i);
+  const ascending = (n: number) => Array.from({ length: n + 1 }, (_, i) => i);
+  const descending = (n: number) => ascending(n).reverse();
+  const gains = (data: number[]) => data.filter(n => n > 1);
+  type SequenceTest = (typeof logicSequences)[number]["tests"][number];
+  function cases<T extends SequenceTest["input"]>(domain: T[], expected: (data: T) => SequenceTest["expected"]): SequenceTest[] {
+    return domain.map(input => ({ input, expected: expected(input), visible: false }));
+  }
+  const temperatures = changes.filter(data => data.length > 0);
+  const domains = new Map([
+    ["B07.1", cases(starts, n => [12 - n])],
+    ["B07.2", cases(changes, data => data)],
+    ["B07.3", cases(changes, data => data.map(n => n + 1))],
+    ["B07.4", cases(changes, gains)],
+    ["B07.5", cases(changes, gains)],
+    ["B07.6", cases(positive, data => data.filter(n => n >= 3).map(n => 4 - n))],
+    ["B08.1", cases(starts, n => descending(n).slice(0, -1))],
+    ["B08.2", cases(starts, ascending)],
+    ["B08.3", cases(starts, descending)],
+    ["B08.4", cases(starts, n => ascending(n).slice(1))],
+    ["B08.5", cases(starts, n => descending(n).slice(1))],
+    ["B09.1", cases(scores, data => data.includes(3))],
+    ["B09.2", cases(scores.filter(data => data.includes(3)), data => data.indexOf(3))],
+    ["B09.3", cases(scores, data => data.indexOf(3))],
+    ["B09.4", cases(changes, data => data.findIndex(n => n <= 0))],
+    ["B09.5", cases(temperatures, data => Math.max(...data))],
+    ["B09.6", cases(temperatures, data => data.indexOf(Math.max(...data)))],
+    ["B09.7", cases(positive.filter(data => data.length > 0), data => data.lastIndexOf(Math.min(...data)))],
+  ]);
+  const exhaustive = logicSequences.map(entry => {
+    const tests = domains.get(entry.id);
+    assert.ok(tests, entry.id);
+    for (const item of entry.tests) {
+      const match = tests.find(test => isDeepStrictEqual(test.input, item.input));
+      assert.ok(match && isDeepStrictEqual(match.expected, item.expected), entry.id);
+    }
+    return { ...entry, tests };
+  });
+  checkSolutions(exhaustive);
+});
+
+test("B07–B09: los ejemplos distinguen omisión y corte, visita y consumo, primera y última coincidencia", () => {
+  assert.deepEqual(example("B07.1", 12), [0]);
+  assert.deepEqual(example("B07.4", [3, 1, 3]), [3, 3]);
+  assert.deepEqual(example("B07.5", [3, 1, 2]), [3, 2]);
+  assert.deepEqual(example("B07.6", [3, 2, 4]), [1, 0]);
+  for (const n of [0, 1, 2]) {
+    const floors = Array.from({ length: n + 1 }, (_, i) => n - i);
+    assert.deepEqual(example("B08.1", n), floors.slice(0, -1));
+    assert.deepEqual(example("B08.3", n), floors);
+    assert.deepEqual(example("B08.5", n), floors.slice(1));
+  }
+  assert.equal(example("B09.1", []), false);
+  assert.equal(example("B09.3", [3]), 0);
+  assert.equal(example("B09.3", []), -1);
+  assert.equal(example("B09.5", [-2, -1]), -1);
+  assert.equal(example("B09.6", [1, 3, 3]), 1);
+  assert.equal(example("B09.7", [2, 1, 3, 1]), 3);
 });
 
 test("Las dos soluciones pasan, la plantilla se ejecuta y un error plausible falla por salida o concepto", () => {
