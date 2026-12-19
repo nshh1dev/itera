@@ -1,10 +1,10 @@
 # Itera · Plan de lógica de programación y práctica continua
 
-**Plan unificado · 18 de diciembre de 2026 · Revisión L1**
+**Plan unificado · 18 de diciembre de 2026 · Revisión L2**
 
 **Itera enseña lógica de programación.** Las cuatro rutas usan Python para resolver problemas paso a paso. Con «Un reto más» se podrá seguir practicando lo aprendido durante el recorrido y después de terminarlo.
 
-**Siguiente entrega · L2.** Probar la [transición entre ediciones](#10-sustitución-y-archivo-sin-pérdida-de-trabajo) con datos ficticios. Los [diez retos piloto](#5-primer-lote-piloto-los-primeros-diez-retos) y tres muestras de entrenamiento ya se pueden revisar en las fuentes. El [recorrido publicado de 224 actividades y 57 módulos](recorrido-python.md) sigue vigente.
+**Siguiente entrega · 8. Entender el resultado.** Usar errores de los [diez retos piloto](#5-primer-lote-piloto-los-primeros-diez-retos) para que el alumno pueda identificar qué código se evaluó y localizar la primera diferencia visible. El [ensayo de transición](#ensayo-l2-con-datos-ficticios) mantiene vigente el [recorrido publicado de 224 actividades y 57 módulos](recorrido-python.md).
 
 **Guía de lectura**
 
@@ -19,7 +19,6 @@ Las filas indican el orden de trabajo. Los números identifican mejoras del tall
 
 | Fase | Entrega pendiente | Qué debe poder comprobarse al cerrarla |
 | --- | --- | --- |
-| L2 | **Compatibilidad y transición.** Probar selección de edición, identidades, preparación aislada, archivo y referencias de habilidades con datos ficticios. | Los borradores parciales no cambian el recorrido. Una colisión o una edición incompleta impide la activación. Ninguna respuesta histórica habilita por accidente una familia nueva. |
 | 8 | **Entender el resultado.** Usar errores del piloto para mejorar la lectura del taller. | Se reconoce qué código se evaluó y si se ha editado, incluso con salida larga. Se destaca la primera diferencia visible. Un fallo solo oculto invita a revisar la consigna sin revelar datos ni adivinar la causa. Se distinguen error de Python, concepto pendiente e interrupción. |
 | 9 | **Corregir y volver a probar.** Facilitar el regreso desde Resultados y las pistas al código. | En ambos editores, con teclado y móvil, se conservan archivo activo, cursor y borrador. El siguiente intento se identifica con su código. Evitar controles redundantes. |
 | L3 | **Desde cero.** Completar decisiones, límites y sala de lectura sobre el piloto revisado. | El alumno tiene ocasión de transferir una regla a otra situación. Documentar qué variantes de orden, estado y fronteras son válidas con cada antecedente. |
@@ -554,6 +553,17 @@ Antes de E1, confirmar cómo guardar el contexto independiente y cómo recuperar
 
 ## 10. Sustitución y archivo sin pérdida de trabajo
 
+### Ensayo L2 con datos ficticios
+
+El [ensayo de instalación](../tests/python-install.test.ts) usa un reto ficticio por ruta. Puede repetirse desde la raíz con `node --import tsx --test tests/python-install.test.ts tests/settings-progress.test.ts`. Solo el doble en memoria aplica el cambio de edición. El instalador habitual sigue trabajando con las 224 actividades publicadas.
+
+- El [plan de transición](../prisma/python-transition.ts) contrasta las fuentes con un manifiesto independiente. La huella incluye edición, orden, módulos, categorías, habilidades y contenido. Un requisito debe apuntar a un paso anterior del mismo lote. Se preparan solo los borradores que faltan.
+- Antes de retirar el recorrido se comprueban las 224 identidades, la huella histórica de Python y las revisiones compartidas presentes. Una instalación sin esas identidades puede empezar directamente con la nueva edición. Un conjunto parcial, un cambio local incompatible o un borrador distinto impiden calcular el cambio.
+- En la simulación, dos lecturas coincidentes permiten archivar por identificador y publicar las versiones verificadas en una transacción. El archivo usa `Exercise.published = false`, que retira el ejercicio de la práctica en todos los lenguajes y conserva sus versiones y variantes. El [acceso al archivo](../tests/settings-progress.test.ts) exige la cuenta titular.
+- La [proyección de la edición](../src/lib/python-edition.ts) recibe solo ejercicios publicados con versión Python publicada. Conserva los personalizados y excluye referencias retiradas de las rutas nuevas. Para ofrecer una variante de entrenamiento, cada antecedente debe corresponder a la habilidad indicada y a un ejercicio de la edición activa que esa cuenta haya resuelto en Python. El acceso a las rutas sigue siendo libre.
+
+En L7 habrá que fijar el manifiesto completo, conectar los lectores y el instalador y repetir el ensayo con los datos definitivos. Quedan pendientes el bloqueo y la recuperación en PostgreSQL, las carreras reales con pestañas abiertas y la validación en Piston previa a la activación solicitada en L8.
+
 ### Conflictos reales encontrados en el repositorio
 
 | Zona | Implicación para la implementación posterior |
@@ -637,6 +647,7 @@ Registro histórico de la experiencia de práctica y del recorrido. Las cifras s
 | [L0 · Alinear la planificación](https://github.com/nshh1dev/itera/pull/37) | Se incorporaron las cuatro rutas, 49 bloques, diez propuestas piloto, evaluación y estrategia de archivo. Pasaron `check:docs`, la revisión de dependencias y los cinco controles de la PR. Sigue pendiente la observación con principiantes. | [Mapa de aprendizaje](#4-mapa-de-aprendizaje) y [piloto](#5-primer-lote-piloto-los-primeros-diez-retos) |
 | [L0.1 · Unificar la planificación](https://github.com/nshh1dev/itera/pull/38) | Se integraron el recorrido y «Un reto más» en un único plan. Pasaron las diez comprobaciones documentales y se verificaron los 49 bloques, los diez retos piloto y los enlaces históricos. La selección automática se ensayará en L1 con ejemplos en papel. | [Criterios de autoría](#8-contrato-de-autoría-y-evaluación) y [entrenamiento](#9-un-reto-más) |
 | [L1 · Piloto editorial](https://github.com/nshh1dev/itera/pull/39) | Diez retos y tres muestras de práctica con 24 casos. Se ensayaron los saltos de bloque, la cuenta atrás y los subtotales. Pasaron 666 pruebas locales y la compilación. Quedan la revisión en el taller, Piston y la observación con principiantes. | [Fichas](#5-primer-lote-piloto-los-primeros-diez-retos), [ensayo de selección](#ensayo-de-selección-que-acompaña-a-l1) y [auditoría](../tests/python-pilot-audit.test.ts) |
+| [L2 · Compatibilidad y transición](https://github.com/nshh1dev/itera/pull/40) | Se ensayaron la preparación parcial, el archivo de 224 actividades, la interrupción, el reintento y la instalación limpia. Una colisión detiene el cambio y los aprobados históricos no habilitan prácticas nuevas. Pasaron 670 pruebas locales y la compilación. La transición solo se aplicó en memoria. | [Ensayo y límites](#ensayo-l2-con-datos-ficticios) |
 
 ### Guías de apoyo
 
