@@ -184,10 +184,10 @@ test("Progreso prioriza continuidad e historial sin perder archivos, páginas o 
       }
       assert.equal(await (await read("envio", "intento")).json(), "# envío");
       userId = "otra";
-      for (const type of ["borrador", "intento"]) {
-        assert.equal((await read("anterior", type)).status, 404);
+      for (const [id, type] of [["anterior", "borrador"], ["retirado", "borrador"], ["envio", "intento"]]) {
+        assert.equal((await read(id, type)).status, 404);
         signedIn = false;
-        assert.equal((await read("anterior", type)).status, 401);
+        assert.equal((await read(id, type)).status, 401);
         signedIn = true;
       }
     });
