@@ -94,6 +94,22 @@ Resolver mide finalización de práctica, no dominio. La interfaz evita interpre
 los intentos, la ayuda consultada o las barras de avance como una evaluación de
 conocimientos.
 
+## Leer el resultado en el taller
+
+«Ver código enviado» muestra la copia del intento, incluidos los archivos de un
+proyecto, sin sustituir el borrador. La barra de resultados indica si coincide
+con el editor, incluso mientras se evalúa o al desplazarse por una salida larga.
+Al terminar, la copia queda en memoria. Si se recupera solo el identificador del
+intento, se indica que no hay copia en vez de atribuir el resultado al editor.
+
+En un fallo visible, el resumen señala la primera comprobación que revisar antes
+de mostrar las salidas completas. Por ejemplo, si se imprime un espacio en lugar
+de un salto de línea, indica la línea, la columna y ambos caracteres. Un error de
+Python se explica antes del detalle técnico. Si solo fallan pruebas ocultas, se
+propone probar otra entrada válida sin sugerir una causa. Si la salida coincide
+pero falta aplicar un concepto, se explica qué pide el ejercicio. Una evaluación
+interrumpida no califica el código.
+
 ## Repasos, práctica y diario
 
 Inicio sugiere un repaso y Progreso muestra hasta tres. Un ejercicio resuelto

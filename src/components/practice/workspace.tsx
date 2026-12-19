@@ -129,10 +129,10 @@ function WorkspaceReady(props: Props) {
   const grid = useRef<HTMLDivElement>(null);
   const editorColumn = useRef<HTMLDivElement>(null);
   const execution = useExecution({ key: executionKey, variantId: props.variantId });
-  const { result, busy } = execution;
+  const { result, busy, request } = execution;
   const error = busy ? "" : execution.error;
   const executionNotice = [busy ? execution.error : "", execution.storageError].filter(Boolean).join(" ");
-  const [executedCode, setExecutedCode] = useState<string | null>(execution.pending?.request?.files ? JSON.stringify(execution.pending.request.files) : execution.pending?.request?.code ?? null);
+  const codeChanged = !!request && (request.files ? !sameProjectFiles(request.files, projectFiles) : request.code !== code);
   const [hintCount, setHintCount] = useState(0);
   function revealHint() {
     setHintCount(hintCount + 1);
@@ -274,8 +274,7 @@ function WorkspaceReady(props: Props) {
     showSection("results");
     setResultsCollapsed(false);
     resultsPanel.current?.scrollTo({ top: 0 });
-    const codeKey = props.project ? JSON.stringify(projectFilesRef.current) : codeRef.current;
-    if (execution.start(props.project ? "" : codeRef.current, mode, props.project ? cloneProjectFiles(projectFilesRef.current) : undefined, custom)) setExecutedCode(codeKey);
+    execution.start(props.project ? "" : codeRef.current, mode, props.project ? projectFilesRef.current : undefined, custom);
   }
 
   async function loadSolution() {
@@ -434,7 +433,11 @@ function WorkspaceReady(props: Props) {
             <Button aria-describedby="execution-help" className="min-w-0 flex-1 whitespace-normal px-2 text-xs [&_svg]:hidden min-[380px]:[&_svg]:block sm:flex-none sm:px-3" loading={busy} disabled={recovery.pending || projectRecovery.pending || (!props.project && !code.trim())} onClick={()=>execute("submit")}><Check data-icon="inline-start" />Comprobar solución</Button>
           </div>
           {!resultsCollapsed && <div role="separator" aria-label="Ajustar altura de resultados" aria-orientation="horizontal" aria-valuenow={resultsHeight} aria-valuemin={140} aria-valuemax={400} aria-valuetext={`${resultsHeight} píxeles`} tabIndex={0} className="panel-resizer hidden h-[7px] shrink-0 cursor-row-resize items-center justify-center min-[1200px]:flex" onKeyDown={event=>{if(event.key==="ArrowUp"||event.key==="ArrowDown"){event.preventDefault();resultSize.step(event.key==="ArrowUp"?20:-20);}}} onPointerDown={event=>event.currentTarget.setPointerCapture(event.pointerId)} onPointerMove={event=>{if(event.currentTarget.hasPointerCapture(event.pointerId)&&editorColumn.current){const rect=editorColumn.current.getBoundingClientRect();resultSize.move(rect.bottom-event.clientY);}}} onPointerUp={event=>{resultSize.finish();event.currentTarget.releasePointerCapture(event.pointerId);}} onLostPointerCapture={resultSize.finish} onPointerCancel={resultSize.finish}><GripHorizontal className="size-3 text-muted-foreground" /></div>}
-           <div ref={resultsPanel} id="workspace-results" data-collapsed={resultsCollapsed} className={cn("workspace-results min-[1200px]:block",mobileTab !== "results" && "hidden")}><Results result={result} busy={busy} error={error} notice={executionNotice} nextHref={props.nextHref ?? backHref} nextLabel={props.nextHref ? "Siguiente ejercicio" : props.pathSlug ? "Volver a la ruta" : "Volver a ejercicios"} collapsed={resultsCollapsed} onToggle={toggleResults} runtimeMode={props.runtimeMode} />{executedCode !== null && executedCode !== (props.project ? JSON.stringify(projectFiles) : code) && (result || error) && <p className={cn("px-5 pb-4 text-xs text-muted-foreground", resultsCollapsed && "min-[1200px]:hidden")}>Has editado el código desde la última ejecución. Vuelve a comprobarlo.</p>}</div>
+           <div ref={resultsPanel} id="workspace-results" data-collapsed={resultsCollapsed} className={cn("workspace-results min-[1200px]:block",mobileTab !== "results" && "hidden")}>
+             <Results result={result} request={request} codeChanged={codeChanged} busy={busy} error={error} notice={executionNotice}
+               nextHref={props.nextHref ?? backHref} nextLabel={props.nextHref ? "Siguiente ejercicio" : props.pathSlug ? "Volver a la ruta" : "Volver a ejercicios"}
+               collapsed={resultsCollapsed} onToggle={toggleResults} runtimeMode={props.runtimeMode} />
+           </div>
         </div>
       </div>
     </main>

@@ -6,7 +6,7 @@ type Context = { variantId: string; diagnosticItemId?: string };
 export type ExecutionRequest = Context & ({ code: string; files?: never } | { files: ProjectFile[]; code?: never }) & { mode: "examples" | "submit" | "tests" | "custom"; custom?: PracticeCase; idempotencyKey: string };
 type PendingExecution = { version: 1; request?: ExecutionRequest; id?: string; uncertain?: boolean };
 type Storage = Pick<globalThis.Storage, "getItem" | "setItem" | "removeItem">;
-type State = { pending: PendingExecution | null; result: ExecutionResult | null; error: string; storageError: string; completed: number };
+type State = { pending: PendingExecution | null; result: ExecutionResult | null; completedRequest?: ExecutionRequest; error: string; storageError: string; completed: number };
 
 export function readPendingExecution(raw: string | null, context: Context): PendingExecution | null {
   if (!raw) return null;
@@ -16,8 +16,8 @@ export function readPendingExecution(raw: string | null, context: Context): Pend
     const value = JSON.parse(raw) as PendingExecution;
     if (value.version !== 1 || (value.id !== undefined && (typeof value.id !== "string" || !/^[\w-]{1,100}$/.test(value.id)))) return null;
     const request = value.request;
-    const validFiles = isValidProjectFileList(request?.files);
-    const validCode = typeof request?.code === "string" && request.code.length > 0 && request.code.length <= 30000;
+    const validFiles = request?.code === undefined && isValidProjectFileList(request?.files);
+    const validCode = request?.files === undefined && typeof request?.code === "string" && request.code.length > 0 && request.code.length <= 30000;
     if (request && (request.variantId !== context.variantId || request.diagnosticItemId !== context.diagnosticItemId || validCode === validFiles || (request.mode === "tests" && !validFiles) || !["examples", "submit", "tests", "custom"].includes(request.mode) || (request.mode === "custom" ? !isPracticeCase(request.custom) || validFiles || !!request.diagnosticItemId : !!request.custom) || typeof request.idempotencyKey !== "string" || !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(request.idempotencyKey))) return null;
     return request || value.id ? { version: 1, request, id: value.id, uncertain: !!request && !value.id } : null;
   } catch { return null; }
@@ -66,14 +66,14 @@ export function createExecutionTracker(options: Context & { key: string; storage
       try {
         const raw = options.storage().getItem(options.key);
         const existing = readPendingExecution(raw, options);
-        if (existing) { update({ pending: existing, error: "Recuperando el intento pendiente, sin enviar el código actual." }); return false; }
+        if (existing) { update({ pending: existing, result: null, completedRequest: undefined, error: "Recuperando el intento pendiente, sin enviar el código actual." }); return false; }
         if (raw) { update({ error: "El seguimiento anterior no es válido. Revisa los intentos recientes antes de iniciar otro." }); return false; }
       } catch { update({ error: "No se ha enviado el programa: habilita el almacenamiento del navegador y vuelve a intentarlo." }); return false; }
       if (files ? code.length > 0 || !isValidProjectFileList(files) : !code.trim() || mode === "tests") { update({ error: "La instantánea del intento no es válida." }); return false; }
       const pending: PendingExecution = { version: 1, request: { variantId: options.variantId, ...(options.diagnosticItemId ? { diagnosticItemId: options.diagnosticItemId } : {}), ...(files ? { files: files.map(file => ({ ...file })) } : { code }), mode, ...(custom ? { custom } : {}), idempotencyKey: crypto.randomUUID() } };
       // Si no podemos persistir ANTES del POST, no creamos un intento irrecuperable.
       if (!persist(pending)) { update({ error: "No se ha enviado el programa. Habilita el almacenamiento y vuelve a intentarlo." }); return false; }
-      failures = 0; update({ pending, result: null, error: "" }); return true;
+      failures = 0; update({ pending, result: null, completedRequest: undefined, error: "" }); return true;
     },
     async step() {
       const pending = state.pending;
@@ -100,7 +100,11 @@ export function createExecutionTracker(options: Context & { key: string; storage
           update({ pending: accepted, error: "" }); persist(accepted);
         } else {
           if (payload.id !== pending.id || !["RUNNING", "PASSED", "FAILED", "ERROR"].includes(payload.status) || !Array.isArray(payload.results)) throw new Error("Respuesta de evaluación incompleta.");
-          if (payload.status !== "RUNNING") { finish({ result: payload, error: "", completed: state.completed + 1 }); return; }
+          if (payload.status !== "RUNNING") {
+            // Solo en memoria: al recuperar por id puede no haber copia del envío.
+            finish({ result: payload, completedRequest: pending.request, error: "", completed: state.completed + 1 });
+            return;
+          }
           update({ error: "" });
         }
         failures = 0;

@@ -235,6 +235,10 @@
 .workspace-mobile-tabs button { min-height: 44px; min-width: 0; flex: 1; border-radius: 10px; padding: 8px 4px; font-size: .8125rem; color: var(--tonal-foreground); }
 .workspace-mobile-tabs button[aria-pressed="true"] { color: var(--foreground); }
 .results-toolbar { background: var(--surface-inset); }
+.workspace-results .results-toolbar { position: sticky; top: 52px; z-index: 5; }
+@media (width < 1200px) {
+  .workspace-results :focus-visible { scroll-margin-top: 9rem; }
+}
 .panel-resizer { position: relative; touch-action: none; }
 .panel-resizer:hover, .panel-resizer:focus-visible { background: color-mix(in srgb, var(--primary) 15%, var(--background)); }
 .panel-resizer:focus-visible { position: relative; z-index: 1; outline-offset: -2px; }
@@ -358,7 +362,8 @@
   .workspace-code { display: flex; min-height: 240px; flex: 1; flex-direction: column; }
   .editor-region { height: auto; min-height: 140px; flex: 1; }
   .workspace-results { flex-shrink: 0; height: var(--results-height, 180px); max-height: min(40dvh, 400px); overflow-y: auto; }
-  .workspace-results[data-collapsed="true"] { height: 42px; }
+  .workspace-results .results-toolbar { top: 0; }
+  .workspace-results[data-collapsed="true"] { height: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; }

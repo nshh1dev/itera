@@ -56,6 +56,7 @@ test("un GET temporal, una sesión caducada y una consulta inexistente no habili
   await tracker.step();
   assert.equal(tracker.getSnapshot().pending, null);
   assert.equal(tracker.getSnapshot().result?.id, "intento");
+  assert.equal(tracker.getSnapshot().completedRequest, undefined);
   assert.equal(tracker.getSnapshot().error, "");
   assert.equal(values.has(key), false);
   assert.deepEqual(urls, Array(4).fill("/api/executions/intento"));
@@ -98,6 +99,24 @@ test("un fallo al limpiar no oculta el resultado ni reevalúa tras recargar", as
   assert.match(tracker.getSnapshot().storageError, /resultado está disponible/);
   const reloaded = createExecutionTracker(options); await reloaded.step();
   assert.equal(gets, 2);
+});
+
+test("el resultado recuperado conserva todos los archivos enviados, aunque se editen o cambie la pestaña", async () => {
+  const { tracker, options, values } = fixture(async (_url, init) => init?.method === "POST" ? json({ id: "intento" }, 202) : json(done));
+  const otherTab = createExecutionTracker(options);
+  const files = [{ path: "main.py", content: "import datos" }, { path: "datos.py", content: "n = 1" }];
+  assert.ok(tracker.start("", "submit", files));
+  files[1].content = "n = 2";
+  await tracker.step();
+  assert.equal(otherTab.start("", "examples", files), false);
+  await otherTab.step();
+  const snapshot = otherTab.getSnapshot();
+  assert.equal(snapshot.completedRequest?.mode, "submit");
+  assert.equal(snapshot.completedRequest?.files?.[1].content, "n = 1");
+  assert.equal(values.has(key), false);
+  assert.ok(otherTab.start("", "examples", files));
+  assert.equal(otherTab.getSnapshot().completedRequest, undefined);
+  assert.equal(otherTab.getSnapshot().pending?.request?.files?.[1].content, "n = 2");
 });
 
 test("el rechazo explícito de una primera petición libera el envío sin reintentar", async () => {
@@ -158,6 +177,9 @@ test("aísla cuenta y contexto y relee un intento abierto antes de crear otro", 
   tracker.start("original", "submit");
   const raw = values.get(key)!;
   assert.ok(readPendingExecution(raw, context));
+  const damaged = JSON.parse(raw);
+  damaged.request.files = "no es una lista";
+  assert.equal(readPendingExecution(JSON.stringify(damaged), context), null);
   assert.equal(readPendingExecution(raw, { variantId: "ajena" }), null);
   assert.equal(readPendingExecution(raw, { ...context, diagnosticItemId: "diagnóstico" }), null);
   assert.equal(createExecutionTracker({ ...options, key: "otra-cuenta" }).getSnapshot().pending, null);

@@ -1,3 +1,6 @@
+import { firstDifference, firstTextDifference } from "./json-diff";
+import type { ExecutionResult, RuntimeMode, TestResult } from "./types";
+
 export function executionFeedback(status: string, error = "") {
   if (status === "timeout") return "El programa tardó demasiado. Revisa si un bucle termina y si puedes evitar trabajo repetido.";
   if (status === "assertion") return "Una aserción de tus pruebas propias falló. Revisa su entrada, el resultado obtenido y el esperado.";
@@ -15,4 +18,55 @@ export function executionFeedback(status: string, error = "") {
   if (/error TS\d+/.test(error)) return "TypeScript no pudo compilar el programa. Revisa los tipos y la línea indicada antes de volver a ejecutar.";
   if (status === "runtime") return "El programa se detuvo antes de terminar. Revisa el detalle del error y los datos de este ejemplo.";
   return "Compara el resultado esperado con el obtenido y sigue los valores paso a paso.";
+}
+
+export function visibleDifference(test: TestResult, mode: RuntimeMode) {
+  if (!test.visible || test.passed || test.status !== "wrong") return null;
+  if (test.actual !== undefined && test.expected !== undefined) {
+    const diff = mode === "FUNCTION" ? firstDifference(test.expected, test.actual)
+      : typeof test.actual === "string" ? firstTextDifference(String(test.expected ?? ""), test.actual) : null;
+    if (diff) return diff.message;
+  }
+  // Los archivos se comparan literalmente, sin normalizar como la salida de consola.
+  if (!test.actualFiles) return null;
+  for (const file of test.expectedFiles ?? []) {
+    const actual = test.actualFiles.find(item => item.path === file.path);
+    if (!actual) return `Falta el archivo «${file.path}».`;
+    if (actual.content !== file.content) return `El contenido de «${file.path}» no coincide con el esperado.`;
+  }
+  const extra = test.actualFiles.find(file => !test.expectedFiles?.some(item => item.path === file.path));
+  return extra ? `No se esperaba el archivo «${extra.path}».` : null;
+}
+
+export function executionSummary(result: ExecutionResult, mode: RuntimeMode, diagnostic: boolean) {
+  if (result.status === "ERROR") return {
+    title: "La evaluación se interrumpió.",
+    detail: "Este intento no cuenta como incorrecto. Puedes volver a intentarlo.",
+  };
+  const failure = result.results.find(test => test.visible && !test.passed);
+  if (result.status === "PASSED") {
+    if (result.mode === "tests") return { title: "Tus pruebas terminaron correctamente.", detail: "Esto no comprueba la cobertura ni guarda progreso." };
+    if (result.mode === "custom") return { title: "Coincide con tu predicción.", detail: "El caso personal no guarda progreso." };
+    if (result.mode === "examples") return { title: "Los ejemplos funcionan.", detail: "Usa «Comprobar solución» para evaluar todos los casos y completar el ejercicio." };
+    return diagnostic
+      ? { title: "Reto de diagnóstico superado.", detail: "Este resultado orienta tu recomendación; no completa el ejercicio de práctica." }
+      : { title: "Un paso más. Ejercicio resuelto.", detail: "Tu progreso está guardado." };
+  }
+  if (!failure && result.results.some(test => !test.visible && !test.passed)) return {
+    title: "No se superaron todas las pruebas ocultas.",
+    detail: "Relee la consigna. Elige otra entrada válida, calcula a mano qué debería salir y compáralo con lo que hace tu código.",
+  };
+  if (!failure && result.mode === "submit" && result.message && result.passedCount === result.totalCount) return {
+    title: "La salida coincide; falta aplicar el concepto.",
+    detail: result.message.replace(/^La salida coincide\. /, ""),
+  };
+  if (!failure) return { title: "Revisa tu solución.", detail: "Compara el resultado con lo que pide la consigna." };
+
+  const location = result.results.filter(test => test.visible).length > 1 ? ` · Comprobación ${failure.index}` : "";
+  const difference = visibleDifference(failure, mode);
+  if (difference) return { title: `Primera diferencia${location}`, detail: difference };
+  const title = failure.status === "runtime" ? "Error de Python"
+    : failure.status === "timeout" ? "Límite de tiempo"
+    : failure.status === "assertion" ? "Falló una aserción" : "Revisa el resultado";
+  return { title: title + location, detail: executionFeedback(failure.status, failure.error) };
 }

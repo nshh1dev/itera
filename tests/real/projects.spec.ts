@@ -4,7 +4,7 @@ import { hashPassword } from "better-auth/crypto";
 import { test, expect } from "@playwright/test";
 import { Prisma, PrismaClient } from "../../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { languages } from "../../src/lib/types";
+import { availableLanguages } from "../../src/lib/types";
 import { validateProjectDefinition, validateProjectSolution } from "../../src/lib/project";
 import { postAuth } from "../e2e/auth-request";
 import { openSimpleEditor } from "../workspace";
@@ -121,7 +121,8 @@ test("administración: guardar y publicar otra versión conserva proyecto y expe
   await page.getByRole("button", { name: "Guardar versión", exact: true }).click();
   await expect.poll(() => db.exerciseVersion.count({ where: { exerciseId: exercise.id } })).toBe(2);
   const saved = await db.exerciseVersion.findFirstOrThrow({ where: { exerciseId: exercise.id }, orderBy: { number: "desc" }, include: { variants: { include: { tests: { orderBy: { order: "asc" } } } } } });
-  for (const language of languages) {
+  expect(saved.variants.map(variant => variant.language)).toEqual(availableLanguages);
+  for (const language of availableLanguages) {
     const actual = saved.variants.find(variant => variant.language === language)!;
     const expected = variants.find(variant => variant.language === language)!;
     expect(actual.project).toEqual(expected.project);

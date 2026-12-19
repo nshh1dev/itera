@@ -65,6 +65,65 @@ test("PROGRAM muestra la primera diferencia solo de casos visibles y conserva la
   assert.equal((html.match(/Primera diferencia/g) ?? []).length, 1);
 });
 
+test("el envío se identifica durante y después de evaluar, sin volcar código en el panel", () => {
+  const request = { variantId: "ejercicio", code: "print('solo en la copia')", mode: "submit" as const, idempotencyKey: "clave" };
+  const result: ExecutionResult = { id: "intento", mode: "submit", status: "FAILED", passedCount: 0, totalCount: 1, results: [visible] };
+  for (const busy of [true, false]) {
+    for (const codeChanged of [true, false]) {
+      const html = renderToStaticMarkup(createElement(Results, {
+        result: busy ? null : result, runtimeMode: "PROGRAM", request, codeChanged, busy, error: "",
+      }));
+      assert.match(html, /Ver código enviado/);
+      assert.match(html, codeChanged ? /El editor tiene cambios/ : /Coincide con el editor/);
+      assert.doesNotMatch(html, /solo en la copia|Sin copia del código enviado/);
+    }
+  }
+});
+
+test("la primera diferencia precede incluso a las salidas largas de comprobaciones anteriores", () => {
+  const prefix = "listo\n".repeat(2000);
+  const html = render([
+    { ...visible, passed: true, status: "passed", expected: prefix, actual: prefix, output: prefix },
+    { ...visible, index: 2, expected: prefix + "salir", actual: prefix + "volver", output: prefix + "volver" },
+    { ...visible, index: 3 },
+  ]);
+  assert.match(html, /Primera diferencia · Comprobación 2/);
+  assert.match(html, /línea 2001, columna 1/);
+  assert.ok(html.indexOf("línea 2001") < html.indexOf(prefix));
+  assert.ok(html.includes(prefix + "volver"));
+  assert.match(html, /línea 2, columna 2/);
+});
+
+test("un fallo solo oculto orienta sin exponer la causa ni los datos del caso", () => {
+  const success = { ...visible, passed: true, status: "passed" as const, expected: visible.actual };
+  for (const status of ["runtime", "timeout", "wrong"] as const) {
+    const html = render([success, { ...visible, visible: false, index: 2, status, error: "NameError: secreto",
+      input: "entrada-secreta", actual: "secreto", output: "secreto", expectedFiles: [{ path: "secreto", content: "secreto" }] }]);
+    assert.match(html, /Relee la consigna/);
+    assert.doesNotMatch(html, /secret|Primera diferencia|Error de Python|Límite de tiempo|falta aplicar el concepto/);
+  }
+});
+
+test("si el texto coincide, el resumen distingue los archivos que faltan o difieren literalmente", () => {
+  const file = { path: "aviso.txt", content: "listo\n" };
+  const project = { ...visible, expected: visible.actual, expectedFiles: [file] };
+  assert.match(render([{ ...project, actualFiles: [] }]), /Falta el archivo «aviso.txt»/);
+  assert.match(render([{ ...project, actualFiles: [{ ...file, content: "listo" }] }]), /contenido de «aviso.txt» no coincide/);
+  assert.match(render([{ ...project, actualFiles: [file, { ...file, path: "otro.txt" }] }]), /No se esperaba el archivo «otro.txt»/);
+});
+
+test("un error de Python se explica antes del detalle; una interrupción no califica el código", () => {
+  const html = render([{ ...visible, status: "runtime", error: "NameError: name 'plazas' is not defined" }]);
+  assert.match(html, /Error de Python/);
+  assert.ok(html.indexOf("No se reconoce un nombre") >= 0 && html.indexOf("No se reconoce un nombre") < html.indexOf("Detalle del error"));
+  const interrupted = renderToStaticMarkup(createElement(Results, {
+    result: { id: "anterior", status: "ERROR", mode: "submit", passedCount: 0, totalCount: 4, results: [] }, busy: false, error: "",
+  }));
+  assert.match(interrupted, /Sin copia del código enviado/);
+  assert.match(interrupted, /no cuenta como incorrecto/);
+  assert.doesNotMatch(interrupted, /0 \/ 4|Error de Python|Primera diferencia|Coincide con el editor/);
+});
+
 test("no explica diferencias de salida en aciertos, errores de proceso o resultados ausentes", () => {
   for (const change of [{ passed: true, status: "passed" as const }, { status: "runtime" as const }, { status: "timeout" as const }, { actual: undefined }]) {
     assert.doesNotMatch(render([{ ...visible, ...change }]), /Primera diferencia/);

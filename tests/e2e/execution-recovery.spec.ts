@@ -74,6 +74,14 @@ async function uncertainConnection(page: Page) {
   return network;
 }
 
+async function reloadWithFailedQuery(page: Page) {
+  const failed = page.waitForResponse(response => response.url().includes("/api/executions/") && response.status() === 503);
+  await page.reload();
+  await failed;
+  // El taller explica el reintento, no reproduce el mensaje interno del servidor.
+  await expect(page.getByRole("status").filter({ hasText: "Conservamos el intento" })).toBeVisible();
+}
+
 test("recarga y consulta fallida conservan una única reserva y la instantánea original de práctica", async ({ page, account }) => {
   await page.goto(exerciseUrl); await openSimpleEditor(page);
   const editor = page.getByRole("textbox", { name: "Editor sencillo de Python" });
@@ -84,10 +92,10 @@ test("recarga y consulta fallida conservan una única reserva y la instantánea 
   await expect(page.getByRole("status").filter({ hasText: "Conservamos el intento" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Ejecutar ejemplos", exact: true })).toBeDisabled();
   await editor.fill("def solve(data):\n    return 202\n");
+  await expect(page.getByText("El editor tiene cambios", { exact: true })).toBeVisible();
   expect(await db.submission.count({ where: { userId: account.userId } })).toBe(1);
   network.loseResponse = false;
-  await page.reload();
-  await expect(page.getByRole("status").filter({ hasText: "Consulta temporalmente interrumpida" })).toBeVisible();
+  await reloadWithFailedQuery(page);
   await expect(page.getByRole("button", { name: "Comprobar solución", exact: true })).toBeDisabled();
   expect(network.bodies.length).toBeGreaterThanOrEqual(2);
   for (const body of network.bodies) expect(body).toEqual(network.bodies[0]);
@@ -98,6 +106,10 @@ test("recarga y consulta fallida conservan una única reserva y la instantánea 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.evaluate(() => document.documentElement.classList.add("dark"));
   await page.getByRole("button", { name: "Resultados", exact: true }).click();
+  await page.getByRole("button", { name: "Ver código enviado" }).click();
+  const sent = page.getByRole("dialog", { name: "Código enviado" });
+  await expect(sent.locator("pre")).toHaveText(original);
+  await sent.getByRole("button", { name: "Cerrar" }).click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: ".local/screenshots/execution-recovery-dark-mobile.png", animations: "disabled" });
   network.failQueries = false;
@@ -132,7 +144,18 @@ test("al salir del repaso se recupera el envío sin sustituir el borrador ni rep
   await expect(run).toBeDisabled();
   network.failQueries = false;
   await expect(run).toBeEnabled();
-  await expect(page.getByText(/Has editado el código desde la última ejecución/)).toBeVisible();
+  await expect(page.getByText("El editor tiene cambios", { exact: true })).toBeVisible();
+  const sentCode = page.getByRole("button", { name: "Ver código enviado" });
+  const panel = page.locator("#workspace-results");
+  await panel.evaluate(node => { node.scrollTop = node.scrollHeight; });
+  expect(await panel.evaluate(node => node.scrollTop)).toBeGreaterThan(0);
+  await expect(sentCode).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText("El editor tiene cambios", { exact: true })).toBeInViewport({ ratio: 1 });
+  await sentCode.press("Enter");
+  await expect(page.getByRole("dialog", { name: "Código enviado" }).locator("pre")).toHaveText(review);
+  await page.keyboard.press("Escape");
+  await expect(sentCode).toBeFocused();
+  await expect(editor).toHaveValue(draft);
   expect(network.bodies).toHaveLength(1);
   expect(network.bodies[0].code).toBe(review);
   expect(await db.submission.findMany({ where: { userId }, select: { code: true } })).toEqual([{ code: review }]);
@@ -149,8 +172,7 @@ test("el diagnóstico recupera su petición perdida sin duplicar ni completar pr
   await expect(page.getByRole("status").filter({ hasText: "Conservamos el intento" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Siguiente reto", exact: true })).toBeDisabled();
   network.loseResponse = false;
-  await page.reload();
-  await expect(page.getByRole("status").filter({ hasText: "Consulta temporalmente interrumpida" })).toBeVisible();
+  await reloadWithFailedQuery(page);
   await expect(page.getByRole("button", { name: "Terminar sin continuar", exact: true })).toBeDisabled();
   expect(network.bodies.length).toBeGreaterThanOrEqual(2);
   for (const body of network.bodies) expect(body).toEqual(network.bodies[0]);
@@ -208,17 +230,29 @@ test("sin persistencia previa no envía; un rechazo explícito permite corregir 
 });
 
 test("la reconciliación real conserva TypeScript con presupuesto pendiente y caduca los interrumpidos", async ({ page, account }) => {
-  const variant = await db.exerciseVariant.findUniqueOrThrow({ where: { id: account.variantId }, select: { version: { select: { variants: { where: { language: "typescript" }, select: { id: true } } } } } });
-  const common = { userId: account.userId, mode: "submit", code: "No se ejecuta: registro temporal de reconciliación", createdAt: new Date(Date.now() - 150000) };
-  const long = await db.submission.create({ data: { ...common, variantId: variant.version.variants[0].id, totalCount: 10, idempotencyKey: randomUUID() } });
-  const short = await db.submission.create({ data: { ...common, variantId: account.variantId, totalCount: 3, idempotencyKey: randomUUID() } });
-  const running = await page.request.get(`/api/executions/${long.id}`);
-  expect(running.ok()).toBe(true);
-  expect((await running.json()).status).toBe("RUNNING");
-  expect((await db.submission.findUniqueOrThrow({ where: { id: short.id } })).status).toBe("ERROR");
-  await db.submission.update({ where: { id: long.id }, data: { createdAt: new Date(Date.now() - 600000) } });
-  const expired = await page.request.get(`/api/executions/${long.id}`);
-  expect(expired.ok()).toBe(true);
-  expect(await expired.json()).toMatchObject({ status: "ERROR", results: [], message: "La evaluación se interrumpió. No cuenta como un resultado incorrecto; puedes volver a intentarlo." });
-  expect(await db.progress.count({ where: { userId: account.userId } })).toBe(0);
+  // Simular un envío histórico sin añadir variantes al recorrido publicado de Python.
+  const legacy = await db.exercise.create({ data: {
+    slug: `reconciliacion-${randomUUID()}`, category: "Prueba", order: 20000, published: false,
+    versions: { create: {
+      title: "Versión histórica", description: "Prueba de caducidad", statement: "No se ejecuta",
+      level: "BEGINNER", minutes: 5, constraints: [], hints: [],
+      variants: { create: { language: "typescript", starter: "", solution: "", explanation: "" } },
+    } },
+  }, include: { versions: { include: { variants: true } } } });
+  try {
+    const common = { userId: account.userId, mode: "submit", code: "No se ejecuta: registro temporal de reconciliación", createdAt: new Date(Date.now() - 150000) };
+    const long = await db.submission.create({ data: { ...common, variantId: legacy.versions[0].variants[0].id, totalCount: 10, idempotencyKey: randomUUID() } });
+    const short = await db.submission.create({ data: { ...common, variantId: account.variantId, totalCount: 3, idempotencyKey: randomUUID() } });
+    const running = await page.request.get(`/api/executions/${long.id}`);
+    expect(running.ok()).toBe(true);
+    expect((await running.json()).status).toBe("RUNNING");
+    expect((await db.submission.findUniqueOrThrow({ where: { id: short.id } })).status).toBe("ERROR");
+    await db.submission.update({ where: { id: long.id }, data: { createdAt: new Date(Date.now() - 600000) } });
+    const expired = await page.request.get(`/api/executions/${long.id}`);
+    expect(expired.ok()).toBe(true);
+    expect(await expired.json()).toMatchObject({ status: "ERROR", results: [], message: "La evaluación se interrumpió. No cuenta como un resultado incorrecto; puedes volver a intentarlo." });
+    expect(await db.progress.count({ where: { userId: account.userId } })).toBe(0);
+  } finally {
+    await db.exercise.delete({ where: { id: legacy.id } });
+  }
 });

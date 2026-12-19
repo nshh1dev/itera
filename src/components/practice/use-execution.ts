@@ -26,5 +26,6 @@ export function useExecution(options: { key: string; variantId: string; diagnost
 
   useEffect(() => { if (state.completed) router.refresh(); }, [state.completed, router]);
 
-  return { ...state, busy: active, start: tracker.start };
+  const request = state.pending ? state.pending.request : state.completedRequest;
+  return { ...state, request, busy: active, start: tracker.start };
 }

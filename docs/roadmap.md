@@ -1,10 +1,10 @@
 # Itera · Plan de lógica de programación y práctica continua
 
-**Plan unificado · 18 de diciembre de 2026 · Revisión L2**
+**Plan unificado · 18 de diciembre de 2026 · Revisión 8**
 
 **Itera enseña lógica de programación.** Las cuatro rutas usan Python para resolver problemas paso a paso. Con «Un reto más» se podrá seguir practicando lo aprendido durante el recorrido y después de terminarlo.
 
-**Siguiente entrega · 8. Entender el resultado.** Usar errores de los [diez retos piloto](#5-primer-lote-piloto-los-primeros-diez-retos) para que el alumno pueda identificar qué código se evaluó y localizar la primera diferencia visible. El [ensayo de transición](#ensayo-l2-con-datos-ficticios) mantiene vigente el [recorrido publicado de 224 actividades y 57 módulos](recorrido-python.md).
+**Siguiente entrega · 9. Corregir y volver a probar.** Facilitar el regreso desde Resultados y las pistas al código sin perder el archivo activo, el cursor ni el borrador. El [ensayo de transición](#ensayo-l2-con-datos-ficticios) mantiene vigente el [recorrido publicado de 224 actividades y 57 módulos](recorrido-python.md).
 
 **Guía de lectura**
 
@@ -19,7 +19,6 @@ Las filas indican el orden de trabajo. Los números identifican mejoras del tall
 
 | Fase | Entrega pendiente | Qué debe poder comprobarse al cerrarla |
 | --- | --- | --- |
-| 8 | **Entender el resultado.** Usar errores del piloto para mejorar la lectura del taller. | Se reconoce qué código se evaluó y si se ha editado, incluso con salida larga. Se destaca la primera diferencia visible. Un fallo solo oculto invita a revisar la consigna sin revelar datos ni adivinar la causa. Se distinguen error de Python, concepto pendiente e interrupción. |
 | 9 | **Corregir y volver a probar.** Facilitar el regreso desde Resultados y las pistas al código. | En ambos editores, con teclado y móvil, se conservan archivo activo, cursor y borrador. El siguiente intento se identifica con su código. Evitar controles redundantes. |
 | L3 | **Desde cero.** Completar decisiones, límites y sala de lectura sobre el piloto revisado. | El alumno tiene ocasión de transferir una regla a otra situación. Documentar qué variantes de orden, estado y fronteras son válidas con cada antecedente. |
 | L4 | **Construye tus bases.** Repetición, secuencias, estado y ascensor. | Cubrir cero vueltas, último elemento, repetidos, rechazo seguido de una orden válida y transferencia de la cuenta atrás. Distinguir total, conteo y episodio. |
@@ -648,6 +647,7 @@ Registro histórico de la experiencia de práctica y del recorrido. Las cifras s
 | [L0.1 · Unificar la planificación](https://github.com/nshh1dev/itera/pull/38) | Se integraron el recorrido y «Un reto más» en un único plan. Pasaron las diez comprobaciones documentales y se verificaron los 49 bloques, los diez retos piloto y los enlaces históricos. La selección automática se ensayará en L1 con ejemplos en papel. | [Criterios de autoría](#8-contrato-de-autoría-y-evaluación) y [entrenamiento](#9-un-reto-más) |
 | [L1 · Piloto editorial](https://github.com/nshh1dev/itera/pull/39) | Diez retos y tres muestras de práctica con 24 casos. Se ensayaron los saltos de bloque, la cuenta atrás y los subtotales. Pasaron 666 pruebas locales y la compilación. Quedan la revisión en el taller, Piston y la observación con principiantes. | [Fichas](#5-primer-lote-piloto-los-primeros-diez-retos), [ensayo de selección](#ensayo-de-selección-que-acompaña-a-l1) y [auditoría](../tests/python-pilot-audit.test.ts) |
 | [L2 · Compatibilidad y transición](https://github.com/nshh1dev/itera/pull/40) | Se ensayaron la preparación parcial, el archivo de 224 actividades, la interrupción, el reintento y la instalación limpia. Una colisión detiene el cambio y los aprobados históricos no habilitan prácticas nuevas. Pasaron 670 pruebas locales y la compilación. La transición solo se aplicó en memoria. | [Ensayo y límites](#ensayo-l2-con-datos-ficticios) |
+| [8 · Entender el resultado](https://github.com/nshh1dev/itera/pull/41) | El taller identifica el envío y los cambios del editor. Los diez errores del piloto produjeron siete diferencias de salida y tres avisos de concepto pendiente. Pasaron 676 pruebas locales, la compilación, 25 recorridos con doble HTTP, 12 con Piston real y 12 pruebas del adaptador real. La selección no cubre todo el catálogo. | [Lectura del resultado](learning-experience.md#leer-el-resultado-en-el-taller) y [casos de prueba](../tests/text-diff.test.ts) |
 
 ### Guías de apoyo
 
