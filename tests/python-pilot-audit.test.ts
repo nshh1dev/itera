@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
+import { logicCalculations } from "../prisma/python-logic-calculations";
 import { logicPilot, pilotSamples } from "../prisma/python-logic-pilot";
 import { conceptMessages, satisfiesConcept } from "../src/lib/concept-validation";
 import { editorialSchema } from "../src/lib/editorial";
@@ -8,9 +9,10 @@ import { executionSummary } from "../src/lib/execution-feedback";
 import { pythonConceptParser } from "../src/server/execution/concept-parsers";
 import { judgeProgram } from "../src/server/execution/judge";
 
-const entries = [...logicPilot, ...pilotSamples];
+const route = [...logicPilot, ...logicCalculations];
+const entries = [...route, ...pilotSamples];
 
-test("L1: las fichas cumplen el contrato de programa y solo recuperan decisiones anteriores de la ruta", () => {
+test("L1 y L3.1: las fichas cumplen el contrato de programa y solo recuperan decisiones anteriores de la ruta", () => {
   const previous = new Map<string, string>();
   for (const entry of entries) {
     for (const id of entry.requires) assert.ok(previous.has(id), `${entry.id} requiere ${id}`);
@@ -23,9 +25,11 @@ test("L1: las fichas cumplen el contrato de programa y solo recuperan decisiones
       prerequisiteSlugs: entry.requires.map(slug), commonErrors: [entry.commonError], constraints: [],
       python: { starter: entry.starter, solution: entry.solution, explanation: entry.explanation },
     });
-    if (logicPilot.includes(entry)) previous.set(entry.id, entry.title);
+    if (route.includes(entry)) previous.set(entry.id, entry.title);
   }
-  assert.equal(previous.size, 10);
+  assert.deepEqual([...previous.keys()], [3, 3, 4, 5, 5, 6].flatMap((count, block) =>
+    Array.from({ length: count }, (_, step) => `A0${block + 1}.${step + 1}`),
+  ));
   assert.equal(new Set(entries.map(entry => entry.id)).size, entries.length);
 });
 
@@ -41,7 +45,36 @@ test("L1: los ensayos exigen evidencia de cada decisión, incluso al saltar A02"
   assert.deepEqual(samplesAfter(["A03.4"]), []);
 });
 
-test("L1: ambas soluciones pasan, la plantilla se ejecuta y un error plausible falla por salida o concepto", () => {
+test("L3.1: los repasos distinguen lectura propia, conservación y agrupación al saltar prácticas", () => {
+  const reviewAfter = (completed: string[]) => logicCalculations
+    .filter(entry => entry.trainable && completed.includes(entry.id) && entry.requires.every(id => completed.includes(id)))
+    .map(entry => entry.id);
+  const order = route.map(entry => entry.id);
+  assert.deepEqual(reviewAfter(order), logicCalculations.map(entry => entry.id).filter(id => id !== "A05.1"));
+  for (const [missing, blocked, available] of [
+    ["A04.4", "A04.5", "A04.3"], ["A05.2", "A05.4", "A04.5"],
+    ["A05.3", "A05.5", "A05.4"], ["A06.5", "A06.6", "A06.4"],
+  ]) {
+    const reviews = reviewAfter(order.filter(id => id !== missing));
+    assert.ok(!reviews.includes(blocked), `${blocked} sin ${missing}`);
+    assert.ok(reviews.includes(available), available);
+  }
+});
+
+test("L3.1: el cierre descuenta la reserva una vez, incluso cuando cubre a todos", () => {
+  const closing = logicCalculations.at(-1)!;
+  const coverage = new Set<string>();
+  for (const { input, expected } of closing.tests) {
+    const [teams, starters, substitutes, stock] = input.split("\n").map(Number);
+    const players = teams * starters + teams * substitutes;
+    assert.ok(stock >= 0 && stock <= players);
+    assert.equal(Number(expected) + stock, players);
+    coverage.add(stock === 0 ? "ninguno" : stock === players ? "todos" : "parte");
+  }
+  assert.deepEqual(coverage, new Set(["ninguno", "parte", "todos"]));
+});
+
+test("L1 y L3.1: ambas soluciones pasan, la plantilla se ejecuta y un error plausible falla por salida o concepto", () => {
   // Solo programas fijos del repositorio. Cada ejecución recibe una entrada y un ámbito nuevos.
   const kinds = ["solution", "alternative", "starter", "mistake"] as const;
   const runner = `import contextlib, io, json, sys
@@ -77,12 +110,13 @@ print(json.dumps(results))`;
       const concept = !entry.conceptRule || satisfiesConcept(program, entry.conceptRule);
       assert.equal(passes && concept, kind === "solution" || kind === "alternative", `${entry.id}: ${kind}`);
 
-      if (kind !== "mistake" || !logicPilot.includes(entry)) continue;
+      if (kind === "starter") assert.ok(cases.some(item => item.visible && !item.passed), entry.id);
+      if (kind !== "mistake" || !route.includes(entry)) continue;
       const message = passes && entry.conceptRule ? conceptMessages[entry.conceptRule] : null;
       const summary = executionSummary({
         id: entry.id, mode: "submit", status: "FAILED", results: cases, passedCount, totalCount: cases.length, message,
       }, "PROGRAM", false);
-      if (["A02.2", "A03.2", "A03.4"].includes(entry.id)) {
+      if (["A02.2", "A03.2", "A03.4", "A05.1"].includes(entry.id)) {
         assert.match(summary.title, /falta aplicar el concepto/, entry.id);
         assert.equal(`La salida coincide. ${summary.detail}`, message);
       } else {
