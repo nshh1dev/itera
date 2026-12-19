@@ -4,7 +4,7 @@ import type { ActivityType } from "../src/lib/types";
 // Fuentes editoriales L1, independientes de pythonCatalog y de la instalación.
 // Identificadores locales al piloto. Cada antecedente señala una decisión
 // practicada, no una línea que la plantilla ya trae escrita.
-type Pilot = {
+export type Pilot = {
   id: string; title: string; minutes: number; activityType: ActivityType;
   requires: string[]; skill: string; family: string; variant: string;
   grade: 1 | 2 | 3; trainable: boolean;
@@ -15,9 +15,9 @@ type Pilot = {
   mistake: string; commonError: string; exitQuestion: string;
 };
 
-const fixed = (expected: string) => [{ input: "", expected, visible: true }];
-const example = (input: string, expected: string) => ({ input, expected, visible: true });
-const hidden = (input: string, expected: string) => ({ input, expected, visible: false });
+export const fixed = (expected: string) => [{ input: "", expected, visible: true }];
+export const example = (input: string, expected: string) => ({ input, expected, visible: true });
+export const hidden = (input: string, expected: string) => ({ input, expected, visible: false });
 
 export const logicPilot: Pilot[] = [
   {

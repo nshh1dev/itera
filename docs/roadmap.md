@@ -1,10 +1,10 @@
 # Itera · Plan de lógica de programación y práctica continua
 
-**Plan unificado · 18 de diciembre de 2026 · Revisión 9**
+**Plan unificado · 19 de diciembre de 2026 · Revisión 10**
 
 **Itera enseña lógica de programación.** Las cuatro rutas usan Python para resolver problemas paso a paso. Con «Un reto más» se podrá seguir practicando lo aprendido durante el recorrido y después de terminarlo.
 
-**Siguiente entrega · L3. Desde cero.** Completar el trabajo sobre decisiones, límites y sala de lectura a partir de los [diez retos piloto](#5-primer-lote-piloto-los-primeros-diez-retos). El [ensayo de transición](#ensayo-l2-con-datos-ficticios) mantiene vigente el [recorrido publicado de 224 actividades y 57 módulos](recorrido-python.md).
+**Siguiente entrega · L3.2. Desde cero.** Practicar decisiones y límites (A07–A10) a partir de [los cálculos por pasos](#l31--antes-y-después-entradas-y-cálculos). Después, integrar las reglas en la sala de lectura (L3.3). El [ensayo de transición](#ensayo-l2-con-datos-ficticios) mantiene vigente el [recorrido publicado de 224 actividades y 57 módulos](recorrido-python.md).
 
 **Guía de lectura**
 
@@ -19,7 +19,8 @@ Las filas indican el orden de trabajo. Los números identifican mejoras del tall
 
 | Fase | Entrega pendiente | Qué debe poder comprobarse al cerrarla |
 | --- | --- | --- |
-| L3 | **Desde cero.** Completar decisiones, límites y sala de lectura sobre el piloto revisado. | El alumno tiene ocasión de transferir una regla a otra situación. Documentar qué variantes de orden, estado y fronteras son válidas con cada antecedente. |
+| L3.2 | **Desde cero · A07–A10.** Decisiones y límites. | Contrastar igualdad, extremos y excepciones. Documentar qué variantes de frontera son válidas con cada antecedente. |
+| L3.3 | **Desde cero · A11.** Sala de lectura y revisión de la ruta. | Transferir la regla de admisión a otro contexto y comprobar qué se conserva tras un rechazo. |
 | L4 | **Construye tus bases.** Repetición, secuencias, estado y ascensor. | Cubrir cero vueltas, último elemento, repetidos, rechazo seguido de una orden válida y transferencia de la cuenta atrás. Distinguir total, conteo y episodio. |
 | L5 | **Conecta las ideas.** Descomposición, varios estados y ludoteca. | Antes del proyecto hay prácticas de actualización por clave, copias, rechazo, separación de reglas y recuperación de estado. Identificar prácticas breves que puedan entrenarse de forma aislada. |
 | L6 | **Ve un paso más allá.** Estrategias opcionales y expedición de rescate. | Para cada estrategia hay un problema pequeño, una alternativa comprensible y un contraejemplo. Ningún reto de esta ruta se supone practicado por haber completado C. |
@@ -252,6 +253,38 @@ Ensayo sobre fichas, sin selector. En E1 se repiten pasos aptos ya resueltos. Pa
 | Hasta A03.4 · Datos con nombre | Elegir los datos útiles y combinar dos aportes. | Actualizar un estado, usar una condición o procesar listas. | **V03:** entran 2 y 3 por puertas distintas. Con capacidad de 10 o de 20 siguen entrando 5. Las tres lecturas vienen dadas. |
 
 **Salto de A01 a A03.** Con ambos bloques resueltos pero sin A02, ofrecer A03.3 para elegir un dato o V01 para ordenar. Descartar V02 y V03: falta la práctica de calcular una suma en A02.2, incluso si se resolvió A03.4 por separado. Con solo A03.4 no hay muestra compatible. «Más difícil» no elimina requisitos. Tras A01.3, si ya se está construyendo la secuencia y no hay otro grado superior compatible, ofrecer repaso o el siguiente paso de ruta.
+
+### L3.1 · Antes y después, entradas y cálculos
+
+Las [fichas A04–A06](../prisma/python-logic-calculations.ts) continúan A03.4. Identificadores locales, familias en versión 1 y tiempos estimados. La última columna indica cómo recuperar la decisión, no variantes ya generadas. Cambiar solo cifras o nombres cuenta como repaso.
+
+| Paso | Decisión y apoyo | Prueba a mano y contraste | Variante o repaso |
+| --- | --- | --- | --- |
+| A04.1 | Distinguir un valor nuevo de un aporte. Las lecturas y los avisos vienen dados. | Pasar de la vía 3 a la 5 no lleva a la 8. También puede bajar. | Cambiar el orden de los avisos solo tras A04.4. |
+| A04.2 | Reutilizar el valor anterior a la derecha de `=`. | Con 4 y 2 quedan 6; si no llega nadie siguen 4. | Contrastar con el reemplazo de A04.1. |
+| A04.3 | Descontar una cantidad sin invertir los papeles. Se explica `-`. | De 7 se prestan 2: quedan 5. Prestar las 7 deja cero. | Recuperar con lectura propia en A05.4. |
+| A04.4 | Reparar la copia tardía. Los dos avisos se dan al final. | De 5 a 8: informar 8 y 5, no dos veces 8. | Mover la copia solo si todavía está disponible el dato inicial. |
+| A04.5 | Sin avisos preparados, reconstruir un cambio y conservar el origen. | De 9 se usan 4: quedan 5 y había 9. Sin uso coinciden. | Cambiar consumo por llegada con A04.2. Retomar en A08 al conservar el valor sin actuar. |
+| A05.1 | Cambiar solo un dato de prueba y reparar una actualización fija. | Con 3 y dos más son 5; con 6 son 8. | Ensayo manual, fuera del sorteo. Recuperar el mismo cambio en A05.2. |
+| A05.2 | Sustituir el dato local por una lectura numérica. Se mantiene la actualización. | Partir de 3 o 6 da 5 u 8 sin editar el programa. | Otra cantidad inicial; no exigir dos lecturas todavía. |
+| A05.3 | Distinguir una etiqueta de una cantidad. | El código `007` debe conservar tres cifras, aunque `125` no revele el fallo. | Conservar otros códigos de ancho fijo. No pedir formato nuevo. |
+| A05.4 | Escribir dos lecturas en orden para una resta conocida. | De 10 se ocupan 3 o 10: quedan 7 o 0. Invertirlos solo se nota en el primer caso. | Variar ocupación sin superar la capacidad. Retomar antes de A11. |
+| A05.5 | Elegir la lectura de cada línea y construir ambos avisos. | Para `023` y 4, conservar `023` y entregar 6. Otro código no altera la cantidad. | Cambiar el orden de entrada manteniendo la salida solo con A05.3 y A05.4. |
+| A06.1 | Descartar una parte ya incluida en un total. | Con 8 plazas y 5 viajeros quedan 3, viajen 2 o 4 menores. | Si el último dato solo cuenta adultos, recuperar la suma de A03.4 antes de descontar. |
+| A06.2 | Pasar de grupos iguales a `*` con las lecturas dadas. | 3 grupos de 4 dan 12; uno solo da 4. | Variar el número de grupos, incluido cero. |
+| A06.3 | Construir un subtotal y usarlo con unidades sueltas. | Dos cajas de 3 dan 6; con 4 sueltas hay 10. Sin cajas siguen las sueltas. | Quitar el primer aviso tras practicar el subtotal. |
+| A06.4 | Corregir un cargo que se repite por unidad. | Un artículo de 5 más 2 cuesta 7. Tres cuestan 17, no 21. | Cambiar cargo por rebaja con A04.3 y sin importes negativos. |
+| A06.5 | Distinguir lo que pertenece a cada grupo. Se explica la prioridad de `*`. | Dos mesas con 3 y 1 plazas cada una dan 8, no 7. Con una coinciden. | Alternar con A06.4: una plaza por mesa o una en toda la sala. |
+| A06.6 | Reunir por grupo y descontar una vez sin receta. Solo se dan las lecturas. | Tres equipos de 2 y 1 necesitan 9 petos. Con 2 ya disponibles faltan 7. | Variar la reserva hasta cubrir todo. A07 podrá preguntar si alcanza antes de calcular lo que falta. |
+
+| Decisión | Explicación | Con apoyo | Construcción propia | Recuperación |
+| --- | --- | --- | --- | --- |
+| Sustituir o actualizar | A04.1–2 | A04.2–3 | A04.5 | A05.1 recupera el aumento y A05.4 la resta. |
+| Conservar un valor inicial | A04.4 | A04.4 | A04.5 | A08–A10 retomarán qué conservar al rechazar una acción. |
+| Leer cantidades y códigos | A05.2–3 | A05.2–3 | A05.4 para dos cantidades, A05.5 para tipos distintos | A06 vuelve a dar las lecturas para aislar el cálculo. |
+| Separar lo repetido de lo único | A06.2 | A06.3–5 | A06.6 | A07 podrá recuperar el subtotal con el cálculo preparado al estrenar comparaciones. |
+
+**Límite de la evidencia.** El juez observa las salidas, no cómo se guardó una copia ni si se usaron paréntesis. En A05.1 comprueba una actualización (`update`), no el cambio manual de dato. Para un repaso exigir el paso resuelto y sus antecedentes: A04.5 no acredita lectura propia, A05.4 no acredita conservar ceros y A06.4 no basta para reagrupar en A06.6. Saltar una práctica no bloquea la ruta.
 
 ## 6. Ejemplos de progresión
 
@@ -648,6 +681,7 @@ Registro histórico de la experiencia de práctica y del recorrido. Las cifras s
 | [L2 · Compatibilidad y transición](https://github.com/nshh1dev/itera/pull/40) | Se ensayaron la preparación parcial, el archivo de 224 actividades, la interrupción, el reintento y la instalación limpia. Una colisión detiene el cambio y los aprobados históricos no habilitan prácticas nuevas. Pasaron 670 pruebas locales y la compilación. La transición solo se aplicó en memoria. | [Ensayo y límites](#ensayo-l2-con-datos-ficticios) |
 | [8 · Entender el resultado](https://github.com/nshh1dev/itera/pull/41) | El taller identifica el envío y los cambios del editor. Los diez errores del piloto produjeron siete diferencias de salida y tres avisos de concepto pendiente. Pasaron 676 pruebas locales, la compilación, 25 recorridos con doble HTTP, 12 con Piston real y 12 pruebas del adaptador real. La selección no cubre todo el catálogo. | [Lectura del resultado](learning-experience.md#leer-el-resultado-en-el-taller) y [casos de prueba](../tests/text-diff.test.ts) |
 | [9 · Corregir y volver a probar](https://github.com/nshh1dev/itera/pull/42) | En ambos editores se pudo consultar una pista, ejecutar, volver al archivo activo y corregir la selección con una tecla. Se contrastaron las dos copias enviadas. Pasaron 676 pruebas locales, la compilación, 31 recorridos E2E, 7 con Piston real y 12 pruebas del adaptador. El tacto se simuló en Chromium. | [Ayuda del editor](editor-help.md) y [recorridos multarchivo](../tests/real/projects.spec.ts) |
+| [L3.1 · Desde cero: A04–A06](https://github.com/nshh1dev/itera/pull/43) | 16 retos con 35 ejemplos y 44 casos ocultos. Piston ejecutó los 79 casos con la referencia, la alternativa, la plantilla y el error previsto, además de comprobar `update` en A05.1. Pasaron las 12 pruebas del adaptador y cuatro recorridos de navegador, tres con Piston. Los recorridos cubren el taller existente, no la edición nueva. Sin instalación ni observación con principiantes. | [Matriz](#l31--antes-y-después-entradas-y-cálculos) y [auditoría](../tests/python-pilot-audit.test.ts) |
 
 ### Guías de apoyo
 
