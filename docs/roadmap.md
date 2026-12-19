@@ -1,10 +1,10 @@
 # Itera · Plan de lógica de programación y práctica continua
 
-**Plan unificado · 19 de diciembre de 2026 · Revisión 11**
+**Plan unificado · 19 de diciembre de 2026 · Revisión 12**
 
 **Itera enseña lógica de programación.** Las cuatro rutas usan Python para resolver problemas paso a paso. Con «Un reto más» se podrá seguir practicando lo aprendido durante el recorrido y después de terminarlo.
 
-**Siguiente entrega · L3.3. Desde cero.** Integrar [las decisiones y los límites](#l32--decisiones-y-límites) en la sala de lectura (A11), probar la transferencia a una carga y revisar la ruta completa. El [ensayo de transición](#ensayo-l2-con-datos-ficticios) mantiene vigente el [recorrido publicado de 224 actividades y 57 módulos](recorrido-python.md).
+**Siguiente entrega · L4. Construye tus bases.** Retomar el recuento de [plazas libres de A11.1](#l33--sala-de-lectura-y-cierre-de-desde-cero) para pasar de mostrar un número a entregarlo a otro cálculo (B01). Después, introducir la repetición y el estado paso a paso. El [ensayo de transición](#ensayo-l2-con-datos-ficticios) mantiene vigente el [recorrido publicado de 224 actividades y 57 módulos](recorrido-python.md).
 
 **Guía de lectura**
 
@@ -19,7 +19,6 @@ Las filas indican el orden de trabajo. Los números identifican mejoras del tall
 
 | Fase | Entrega pendiente | Qué debe poder comprobarse al cerrarla |
 | --- | --- | --- |
-| L3.3 | **Desde cero · A11.** Sala de lectura y revisión de la ruta. | Transferir la regla de admisión a otro contexto y comprobar qué se conserva tras un rechazo. |
 | L4 | **Construye tus bases.** Repetición, secuencias, estado y ascensor. | Cubrir cero vueltas, último elemento, repetidos, rechazo seguido de una orden válida y transferencia de la cuenta atrás. Distinguir total, conteo y episodio. |
 | L5 | **Conecta las ideas.** Descomposición, varios estados y ludoteca. | Antes del proyecto hay prácticas de actualización por clave, copias, rechazo, separación de reglas y recuperación de estado. Identificar prácticas breves que puedan entrenarse de forma aislada. |
 | L6 | **Ve un paso más allá.** Estrategias opcionales y expedición de rescate. | Para cada estrategia hay un problema pequeño, una alternativa comprensible y un contraejemplo. Ningún reto de esta ruta se supone practicado por haber completado C. |
@@ -324,6 +323,29 @@ Las [fichas A07–A10](../prisma/python-logic-decisions.ts) mantienen las lectur
 | Combinar y priorizar | A10.1–3 | A10.3 y A10.5 | A10.4 y A10.7 | A11 retomará la prioridad del rechazo. |
 
 **Límites del repaso.** Para repetir un paso se pide el propio paso y cada antecedente de `requires`. Resolver A09.5 aislado no acredita reparar una rama inaccesible. No introducir una excepción prioritaria sin A09.3 ni dar por practicada la conservación del saldo por producir un aviso correcto. La predicción de A07.5 es voluntaria. El juez comprueba las salidas, no si se empleó una palabra concreta de Python ni cómo se encontró el ejemplo. Las variantes de esta tabla son propuestas, no un selector activo.
+
+### L3.3 · Sala de lectura y cierre de Desde cero
+
+[Cinco fichas de A11](../prisma/python-logic-reading-room.ts), con identificadores locales, familias en versión 1 y tiempos estimados. Cada programa se puede empezar por separado. Los cuatro primeros hitos comparten un límite de 12 plazas, pero no una ejecución ni un borrador. El último cambia de contexto y de respuesta.
+
+| Paso | Decisión y apoyo | Contraste a mano | Repaso o transferencia |
+| --- | --- | --- | --- |
+| A11.1 | Calcular las plazas libres con un solo dato, incluida la lectura propia. | Con 9 ocupadas quedan 3. Con 12 quedan 0. | Recupera A05.4 y A06.1. B01 puede conservar esta regla y cambiar solo cómo se entrega el número. |
+| A11.2 | Reparar la comparación. Se dan las lecturas, las plazas libres y los dos avisos. | Con 9 ocupadas caben 2 y 3; 4 deben esperar. | Repasar el máximo de A07.4. Cambiar la ocupación sin confundir el límite total con los sitios disponibles. |
+| A11.3 | Corregir una entrada parcial. Se pide la ocupación **después** del intento. | Con 9 ocupadas, si llegan 3 quedan 12 ocupadas. Si llegan 4 siguen siendo 9. | Recupera A08.6 y A10.7. Contrastar una sala llena desde el principio con un rechazo que deja plazas libres. |
+| A11.4 | Construir el aviso de la sala sin preguntas ni cálculos preparados. | Desde 9, los grupos de 2, 3 y 4 dan `disponible`, `completa` y `esperar`. Desde 12, incluso una persona espera. | Integra la clasificación de A09.5 y la prioridad de A10.5. Hito de proyecto fuera del sorteo; los pasos breves permiten repasar por separado. |
+| A11.5 | Resolver una carga con capacidad variable y responder con el espacio libre final, sin receta. | Con capacidad 15 y 11 ocupadas, cargas de 3, 4 y 5 dejan 1, 0 y 4 libres. | Se recupera A11.3 cambiando qué se mide. No se exige A11.4 para repasar: no se elige entre tres mensajes. |
+
+**Revisión de los 11 bloques.** Las matrices de [A01–A03](#5-primer-lote-piloto-los-primeros-diez-retos), [A04–A06](#l31--antes-y-después-entradas-y-cálculos) y [A07–A10](#l32--decisiones-y-límites) distinguen las decisiones tomadas por la persona de la mecánica ya escrita. Estas son las transiciones que afectan al cierre:
+
+| Tramo | Evidencia anterior y retirada del apoyo | Qué no se puede inferir |
+| --- | --- | --- |
+| A01–A03 → A04 | A01.3 ordena avisos, A02.2 calcula y A03.4 usa dos nombres. A04.1 conserva las lecturas y cambia el significado del segundo dato: sustituir, no sumar. | Consultar un valor no acredita saber leerlo desde fuera. |
+| A04–A06 → A07 | A04.5 distingue inicio y saldo. A05.4 escribe dos lecturas y resta; A06.1 descarta una cantidad ya incluida. A07.3 recupera el torneo con el subtotal dado para aislar la igualdad. | No exigir multiplicación, lectura de códigos ni agrupación en el proyecto solo porque ya se vieron. |
+| A07–A08 → A09–A10 | A07.5 separa alcanzar de superar; A08.4 construye dos caminos y A08.6 conserva tras rechazar. A09.5 compara un total con la meta. A10.5 y A10.7 ensayan prioridad y rechazo por separado. | Un aviso correcto puede ocultar un saldo incorrecto. A10.6 y A11.3 lo hacen observable. |
+| A10 → A11 → B01 | Primero se recuperan el cálculo y la decisión, después se comprueba el estado y finalmente se retira la estructura. La carga cambia la capacidad y la salida. En B01 volver a un solo dato antes de introducir una función. | A11.4 no prueba que se haya guardado el estado ni A11.5 que se sepan escribir tres lecturas. B01 aún no está redactado. |
+
+La ruta queda en **55 pasos**, frente a la estimación inicial de 60–80. No se añadieron repeticiones para alcanzar la cifra: con los mismos datos se practican por separado decisión, efecto y aviso, y la transferencia cambia el resultado solicitado. Las tres muestras V01–V03 no cuentan. La [auditoría](../tests/python-pilot-audit.test.ts) comprueba los antecedentes y la evaluación, no la comprensión ni la duración real. Falta observar con principiantes si persiste alguna dificultad al retirar las ayudas.
 
 ## 6. Ejemplos de progresión
 
@@ -722,6 +744,7 @@ Registro histórico de la experiencia de práctica y del recorrido. Las cifras s
 | [9 · Corregir y volver a probar](https://github.com/nshh1dev/itera/pull/42) | En ambos editores se pudo consultar una pista, ejecutar, volver al archivo activo y corregir la selección con una tecla. Se contrastaron las dos copias enviadas. Pasaron 676 pruebas locales, la compilación, 31 recorridos E2E, 7 con Piston real y 12 pruebas del adaptador. El tacto se simuló en Chromium. | [Ayuda del editor](editor-help.md) y [recorridos multarchivo](../tests/real/projects.spec.ts) |
 | [L3.1 · Desde cero: A04–A06](https://github.com/nshh1dev/itera/pull/43) | 16 retos con 35 ejemplos y 44 casos ocultos. Piston ejecutó los 79 casos con la referencia, la alternativa, la plantilla y el error previsto, además de comprobar `update` en A05.1. Pasaron las 12 pruebas del adaptador y cuatro recorridos de navegador, tres con Piston. Los recorridos cubren el taller existente, no la edición nueva. Sin instalación ni observación con principiantes. | [Matriz](#l31--antes-y-después-entradas-y-cálculos) y [auditoría](../tests/python-pilot-audit.test.ts) |
 | [L3.2 · Desde cero: A07–A10](https://github.com/nshh1dev/itera/pull/44) | 24 retos con 80 ejemplos y 86 casos ocultos. Se contrastaron ambas soluciones con un cálculo independiente en las 847.440 combinaciones válidas de los dominios enteros. Piston ejecutó los 166 casos con los cuatro programas de cada ficha. Pasaron 12 pruebas del adaptador y cuatro recorridos del taller existente. Sin activación ni observación con principiantes. | [Matriz](#l32--decisiones-y-límites) y [auditoría](../tests/python-pilot-audit.test.ts) |
+| [L3.3 · Desde cero: A11 y revisión](https://github.com/nshh1dev/itera/pull/45) | Cinco retos cierran los 11 bloques. Se comprobaron ambas soluciones de cada hito de A11 en todo su dominio. En la ruta completa, 55 retos y 305 casos (145 visibles, 160 ocultos) dieron 1.220 ejecuciones y 20 comprobaciones de concepto en Piston. Pasaron las 12 pruebas del adaptador y cuatro recorridos del taller existente. Sin activación ni validación con principiantes. | [Proyecto y revisión de la ruta](#l33--sala-de-lectura-y-cierre-de-desde-cero) y [auditoría](../tests/python-pilot-audit.test.ts) |
 
 ### Guías de apoyo
 

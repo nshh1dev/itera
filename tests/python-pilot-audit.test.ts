@@ -3,14 +3,15 @@ import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { logicCalculations } from "../prisma/python-logic-calculations";
 import { logicDecisions } from "../prisma/python-logic-decisions";
-import { logicPilot, pilotSamples } from "../prisma/python-logic-pilot";
+import { logicPilot, pilotSamples, type Pilot } from "../prisma/python-logic-pilot";
+import { logicReadingRoom } from "../prisma/python-logic-reading-room";
 import { conceptMessages, satisfiesConcept } from "../src/lib/concept-validation";
 import { editorialSchema } from "../src/lib/editorial";
 import { executionSummary } from "../src/lib/execution-feedback";
 import { pythonConceptParser } from "../src/server/execution/concept-parsers";
 import { judgeProgram } from "../src/server/execution/judge";
 
-const route = [...logicPilot, ...logicCalculations, ...logicDecisions];
+const route = [...logicPilot, ...logicCalculations, ...logicDecisions, ...logicReadingRoom];
 const entries = [...route, ...pilotSamples];
 
 test("Desde cero: las fichas cumplen el contrato de programa y solo recuperan decisiones anteriores de la ruta", () => {
@@ -28,10 +29,20 @@ test("Desde cero: las fichas cumplen el contrato de programa y solo recuperan de
     });
     if (route.includes(entry)) previous.set(entry.id, entry.title);
   }
-  assert.deepEqual([...previous.keys()], [3, 3, 4, 5, 5, 6, 6, 6, 5, 7].flatMap((count, block) =>
+  assert.deepEqual([...previous.keys()], [3, 3, 4, 5, 5, 6, 6, 6, 5, 7, 5].flatMap((count, block) =>
     Array.from({ length: count }, (_, step) => `A${String(block + 1).padStart(2, "0")}.${step + 1}`),
   ));
   assert.equal(new Set(entries.map(entry => entry.id)).size, entries.length);
+});
+
+test("Desde cero: cada programa con entrada ofrece un contraste público y no repite casos", () => {
+  for (const { id, tests } of route) {
+    assert.equal(new Set(tests.map(item => item.input)).size, tests.length, id);
+    if (tests.some(item => item.input !== "")) {
+      const examples = tests.filter(item => item.visible);
+      assert.ok(new Set(examples.map(item => item.expected)).size >= 2, id);
+    }
+  }
 });
 
 test("L1: los ensayos exigen evidencia de cada decisión, incluso al saltar A02", () => {
@@ -47,17 +58,18 @@ test("L1: los ensayos exigen evidencia de cada decisión, incluso al saltar A02"
 });
 
 test("Desde cero: saltar una práctica excluye solo los repasos que la necesitan", () => {
-  const batches = [...logicCalculations, ...logicDecisions];
-  const reviewAfter = (completed: string[]) => batches
+  const reviewAfter = (completed: string[]) => route
     .filter(entry => entry.trainable && completed.includes(entry.id) && entry.requires.every(id => completed.includes(id)))
     .map(entry => entry.id);
   const order = route.map(entry => entry.id);
-  assert.deepEqual(reviewAfter(order), batches.map(entry => entry.id).filter(id => id !== "A05.1"));
+  assert.deepEqual(reviewAfter(order), order.filter(id => !["A01.1", "A05.1", "A11.4"].includes(id)));
+  assert.ok(reviewAfter(order.filter(id => id !== "A11.4")).includes("A11.5"), "La carga no exige los tres avisos de la sala");
   for (const [missing, blocked, available] of [
     ["A04.4", "A04.5", "A04.3"], ["A05.2", "A05.4", "A04.5"],
     ["A05.3", "A05.5", "A05.4"], ["A06.5", "A06.6", "A06.4"],
     ["A07.5", "A08.3", "A08.2"], ["A08.6", "A10.6", "A08.5"],
     ["A09.3", "A10.5", "A09.5"], ["A10.6", "A10.7", "A10.4"],
+    ["A10.7", "A11.3", "A11.2"], ["A11.3", "A11.5", "A11.1"],
   ]) {
     const reviews = reviewAfter(order.filter(id => id !== missing));
     assert.ok(!reviews.includes(blocked), `${blocked} sin ${missing}`);
@@ -109,9 +121,10 @@ test("L3.2: ambas meriendas y el reparto prueban las cuatro combinaciones de req
   }
 });
 
-test("Desde cero: ambas soluciones pasan, la plantilla se ejecuta y un error plausible falla por salida o concepto", () => {
-  // Solo programas fijos del repositorio. Cada ejecución recibe una entrada y un ámbito nuevos.
-  const kinds = ["solution", "alternative", "starter", "mistake"] as const;
+type ProgramKind = "solution" | "alternative" | "starter" | "mistake";
+
+// Solo programas fijos del repositorio. Cada ejecución recibe una entrada y un ámbito nuevos.
+function runPrograms(exercises: Pilot[], kinds: readonly ProgramKind[]): [string[], unknown][] {
   const runner = `import contextlib, io, json, sys
 entries, kinds = json.load(sys.stdin)
 results = []
@@ -130,10 +143,59 @@ for entry in entries:
         results.append([outputs, json.loads(parsed.getvalue())])
 print(json.dumps(results))`;
   const run = spawnSync(process.env.PYTHON_BIN || "python", ["-c", runner], {
-    input: JSON.stringify([entries, kinds]), encoding: "utf8", timeout: 15000,
+    input: JSON.stringify([exercises, kinds]), encoding: "utf8", timeout: 15000,
   });
   assert.equal(run.status, 0, run.stderr || String(run.error));
-  const results: [string[], unknown][] = JSON.parse(run.stdout);
+  return JSON.parse(run.stdout);
+}
+
+test("A11: ambas soluciones respetan la admisión completa y el estado en todo el dominio", () => {
+  // Oráculo de auditoría, no casos adicionales para el alumno. Cada intento empieza de cero.
+  const [free, admission, occupancy, notice, cart] = logicReadingRoom.map(() => new Map<string, string>());
+  for (let before = 0; before <= 12; before++) {
+    free.set(String(before), String(12 - before));
+    for (let group = 1; group <= 12; group++) {
+      const input = `${before}\n${group}`;
+      const admitted = before + group <= 12 ? group : 0;
+      const after = before + admitted;
+      admission.set(input, admitted ? "entrar" : "esperar");
+      occupancy.set(input, String(after));
+      notice.set(input, !admitted ? "esperar" : after === 12 ? "completa" : "disponible");
+    }
+  }
+  for (let capacity = 1; capacity <= 20; capacity++) {
+    for (let used = 0; used <= capacity; used++) {
+      for (let load = 1; load <= 20; load++) {
+        const after = used + load > capacity ? used : used + load;
+        cart.set(`${capacity}\n${used}\n${load}`, String(capacity - after));
+      }
+    }
+  }
+  const domains = [free, admission, occupancy, notice, cart];
+  const exhaustive = logicReadingRoom.map((entry, index) => {
+    const domain = domains[index];
+    for (const item of entry.tests) assert.equal(item.expected, domain.get(item.input), entry.id);
+    if (entry.id === "A11.4") {
+      const examples = entry.tests.filter(item => item.visible).map(item => item.input);
+      for (const input of ["9\n2", "9\n3", "9\n4", "12\n1"]) assert.ok(examples.includes(input));
+    }
+    return { ...entry, tests: Array.from(domain, ([input, expected]) => ({ input, expected, visible: false })) };
+  });
+  const kinds = ["solution", "alternative"] as const;
+  const results = runPrograms(exhaustive, kinds);
+  for (const [i, entry] of exhaustive.entries()) {
+    for (const [j, kind] of kinds.entries()) {
+      const [outputs] = results[i * kinds.length + j];
+      for (const [order, item] of entry.tests.entries()) {
+        assert.equal(outputs[order].trimEnd(), item.expected, `${entry.id}: ${kind}, caso ${order + 1}`);
+      }
+    }
+  }
+});
+
+test("Desde cero: ambas soluciones pasan, la plantilla se ejecuta y un error plausible falla por salida o concepto", () => {
+  const kinds = ["solution", "alternative", "starter", "mistake"] as const;
+  const results = runPrograms(entries, kinds);
   for (const [i, entry] of entries.entries()) {
     for (const [j, kind] of kinds.entries()) {
       const [outputs, program] = results[i * kinds.length + j];
