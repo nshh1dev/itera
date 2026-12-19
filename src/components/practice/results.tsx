@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { Check, CircleX, Loader2, Terminal, LockKeyhole, ArrowRight, Info, ChevronDown, ChevronUp, FileCode2 } from "lucide-react";
+import { Check, CircleX, Loader2, Terminal, LockKeyhole, ArrowRight, Info, ChevronDown, ChevronUp, FileCode2, Undo2 } from "lucide-react";
 import { memo, useId } from "react";
 import type { ExecutionResult, Json, RuntimeMode } from "@/lib/types";
 import type { ExecutionRequest } from "@/lib/execution-tracker";
@@ -39,10 +39,10 @@ function SentCode({ request, changed }: { request: ExecutionRequest; changed: bo
 type ResultsProps = {
   result: ExecutionResult | null; request?: ExecutionRequest; codeChanged?: boolean;
   busy: boolean; error: string; notice?: string; nextHref?: string; nextLabel?: string;
-  collapsed?: boolean; onToggle?: () => void; runtimeMode?: RuntimeMode; diagnostic?: boolean;
+  collapsed?: boolean; onToggle?: () => void; onReturnToCode?: () => void; runtimeMode?: RuntimeMode; diagnostic?: boolean;
 };
 
-export const Results = memo(function Results({ result, request, codeChanged = false, busy, error, notice, nextHref, nextLabel = "Practicar un ejercicio relacionado", collapsed = false, onToggle, runtimeMode = "FUNCTION", diagnostic = false }: ResultsProps) {
+export const Results = memo(function Results({ result, request, codeChanged = false, busy, error, notice, nextHref, nextLabel = "Practicar un ejercicio relacionado", collapsed = false, onToggle, onReturnToCode, runtimeMode = "FUNCTION", diagnostic = false }: ResultsProps) {
   const contentId = useId();
   const summary = result && !busy && !error ? executionSummary(result, runtimeMode, diagnostic) : null;
   const visible = result?.status === "ERROR" ? [] : result?.results.filter(test => test.visible) ?? [];
@@ -57,10 +57,15 @@ export const Results = memo(function Results({ result, request, codeChanged = fa
   const count = busy ? "Evaluando…" : error ? "No se pudo ejecutar" : !result ? "Sin ejecuciones"
     : result.status === "ERROR" ? "Sin calificación" : result.mode === "tests" ? "Archivo de pruebas"
     : result.mode === "custom" ? "Caso personal" : `${result.passedCount} / ${result.totalCount} pruebas`;
-  return <section aria-label="Resultados de ejecución">
+  return <section className="@container" aria-label="Resultados de ejecución">
     <div className="results-toolbar flex min-h-[42px] flex-wrap items-center gap-x-2 px-4 text-xs font-medium">
       <Terminal className="size-3.5 text-muted-foreground" aria-hidden="true" />Resultados
       <span className="mr-auto font-normal text-muted-foreground">{count}</span>
+      {onReturnToCode && !collapsed && (busy || result || error) && <button type="button"
+        className="hidden min-h-9 items-center gap-1 px-1 text-primary-text underline-offset-4 hover:underline min-[1200px]:inline-flex"
+        onClick={onReturnToCode} aria-controls="workspace-code" aria-keyshortcuts="Escape" title="Volver al código (Esc)">
+        <Undo2 className="size-4" aria-hidden="true" /><span className="@max-[40rem]:sr-only">Volver al código</span>
+      </button>}
       {!error && (request ? <SentCode request={request} changed={codeChanged} /> : result && <span className="text-muted-foreground">Sin copia del código enviado</span>)}
       {onToggle && <Button variant="ghost" size="icon" className="hidden min-[1200px]:inline-flex" aria-label={collapsed ? "Expandir resultados" : "Contraer resultados"} aria-expanded={!collapsed} aria-controls={contentId} title={collapsed ? "Expandir resultados" : "Contraer resultados"} onClick={onToggle}>{collapsed ? <ChevronUp /> : <ChevronDown />}</Button>}
     </div>

@@ -401,6 +401,7 @@ for (const theme of ["light", "dark"] as const) {
         await expect(solution).toBeFocused();
         await expect(hints.getByRole("heading", { name: "Pista 1", exact: true })).toBeVisible();
         await page.getByRole("button", { name: "Código", exact: true }).click();
+        await expect(editor).toBeFocused();
         await expect(editor).toHaveValue(code);
         await fits(page, `editor Python ${theme} ${width / 2}px`);
       }

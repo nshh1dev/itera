@@ -111,6 +111,44 @@ test("Ir al código mueve el foco y conserva el borrador al volver y recargar", 
   await expect(editor).toHaveValue(code);
 });
 
+test("Esc desde la última pista devuelve el foco a la selección del editor", async ({ page }) => {
+  await page.goto(exerciseUrl);
+  await openSimpleEditor(page);
+  const editor = page.getByRole("textbox", { name: "Editor sencillo de Python" });
+  await editor.fill("# antes y después");
+  await editor.press("Home");
+  await editor.press("Shift+End");
+  const hints = page.getByRole("region", { name: "Pistas", exact: true });
+  await hints.getByRole("button", { name: "Mostrar una pista" }).press("Enter");
+  const more = hints.getByRole("button", { name: "Mostrar otra pista" });
+  await more.press("Enter");
+  await more.press("Enter");
+  await expect(hints.getByRole("heading", { name: "Pista 3" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(editor).toBeFocused();
+  await page.keyboard.insertText("# corregido");
+  await expect(editor).toHaveValue("# corregido");
+});
+
+for (const moveFocus of [false, true]) {
+  test(`Monaco al terminar de cargar ${moveFocus ? "respeta el nuevo foco" : "completa el salto al código"}`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const loader = Promise.withResolvers<void>();
+    await page.route("**/monaco/vs/loader.js", async route => { await loader.promise; await route.continue(); });
+    await page.goto(exerciseUrl, { waitUntil: "domcontentloaded" });
+    const options = page.getByRole("button", { name: "Opciones del editor" });
+    try {
+      await page.getByRole("button", { name: "Código", exact: true }).click();
+      await expect(page.locator("#workspace-code")).toBeFocused();
+      if (moveFocus) await options.focus();
+    } finally { loader.resolve(); }
+    const monaco = page.locator(".monaco-editor");
+    await expect(monaco).toBeVisible();
+    if (moveFocus) await expect(options).toBeFocused();
+    else await expect.poll(() => monaco.evaluate(node => node.contains(document.activeElement))).toBe(true);
+  });
+}
+
 for (const shortcut of ["Control+Enter", "Control+Shift+Enter", "Meta+Enter", "Meta+Shift+Enter"]) {
   test(`el editor sencillo permite ${shortcut} y conserva el código del invitado`, async ({ page }) => {
     await page.goto(exerciseUrl);

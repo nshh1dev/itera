@@ -13,6 +13,10 @@ anterior al cursor en el archivo actual. Reconocen definiciones y asignaciones
 sencillas, sin inferir tipos ni consultar soluciones. El editor sencillo y el
 diagnóstico no usan estas sugerencias.
 
+Para corregir algo tras leer una pista o revisar Resultados, pulsa **Volver al código** en escritorio o la pestaña **Código** en móvil. Con el foco en Pistas o Resultados también puedes pulsar **Esc**. Si tienes abierto «Ver código enviado», Esc cierra primero ese diálogo.
+
+El editor conserva el archivo activo, el cursor o la selección y el borrador. Al volver a ejecutar, «Ver código enviado» muestra la nueva copia. El resultado no te quita el foco si sigues escribiendo.
+
 La barra del editor permite cambiar entre el editor sencillo y el avanzado sin perder el texto. En proyectos también muestra el archivo activo. **Opciones del editor** reúne el tamaño del código, el autocompletado cuando está disponible, los atajos, la copia del código y el restablecimiento de la plantilla con confirmación. En hitos compatibles, **Copiar hito anterior** abre una comparación antes de sustituir archivos.
 
 La columna de enunciado muestra directamente las instrucciones, las condiciones y los ejemplos del ejercicio. Debajo se abre **Ayudas** de forma predeterminada:

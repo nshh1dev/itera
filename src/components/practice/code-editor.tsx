@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Editor, { loader, type Monaco } from "@monaco-editor/react";
 import type { editor } from "monaco-editor";
 import { useTheme } from "next-themes";
@@ -53,11 +53,25 @@ function applyTheme(monaco: Monaco, dark: boolean) {
   monaco.editor.setTheme("itera");
 }
 
-export default function CodeEditor({ code, onChange, language, fontSize, onRun, onSubmit, readOnly = false, autocomplete, modelPath }: { code: string; onChange: (value: string) => void; language: Language; fontSize: number; onRun: () => void; onSubmit: () => void; readOnly?: boolean; autocomplete?: boolean; modelPath?: string; }) {
+export default function CodeEditor({ code, onChange, language, fontSize, onRun, onSubmit, readOnly = false, autocomplete, modelPath, focusRef }: { code: string; onChange: (value: string) => void; language: Language; fontSize: number; onRun: () => void; onSubmit: () => void; readOnly?: boolean; autocomplete?: boolean; modelPath?: string; focusRef?: (target: { focus(): void } | null) => void; }) {
   const { resolvedTheme } = useTheme();
   const monacoRef = useRef<Monaco | null>(null);
   const [mountedMonaco, setMountedMonaco] = useState<Monaco | null>(null);
   const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
+  useLayoutEffect(() => {
+    const instance = editorRef.current;
+    if (!mountedMonaco || !instance || !focusRef) return;
+    focusRef({
+      focus() {
+        // Al volver de una pestaña oculta, medir el editor antes de mostrar el cursor.
+        instance.layout();
+        instance.focus();
+        const position = instance.getPosition();
+        if (position) instance.revealPositionInCenterIfOutsideViewport(position);
+      },
+    });
+    return () => focusRef(null);
+  }, [mountedMonaco, focusRef]);
   const suggest = autocomplete && !readOnly && language === "python";
   useEffect(() => {
     if (!suggest || !mountedMonaco || !editorRef.current) return;

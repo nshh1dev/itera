@@ -2,7 +2,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { memo, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowLeft, ArrowRight, ChevronLeft, Play, Check, Lightbulb, PanelLeftOpen, PanelLeftClose, Maximize2, Minimize2, History, Clock3, ChevronRight, FileCode2, CircleAlert, Plus, GripVertical, GripHorizontal } from "lucide-react";
 import type { Language, Level, RuntimeMode } from "@/lib/types";
 import { activityNames, type ActivityType } from "@/lib/types";
@@ -105,7 +105,8 @@ function WorkspaceReady(props: Props) {
   const saveState = props.review ? "Repaso temporal" : draftState;
   const [saveError, setSaveError] = useState("");
   const [syncError, setSyncError] = useState("");
-  const [mobileTab, setMobileTab] = useState("statement");
+  const [navigation, setNavigation] = useState<{ tab: string } | null>(null);
+  const mobileTab = navigation?.tab ?? "statement";
   const [layout] = useState(readLayout);
   const [simple, setSimple] = useState(layout.simple);
   const [autocomplete, setAutocomplete] = useState(layout.autocomplete);
@@ -125,7 +126,12 @@ function WorkspaceReady(props: Props) {
   const resultsPanel = useRef<HTMLDivElement>(null);
   const toggleResults = useCallback(() => setResultsCollapsed(value => !value), []);
   const codePanel = useRef<HTMLDivElement>(null);
-  const [focusCodeRequest, setFocusCodeRequest] = useState(0);
+  const editor = useRef<{ focus(): void } | null>(null);
+  const connectEditor = useCallback((target: { focus(): void } | null) => {
+    editor.current = target;
+    // Si Monaco terminó de cargar, completar solo un salto que siga pendiente.
+    if (target && document.activeElement === codePanel.current) target.focus();
+  }, []);
   const grid = useRef<HTMLDivElement>(null);
   const editorColumn = useRef<HTMLDivElement>(null);
   const execution = useExecution({ key: executionKey, variantId: props.variantId });
@@ -134,6 +140,8 @@ function WorkspaceReady(props: Props) {
   const executionNotice = [busy ? execution.error : "", execution.storageError].filter(Boolean).join(" ");
   const codeChanged = !!request && (request.files ? !sameProjectFiles(request.files, projectFiles) : request.code !== code);
   const [hintCount, setHintCount] = useState(0);
+  // Al mostrar la última pista desaparece el botón que tenía el foco.
+  const focusLastHint = useCallback((heading: HTMLHeadingElement | null) => heading?.focus(), []);
   function revealHint() {
     setHintCount(hintCount + 1);
     recordHint(props.variantId, hintCount).catch(() => setSaveError("No se pudo registrar el uso de la pista."));
@@ -147,18 +155,25 @@ function WorkspaceReady(props: Props) {
   }, [props.userId, props.variantId, props.language, props.pathSlug, props.review]);
 
   useEffect(() => { try { localStorage.setItem(settingsKey, JSON.stringify({ simple, autocomplete, fontSize, width: savedWidth, resultsHeight: savedResultsHeight })); } catch {} }, [simple, autocomplete, fontSize, savedWidth, savedResultsHeight]);
-  useEffect(() => {
-    if (focusCodeRequest && mobileTab === "code") {
-      // El panel es un destino estable incluso mientras Monaco se descarga.
-      const target = codePanel.current?.querySelector<HTMLTextAreaElement>("textarea");
-      (target ?? codePanel.current)?.focus();
+  // Cada salto es explícito, incluso si en escritorio la última sección era la misma.
+  // No cambiar el foco al llegar un resultado mientras la persona sigue escribiendo.
+  useLayoutEffect(() => {
+    if (!navigation) return;
+    const mobile = window.matchMedia("(width < 1200px)").matches;
+    if (mobile) window.scrollTo({ top: 0, behavior: "instant" });
+    if (navigation.tab === "code") {
+      (editor.current ?? codePanel.current)?.focus();
+    } else if (navigation.tab === "results" && (mobile || !codePanel.current?.contains(document.activeElement))) {
+      resultsPanel.current?.focus({ preventScroll: true });
     }
-  }, [focusCodeRequest, mobileTab]);
+  }, [navigation]);
 
-  function showSection(section: string) {
-    setMobileTab(section);
-    // No heredar el desplazamiento de un enunciado o resultado largo.
-    if (window.matchMedia("(width < 1200px)").matches) window.scrollTo({ top: 0, behavior: "instant" });
+  const returnToCode = useCallback(() => setNavigation({ tab: "code" }), []);
+  function handleReturn(event: React.KeyboardEvent) {
+    // Los diálogos usan portales: Escape les pertenece hasta que se cierren.
+    if (event.key !== "Escape" || event.repeat || event.defaultPrevented || event.nativeEvent.isComposing || !event.currentTarget.contains(event.target as Node)) return;
+    event.preventDefault();
+    returnToCode();
   }
 
   function preserveGuestCode() {
@@ -271,7 +286,7 @@ function WorkspaceReady(props: Props) {
   function execute(mode: "examples" | "submit" | "tests" | "custom", custom?: PracticeCase) {
     if (busy || recovery.pending || projectRecovery.pending || (mode === "tests" && !props.project?.testEntrypoint)) return;
     if (!props.userId) { preserveGuestCode(); router.push(`/iniciar-sesion?volver=${encodeURIComponent(currentHref)}`); return; }
-    showSection("results");
+    setNavigation({ tab: "results" });
     setResultsCollapsed(false);
     resultsPanel.current?.scrollTo({ top: 0 });
     execution.start(props.project ? "" : codeRef.current, mode, props.project ? projectFilesRef.current : undefined, custom);
@@ -303,12 +318,12 @@ function WorkspaceReady(props: Props) {
     <main id="main-content" className="workspace-main">
       <p className="sr-only" role="status">Borrador: {saveNotice || saveState}</p>
       {(recovery.pending || projectRecovery.pending) && <p role="status" className="bg-surface px-4 py-2 text-sm min-[1200px]:hidden">Hay copias pendientes de comparar. Abre la sección Código para elegir cuál continuar.</p>}
-      <LayoutGroup id="workspace-sections"><div className="workspace-mobile-tabs" role="group" aria-label="Secciones del ejercicio">{[{id:"statement",name:"Enunciado"},{id:"code",name:"Código"},{id:"results",name:"Resultados"}].map(tab=><button className="relative isolate" key={tab.id} onClick={()=>showSection(tab.id)} aria-pressed={mobileTab === tab.id} aria-controls={`workspace-${tab.id}`}>{mobileTab === tab.id && <Selection id="workspace-selection" className="bg-control shadow-control" />}{tab.name}</button>)}</div></LayoutGroup>
+      <LayoutGroup id="workspace-sections"><div className="workspace-mobile-tabs" role="group" aria-label="Secciones del ejercicio">{[{id:"statement",name:"Enunciado"},{id:"code",name:"Código"},{id:"results",name:"Resultados"}].map(tab=><button className="relative isolate" key={tab.id} onClick={()=>setNavigation({ tab: tab.id })} aria-pressed={mobileTab === tab.id} aria-controls={`workspace-${tab.id}`}>{mobileTab === tab.id && <Selection id="workspace-selection" className="bg-control shadow-control" />}{tab.name}</button>)}</div></LayoutGroup>
       <div ref={grid} className="workspace-grid" data-wide-code={wideCode} style={{"--statement-width":`${width}%`} as React.CSSProperties}>
         <section id="workspace-statement" className={cn("workspace-statement px-5 py-6 sm:px-7 min-[1200px]:block", mobileTab !== "statement" && "hidden")} aria-label="Enunciado">
           <Challenge exercise={props} />
           {!props.userId && <p className="mt-4 text-sm leading-6 text-muted-foreground">Puedes explorar y escribir un borrador aquí. Para ejecutar código y guardar tu progreso necesitas una cuenta. Tu borrador se conserva en este navegador.</p>}
-          <Button variant="outline" className="mt-6 w-full min-[1200px]:hidden" onClick={()=>{showSection("code");setFocusCodeRequest(value=>value+1);}}>Ir al código<ArrowRight /></Button>
+          <Button variant="outline" className="mt-6 w-full min-[1200px]:hidden" onClick={returnToCode}>Ir al código<ArrowRight /></Button>
           {props.solved && <p className="my-4 text-sm leading-6">
             {props.review && "Repaso temporal. Al salir se descartan los cambios y se conservan los envíos. "}
             <Link className="text-link" href={currentHref + (props.review ? "" : "&repaso=1")}>
@@ -325,7 +340,7 @@ function WorkspaceReady(props: Props) {
                 {props.lesson && <ModuleLesson lesson={props.lesson} language={props.language} />}
                 {props.complexity.trim() && <ExerciseNotes complexity={props.complexity} commonErrors={[]} />}
               </LearningGuide>
-              {(props.hints.length > 0 || commonErrors.length > 0) && <section aria-label="Pistas">
+              {(props.hints.length > 0 || commonErrors.length > 0) && <section aria-label="Pistas" onKeyDown={handleReturn}>
                 {props.hints.length > 0 && <Disclosure
                   triggerClassName="help-row"
                   title={<><Lightbulb aria-hidden="true" />{hintCount ? "Pistas" : "Mostrar una pista"}
@@ -336,11 +351,14 @@ function WorkspaceReady(props: Props) {
                   <div className="help-hints">
                     <div aria-live="polite">
                       {props.hints.slice(0, hintCount).map((hint, index) => <MotionReveal key={index}>
-                        <h3 className="text-sm font-bold text-primary-text">Pista {index + 1}</h3>
+                        <h3 tabIndex={-1} ref={index > 0 && index === props.hints.length - 1 ? focusLastHint : undefined} className="text-sm font-bold text-primary-text">Pista {index + 1}</h3>
                         <p className="mt-1 mb-3 leading-7">{hint}</p>
                       </MotionReveal>)}
                     </div>
-                    {hintCount < props.hints.length && <Button variant="outline" size="sm" onClick={revealHint}><Plus />Mostrar otra pista</Button>}
+                    <div className="flex flex-wrap items-center gap-2">
+                      {hintCount < props.hints.length && <Button variant="outline" size="sm" onClick={revealHint}><Plus />Mostrar otra pista</Button>}
+                      <Button variant="ghost" size="sm" className="hidden min-[1200px]:inline-flex" onClick={returnToCode} aria-controls="workspace-code" aria-keyshortcuts="Escape" title="Volver al código (Esc)">Volver al código<ArrowRight /></Button>
+                    </div>
                   </div>
                 </Disclosure>}
                 {commonErrors.length > 0 && <Disclosure triggerClassName="help-row" title={<><CircleAlert aria-hidden="true" />Revisar errores comunes</>}>
@@ -423,8 +441,8 @@ function WorkspaceReady(props: Props) {
             </div>
             {saveNotice && <p role="alert" className="border-b bg-surface px-4 py-3 text-xs leading-6">{saveNotice}</p>}
             {props.project ? <ProjectDraftRecovery pending={projectRecovery.pending} copies={projectRecovery.copies} current={{ files: projectFiles, revision: displayRevision, source: "local" }} unknownRaw={projectRecovery.unknownRaw} onChoose={recoverProject} /> : <DraftRecovery pending={recovery.pending} copies={recovery.copies} current={{ code, revision: displayRevision, source: "local" }} onChoose={recoverCode} />}
-            <div className="editor-region">{simple ? <textarea aria-label={`${props.project ? `Editor sencillo de ${activeFile}` : `Editor sencillo de ${languageNames[props.language]}`}`} readOnly={recovery.pending || projectRecovery.pending || !!projectFiles.find(file=>file.path===activeFile)?.readOnly} className="h-full w-full resize-none bg-editor-background px-5 py-5 font-mono leading-7 focus-visible:-outline-offset-2" style={{fontSize}} value={code} onChange={event=>updateCode(event.target.value)} onKeyDown={event=>{if(event.key === "Enter" && (event.ctrlKey || event.metaKey) && !event.nativeEvent.isComposing){event.preventDefault();if(!event.repeat && code.trim()) void execute(singleAction || event.shiftKey ? "submit" : "examples");}}} spellCheck={false} autoCapitalize="off" autoCorrect="off" /> :
-              <CodeEditor code={code} autocomplete={autocomplete} readOnly={recovery.pending || projectRecovery.pending || !!projectFiles.find(file=>file.path===activeFile)?.readOnly} language={props.language} modelPath={props.project ? `${props.variantId}/${activeFile}` : undefined} onChange={updateCode} fontSize={fontSize} onRun={()=>execute(singleAction ? "submit" : "examples")} onSubmit={()=>execute("submit")} />}</div>
+            <div className="editor-region">{simple ? <textarea ref={connectEditor} aria-label={`${props.project ? `Editor sencillo de ${activeFile}` : `Editor sencillo de ${languageNames[props.language]}`}`} readOnly={recovery.pending || projectRecovery.pending || !!projectFiles.find(file=>file.path===activeFile)?.readOnly} className="h-full w-full resize-none bg-editor-background px-5 py-5 font-mono leading-7 focus-visible:-outline-offset-2" style={{fontSize}} value={code} onChange={event=>updateCode(event.target.value)} onKeyDown={event=>{if(event.key === "Enter" && (event.ctrlKey || event.metaKey) && !event.nativeEvent.isComposing){event.preventDefault();if(!event.repeat && code.trim()) void execute(singleAction || event.shiftKey ? "submit" : "examples");}}} spellCheck={false} autoCapitalize="off" autoCorrect="off" /> :
+              <CodeEditor focusRef={connectEditor} code={code} autocomplete={autocomplete} readOnly={recovery.pending || projectRecovery.pending || !!projectFiles.find(file=>file.path===activeFile)?.readOnly} language={props.language} modelPath={props.project ? `${props.variantId}/${activeFile}` : undefined} onChange={updateCode} fontSize={fontSize} onRun={()=>execute(singleAction ? "submit" : "examples")} onSubmit={()=>execute("submit")} />}</div>
           </div>
           <div className={cn("workspace-actions flex shrink-0 flex-wrap items-center justify-end gap-2 px-4 py-3 min-[1200px]:flex",mobileTab === "statement" && "hidden")}>
             <p id="execution-help" className="mr-auto text-xs leading-6 text-muted-foreground">{singleAction ? "Comprobar guarda tu avance si aciertas." : "Solo «Comprobar solución» guarda tu avance."}{props.project?.testEntrypoint && " Tus pruebas no verifican la cobertura."}{!props.userId && " Para ejecutar, inicia sesión. Tu código queda en este navegador."}</p>
@@ -433,10 +451,10 @@ function WorkspaceReady(props: Props) {
             <Button aria-describedby="execution-help" className="min-w-0 flex-1 whitespace-normal px-2 text-xs [&_svg]:hidden min-[380px]:[&_svg]:block sm:flex-none sm:px-3" loading={busy} disabled={recovery.pending || projectRecovery.pending || (!props.project && !code.trim())} onClick={()=>execute("submit")}><Check data-icon="inline-start" />Comprobar solución</Button>
           </div>
           {!resultsCollapsed && <div role="separator" aria-label="Ajustar altura de resultados" aria-orientation="horizontal" aria-valuenow={resultsHeight} aria-valuemin={140} aria-valuemax={400} aria-valuetext={`${resultsHeight} píxeles`} tabIndex={0} className="panel-resizer hidden h-[7px] shrink-0 cursor-row-resize items-center justify-center min-[1200px]:flex" onKeyDown={event=>{if(event.key==="ArrowUp"||event.key==="ArrowDown"){event.preventDefault();resultSize.step(event.key==="ArrowUp"?20:-20);}}} onPointerDown={event=>event.currentTarget.setPointerCapture(event.pointerId)} onPointerMove={event=>{if(event.currentTarget.hasPointerCapture(event.pointerId)&&editorColumn.current){const rect=editorColumn.current.getBoundingClientRect();resultSize.move(rect.bottom-event.clientY);}}} onPointerUp={event=>{resultSize.finish();event.currentTarget.releasePointerCapture(event.pointerId);}} onLostPointerCapture={resultSize.finish} onPointerCancel={resultSize.finish}><GripHorizontal className="size-3 text-muted-foreground" /></div>}
-           <div ref={resultsPanel} id="workspace-results" data-collapsed={resultsCollapsed} className={cn("workspace-results min-[1200px]:block",mobileTab !== "results" && "hidden")}>
+           <div ref={resultsPanel} id="workspace-results" tabIndex={-1} onKeyDown={handleReturn} data-collapsed={resultsCollapsed} className={cn("workspace-results min-[1200px]:block",mobileTab !== "results" && "hidden")}>
              <Results result={result} request={request} codeChanged={codeChanged} busy={busy} error={error} notice={executionNotice}
                nextHref={props.nextHref ?? backHref} nextLabel={props.nextHref ? "Siguiente ejercicio" : props.pathSlug ? "Volver a la ruta" : "Volver a ejercicios"}
-               collapsed={resultsCollapsed} onToggle={toggleResults} runtimeMode={props.runtimeMode} />
+               collapsed={resultsCollapsed} onToggle={toggleResults} onReturnToCode={returnToCode} runtimeMode={props.runtimeMode} />
            </div>
         </div>
       </div>
