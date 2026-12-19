@@ -9,13 +9,14 @@ import { logicPilot, pilotSamples } from "../prisma/python-logic-pilot";
 import { logicReadingRoom } from "../prisma/python-logic-reading-room";
 import { logicRepetition } from "../prisma/python-logic-repetition";
 import { logicSequences } from "../prisma/python-logic-sequences";
+import { logicState } from "../prisma/python-logic-state";
 import { conceptMessages, satisfiesConcept } from "../src/lib/concept-validation";
 import { editorialSchema } from "../src/lib/editorial";
 import { executionSummary } from "../src/lib/execution-feedback";
 import { pythonConceptParser } from "../src/server/execution/concept-parsers";
 import { judge, judgeProgram } from "../src/server/execution/judge";
 
-const route = [...logicPilot, ...logicCalculations, ...logicDecisions, ...logicReadingRoom, ...logicRepetition, ...logicLists, ...logicSequences];
+const route = [...logicPilot, ...logicCalculations, ...logicDecisions, ...logicReadingRoom, ...logicRepetition, ...logicLists, ...logicSequences, ...logicState];
 type Exercise = (typeof route)[number];
 const entries = [...route, ...pilotSamples];
 
@@ -40,7 +41,7 @@ test("Las fichas cumplen su contrato de programa o función y solo recuperan dec
     Array.from({ length: count }, (_, step) => `${prefix}${String(block + 1).padStart(2, "0")}.${step + 1}`),
   );
   assert.deepEqual([...previous.keys()], [
-    ...steps("A", [3, 3, 4, 5, 5, 6, 6, 6, 5, 7, 5]), ...steps("B", [5, 6, 6, 6, 5, 6, 6, 5, 7]),
+    ...steps("A", [3, 3, 4, 5, 5, 6, 6, 6, 5, 7, 5]), ...steps("B", [5, 6, 6, 6, 5, 6, 6, 5, 7, 7, 5, 4]),
   ]);
   assert.equal(new Set(entries.map(entry => entry.id)).size, entries.length);
 });
@@ -72,7 +73,7 @@ test("Saltar una práctica excluye solo los repasos que la necesitan", () => {
     .filter(entry => entry.trainable && completed.includes(entry.id) && entry.requires.every(id => completed.includes(id)))
     .map(entry => entry.id);
   const order = route.map(entry => entry.id);
-  assert.deepEqual(reviewAfter(order), order.filter(id => !["A01.1", "A05.1", "A11.4", "B01.1", "B04.1", "B07.1"].includes(id)));
+  assert.deepEqual(reviewAfter(order), order.filter(id => !["A01.1", "A05.1", "A11.4", "B01.1", "B04.1", "B07.1", "B12.3"].includes(id)));
   assert.ok(reviewAfter(order.filter(id => id !== "A11.4")).includes("A11.5"), "La carga no exige los tres avisos de la sala");
   for (const [missing, blocked, available] of [
     ["A04.4", "A04.5", "A04.3"], ["A05.2", "A05.4", "A04.5"],
@@ -86,7 +87,11 @@ test("Saltar una práctica excluye solo los repasos que la necesitan", () => {
     ["B06.2", "B06.3", "B06.1"], ["B06.4", "B06.6", "B06.3"],
     ["B07.3", "B07.6", "B07.4"], ["B07.6", "B08.3", "B08.2"],
     ["B08.4", "B08.5", "B08.3"], ["B09.3", "B09.4", "B09.2"],
-    ["B09.6", "B09.7", "B09.5"],
+    ["B09.6", "B09.7", "B09.5"], ["B10.2", "B10.3", "B06.5"],
+    ["B10.3", "B10.4", "B10.2"], ["B10.5", "B10.6", "B10.4"],
+    ["B10.6", "B10.7", "B10.5"], ["B11.2", "B11.3", "B11.1"],
+    ["B11.5", "B12.1", "B11.4"], ["B11.3", "B12.2", "B11.4"],
+    ["B09.4", "B12.4", "B10.3"], ["B10.4", "B12.4", "B12.1"],
   ]) {
     const reviews = reviewAfter(order.filter(id => id !== missing));
     assert.ok(!reviews.includes(blocked), `${blocked} sin ${missing}`);
@@ -388,6 +393,82 @@ test("B07–B09: los ejemplos distinguen omisión y corte, visita y consumo, pri
   assert.equal(example("B09.5", [-2, -1]), -1);
   assert.equal(example("B09.6", [1, 3, 3]), 1);
   assert.equal(example("B09.7", [2, 1, 3, 1]), 3);
+});
+
+test("B10–B12: ambas soluciones distinguen episodios, rachas y cambios aceptados en secuencia", () => {
+  // Para el sensor de hasta 100 lecturas: todos los prefijos de longitud ≤ 9 y series largas de contraste.
+  const door = [...lists(0, 1, 0, 9), Array<number>(100).fill(1), Array.from({ length: 100 }, (_, i) => i % 2)];
+  const readings = lists(-2, 2, 0, 5);
+  const runs = (data: number[]) => data.join("").match(/1+/g) ?? [];
+  const longest = (data: number[]) => Math.max(0, ...runs(data).map(run => run.length));
+  const prices = lists(1, 4, 0, 4);
+  const orders = lists(-5, 5, 0, 4);
+  // Comparar el desplazamiento con el margen disponible. Una orden cero cabe aunque no mueva el ascensor.
+  function history(changes: number[], start: number, limit: number) {
+    let current = start;
+    let rejected = 0;
+    const values = changes.map(change => {
+      if (change < -current || change > limit - current) rejected++;
+      else current += change;
+      return current;
+    });
+    return { current, rejected, values };
+  }
+  const purchases = (data: number[]) => history(data.map(price => -price), 3, 3);
+  const lift = (data: number[]) => history(data, 0, 5);
+  const rules: Record<string, [number[][], (data: number[]) => boolean | number | number[]]> = {
+    "B10.1": [lists(0, 1, 2, 2), ([a, b]) => a + b === 1],
+    "B10.2": [door, data => 2 * runs(data).length - (data.at(-1) ?? 0)],
+    "B10.3": [door, data => runs(data).length],
+    "B10.4": [readings, data => runs(data.map(n => Number(n <= 0))).length],
+    "B10.5": [door, data => data.length - data.lastIndexOf(0) - 1],
+    "B10.6": [door, longest],
+    "B10.7": [readings, data => longest(data.map(n => Number(n >= 0)))],
+    "B11.1": [[0, 1, 2, 3].flatMap(balance => [1, 2, 3, 4].map(price => [balance, price])),
+      ([balance, price]) => balance < price ? balance : balance - price],
+    "B11.2": [prices, data => purchases(data).current],
+    "B11.3": [prices, data => purchases(data).rejected],
+    "B11.4": [prices, data => purchases(data).values],
+    "B11.5": [lists(-2, 2, 0, 4), data => history(data, 2, 4).current],
+    "B12.1": [orders, data => lift(data).current],
+    "B12.2": [orders, data => lift(data).rejected],
+    "B12.3": [orders, data => lift(data).values],
+    "B12.4": [lists(0, 3, 0, 5), data => [data.findIndex(n => n <= 1), runs(data.map(n => Number(n <= 1))).length]],
+  };
+  for (const entry of logicState) {
+    const [domain, expected] = rules[entry.id];
+    for (const item of entry.tests) {
+      assert.ok(domain.some(input => isDeepStrictEqual(input, item.input)), entry.id);
+      assert.deepEqual(item.expected, expected(item.input), entry.id);
+    }
+    const tests = domain.map(input => ({ input, expected: expected(input), visible: false }));
+    checkSolutions([{ ...entry, tests }]);
+  }
+});
+
+test("B10–B12: los ejemplos separan duración y aperturas, aceptar sin moverse y rechazar sin perder el piso", () => {
+  const readings = [0, 1, 1, 0, 1];
+  assert.equal(example("B10.2", readings), 3);
+  assert.equal(example("B10.3", readings), 2);
+  assert.equal(example("B10.5", readings), 1);
+  assert.equal(example("B10.6", readings), 2);
+  assert.equal(example("B10.3", [1, 1, 1]), 1);
+  assert.equal(example("B10.6", [1, 1, 1]), 3);
+  assert.equal(example("B06.5", [0, 0]), 2);
+  assert.equal(example("B10.4", [0, 0]), 1);
+  assert.equal(example("B11.2", [2, 3, 1]), 0);
+  assert.equal(example("B11.3", [2, 3, 1]), 1);
+  assert.deepEqual(example("B11.4", [2, 3, 1]), [1, 1, 0]);
+  assert.equal(example("B12.1", [3, 4, -1]), 2);
+  assert.equal(example("B12.1", [4, 3, -1]), 3);
+  for (const middle of [4, 0]) {
+    assert.equal(example("B12.2", [3, middle, -1]), middle === 4 ? 1 : 0);
+    assert.deepEqual(example("B12.3", [3, middle, -1]), [3, 3, 2]);
+  }
+  assert.deepEqual(example("B12.3", []), []);
+  assert.deepEqual(example("B12.4", [2, 1, 0, 3, 1]), [1, 2]);
+  assert.deepEqual(example("B12.4", [1, 1, 0]), [0, 1]);
+  assert.deepEqual(example("B12.4", []), [-1, 0]);
 });
 
 test("Las dos soluciones pasan, la plantilla se ejecuta y un error plausible falla por salida o concepto", () => {
