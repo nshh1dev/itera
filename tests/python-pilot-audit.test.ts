@@ -5,23 +5,26 @@ import { logicCalculations } from "../prisma/python-logic-calculations";
 import { logicDecisions } from "../prisma/python-logic-decisions";
 import { logicPilot, pilotSamples, type Pilot } from "../prisma/python-logic-pilot";
 import { logicReadingRoom } from "../prisma/python-logic-reading-room";
+import { logicRepetition, type ScalarExercise } from "../prisma/python-logic-repetition";
 import { conceptMessages, satisfiesConcept } from "../src/lib/concept-validation";
 import { editorialSchema } from "../src/lib/editorial";
 import { executionSummary } from "../src/lib/execution-feedback";
 import { pythonConceptParser } from "../src/server/execution/concept-parsers";
-import { judgeProgram } from "../src/server/execution/judge";
+import { judge, judgeProgram } from "../src/server/execution/judge";
 
-const route = [...logicPilot, ...logicCalculations, ...logicDecisions, ...logicReadingRoom];
+const route = [...logicPilot, ...logicCalculations, ...logicDecisions, ...logicReadingRoom, ...logicRepetition];
 const entries = [...route, ...pilotSamples];
 
-test("Desde cero: las fichas cumplen el contrato de programa y solo recuperan decisiones anteriores de la ruta", () => {
+test("Las fichas cumplen su contrato de programa o función y solo recuperan decisiones anteriores de la ruta", () => {
   const previous = new Map<string, string>();
   for (const entry of entries) {
     for (const id of entry.requires) assert.ok(previous.has(id), `${entry.id} requiere ${id}`);
     const slug = (id: string) => `piloto-${id.toLowerCase().replace(".", "-")}`;
     // Proyección solo para validar, sin asignar identidades de publicación.
     editorialSchema.parse({
-      ...entry, slug: slug(entry.id), category: "Fundamentos", level: "INITIATION", runtimeMode: "PROGRAM",
+      ...entry, slug: slug(entry.id), category: "Fundamentos",
+      level: "runtimeMode" in entry ? "BEGINNER" : "INITIATION",
+      runtimeMode: "runtimeMode" in entry ? entry.runtimeMode : "PROGRAM",
       description: entry.objective, statement: `${entry.task}\n\nAntes de resolver:\n${entry.theory}`,
       practiceGoals: [entry.exitQuestion], prerequisites: entry.requires.map(id => previous.get(id)),
       prerequisiteSlugs: entry.requires.map(slug), commonErrors: [entry.commonError], constraints: [],
@@ -29,13 +32,16 @@ test("Desde cero: las fichas cumplen el contrato de programa y solo recuperan de
     });
     if (route.includes(entry)) previous.set(entry.id, entry.title);
   }
-  assert.deepEqual([...previous.keys()], [3, 3, 4, 5, 5, 6, 6, 6, 5, 7, 5].flatMap((count, block) =>
-    Array.from({ length: count }, (_, step) => `A${String(block + 1).padStart(2, "0")}.${step + 1}`),
-  ));
+  const steps = (prefix: string, counts: number[]) => counts.flatMap((count, block) =>
+    Array.from({ length: count }, (_, step) => `${prefix}${String(block + 1).padStart(2, "0")}.${step + 1}`),
+  );
+  assert.deepEqual([...previous.keys()], [
+    ...steps("A", [3, 3, 4, 5, 5, 6, 6, 6, 5, 7, 5]), ...steps("B", [5, 6, 6]),
+  ]);
   assert.equal(new Set(entries.map(entry => entry.id)).size, entries.length);
 });
 
-test("Desde cero: cada programa con entrada ofrece un contraste público y no repite casos", () => {
+test("Cada reto con entrada ofrece un contraste público y no repite casos", () => {
   for (const { id, tests } of route) {
     assert.equal(new Set(tests.map(item => item.input)).size, tests.length, id);
     if (tests.some(item => item.input !== "")) {
@@ -57,12 +63,12 @@ test("L1: los ensayos exigen evidencia de cada decisión, incluso al saltar A02"
   assert.deepEqual(samplesAfter(["A03.4"]), []);
 });
 
-test("Desde cero: saltar una práctica excluye solo los repasos que la necesitan", () => {
+test("Saltar una práctica excluye solo los repasos que la necesitan", () => {
   const reviewAfter = (completed: string[]) => route
     .filter(entry => entry.trainable && completed.includes(entry.id) && entry.requires.every(id => completed.includes(id)))
     .map(entry => entry.id);
   const order = route.map(entry => entry.id);
-  assert.deepEqual(reviewAfter(order), order.filter(id => !["A01.1", "A05.1", "A11.4"].includes(id)));
+  assert.deepEqual(reviewAfter(order), order.filter(id => !["A01.1", "A05.1", "A11.4", "B01.1"].includes(id)));
   assert.ok(reviewAfter(order.filter(id => id !== "A11.4")).includes("A11.5"), "La carga no exige los tres avisos de la sala");
   for (const [missing, blocked, available] of [
     ["A04.4", "A04.5", "A04.3"], ["A05.2", "A05.4", "A04.5"],
@@ -70,6 +76,8 @@ test("Desde cero: saltar una práctica excluye solo los repasos que la necesitan
     ["A07.5", "A08.3", "A08.2"], ["A08.6", "A10.6", "A08.5"],
     ["A09.3", "A10.5", "A09.5"], ["A10.6", "A10.7", "A10.4"],
     ["A10.7", "A11.3", "A11.2"], ["A11.3", "A11.5", "A11.1"],
+    ["B01.2", "B01.4", "A11.1"], ["B02.5", "B02.6", "B02.3"],
+    ["B02.4", "B03.1", "B02.2"], ["B03.4", "B03.6", "B03.3"],
   ]) {
     const reviews = reviewAfter(order.filter(id => id !== missing));
     assert.ok(!reviews.includes(blocked), `${blocked} sin ${missing}`);
@@ -124,29 +132,52 @@ test("L3.2: ambas meriendas y el reparto prueban las cuatro combinaciones de req
 type ProgramKind = "solution" | "alternative" | "starter" | "mistake";
 
 // Solo programas fijos del repositorio. Cada ejecución recibe una entrada y un ámbito nuevos.
-function runPrograms(exercises: Pilot[], kinds: readonly ProgramKind[]): [string[], unknown][] {
+function runPrograms(exercises: (Pilot | ScalarExercise)[], kinds: readonly ProgramKind[]): [string[], unknown][] {
   const runner = `import contextlib, io, json, sys
 entries, kinds = json.load(sys.stdin)
 results = []
 for entry in entries:
     for kind in kinds:
         source = entry[kind]
+        code = compile(source, entry["id"] + ":" + kind, "exec")
+        function = entry.get("runtimeMode") == "FUNCTION"
         outputs = []
         for case in entry["tests"]:
-            sys.stdin = io.StringIO(case["input"])
+            sys.stdin = io.StringIO("" if function else case["input"])
             with contextlib.redirect_stdout(io.StringIO()) as output:
-                exec(compile(source, entry["id"] + ":" + kind, "exec"), {})
+                scope = {}
+                exec(code, scope)
+                if function:
+                    print(json.dumps(scope["solve"](case["input"]), allow_nan=False))
             outputs.append(output.getvalue())
-        sys.stdin = io.StringIO(json.dumps(source))
-        with contextlib.redirect_stdout(io.StringIO()) as parsed:
-            exec(${JSON.stringify(pythonConceptParser)}, {})
-        results.append([outputs, json.loads(parsed.getvalue())])
+        program = None
+        if entry.get("conceptRule"):
+            sys.stdin = io.StringIO(json.dumps(source))
+            with contextlib.redirect_stdout(io.StringIO()) as parsed:
+                exec(${JSON.stringify(pythonConceptParser)}, {})
+            program = json.loads(parsed.getvalue())
+        results.append([outputs, program])
 print(json.dumps(results))`;
   const run = spawnSync(process.env.PYTHON_BIN || "python", ["-c", runner], {
     input: JSON.stringify([exercises, kinds]), encoding: "utf8", timeout: 15000,
   });
   assert.equal(run.status, 0, run.stderr || String(run.error));
   return JSON.parse(run.stdout);
+}
+
+function checkSolutions(exhaustive: (Pilot | ScalarExercise)[]) {
+  const kinds = ["solution", "alternative"] as const;
+  const results = runPrograms(exhaustive, kinds);
+  for (const [i, entry] of exhaustive.entries()) {
+    const evaluate = "runtimeMode" in entry ? judge : judgeProgram;
+    for (const [j, kind] of kinds.entries()) {
+      const [outputs] = results[i * kinds.length + j];
+      for (const [order, item] of entry.tests.entries()) {
+        const result = evaluate({ stdout: outputs[order], stderr: "", code: 0 }, { ...item, order });
+        assert.equal(result.passed, true, `${entry.id}: ${kind}, caso ${order + 1}`);
+      }
+    }
+  }
 }
 
 test("A11: ambas soluciones respetan la admisión completa y el estado en todo el dominio", () => {
@@ -181,33 +212,72 @@ test("A11: ambas soluciones respetan la admisión completa y el estado en todo e
     }
     return { ...entry, tests: Array.from(domain, ([input, expected]) => ({ input, expected, visible: false })) };
   });
-  const kinds = ["solution", "alternative"] as const;
-  const results = runPrograms(exhaustive, kinds);
-  for (const [i, entry] of exhaustive.entries()) {
-    for (const [j, kind] of kinds.entries()) {
-      const [outputs] = results[i * kinds.length + j];
-      for (const [order, item] of entry.tests.entries()) {
-        assert.equal(outputs[order].trimEnd(), item.expected, `${entry.id}: ${kind}, caso ${order + 1}`);
-      }
-    }
-  }
+  checkSolutions(exhaustive);
 });
 
-test("Desde cero: ambas soluciones pasan, la plantilla se ejecuta y un error plausible falla por salida o concepto", () => {
+test("B01–B03: ambas soluciones devuelven el número correcto en todo el dominio, sin depender de lo impreso", () => {
+  // Cálculo independiente de la repetición, solo para la auditoría de las fuentes.
+  const rules: Record<string, [number, number, (n: number) => number]> = {
+    "B01.1": [0, 12, n => 12 - n],
+    "B01.2": [0, 50, n => n + 2],
+    "B01.3": [1, 10, n => n * 4 + 2],
+    "B01.4": [0, 30, n => n < 3 ? n : n - 3],
+    "B01.5": [0, 20, n => Math.max(0, 8 - n)],
+    "B02.1": [0, 20, n => n + 6],
+    "B02.2": [0, 20, n => n + 6],
+    "B02.3": [0, 12, n => 5 + 2 * n],
+    "B02.4": [0, 5, n => 10 - 2 * n],
+    "B02.5": [0, 12, n => 1 + 3 * n],
+    "B02.6": [0, 8, n => 2 ** n],
+    "B03.1": [0, 12, n => Math.min(n, 1)],
+    "B03.2": [0, 12, n => n + 3 * Math.max(0, Math.ceil((8 - n) / 3))],
+    "B03.3": [0, 20, n => n <= 4 ? n : 4 - n % 2],
+    "B03.4": [0, 10, n => 10 - (10 - n) % 3],
+    "B03.5": [0, 30, n => n % 2],
+    "B03.6": [2, 32, n => 2 + (n - 2) % 3],
+  };
+  const exhaustive = logicRepetition.map(entry => {
+    const [min, max, expected] = rules[entry.id];
+    for (const item of entry.tests) {
+      assert.ok(Number.isInteger(item.input) && item.input >= min && item.input <= max, entry.id);
+      assert.equal(item.expected, expected(item.input), entry.id);
+    }
+    const tests = Array.from({ length: max - min + 1 }, (_, i) => ({ input: min + i, expected: expected(min + i), visible: false }));
+    return { ...entry, tests };
+  });
+  checkSolutions(exhaustive);
+});
+
+test("Las dos soluciones pasan, la plantilla se ejecuta y un error plausible falla por salida o concepto", () => {
   const kinds = ["solution", "alternative", "starter", "mistake"] as const;
   const results = runPrograms(entries, kinds);
   for (const [i, entry] of entries.entries()) {
     for (const [j, kind] of kinds.entries()) {
       const [outputs, program] = results[i * kinds.length + j];
-      const cases = entry.tests.map((item, order) => judgeProgram(
+      const evaluate = "runtimeMode" in entry ? judge : judgeProgram;
+      const cases = entry.tests.map((item, order) => evaluate(
         { stdout: outputs[order], stderr: "", signal: null, code: 0 }, { ...item, order },
       ));
       const passedCount = cases.filter(item => item.passed).length;
       const passes = passedCount === cases.length;
-      const concept = !entry.conceptRule || satisfiesConcept(program, entry.conceptRule);
+      const concept = !("conceptRule" in entry && entry.conceptRule) || satisfiesConcept(program, entry.conceptRule);
       assert.equal(passes && concept, kind === "solution" || kind === "alternative", `${entry.id}: ${kind}`);
 
       if (kind === "starter") assert.ok(cases.some(item => item.visible && !item.passed), entry.id);
+      if ("runtimeMode" in entry) {
+        if (entry.id === "B01.2" && (kind === "starter" || kind === "alternative")) {
+          const first = cases[0];
+          assert.equal(first.output, "5");
+          assert.equal(first.actual, kind === "starter" ? null : 5);
+          assert.equal(first.passed, kind === "alternative");
+          for (const item of cases.filter(result => !result.visible)) {
+            assert.equal(item.output, undefined);
+            assert.equal(item.actual, undefined);
+          }
+        }
+        if (kind === "mistake") assert.ok(cases.some(item => item.visible && !item.passed), entry.id);
+        continue;
+      }
       if (kind !== "mistake" || !route.includes(entry)) continue;
       const message = passes && entry.conceptRule ? conceptMessages[entry.conceptRule] : null;
       const summary = executionSummary({
