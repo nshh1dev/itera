@@ -1,10 +1,10 @@
 # Itera · Plan de lógica de programación y práctica continua
 
-**Plan unificado · 19 de diciembre de 2026 · Revisión 15**
+**Plan unificado · 19 de diciembre de 2026 · Revisión 16**
 
 **Itera enseña lógica de programación.** Las cuatro rutas usan Python para resolver problemas paso a paso. Con «Un reto más» se podrá seguir practicando lo aprendido durante el recorrido y después de terminarlo.
 
-**Siguiente entrega · L4.4. Construye tus bases.** Pasar de [guardar valores y elegir un candidato](#l43--construir-secuencias-y-elegir) a recordar el estado anterior, distinguir episodios y resolver el proyecto del ascensor (B10–B12). El [ensayo de transición](#ensayo-l2-con-datos-ficticios) mantiene vigente el [recorrido publicado de 224 actividades y 57 módulos](recorrido-python.md).
+**Siguiente entrega · L5. Conecta las ideas.** Retomar [la decisión de aceptar una compra](#l44--estado-y-cierre-de-construye-tus-bases) y separar esa regla del recorrido de los precios (C01). Después, comprobar llamadas independientes y coordinar varios estados. El [ensayo de transición](#ensayo-l2-con-datos-ficticios) mantiene vigente el [recorrido publicado de 224 actividades y 57 módulos](recorrido-python.md).
 
 **Guía de lectura**
 
@@ -19,7 +19,6 @@ Las filas indican el orden de trabajo. Los números identifican mejoras del tall
 
 | Fase | Entrega pendiente | Qué debe poder comprobarse al cerrarla |
 | --- | --- | --- |
-| L4.4 | **Construye tus bases · B10–B12.** Estado y ascensor. | Distinguir un episodio de un conteo y recuperar el estado tras un rechazo seguido de una orden válida. |
 | L5 | **Conecta las ideas.** Descomposición, varios estados y ludoteca. | Antes del proyecto hay prácticas de actualización por clave, copias, rechazo, separación de reglas y recuperación de estado. Identificar prácticas breves que puedan entrenarse de forma aislada. |
 | L6 | **Ve un paso más allá.** Estrategias opcionales y expedición de rescate. | Para cada estrategia hay un problema pequeño, una alternativa comprensible y un contraejemplo. Ningún reto de esta ruta se supone practicado por haber completado C. |
 | L7 | **Integración.** Revisar el conjunto completo, requisitos, instalación, activación, cobertura y archivo en pruebas. | Instalación limpia y actualización simulada coherentes. Sin referencias activas al lote retirado, mezcla de ediciones ni exposición de datos privados. Revisar simulaciones de selección para alumnos con recorridos distintos. |
@@ -444,6 +443,39 @@ Las [fichas B07–B09](../prisma/python-logic-sequences.ts) mantienen `solve(dat
 
 **Límites.** Se comprueban la forma, el orden y los valores de la respuesta. El juez no acredita el uso de `append`, una parada anticipada ni la explicación del empate. B08.5 contrasta tareas dentro del lote, no la retención a largo plazo. Para repasar se exige el paso y sus antecedentes resueltos; el orden de ruta por sí solo no aporta esa evidencia.
 
+### L4.4 · Estado y cierre de Construye tus bases
+
+Las [16 fichas de B10–B12](../prisma/python-logic-state.ts) mantienen `solve(data)`, identificadores locales, familias en versión 1 y tiempos estimados. Cada hito del ascensor empieza en el piso cero, sin depender de otra llamada. El depósito recupera la búsqueda y los episodios después de practicar otra regla.
+
+| Paso | Decisión y apoyo | Contraste a mano | Repaso o transferencia |
+| --- | --- | --- | --- |
+| B10.1 | Con dos lecturas preparadas, reconocer un cambio en cualquier dirección. | `[1, 0]` cambia igual que `[0, 1]`; `[1, 1]` no. | Comparar por diferencia en vez de por tamaño. |
+| B10.2 | Reparar el orden de comparación y actualización. | Desde cerrada, `[0, 1, 1, 0, 1]` da tres cambios. | Recordar la última lectura, no la mejor de B09.5. |
+| B10.3 | Sin recorrido preparado, contar solo aperturas. | La misma lista da dos aperturas; tres unos seguidos dan una. | [Sensor de la puerta](#62-ficha-de-muestra-cuántas-veces-se-abrió-la-puerta). Para contar cierres habría que invertir la transición. |
+| B10.4 | Reconocer un episodio aunque varíe la temperatura. | `[0, 0]` da dos mediciones en B06.5 y una helada aquí. | Cambiar el umbral solo si se ha practicado la igualdad. |
+| B10.5 | Corregir una cuenta que suma aperturas separadas. | `[1, 1, 0]` termina con la puerta cerrada: cero. | Frente a B05.3, aquí sí hay que reiniciar la cuenta en algunas vueltas. |
+| B10.6 | Con la duración actual preparada, conservar la mayor. | `[1, 1, 0]` da dos; `[1, 1, 1]` da tres sin llegar a cerrar. | Recuperar el candidato de B09.5. |
+| B10.7 | Construir la mejor serie sin perder puntos. | En `[2, 0, -1, 2]` el empate prolonga la primera serie; gana con dos rondas. | Cambiar qué mantiene la serie sin sumar los puntos. |
+| B11.1 | Calcular una propuesta con la decisión ya escrita. | Con tres euros, pagar tres deja cero; intentar pagar cuatro deja tres. | Recuperar el rechazo completo de A11.3. |
+| B11.2 | Reparar una función que termina al descartar una compra. | Con `[2, 3]` queda un euro. Con `[2, 3, 1]` se gasta el último. | Contrastar con la parada válida de B09.4. |
+| B11.3 | Sin recorrido, contar artículos descartados. | `[2, 3, 1]` da un rechazo aunque no quede dinero. | Distinguir el saldo del contador. |
+| B11.4 | Decidir cuándo anotar el saldo en un historial preparado. | `[2, 3, 1]` deja `[1, 1, 0]`. | Frente a B07.4, el rechazo no elimina una posición. |
+| B11.5 | Desde dos unidades de carga, aplicar dos límites sin receta. | `[1, 2, -1]` deja dos, no tres: no se admite una carga parcial. | Recuperar los dos extremos de A10.4, ahora ambos incluidos. |
+| B12.1 | Resolver el piso final sin recorrido preparado. | `[3, 4, -1]` acaba en el segundo; `[4, 3, -1]`, en el tercero. | Cambiar el inicio, el límite y el orden de los intentos. |
+| B12.2 | Reparar la cuenta que confunde rechazo con inmovilidad. | Desde el tercero, subir cuatro se rechaza. Quedarse es válido. | Contrastar una orden cero y una inválida entre dos movimientos. |
+| B12.3 | Construir el historial solo con la firma y un retorno provisional. | `[3, 4, -1]` y `[3, 0, -1]` dan `[3, 3, 2]`, pero solo el primero tiene un rechazo. | Cierre de proyecto fuera del sorteo. B12.1 y B12.2 permiten practicar decisiones por separado. |
+| B12.4 | Con el formato de respuesta preparado, localizar el primer aviso y contar todos. | En `[2, 1, 0, 3, 1]` el primero llega en el índice 1 y hay dos. Sin lecturas, `[-1, 0]`. | Requiere buscar y contar episodios, no haber resuelto el ascensor. |
+
+**Revisión de los 12 bloques.** La ruta suma **68 pasos**. Las fichas aptas se repasan solo con el paso y sus antecedentes resueltos. Las variantes son propuestas de autoría, no un selector activo.
+
+| Decisión | Explicación y apoyo | Construcción propia | Recuperación |
+| --- | --- | --- | --- |
+| Elegir cuándo entregar el resultado | B01 cambia de mostrar a devolver. B02–B03 ensayan cero vueltas y la parada. | B05.5 y B06.5 recorren todos los datos; B09.4 puede terminar al hallar el primero. | En B12.4 conocer el primer índice no basta para devolver el total. |
+| Recordar un cambio y medir su duración | B04–B06 distinguen dato, posición y unidad de cuenta. B10.1–2 comparan vecinos. | B10.3–4 cuentan comienzos; B10.5–6 separan duración actual y máxima antes de B10.7. | B12.4 recupera el comienzo. C03 lo retomará al reconocer grupos de símbolos. |
+| Aceptar una propuesta y registrar el resultado | B07–B08 distinguen omitir de anotar después del cambio. B11.1–2 y B11.4 aíslan rechazo y registro. | B11.3 cuenta rechazos y B11.5 valida dos límites. | B12.1–3 cambian la pregunta manteniendo las reglas. C01 separará la decisión del recorrido. |
+
+**Límites.** El juez observa resultados, no una técnica concreta ni la explicación de la primera diferencia. El historial del ascensor por sí solo no demuestra que se distinga una orden cero de una rechazada; para eso se pide también el recuento. La [auditoría](../tests/python-pilot-audit.test.ts) cubre los dominios pequeños completos. Para la puerta se prueban todas las secuencias de hasta nueve lecturas y dos de cien, no todas las secuencias posibles. Falta observar la retirada de ayudas con principiantes.
+
 ## 6. Ejemplos de progresión
 
 ### 6.1 Cómo se corrige el salto de la cuenta atrás
@@ -845,6 +877,7 @@ Registro histórico de la experiencia de práctica y del recorrido. Las cifras s
 | [L4.1 · Construye tus bases: B01–B03](https://github.com/nshh1dev/itera/pull/46) | 17 funciones con 59 ejemplos y 55 casos ocultos. Ambas soluciones se contrastaron localmente en las 329 entradas de sus dominios. Piston ejecutó los 114 casos con cuatro programas por ficha. Pasaron 12 pruebas del adaptador y seis recorridos del taller existente, tres con Piston. Sin activación ni observación con principiantes. | [Matriz de retorno y repetición](#l41--devolver-y-repetir) y [auditoría](../tests/python-pilot-audit.test.ts) |
 | [L4.2 · Construye tus bases: B04–B06](https://github.com/nshh1dev/itera/pull/47) | 17 funciones, 61 ejemplos y 54 casos ocultos. Se contrastaron ambas soluciones en las 16.984 combinaciones de ficha y entrada. Piston ejecutó los 115 casos con cuatro programas por ficha. Pasaron 12 pruebas del adaptador y 14 recorridos del taller existente, tres con Piston. Sin activación ni observación con principiantes. | [Matriz de listas, totales y conteos](#l42--listas-totales-y-conteos) y [auditoría](../tests/python-pilot-audit.test.ts) |
 | [L4.3 · Construye tus bases: B07–B09](https://github.com/nshh1dev/itera/pull/48) | 18 funciones, 64 ejemplos y 54 casos ocultos. Ambas soluciones se contrastaron en las 12.544 combinaciones de ficha y entrada. Piston ejecutó los 118 casos con cuatro programas por ficha. Pasaron 12 pruebas del adaptador y 14 recorridos del taller existente, tres con Piston. Sin activación ni observación con principiantes. | [Matriz de secuencias y elección](#l43--construir-secuencias-y-elegir) y [auditoría](../tests/python-pilot-audit.test.ts) |
+| [L4.4 · Construye tus bases: B10–B12](https://github.com/nshh1dev/itera/pull/49) | 16 funciones, 66 ejemplos y 54 casos ocultos. Se contrastaron ambas soluciones en 63.416 combinaciones de ficha y entrada. En los 12 bloques de B, Piston ejecutó los 467 casos de las 68 fichas con cuatro programas por ficha. Pasaron las 12 pruebas del adaptador al repetir la suite por separado y 17 recorridos del taller existente, seis con Piston. Sin activación ni observación con principiantes. | [Matriz de estado y revisión de la ruta](#l44--estado-y-cierre-de-construye-tus-bases) y [auditoría](../tests/python-pilot-audit.test.ts) |
 
 ### Guías de apoyo
 
