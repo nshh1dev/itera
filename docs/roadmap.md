@@ -1,10 +1,10 @@
 # Itera · Plan de lógica de programación y práctica continua
 
-**Plan unificado · 20 de diciembre de 2026 · Revisión 24**
+**Plan unificado · 20 de diciembre de 2026 · Revisión 25**
 
 **Itera enseña lógica de programación.** Las cuatro rutas usan Python para resolver problemas paso a paso. Con «Un reto más» se podrá seguir practicando lo aprendido durante el recorrido y después de terminarlo.
 
-**Siguiente entrega · L6.5. Ve un paso más allá.** Retomar [los caminos y la exploración de alternativas](#l64--caminos-elecciones-y-retroceso) para reutilizar respuestas a subproblemas repetidos y cerrar la ruta con una expedición de rescate (D13–D14). El [ensayo de transición](#ensayo-l2-con-datos-ficticios) mantiene vigente el [recorrido publicado de 224 actividades y 57 módulos](recorrido-python.md).
+**Siguiente entrega · L7. Integración.** Tras [la expedición de rescate](#l65--tablas-y-expedición-de-rescate), las fuentes reúnen 295 fichas de ruta en 49 bloques. Revisar los requisitos, ensayar la selección de repasos y repetir el [ensayo de transición](#ensayo-l2-con-datos-ficticios) con la edición completa en pruebas. Sigue vigente el [recorrido publicado de 224 actividades y 57 módulos](recorrido-python.md).
 
 **Guía de lectura**
 
@@ -19,7 +19,6 @@ Las filas indican el orden de trabajo. Los números identifican mejoras del tall
 
 | Fase | Entrega pendiente | Qué debe poder comprobarse al cerrarla |
 | --- | --- | --- |
-| L6.5 | **Ve un paso más allá · D13–D14.** Subproblemas repetidos y expedición de rescate. | Distinguir alcance, distancia y número de rutas. Revisar en los 14 bloques el problema pequeño, la alternativa y el contraejemplo de cada estrategia. |
 | L7 | **Integración.** Revisar el conjunto completo, requisitos, instalación, activación, cobertura y archivo en pruebas. | Instalación limpia y actualización simulada coherentes. Sin referencias activas al lote retirado, mezcla de ediciones ni exposición de datos privados. Revisar simulaciones de selección para alumnos con recorridos distintos. |
 | 10 | **Continuar o repasar.** Validar con el nuevo orden antes de publicarlo en la instalación del usuario. | Al terminar un ejercicio o módulo, el siguiente pendiente se distingue del repaso. Volver del repaso conserva el borrador. Los cierres de C y D tienen una salida útil aunque el entrenamiento aún no esté disponible. Repetir las comprobaciones de 8–9. |
 | L8 | **Activación solicitada.** Confirmar instalación, respaldo, recuperación y validación íntegra en Piston. | Publicar la edición completa y comprobar recuentos, [archivo](#10-sustitución-y-archivo-sin-pérdida-de-trabajo), aislamiento y continuidad. La activación es independiente de la escritura de las fuentes y de las fases E. |
@@ -753,6 +752,60 @@ Las [21 fichas de D10–D12](../prisma/python-logic-strategies.ts) continúan la
 
 **Repaso y límites.** Completar A–C mantiene D fuera del repaso. Veinte fichas son aptas después de resolverlas y practicar sus requisitos. D12.1 se reserva para presentar las dos ramas. Al cambiar una red se recalculan los empates por orden de descubrimiento. Al variar las reservas se conserva la regla de contacto o descanso de la ficha. En selecciones se distingue cada posición aunque se repita el valor. La [auditoría](../tests/python-pilot-audit.test.ts) enumera caminos sin repetir estaciones, contrasta el máximo con cada subconjunto de reservas y reconstruye las selecciones por posiciones. El juez comprueba las respuestas, incluido el primer exceso en D12.6. Justificar un intercambio, explicar qué se restauró o demostrar que se evitó trabajo requiere otra evidencia. Sigue pendiente observar a principiantes.
 
+### L6.5 · Tablas y expedición de rescate
+
+Las [16 fichas de D13 y D14](../prisma/python-logic-strategies.ts) completan la ruta opcional. Conservan `solve(data)`, identificadores locales, familias en versión 1 y tiempos estimados. D13 empieza con las dos ramas de D12 y separa la pregunta pendiente de la historia de cada rama. Antes del rescate se practican por separado las llegadas a una posición bloqueada, las dos entradas de una celda y el orden de cálculo.
+
+| Ficha | Al terminar podrá decidir | Prueba a mano y contraste | Apoyo y error observable |
+| --- | --- | --- | --- |
+| D13.1 | Cuándo coinciden las opciones que quedan. | Con `[2]` y `[1, 1]` faltan cuatro peldaños en ambos casos. Con `[1]` y `[2]` faltan cinco y cuatro. | Sustituir la comparación de historias por la del estado. |
+| D13.2 | Qué cuentan las dos ramas. | Al segundo peldaño se llega de un salto o de dos. Al tercero se llega de tres formas. | Los casos base vienen dados. Contar solo un último salto pierde una rama. |
+| D13.3 | Cuándo se reutiliza una respuesta. | Para dos no hay consultas repetidas. Para cuatro se reutilizan las alturas uno y dos, en ese orden. | Se entrega la consulta. Guardar también al cerrar los casos base. |
+| D13.4 | En qué orden llenar la tabla. | Para cero se obtiene `[1]`. Para cuatro, `[1, 1, 2, 3, 5]`. | Sin recorrido preparado. Omitir el suelo desplaza las posiciones. |
+| D13.5 | Distinguir cantidad de mínimo. | Para cuatro hay cinco secuencias y bastan dos saltos. En el suelo hay una secuencia y cero saltos. | Se entrega el recuento. Calcular el mínimo sin perder el salto suelto. |
+| D13.6 | Qué aporta una posición rota. | Con `[1, 0]` se puede llegar al segundo peldaño. Con `[1, 1, 0]` no se llega al tercero. | Sin tabla preparada. Poner cero en la rotura conserva las llegadas anteriores. |
+| D13.7 | Invertir el último movimiento. | A `[1, 1]` se entra por arriba y por la izquierda. Si arriba hay un muro solo queda la izquierda. | Los límites vienen dados. Examinar las entradas aunque no se sepa si se llega a ellas. |
+| D13.8 | Qué sumar en cada celda. | En dos filas libres de tres celdas, la fila inferior da `[1, 2, 3]`. Una sola celda da `[[1]]`. | Reparar la asignación que borra el aporte de arriba. |
+| D13.9 | Combinar la tabla y los muros. | En `[[0, 1, 0], [0, 0, 0]]` hay una ruta a la última esquina. Con las dos salidas cerradas hay cero. | Construir la tabla. No se puede saltar el muro como en la escalera. |
+| D14.1 | Qué celdas alcanza la brigada. | En ese mismo mapa se llega a `[0, 2]` subiendo al final. Una diagonal aislada sigue fuera. | Completar las direcciones de la cola. Informar por filas. |
+| D14.2 | Qué avisos corresponden a celdas alcanzables. | Un aviso sobre el muro queda fuera. Dos en una misma posición accesible conservan ambos números. | Sin exploración preparada. Distinguir visitas de avisos. |
+| D14.3 | Cuándo se puede fijar el primer tiempo. | Hasta `[0, 2]` se tarda dos minutos sin muro y cuatro con el rodeo. | Reparar el extremo de retirada para terminar una capa antes de la siguiente. |
+| D14.4 | A qué aviso acudir primero. | Con el muro, `[1, 1]` está más cerca que `[0, 2]`. Con tiempos iguales gana el primer aviso. | Construir la elección. Excluir los destinos inaccesibles antes de comparar. |
+| D14.5 | Qué celda consultar para la camilla. | En dos filas libres de tres celdas llegan dos rutas a `[1, 1]` y tres a `[1, 2]`. | Sin tabla preparada. Consultar siempre la última esquina pierde el destino interior. |
+| D14.6 | Dónde solo llega la brigada. | En el mapa del rodeo se señala `[0, 2]`. Una celda aislada no se señala. | Se entregan los dos registros. Filtrar por ambos. |
+| D14.7 | Qué método responde a cada parte del informe. | Con el muro, `[0, 2]` da `["a pie", 4, 0]` y `[1, 2]` da `["camilla", 3, 1]`. | Sin recorridos preparados. No confundir ausencia de ruta para la camilla con aislamiento. |
+
+| Decisión | Primera explicación y práctica con apoyo | Construcción propia | Recuperación |
+| --- | --- | --- | --- |
+| Reconocer estados y combinar respuestas | D13.1–3 separan posición, recuento y reutilización. D13.5 entrega solo la cuenta. | D13.4 y D13.6 | D13.8–9 pasan a dos dimensiones. |
+| Contar sin atravesar muros | D13.7–8 distinguen entradas y aportes. | D13.9 | D14.5 recupera la tabla con un destino interior. |
+| Elegir entre alcance, mínimo y cantidad | D14.1 y D14.3 recuperan las visitas y la cola. D14.6 combina las dos reglas de movimiento. | D14.2 y D14.4–5 | D14.7 exige las tres decisiones en un mismo mapa. |
+
+**Repaso y límites.** Quince fichas nuevas admiten repaso tras resolverlas y practicar sus requisitos. D14.7 se reserva como cierre largo. En total son aptas 92 de las 100 fichas de D. Completar A–C mantiene D fuera del repaso. Al cambiar los saltos hay que revisar el estado y los casos base. Al variar un mapa de rescate se mantiene libre el campamento y se recalculan ambos recorridos. Solo se cuentan rutas que avanzan a la derecha o hacia abajo.
+
+La [auditoría](../tests/python-pilot-audit.test.ts) enumera saltos y caminos sin repetir celdas. Un camino mínimo nunca necesita un ciclo. Desde el campamento, un camino hasta `[f, c]` tiene exactamente `f + c` pasos si y solo si nunca sube ni retrocede a la izquierda. Esta propiedad permite comprobar de forma independiente el tiempo y las rutas de la camilla. El juez observa resultados, incluida la lista de consultas de D13.3. No acredita el uso efectivo de memoria, el coste ni la justificación del método. Falta observar la progresión con principiantes.
+
+#### Revisión de las 14 estrategias
+
+Cada fila recoge un contraste público de la ficha indicada. Las matrices de los lotes detallan los pasos intermedios y la retirada de ayuda.
+
+| Bloque y problema pequeño | Alternativa válida | Contraejemplo a una regla tentadora |
+| --- | --- | --- |
+| D01.6 · Elegir cómo revisar cuatro marcas. | Comparar la suma de las revisiones previas con las consultas necesarias. | Con espacio para tres, la libreta de cuatro no cabe aunque ahorre consultas. |
+| D02.7 · Mezclar avisos de dos filas. | Recorrer los minutos y anotar cada origen por turno. | Al empatar `[2, 2]` con `[2]`, alternar orígenes rompería el orden `a, a, b`. |
+| D03.6 · Encontrar el primer dos. | Recorrer desde el inicio hasta la primera coincidencia. | En `[2, 2, 2]` acertar en el centro deja otro dos a la izquierda. |
+| D04.7 · Conservar un tramo de gasto admisible. | Restar pares de sumas acumuladas. | En `[2, −1]` quitar el dos al superar uno impide conservar el tramo completo. |
+| D05.4 · Detectar cuándo se distinguen pila y cola. | Invertir el orden de inserción de una y retirar por el mismo extremo. | En `[1, 1, 0]` se retiran fichas distintas del mismo valor. No se observa diferencia. |
+| D06.7 · Cobrar viajes de hasta dos paquetes. | Recorrer desde el final de dos en dos. | `[2, 1, 3]` y `[2, 1, 1]` requieren los mismos viajes y cuestan cinco y tres. |
+| D07.4 · Medir la altura de una jerarquía. | Contar rondas completas por nivel. | Una raíz con dos hojas ocupa dos niveles. Sumar las dos alturas y la raíz daría tres. |
+| D08.6 · Marcar una visita sin alterar el plano. | Copiar la lista exterior y solo la fila que va a cambiar. | En `[[0]]` copiar solo la lista exterior también marcaría la única celda original. |
+| D09.7 · Comprobar el regreso desde cada estación. | Cruzar el alcance de las flechas originales con el de las invertidas. | En `ab, bc, ca` se vuelve desde b pasando por c. Exigir una vía directa pierde b. |
+| D10.4 · Conservar el primer camino mínimo. | Extender las rutas una capa cada vez. | Intercambiar `ac` y `ab` cambia la primera ruta a d. Elegir siempre por alfabeto rompe el empate. |
+| D11.5 · Atender al mayor número de grupos. | Buscar de nuevo el menor cierre entre las reservas compatibles. | Aceptar `[0, 4]` al empezar impide atender `[1, 2]` y `[2, 3]`. |
+| D12.2 · Explorar dos sobres. | Pasar a cada rama una selección independiente. | Vaciar todo al volver de `[0, 1]` pierde el cero de la siguiente selección. |
+| D13.3 · Reutilizar dos subidas ya resueltas. | Construir la tabla por altura y deducir las consultas repetidas del orden fijado. | Si se omiten los casos base de la libreta, al subir tres no se registra la segunda consulta de uno. |
+| D14.7 · Informar del acceso a un destino. | Expandir el alcance por minutos y contar hacia atrás las entradas permitidas. | En el rodeo de cuatro minutos la camilla tiene cero rutas. Aun así la brigada llega. |
+
 ## 6. Ejemplos de progresión
 
 ### 6.1 Cómo se corrige el salto de la cuenta atrás
@@ -840,6 +893,7 @@ Cada hito tiene datos iniciales y plantilla propios para poder retomarlo sin cop
 | A11 · Sala de lectura | 12 plazas. Ocupación inicial de 0 a 12. Grupo de 1 a 12. Se admite completo si cabe. Responder «esperar» si no cabe, «completa» si entra y llena la sala, «disponible» si entra y sobra lugar. | Con 9 ocupadas, comparar grupos de 2, 3 y 4. | Por qué la igualdad admite al grupo y por qué nunca se acepta solo una parte. |
 | B12 · Ascensor | Pisos 0 a 5, inicio en 0. Cada orden es un desplazamiento entero. Si el destino quedaría fuera, se rechaza la orden completa y se sigue desde el mismo piso. | Con `[3, 4, -1]` queda la traza `[3, 3, 2]`. Recortar al máximo daría otro recorrido. | Qué estado permanece tras un rechazo y por qué importa el orden. |
 | C12 · Ludoteca | Estado por juego: libre o prestado. Prestar solo uno libre; devolver solo uno prestado. Identificador desconocido u orden incompatible se rechaza sin modificar el resto. Guardar el estado aceptado, no los rechazos de llamadas previas. | Prestar A, intentar prestar A de nuevo, prestar B y devolver A. Al reabrir, A está libre y B sigue prestado. | Qué regla controla cada cambio, cómo comprobarla aislada y cómo detectar si solo se guardó en memoria. |
+| D14 · Expedición de rescate | Desde una base libre, informar del equipo que puede llegar, los minutos mínimos a pie y el número de rutas con camilla. | Un muro puede obligar a subir en el último paso. La brigada llega en cuatro minutos y la camilla queda sin ruta. | Por qué basta la primera llegada por capas para medir el tiempo y hacen falta todos los aportes para contar rutas. |
 
 Para C12 enseñar primero la regla en memoria. Después usar archivos ya presentados. Si se usa `verifyPersistence`, los eventos deben entrar como lista, la segunda llamada es `solve([])` en otro proceso del mismo caso y cada caso declara el resultado de esa llamada. Nada depende de que se conserven archivos entre envíos. Referencia: `docs/project-execution.md`.
 
@@ -1163,6 +1217,7 @@ Registro histórico de la experiencia de práctica y del recorrido. Las cifras s
 | [L6.2 · Ve un paso más allá: D04–D06](https://github.com/nshh1dev/itera/pull/55) | 21 fichas, 78 ejemplos y 55 casos ocultos. Se contrastaron ambas soluciones en 16.541 combinaciones de ficha y entrada. Piston ejecutó los 133 casos con cuatro programas por ficha. Pasaron 12 pruebas del adaptador y 25 recorridos del taller vigente, nueve con Piston. Sin instalación, activación ni observación con principiantes. | [Matriz de tramos, turnos y llamadas pendientes](#l62--tramos-turnos-y-llamadas-pendientes) y [auditoría](../tests/python-pilot-audit.test.ts) |
 | [L6.3 · Ve un paso más allá: D07–D09](https://github.com/nshh1dev/itera/pull/56) | 21 fichas, 82 ejemplos y 52 casos ocultos. Se contrastaron ambas soluciones en 44.549 combinaciones de ficha y entrada. Piston ejecutó los 134 casos con cuatro programas por ficha. Pasaron 12 pruebas del adaptador y 25 recorridos del taller vigente, nueve con Piston. Sin instalación, activación ni observación con principiantes. | [Matriz de jerarquías, cuadrículas y conexiones](#l63--jerarquías-cuadrículas-y-conexiones) y [auditoría](../tests/python-pilot-audit.test.ts) |
 | [L6.4 · Ve un paso más allá · D10–D12](https://github.com/nshh1dev/itera/pull/57) | 21 fichas, 70 ejemplos y 57 casos ocultos. Ambas soluciones se contrastaron en 63.825 combinaciones de ficha y entrada. Piston ejecutó los 127 casos con cuatro programas por ficha. Pasaron 12 pruebas del adaptador y 30 recorridos del taller vigente. Fallaron dos de bienvenida por un selector anterior y seis por faltar el proyecto de inventario en la base local. Sin instalación, activación ni observación con principiantes. | [Matriz de caminos, elecciones y retroceso](#l64--caminos-elecciones-y-retroceso) y [auditoría](../tests/python-pilot-audit.test.ts) |
+| [L6.5 · Ve un paso más allá · D13–D14](https://github.com/nshh1dev/itera/pull/58) | 16 fichas, 63 ejemplos y 50 casos ocultos. Se contrastaron ambas soluciones en 62.036 combinaciones nuevas, 208.159 en toda D. Piston ejecutó los 640 casos de los 14 bloques con cuatro programas por ficha. Pasaron 12 pruebas del adaptador y 25 recorridos del taller vigente, nueve con Piston. Sin instalación, activación ni observación con principiantes. | [Matriz de tablas y rescate](#l65--tablas-y-expedición-de-rescate), [revisión de estrategias](#revisión-de-las-14-estrategias) y [auditoría](../tests/python-pilot-audit.test.ts) |
 
 ### Guías de apoyo
 
