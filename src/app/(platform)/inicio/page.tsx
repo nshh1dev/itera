@@ -6,6 +6,7 @@ import { getPracticeNavigation } from "@/server/practice-navigation";
 import { getReviewActivity, getReviews } from "@/server/reviews";
 import { levelNames, languageNames, publicLanguage } from "@/lib/types";
 import { exerciseHref } from "@/lib/learning-paths";
+import { isOptionalStep } from "@/lib/language-curriculum";
 import { exerciseSkillSummary } from "@/lib/exercise-skills";
 import { ActivityDate } from "@/components/activity-date";
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,7 @@ export const metadata = { title: "Inicio" };
 export default async function DashboardPage() {
   const user = await currentUser();
   const language = publicLanguage(user?.preference?.language);
-  const [{ recommendation, catalog, path, paths, recent }, activity] = await Promise.all([
+  const [{ recommendation, catalog, path, paths, recent, milestone }, activity] = await Promise.all([
     getPracticeNavigation(user?.id, language),
     user ? getReviewActivity(user.id, language) : null,
   ]);
@@ -24,7 +25,8 @@ export default async function DashboardPage() {
   const solved = catalog.filter(exercise => exercise.solved).length;
   const started = catalog.filter(exercise => exercise.started && !exercise.solved).length;
   const recIndex = recommendation ? catalog.findIndex(exercise => exercise.id === recommendation.exercise.id) : -1;
-  const nextExercises = (recIndex >= 0 ? catalog.slice(recIndex + 1) : catalog).filter(exercise => !exercise.solved).slice(0, 4);
+  const optional = recommendation && isOptionalStep(recommendation.exercise.slug);
+  const nextExercises = catalog.slice(recIndex + 1).filter(exercise => !exercise.solved && (optional || !isOptionalStep(exercise.slug))).slice(0, 4);
   const route = paths.find(item => item.slug === recommendation?.pathSlug);
   const continuing = recommendation?.resume || (route && path && path.completed > 0);
 
@@ -45,6 +47,14 @@ export default async function DashboardPage() {
           {recommendation.pathSlug && <Link href={`/rutas/${recommendation.pathSlug}?lenguaje=${language}`} className="home-text-link">Ver la ruta completa</Link>}
         </div>
         <p className="home-meta">{recommendation.resume && <strong className="text-primary-text">En progreso · </strong>}{levelNames[recommendation.exercise.level]} · {recommendation.exercise.minutes} min</p>
+      </> : milestone ? <>
+        <h1 className="home-title">{milestone === "main" ? "Recorrido principal completado" : "Cuatro rutas completadas"}</h1>
+        <p className="home-lead">{milestone === "main" ? "Ya completaste las tres primeras rutas. Puedes repasar o profundizar en estrategias y algoritmos." : "Elige un módulo para volver a practicar. Tu progreso se conserva."}</p>
+        <div className="home-actions">
+          <Button asChild size="lg" className="home-cta"><Link href={`/rutas/${milestone === "main" ? "pensar-en-soluciones" : "un-paso-mas"}?lenguaje=python#path-readiness`}>Repasar por módulo<ArrowRight aria-hidden="true" /></Link></Button>
+          {milestone === "main" && <Link href="/rutas/un-paso-mas?lenguaje=python" className="home-text-link">Profundización opcional: Ve un paso más allá</Link>}
+          <Link href="/rutas" className="home-text-link">Explorar rutas</Link>
+        </div>
       </> : <>
         <h1 className="home-title">{complete ? "Catálogo completado" : "Sin ejercicios disponibles"}</h1>
         <p className="home-lead">{complete ? "Puedes repasar cualquier ruta." : "Tu siguiente ejercicio aparecerá aquí cuando esté disponible."}</p>

@@ -67,19 +67,20 @@ async function getCatalogs(userId: string | undefined, requestedLanguages: reado
   });
 }
 
-// El taller necesita los títulos para los prerrequisitos, no la actividad de cada ejercicio.
-export async function getExerciseIndex(language: Language) {
+// Para saltar los resueltos basta con su marca, sin cargar borradores ni envíos.
+export async function getExerciseIndex(language: Language, userId?: string) {
   const exercises = await db.exercise.findMany({
     where: { published: true }, orderBy: { order: "asc" },
     select: {
       id: true, slug: true,
+      progress: userId ? { where: { userId, language, firstPassedAt: { not: null } }, select: { id: true } } : false,
       versions: {
         where: { published: true, variants: { some: { language } } },
         orderBy: { number: "desc" }, take: 1, select: { title: true },
       },
     },
   });
-  const entries = exercises.flatMap(({ id, slug, versions }) => versions.length ? [{ id, slug, title: versions[0].title }] : []);
+  const entries = exercises.flatMap(({ id, slug, versions, progress }) => versions.length ? [{ id, slug, title: versions[0].title, solved: !!progress?.length }] : []);
   return orderLanguageCatalog(inCurriculumOrder(entries), language);
 }
 

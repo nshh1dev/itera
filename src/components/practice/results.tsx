@@ -38,11 +38,11 @@ function SentCode({ request, changed }: { request: ExecutionRequest; changed: bo
 
 type ResultsProps = {
   result: ExecutionResult | null; request?: ExecutionRequest; codeChanged?: boolean;
-  busy: boolean; error: string; notice?: string; nextHref?: string; nextLabel?: string;
+  busy: boolean; error: string; notice?: string; nextHref?: string; nextLabel?: string; reviewHref?: string;
   collapsed?: boolean; onToggle?: () => void; onReturnToCode?: () => void; runtimeMode?: RuntimeMode; diagnostic?: boolean;
 };
 
-export const Results = memo(function Results({ result, request, codeChanged = false, busy, error, notice, nextHref, nextLabel = "Practicar un ejercicio relacionado", collapsed = false, onToggle, onReturnToCode, runtimeMode = "FUNCTION", diagnostic = false }: ResultsProps) {
+export const Results = memo(function Results({ result, request, codeChanged = false, busy, error, notice, nextHref, nextLabel = "Practicar un ejercicio relacionado", reviewHref, collapsed = false, onToggle, onReturnToCode, runtimeMode = "FUNCTION", diagnostic = false }: ResultsProps) {
   const contentId = useId();
   const summary = result && !busy && !error ? executionSummary(result, runtimeMode, diagnostic) : null;
   const visible = result?.status === "ERROR" ? [] : result?.results.filter(test => test.visible) ?? [];
@@ -123,7 +123,10 @@ export const Results = memo(function Results({ result, request, codeChanged = fa
             </div>
           </Disclosure>; })}</div>
           {hidden.length > 0 && <p className="mt-4 flex items-center gap-2 text-xs text-muted-foreground"><LockKeyhole className="size-3.5 shrink-0" aria-hidden="true" />{hidden.filter(r => r.passed).length} de {hidden.length} pruebas ocultas superadas</p>}
-          {result.status === "PASSED" && result.mode === "submit" && nextHref && <Link className="text-link mt-4 text-xs" href={nextHref}>{nextLabel}<ArrowRight className="size-3.5" /></Link>}
+          {result.status === "PASSED" && result.mode === "submit" && nextHref && <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm wrap-anywhere">
+            <Link className="text-link min-h-9" href={nextHref}>{nextLabel}<ArrowRight className="size-3.5 shrink-0" /></Link>
+            {reviewHref && <Link className="min-h-9 py-2 text-muted-foreground underline underline-offset-4 hover:text-foreground" href={reviewHref} prefetch={false}>Repasar desde cero</Link>}
+          </div>}
         </>}
       </MotionRegion>
     </div>

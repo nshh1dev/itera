@@ -315,7 +315,9 @@ test("administración guarda borradores privados y publica tras validar las refe
   await expect(guide.getByText("Sumar dos propiedades numéricas.",{exact:true})).toBeVisible();
   const prerequisite = await db.exerciseVersion.findFirstOrThrow({ where: { exercise: { slug: "logica-dos-parametros" }, published: true }, orderBy: { number: "desc" }, select: { title: true } });
   const previous = guide.getByRole("link", { name: prerequisite.title, exact: true });
-  await expect(previous).toHaveAttribute("href","/ejercicios/logica-dos-parametros?lenguaje=python");
+  // Esta cuenta ya resolvió el requisito: el repaso opcional no edita su borrador.
+  const reviewHref = "/ejercicios/logica-dos-parametros?lenguaje=python&repaso=1";
+  await expect(previous).toHaveAttribute("href", reviewHref);
   await expect(page.getByText("Sumamos tres y cinco para obtener ocho.",{exact:true})).toBeVisible();
   await expect(page.getByText("Explicación privada que no debe entregarse al cliente.",{exact:true})).toHaveCount(0);
   await expect(page.getByRole("button",{name:"Comprobar solución",exact:true})).toBeEnabled();
@@ -323,7 +325,7 @@ test("administración guarda borradores privados y publica tras validar las refe
   await expect(page).toHaveURL(/lenguaje=javascript/);
   await openLearningHelp(page);
   await expect(guide.getByText("Sumar dos propiedades numéricas.",{exact:true})).toBeVisible();
-  await expect(previous).toHaveAttribute("href","/ejercicios/logica-dos-parametros?lenguaje=python");
+  await expect(previous).toHaveAttribute("href", reviewHref);
   // Un objetivo nuevo en borrador no se filtra al catálogo ni reescribe el anterior.
   await page.goto(`/admin/ejercicios/${editorialSlug}`);
   const draftObjective="Practicar una revisión distinta que todavía no debe verse públicamente.";

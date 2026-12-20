@@ -2,7 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { exerciseState, nextPractice, relatedExercise, sortExercises, type PracticeEntry } from "../src/lib/practice-navigation";
 import type { ExerciseCard } from "../src/lib/types";
-import { nextExerciseSlug, previousExerciseSlug } from "../src/lib/learning-paths";
+import { logicSlugs } from "../src/lib/python-logic-curriculum";
+import { afterPassing, nextExerciseSlug, previousExerciseSlug } from "../src/lib/learning-paths";
 import { catalogSuffix, exerciseHref } from "../src/lib/path-navigation";
 
 const exercise = (id: string, order: number, extra: Partial<ExerciseCard> = {}): ExerciseCard => ({ id, slug: id, title: id, description: "", category: "Fundamentos", level: "INITIATION", order, minutes: 5, runtimeMode: "FUNCTION", solved: false, started: false, solvedOther: false, ...extra });
@@ -66,6 +67,29 @@ test("las flechas siguen la secuencia aunque el contiguo esté resuelto o cambie
   assert.equal(previousExerciseSlug("a", sequence), undefined);
   assert.equal(nextExerciseSlug("retirado", sequence), undefined);
 });
+test("el aprobado salta resueltos, recupera huecos y respeta el origen sin alterar las flechas", () => {
+  const items = [exercise("a", 0), exercise("b", 1, { solved: true }), exercise("c", 2), exercise("extra", 3)];
+  const sequence = ["a", "b", "c"];
+  assert.equal(afterPassing("a", sequence, items, "python", "ruta")?.href, "/ejercicios/c?lenguaje=python&ruta=ruta");
+  assert.equal(afterPassing("c", sequence, items, "python", undefined, "&pagina=2")?.href, "/ejercicios/a?lenguaje=python&pagina=2");
+  items[0].solved = true;
+  assert.equal(afterPassing("c", sequence, items, "python", "ruta"), undefined);
+  assert.equal(nextExerciseSlug("a", sequence), "b");
+});
+
+test("el cierre cuenta las fichas de las cuatro rutas y no confunde el último paso con completar", () => {
+  const catalog = logicSlugs.map((slug, index) => exercise(slug, index, { solved: index > 0 && index < 194 }));
+  catalog.push(exercise("extra", 295));
+  const current = logicSlugs[194];
+  const next = () => afterPassing(current, catalog.map(entry => entry.slug), catalog, "python");
+  assert.equal(next()?.href, exerciseHref("extra", "python"));
+  assert.equal(afterPassing(current, logicSlugs, catalog, "python")?.href, exerciseHref(logicSlugs[0], "python"));
+  catalog[0].solved = true;
+  assert.match(next()!.label, /Recorrido principal completado/);
+  for (const entry of catalog.slice(194, 294)) entry.solved = true;
+  assert.match(afterPassing(logicSlugs[294], logicSlugs, catalog, "python")!.label, /Cuatro rutas completadas/);
+});
+
 test("la continuación libre prioriza orden curricular, no similitud de categoría", () => {
   const entries: PracticeEntry[] = [
     { exercise: exercise("a", 0, { solved: true }), language: "python", date: "2026-10-20" },

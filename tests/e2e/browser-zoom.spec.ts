@@ -110,17 +110,17 @@ for (const theme of ["light", "dark"] as const) {
       await expect(skip).toBeInViewport();
       await page.keyboard.press("Enter");
       await expect(page).toHaveURL(/#main-content$/);
-      const navigation = page.getByRole("button", { name: "Abrir navegación" });
+      // La barra inferior sustituyó al cajón móvil. Comprobar el acceso real a Rutas.
+      const navigation = page.getByRole("navigation", { name: "Navegación principal" }).getByRole("link", { name: "Rutas", exact: true });
       await navigation.focus();
-      await navigation.press("Enter");
-      const drawer = page.getByRole("dialog", { name: "Navegación de Itera" });
-      await expect(drawer).toBeVisible();
-      await page.keyboard.press("Escape");
-      await expect(drawer).not.toBeVisible();
       await expect(navigation).toBeFocused();
+      await expect(navigation).toBeInViewport();
       const outline = await navigation.evaluate(el => ({ width: getComputedStyle(el).outlineWidth, style: getComputedStyle(el).outlineStyle }));
       expect(outline.width).not.toBe("0px");
       expect(outline.style).not.toBe("none");
+      await navigation.press("Enter");
+      await expect(page).toHaveURL(/\/rutas$/);
+      await expect(navigation).toHaveAttribute("aria-current", "page");
 
       const signup = await postAuth(context.request, "/api/auth/sign-up/email", { email, name: "Prueba de zoom", password: "Itera-zoom-local-27643" });
       expect(signup.ok(), await signup.text()).toBe(true);

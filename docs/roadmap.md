@@ -1,10 +1,10 @@
 # Itera · Plan de lógica de programación y práctica continua
 
-**Plan unificado · 20 de diciembre de 2026 · Revisión 26**
+**Plan unificado · 20 de diciembre de 2026 · Revisión 27**
 
 **Itera enseña lógica de programación.** Las cuatro rutas usan Python para resolver problemas paso a paso. Con «Un reto más» se podrá seguir practicando lo aprendido durante el recorrido y después de terminarlo.
 
-**Siguiente entrega · 10. Continuar o repasar.** Comprobar el regreso al pendiente, los borradores y los cierres de C y D con el [orden ensayado en L7](#ensayo-l7-con-la-edición-completa). Sigue vigente el [recorrido publicado de 224 actividades y 57 módulos](recorrido-python.md). La activación en la instalación del usuario queda para L8.
+**Siguiente entrega · L8. Activación solicitada.** Confirmar con el usuario la instalación de destino antes de preparar el respaldo, ensayar la recuperación y validar la edición en Piston. Sigue vigente el [recorrido publicado de 224 actividades y 57 módulos](recorrido-python.md). El [ensayo de la edición nueva](#ensayo-l7-con-la-edición-completa) no autoriza su publicación.
 
 **Guía de lectura**
 
@@ -19,7 +19,6 @@ Las filas indican el orden de trabajo. Los números identifican mejoras del tall
 
 | Fase | Entrega pendiente | Qué debe poder comprobarse al cerrarla |
 | --- | --- | --- |
-| 10 | **Continuar o repasar.** Validar con el nuevo orden antes de publicarlo en la instalación del usuario. | Al terminar un ejercicio o módulo, el siguiente pendiente se distingue del repaso. Volver del repaso conserva el borrador. Los cierres de C y D tienen una salida útil aunque el entrenamiento aún no esté disponible. Repetir las comprobaciones de 8–9. |
 | L8 | **Activación solicitada.** Confirmar instalación, respaldo, recuperación y validación íntegra en Piston. | Publicar la edición completa y comprobar recuentos, [archivo](#10-sustitución-y-archivo-sin-pérdida-de-trabajo), aislamiento y continuidad. La activación es independiente de la escritura de las fuentes y de las fases E. |
 | E1 | **[Un reto más](#9-un-reto-más).** Abrir con un clic un reto elegido al azar entre ejercicios ya resueltos y aptos. | Selección automática y ajuste «Más fácil» o «Más difícil» para un solo reto. Alternancia, reanudación, salida y comprobación independientes del avance de ruta. Mostrar claramente cuando sea un repaso. |
 | E2 | **Variantes locales verificadas.** Añadir familias de problemas y contratos reproducibles. | Una misma decisión se practica con reglas y contextos diferentes. Enunciado, plantilla, ayudas, ejemplos, referencia y evaluación corresponden siempre a la misma variante. |
@@ -1122,7 +1121,9 @@ La [edición de lógica](../prisma/python-logic-edition.ts) fija la huella de 29
 - Para repetir la actualización, usar una base temporal nueva `itera_l7_*` en `127.0.0.1:55434`. Con `DATABASE_URL` apuntando solo a esa base, ejecutar `npx prisma migrate deploy` y `npx playwright test -c tests/playwright.logic.config.ts` desde la raíz con Piston disponible. La prueba exige una base sin ejercicios ni cuentas, crea ambas ediciones y deja los datos para inspección. Simula la validación previa al intercambio. La comprobación íntegra en Piston se hace por separado en la instalación limpia.
 - La [prueba en memoria](../tests/python-install.test.ts) contrasta también las 176 revisiones compartidas y las 48 propias. Las [simulaciones de repaso](../tests/python-logic-edition.test.ts) comparan una cuenta nueva, una con historial retirado, saltos de nivel, requisitos repartidos entre cuentas y el recorrido completo. Hay 272 candidatas al completar las cuatro rutas. La selección interactiva empieza en E1.
 
-La fase 10 comprobará la navegación completa. Para L8 siguen pendientes la elección del destino, el respaldo, un ensayo de recuperación que preserve el trabajo posterior y una nueva validación en Piston de la instantánea de destino. Una instalación parcial o distinta se detiene para revisión.
+En la fase 10 se ensayó el regreso desde un repaso al borrador de ruta y la transición de A01 a A02. Se simularon aprobados previos para cerrar C12.6 y D14.7 con Piston. Al completar A–C, Inicio ofrece repasar o profundizar en D. Al completar las cuatro rutas, permite volver a practicar sin reiniciar el avance.
+
+Para L8 siguen pendientes la elección del destino, el respaldo, un ensayo de recuperación que preserve el trabajo posterior y una nueva validación en Piston de la instantánea de destino. Una instalación parcial o distinta se detiene para revisión.
 
 ### Conflictos reales encontrados en el repositorio
 
@@ -1229,6 +1230,7 @@ Registro histórico de la experiencia de práctica y del recorrido. Las cifras s
 | [L6.4 · Ve un paso más allá · D10–D12](https://github.com/nshh1dev/itera/pull/57) | 21 fichas, 70 ejemplos y 57 casos ocultos. Ambas soluciones se contrastaron en 63.825 combinaciones de ficha y entrada. Piston ejecutó los 127 casos con cuatro programas por ficha. Pasaron 12 pruebas del adaptador y 30 recorridos del taller vigente. Fallaron dos de bienvenida por un selector anterior y seis por faltar el proyecto de inventario en la base local. Sin instalación, activación ni observación con principiantes. | [Matriz de caminos, elecciones y retroceso](#l64--caminos-elecciones-y-retroceso) y [auditoría](../tests/python-pilot-audit.test.ts) |
 | [L6.5 · Ve un paso más allá · D13–D14](https://github.com/nshh1dev/itera/pull/58) | 16 fichas, 63 ejemplos y 50 casos ocultos. Se contrastaron ambas soluciones en 62.036 combinaciones nuevas, 208.159 en toda D. Piston ejecutó los 640 casos de los 14 bloques con cuatro programas por ficha. Pasaron 12 pruebas del adaptador y 25 recorridos del taller vigente, nueve con Piston. Sin instalación, activación ni observación con principiantes. | [Matriz de tablas y rescate](#l65--tablas-y-expedición-de-rescate), [revisión de estrategias](#revisión-de-las-14-estrategias) y [auditoría](../tests/python-pilot-audit.test.ts) |
 | [L7 · Integración de lógica](https://github.com/nshh1dev/itera/pull/59) | 295 fichas, 49 módulos y 272 candidatas a repaso. Instalación limpia y actualización con archivo en PostgreSQL temporal. Pasaron 1.870 casos con referencia y plantilla, 12 pruebas del ejecutor y 26 recorridos de navegador, diez con Piston. Sin cambios en la instalación del usuario ni observación con principiantes. | [Ensayo de integración](#ensayo-l7-con-la-edición-completa) y [simulaciones](../tests/python-logic-edition.test.ts) |
+| [10 · Continuar o repasar](https://github.com/nshh1dev/itera/pull/60) | Resultados distingue el siguiente pendiente del repaso temporal. Se comprobaron el borrador, el salto de resueltos, el cambio de módulo y los cierres de C y D en PostgreSQL temporal. Pasaron 727 pruebas locales, 12 del ejecutor y 71 recorridos de navegador. Falló una prueba anterior de preferencias que espera un encabezado en Progreso. Sin activación en la instalación del usuario ni entrenamiento automático. | [Continuidad](learning-experience.md#repasos-práctica-y-diario) y [recorridos con Piston](../tests/logic-edition.spec.ts) |
 
 ### Guías de apoyo
 
