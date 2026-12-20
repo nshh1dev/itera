@@ -51,7 +51,7 @@ test("Las fichas cumplen su contrato de programa o función y solo recuperan dec
   );
   assert.deepEqual([...previous.keys()], [
     ...steps("A", [3, 3, 4, 5, 5, 6, 6, 6, 5, 7, 5]), ...steps("B", [5, 6, 6, 6, 5, 6, 6, 5, 7, 7, 5, 4]),
-    ...steps("C", [6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6]), ...steps("D", [7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7]),
+    ...steps("C", [6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6]), ...steps("D", [7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 9, 7]),
   ]);
   assert.equal(new Set(entries.map(entry => entry.id)).size, entries.length);
 });
@@ -85,7 +85,7 @@ test("Saltar una práctica excluye solo los repasos que la necesitan", () => {
     .filter(entry => entry.trainable && completed.includes(entry.id) && entry.requires.every(id => completed.includes(id)))
     .map(entry => entry.id);
   const order = route.map(entry => entry.id);
-  assert.deepEqual(reviewAfter(order), order.filter(id => !["A01.1", "A05.1", "A11.4", "B01.1", "B04.1", "B07.1", "B12.3", "C01.2", "C03.1", "C04.1", "C08.1", "C10.2", "C11.2", "C12.5", "C12.6", "D01.2", "D03.2", "D05.1", "D06.1", "D07.1", "D08.1", "D12.1"].includes(id)));
+  assert.deepEqual(reviewAfter(order), order.filter(id => !["A01.1", "A05.1", "A11.4", "B01.1", "B04.1", "B07.1", "B12.3", "C01.2", "C03.1", "C04.1", "C08.1", "C10.2", "C11.2", "C12.5", "C12.6", "D01.2", "D03.2", "D05.1", "D06.1", "D07.1", "D08.1", "D12.1", "D14.7"].includes(id)));
   const throughC = order.filter(id => !id.startsWith("D"));
   assert.deepEqual(reviewAfter(throughC), reviewAfter(order).filter(id => !id.startsWith("D")));
   assert.ok(reviewAfter(order.filter(id => id !== "A11.4")).includes("A11.5"), "La carga no exige los tres avisos de la sala");
@@ -174,6 +174,15 @@ test("Saltar una práctica excluye solo los repasos que la necesitan", () => {
     ["D12.2", "D12.3", "D11.7"], ["D12.3", "D12.4", "D12.2"],
     ["D12.4", "D12.5", "D12.3"], ["D12.5", "D12.6", "D12.4"],
     ["D04.7", "D12.7", "D12.5"], ["D12.6", "D12.7", "D12.5"],
+    ["D12.7", "D13.1", "D12.6"], ["D13.1", "D13.2", "D12.7"],
+    ["C06.3", "D13.3", "D13.2"], ["D06.3", "D13.3", "D13.2"],
+    ["D13.2", "D13.3", "D13.1"], ["D13.3", "D13.4", "D13.2"],
+    ["D13.4", "D13.5", "D13.3"], ["D08.5", "D13.6", "D13.5"],
+    ["D13.6", "D13.7", "D13.5"], ["D13.7", "D13.8", "D13.6"],
+    ["D13.8", "D13.9", "D13.7"], ["D13.9", "D14.1", "D13.8"],
+    ["D09.3", "D14.1", "D13.9"], ["D14.1", "D14.2", "D13.9"],
+    ["D10.3", "D14.3", "D14.2"], ["D14.2", "D14.4", "D14.3"],
+    ["D14.3", "D14.5", "D14.2"], ["D14.5", "D14.6", "D14.4"],
   ]) {
     const reviews = reviewAfter(order.filter(id => id !== missing));
     assert.ok(!reviews.includes(blocked), `${blocked} sin ${missing}`);
@@ -1188,16 +1197,21 @@ test("D07: todas las formas de árbol distinguen descendientes, altura, ramas y 
   t.diagnostic(finish(/^D07\./));
 });
 
+function smallMaps() {
+  const sizes = [1, 2, 3].flatMap(filas => [1, 2, 3].map(columnas => ({ filas, columnas })));
+  const maps = sizes.flatMap(({ filas, columnas }) => lists(0, 1, filas * columnas, filas * columnas)
+    .map(bits => Array.from({ length: filas }, (_, i) => bits.slice(i * columnas, (i + 1) * columnas))));
+  const cells = maps.flatMap(mapa => mapa.flatMap((row, fila) => row.map((_, columna) => ({ mapa, fila, columna }))));
+  return { sizes, maps, cells };
+}
+
 test("D08: cada posición de cada rectángulo conserva los límites, las vecinas y el mapa recibido", t => {
   const { check, finish } = strategyAudit();
-  const sizes = [1, 2, 3].flatMap(filas => [1, 2, 3].map(columnas => ({ filas, columnas })));
+  const { sizes, maps, cells } = smallMaps();
   const indices = [-1, 0, 1, 2, 3];
   const positions = sizes.flatMap(size => indices.flatMap(fila => indices.map(columna => ({ ...size, fila, columna }))));
   const inside = ({ filas, columnas, fila, columna }: typeof positions[number]) =>
     fila >= 0 && fila < filas && columna >= 0 && columna < columnas;
-  const maps = sizes.flatMap(({ filas, columnas }) => lists(0, 1, filas * columnas, filas * columnas)
-    .map(bits => Array.from({ length: filas }, (_, i) => bits.slice(i * columnas, (i + 1) * columnas))));
-  const cells = maps.flatMap(mapa => mapa.flatMap((row, fila) => row.map((_, columna) => ({ mapa, fila, columna }))));
   type Cell = typeof cells[number];
   // Buscar por distancia en el rectángulo entero, sin generar pasos fuera del plano.
   const touches = (f: number, c: number, p: Pick<Cell, "fila" | "columna">) =>
@@ -1395,6 +1409,110 @@ test("D10–D12: los ejemplos visibles distinguen empates, intercambios y decisi
   assert.deepEqual(example("D12.6", { pesos: [2, 1], meta: 2 }), [[0, 1]]);
   assert.deepEqual(example("D12.6", { pesos: [2, 1], meta: 1 }), [[0]]);
   assert.deepEqual(example("D12.7", [2, -2]), [[0, 1]]);
+});
+
+// En estos mapas caben todos los caminos simples. Ningún mínimo necesita repetir
+// una celda. Hasta [f,c] solo los de longitud f+c avanzan siempre a derecha o abajo.
+function rescuePaths(mapa: number[][]) {
+  const cells = mapa.map((row, f) => row.map((wall, c) => ({ f, c, wall, times: [] as number[] })));
+  const all = cells.flat();
+  type Point = typeof all[number];
+  function visit(point: Point, previous: Point[]) {
+    if (point.wall || previous.includes(point)) return;
+    point.times.push(previous.length);
+    for (const next of all) {
+      if (Math.abs(point.f - next.f) + Math.abs(point.c - next.c) === 1) visit(next, [...previous, point]);
+    }
+  }
+  visit(cells[0][0], []);
+  return cells.map(row => row.map(({ f, c, times }) => ({
+    position: [f, c], minutes: times.length ? Math.min(...times) : -1,
+    routes: times.filter(time => time === f + c).length,
+  })));
+}
+
+test("D13: cada salto y cada paso permitido aportan una vez, incluso en el origen", t => {
+  const { check, finish } = strategyAudit();
+  const heights = [0, 1, 2, 3, 4, 5, 6, 7];
+  const histories = lists(1, 2, 0, 3);
+  const height = (steps: number[]) => steps.reduce((n, jump) => n + jump, 0);
+  const jumps = lists(1, 2, 0, 7);
+  const arrivals = heights.map(n => jumps.filter(path => height(path) === n));
+  const counts = arrivals.map(paths => paths.length);
+  check("D13.1", histories.flatMap(a => histories.map(b => ({ a, b }))), ({ a, b }) => height(a) === height(b));
+  check("D13.2", heights, n => counts[n]);
+  check("D13.3", heights, n => {
+    const pending = [n], known = new Set<number>(), reused = [];
+    while (pending.length) {
+      const level = pending.pop()!;
+      if (known.has(level)) reused.push(level);
+      else {
+        // Los niveles disminuyen estrictamente. Una segunda visita siempre llega tras cerrar la primera.
+        known.add(level);
+        if (level >= 2) pending.push(level - 2, level - 1);
+      }
+    }
+    return [counts[n], reused];
+  });
+  check("D13.4", heights, n => counts.slice(0, n + 1));
+  check("D13.5", heights, n => [counts[n], Math.min(...arrivals[n].map(path => path.length))]);
+  check("D13.6", lists(0, 1, 0, 6), broken => arrivals.slice(0, broken.length + 1).map(paths =>
+    paths.filter(path => path.every((_, i) => !broken[height(path.slice(0, i + 1)) - 1])).length));
+  const { sizes, maps, cells } = smallMaps();
+  check("D13.7", cells, ({ mapa, fila, columna }) => mapa[fila][columna] ? [] : mapa.flatMap((row, f) =>
+    row.flatMap((wall, c) => !wall && ((f + 1 === fila && c === columna) || (f === fila && c + 1 === columna))
+      ? [[f, c]] : [])));
+  check("D13.8", sizes, ({ filas, columnas }) => rescuePaths(Array.from({ length: filas }, () => Array(columnas).fill(0)))
+    .map(row => row.map(point => point.routes)));
+  check("D13.9", maps, mapa => rescuePaths(mapa).at(-1)!.at(-1)!.routes);
+  t.diagnostic(finish(/^D13\./));
+});
+
+test("D14: alcance, mínimo y rutas en todos los mapas con campamento libre y cada pareja de avisos", t => {
+  const { check, finish } = strategyAudit();
+  const domain = smallMaps();
+  const maps = domain.maps.filter(mapa => !mapa[0][0]);
+  const paths = new Map(maps.map(mapa => [mapa, rescuePaths(mapa)]));
+  const results = (mapa: number[][]) => paths.get(mapa)!;
+  const cells = domain.cells.filter(({ mapa }) => paths.has(mapa));
+  const alerts = maps.flatMap(mapa => {
+    const points = results(mapa).flat().map(p => p.position);
+    return points.flatMap(a => points.map(b => ({ mapa, avisos: [a, b] })));
+  });
+  const reachable = ({ mapa, avisos }: typeof alerts[number]) => avisos.map(([f, c], index) =>
+    ({ index, minutes: results(mapa)[f][c].minutes })).filter(p => p.minutes >= 0);
+  check("D14.1", maps, mapa => results(mapa).flat().filter(p => p.minutes >= 0).map(p => p.position));
+  check("D14.2", alerts, row => reachable(row).map(p => p.index));
+  check("D14.3", cells, ({ mapa, fila, columna }) => results(mapa)[fila][columna].minutes);
+  check("D14.4", alerts, row => reachable(row).sort((a, b) => a.minutes - b.minutes || a.index - b.index)[0]?.index ?? -1);
+  check("D14.5", cells, ({ mapa, fila, columna }) => results(mapa)[fila][columna].routes);
+  check("D14.6", maps, mapa => results(mapa).flat().filter(p => p.minutes >= 0 && !p.routes).map(p => p.position));
+  check("D14.7", cells, ({ mapa, fila, columna }) => {
+    const { minutes, routes } = results(mapa)[fila][columna];
+    return [routes ? "camilla" : minutes < 0 ? "aislado" : "a pie", minutes, routes];
+  });
+  t.diagnostic(finish(/^D14\./));
+});
+
+test("D13–D14: los ejemplos públicos separan reutilizar, contar y llegar por un rodeo", () => {
+  assert.equal(example("D13.1", { a: [2], b: [1, 1] }), true);
+  assert.equal(example("D13.1", { a: [1], b: [2] }), false);
+  assert.deepEqual(example("D13.3", 4), [5, [1, 2]]);
+  assert.deepEqual(example("D13.5", 4), [5, 2]);
+  assert.deepEqual(example("D13.6", [1, 0]), [1, 0, 1]);
+  assert.deepEqual(example("D13.6", [1, 1, 0]), [1, 0, 0, 0]);
+  const open = [[0, 0, 0], [0, 0, 0]], detour = [[0, 1, 0], [0, 0, 0]];
+  const target = { mapa: detour, fila: 0, columna: 2 };
+  assert.equal(example("D13.9", detour), 1);
+  assert.equal(example("D14.3", target), 4);
+  assert.equal(example("D14.4", { mapa: detour, avisos: [[0, 2], [1, 1]] }), 1);
+  assert.equal(example("D14.5", target), 0);
+  assert.deepEqual(example("D14.6", detour), [[0, 2]]);
+  assert.deepEqual(example("D14.7", { ...target, mapa: open }), ["camilla", 2, 1]);
+  assert.deepEqual(example("D14.7", target), ["a pie", 4, 0]);
+  assert.deepEqual(example("D14.7", { ...target, fila: 1 }), ["camilla", 3, 1]);
+  assert.deepEqual(example("D14.7", { mapa: [[0]], fila: 0, columna: 0 }), ["camilla", 0, 1]);
+  assert.deepEqual(example("D14.7", { mapa: [[0, 1], [1, 0]], fila: 1, columna: 1 }), ["aislado", -1, 0]);
 });
 
 test("Las dos soluciones pasan, la plantilla se ejecuta y un error plausible falla por salida o concepto", () => {

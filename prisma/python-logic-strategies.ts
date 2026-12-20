@@ -657,6 +657,185 @@ def buscar(i, elegidos, total):
     return con + sin
 return buscar(0, [], 0)`);
 
+const stairs = "`data` es la altura de una escalera, un entero de 0 a 7. Desde el suelo puedes subir uno o dos peldaños por salto. Termina justo a la altura pedida. Dos secuencias son distintas si cambia el orden o el tamaño de algún salto. Para altura cero hay una forma de llegar, quedarse en el suelo.";
+const countJumps = (base: number, combine: string) => solve(`def formas(n):
+    if n == 0:
+        return ${base}
+    if n == 1:
+        return 1
+    return ${combine}
+return formas(data)`);
+const lastJump = "formas(n - 1) + formas(n - 2)";
+const reuse = (save: string) => solve(`memoria = {}
+consultas = []
+def formas(n):
+    if n in memoria:
+        consultas.append(n)
+        return memoria[n]
+    if n <= 1:
+        total = 1
+    else:
+        total = ${lastJump}
+    ${save}
+    return total
+return [formas(data), consultas]`);
+const climbTable = `tabla = [1]
+n = 1
+while n <= data:
+    cantidad = tabla[n - 1]
+    if n >= 2:
+        cantidad = cantidad + tabla[n - 2]
+    tabla.append(cantidad)
+    n = n + 1`;
+const landing = (closed: string) => solve(`tabla = [1]
+for roto in data:
+    n = len(tabla)
+    cantidad = tabla[n - 1]
+    if n >= 2:
+        cantidad = cantidad + tabla[n - 2]
+    if roto == 1:
+        cantidad = ${closed}
+    tabla.append(cantidad)
+return tabla`);
+const monotone = "Solo se puede pasar a la celda inmediata de la derecha o de abajo, sin atravesar muros. Dos rutas son distintas si difieren en alguna celda.";
+const previousCells = (checkWall: boolean) => solve(`mapa = data["mapa"]
+f = data["fila"]
+c = data["columna"]
+if mapa[f][c] == 1:
+    return []
+entradas = []
+if f > 0${checkWall ? " and mapa[f - 1][c] == 0" : ""}:
+    entradas.append([f - 1, c])
+if c > 0${checkWall ? " and mapa[f][c - 1] == 0" : ""}:
+    entradas.append([f, c - 1])
+return entradas`);
+const clearSquare = [[0, 0], [0, 0]];
+const detour = [[0, 1, 0], [0, 0, 0]];
+const cutOff = [[0, 1], [1, 0]];
+const openMap = [[0, 0, 0], [0, 0, 0]];
+const startCell = "La salida está en la esquina superior izquierda, `[0, 0]`. Si está libre hay una ruta hasta ella sin moverse.";
+const routeTable = (above: string, left: string, wall = "") => `rutas = []
+f = 0
+while f < filas:
+    fila = []
+    c = 0
+    while c < columnas:
+        cantidad = 0
+        if f == 0 and c == 0:
+            cantidad = 1
+        if f > 0:
+            cantidad = ${above}
+        if c > 0:
+            cantidad = ${left}
+        ${wall}fila.append(cantidad)
+        c = c + 1
+    rutas.append(fila)
+    f = f + 1`;
+const fromAbove = "cantidad + rutas[f - 1][c]";
+const fromLeft = "cantidad + fila[c - 1]";
+const mapShape = `filas = len(mapa)
+columnas = len(mapa[0])`;
+const allRoutes = routeTable(fromAbove, fromLeft, "if mapa[f][c] == 1:\n            cantidad = 0\n        ");
+const routesBack = `def contar(f, c):
+    if f < 0 or c < 0 or mapa[f][c] == 1:
+        return 0
+    if f == 0 and c == 0:
+        return 1
+    return contar(f - 1, c) + contar(f, c - 1)`;
+const blankTable = (left: string) => solve(`filas = data["filas"]
+columnas = data["columnas"]
+${routeTable(fromAbove, left)}
+return rutas`);
+
+const baseCamp = "El campamento está en [0, 0], siempre libre. Las posiciones se indican como [fila, columna] con índices desde cero.";
+const onFoot = "A pie se puede pasar a cualquier celda libre que comparta un lado. Cada paso tarda un minuto.";
+const stretcher = "Con camilla solo se puede pasar a la celda libre inmediata de la derecha o de abajo. Dos rutas son distintas si difieren en alguna celda.";
+const rescueMap = "`data` es el mapa. " + grid + " " + baseCamp;
+const alerts = "`data` trae `mapa` y `avisos`, una lista con dos posiciones dentro del mapa que pueden coincidir. " + grid + " " + baseCamp + " " + onFoot;
+const callSite = location + " El campamento está en [0, 0], siempre libre. La posición indicada es el destino.";
+const twoAlerts = (mapa: number[][], first: number[], second: number[]) => ({ mapa, avisos: [first, second] });
+const tallDetour = [[0, 0], [1, 0], [0, 0]];
+const fourSides = "[[f, c + 1], [f + 1, c], [f, c - 1], [f - 1, c]]";
+const footSearch = (sides = fourSides, take = "0") => `${mapShape}
+minutos = []
+for fila in mapa:
+    tiempos = []
+    for casilla in fila:
+        tiempos.append(-1)
+    minutos.append(tiempos)
+minutos[0][0] = 0
+cola = [[0, 0]]
+while len(cola) > 0:
+    actual = cola.pop(${take})
+    f = actual[0]
+    c = actual[1]
+    for vecina in ${sides}:
+        i = vecina[0]
+        j = vecina[1]
+        if 0 <= i and i < filas and 0 <= j and j < columnas:
+            if mapa[i][j] == 0 and minutos[i][j] == -1:
+                minutos[i][j] = minutos[f][c] + 1
+                cola.append(vecina)`;
+const spread = `${mapShape}
+distancia = {(0, 0): 0}
+for paso in range(1, filas * columnas):
+    nuevas = set()
+    for f, c in distancia:
+        for i, j in ${fourSides}:
+            if 0 <= i < filas and 0 <= j < columnas and not mapa[i][j]:
+                if (i, j) not in distancia:
+                    nuevas.add((i, j))
+    for punto in nuevas:
+        distancia[punto] = paso`;
+const reportCells = (condition: string) => `resultado = []
+f = 0
+while f < filas:
+    c = 0
+    while c < columnas:
+        if ${condition}:
+            resultado.append([f, c])
+        c = c + 1
+    f = f + 1
+return resultado`;
+const byRows = "Devuelve las posiciones en una lista, por filas de arriba abajo y dentro de cada fila de izquierda a derecha.";
+const atTarget = 'f = data["fila"]\nc = data["columna"]';
+const walkingTime = (search: string) => solve(`mapa = data["mapa"]
+${search}
+${atTarget}
+return minutos[f][c]`);
+const selectAlert = (better: string) => solve(`mapa = data["mapa"]
+${footSearch()}
+mejor = -1
+tiempo = -1
+i = 0
+for aviso in data["avisos"]:
+    demora = minutos[aviso[0]][aviso[1]]
+    if demora >= 0 and (mejor == -1 or demora ${better} tiempo):
+        mejor = i
+        tiempo = demora
+    i = i + 1
+return mejor`);
+const carried = (result: string) => solve(`mapa = data["mapa"]
+${mapShape}
+${allRoutes}
+${atTarget}
+return ${result}`);
+const compareAccess = (condition: string) => solve(`mapa = data
+${footSearch()}
+${allRoutes}
+${reportCells(condition)}`);
+const rescueReport = (isolated: string) => solve(`mapa = data["mapa"]
+${footSearch()}
+${allRoutes}
+${atTarget}
+tiempo = minutos[f][c]
+cantidad = rutas[f][c]
+if ${isolated}:
+    return ["aislado", -1, 0]
+if cantidad == 0:
+    return ["a pie", tiempo, 0]
+return ["camilla", tiempo, cantidad]`);
+
 export const logicStrategies: StrategyExercise[] = [
   {
     id: "D01.1", title: "¿Cuántas marcas miraste?", minutes: 5, activityType: "GUIDED", runtimeMode: "FUNCTION",
@@ -2013,5 +2192,304 @@ export const logicStrategies: StrategyExercise[] = [
     commonError: "Parar al quedar por encima de cero descarta el ingreso de dos antes de ver la salida de dos.",
     explanation: "El primer movimiento suma dos y el segundo los descuenta. La selección completa sirve. En [1, −1, 0] hay dos formas de conservar el par que se compensa y además se puede elegir el último movimiento solo. Aunque dos ramas lleguen al mismo saldo, pueden contener posiciones distintas.",
     exitQuestion: "Si solo quisieras contar continuaciones, ¿bastaría saber el saldo o también importaría qué movimientos quedan?",
+  },
+  {
+    id: "D13.1", title: "¿Queda la misma subida?", minutes: 5, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["B05.4", "D12.7"], skill: "reconocer-estado", family: "subidas", variant: "misma-altura", grade: 2, trainable: true,
+    objective: "Distinguir la parte de la historia que determina las opciones pendientes.",
+    task: "Dos personas salen del suelo hacia el peldaño seis. `data` trae sus saltos en `a` y `b`, dos listas de cero a tres saltos de uno o dos peldaños. Pueden seguir saltando uno o dos sin otras restricciones. Devuelve `True` si les quedan exactamente las mismas opciones para llegar justo al seis o `False` en caso contrario. La plantilla compara los saltos ya hechos.",
+    theory: "Dos excursionistas llegan al mismo cruce por senderos distintos. Si los caminos disponibles desde allí dependen solo del cruce, ambos pueden usar las mismas indicaciones para continuar. Lo que determina las opciones pendientes se llama estado.",
+    starter: solve('return data["a"] == data["b"]'),
+    tests: [example(pair([2], [1, 1]), true), example(pair([1], [2]), false), example(pair([], []), true), hidden(pair([1, 2], [2, 1]), true), hidden(pair([], [1]), false), hidden(pair([2, 2, 2], [2, 2]), false)],
+    hints: ["¿Dónde termina cada persona en el primer ejemplo?", "¿Qué dato usarías para saber cuánto falta hasta el seis?", "Comprueba si hacer el mismo número de saltos siempre deja la misma subida."],
+    solution: solve('a = 0\nfor salto in data["a"]:\n    a = a + salto\nb = 0\nfor salto in data["b"]:\n    b = b + salto\nreturn 6 - a == 6 - b'),
+    alternative: solve('return sum(data["a"]) == sum(data["b"])'),
+    mistake: solve('return len(data["a"]) == len(data["b"])'),
+    commonError: "Comparar la cantidad de saltos separa a dos personas que ya están en el segundo peldaño.",
+    explanation: "Un salto de dos llega al mismo sitio que dos de uno. A ambos les quedan cuatro peldaños y se aplican las mismas reglas. Se puede resolver esa subida una vez y aprovechar la respuesta en las dos ramas.",
+    exitQuestion: "Si estuviera prohibido repetir el último salto, ¿bastaría con saber la altura?",
+  },
+  {
+    id: "D13.2", title: "Dos maneras de dar el último salto", minutes: 7, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["D06.4", "D12.5", "D13.1"], skill: "contar-por-ultimo-paso", family: "subidas", variant: "dos-ramas", grade: 2, trainable: true,
+    objective: "Sumar grupos de soluciones que se distinguen por su último paso.",
+    task: `${stairs} Devuelve el número de secuencias posibles. La plantilla resuelve las alturas cero y uno, pero solo cuenta las secuencias que acaban con un salto de uno.`,
+    theory: "Si se llega a una plaza por dos puertas, tres recorridos que terminan en la puerta norte y dos que terminan en la sur dan cinco recorridos. Ninguno termina a la vez en ambas.",
+    starter: countJumps(1, "formas(n - 1)"),
+    tests: [example(0, 1), example(2, 2), example(3, 3), example(4, 5), hidden(1, 1), hidden(5, 8), hidden(7, 21)],
+    hints: ["Escribe los saltos que llevan al segundo peldaño.", "¿Desde qué alturas se puede dar el último salto para llegar al cuarto?", "Para tres peldaños comprueba que cuentas tanto [1, 2] como [2, 1]."],
+    solution: countJumps(1, lastJump),
+    alternative: solve(climbTable + "\nreturn tabla[data]"),
+    mistake: countJumps(0, lastJump),
+    commonError: "Dar cero formas al suelo elimina la subida de un solo salto de dos.",
+    explanation: "Al peldaño dos se llega desde el uno o desde el suelo. Para llegar al tres hay dos opciones que terminan en un salto de uno y otra que termina en uno de dos. Cada secuencia pertenece a un único grupo.",
+    exitQuestion: "Al resolver la altura cuatro, ¿en qué dos ramas vuelve a aparecer la pregunta por la altura dos?",
+  },
+  {
+    id: "D13.3", title: "Las respuestas que ya estaban anotadas", minutes: 9, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["C06.3", "D06.3", "D13.2"], skill: "reutilizar-respuesta", family: "subidas", variant: "consultas-resueltas", grade: 3, trainable: true,
+    objective: "Guardar la respuesta de cada altura al terminar de calcularla y reconocer cuándo se reutiliza.",
+    task: `${stairs} Devuelve [cantidad de secuencias, lista de alturas reutilizadas]. Empieza con la libreta vacía. Si una altura ya está anotada, regístrala en la lista y usa su respuesta sin abrir más ramas. Para una altura nueva mayor que uno resuelve primero la anterior y luego la que queda dos por debajo. Anota cada respuesta terminada, incluidas las de cero y uno. La plantilla olvida guardarlas.`,
+    theory: "Al calcular el precio de una caja puedes consultar primero una libreta. Si falta la cifra, terminas la cuenta y la anotas bajo el nombre de la caja. Guardar resultados para consultas posteriores se llama memoización.",
+    starter: reuse("# Falta anotar el resultado."),
+    tests: [example(2, [2, []]), example(3, [3, [1]]), example(4, [5, [1, 2]]), example(0, [1, []]), hidden(1, [1, []]), hidden(6, [13, [1, 2, 3, 4]])],
+    hints: ["¿Qué altura se vuelve a pedir al terminar la rama de dos en la subida de tres?", "Distingue el número que identifica la pregunta del que responde cuántas formas hay.", "En la subida de cuatro, la segunda consulta de dos debería resolverse sin preguntar otra vez por uno y cero."],
+    solution: reuse("memoria[n] = total"),
+    alternative: solve(climbTable + "\nreturn [tabla[data], list(range(1, data - 1))]"),
+    mistake: reuse("if n > 1:\n        memoria[n] = total"),
+    commonError: "Guardar solo alturas mayores que uno deja vacía la lista de reutilizaciones al subir tres.",
+    explanation: "Para cuatro se baja primero a tres y a dos. Al terminar dos ya constan uno, cero y dos. La llamada de tres vuelve a pedir uno y la de cuatro vuelve a pedir dos. La libreta evita abrir esas ramas y se registra [1, 2].",
+    exitQuestion: "Si cambia el tamaño de los saltos permitidos, ¿seguiría sirviendo la libreta anterior?",
+  },
+  {
+    id: "D13.4", title: "Una fila con todas las respuestas", minutes: 8, activityType: "PRACTICE", runtimeMode: "FUNCTION",
+    requires: ["D04.2", "D13.2", "D13.3"], skill: "llenar-tabla", family: "subidas", variant: "orden-creciente", grade: 3, trainable: true,
+    objective: "Organizar los resultados de abajo arriba para tener disponibles las respuestas anteriores.",
+    task: `${stairs} Devuelve una lista que indique cuántas secuencias llegan a cada altura desde cero hasta la pedida, ambas incluidas. La posición de cada respuesta es su altura.`,
+    theory: "Para preparar un informe por meses puedes empezar en enero y anotar un resultado por mes. Cuando llegues a marzo, enero y febrero ya estarán listos para consultarlos.",
+    starter: solve("return []"),
+    tests: [example(0, [1]), example(1, [1, 1]), example(4, [1, 1, 2, 3, 5]), hidden(2, [1, 1, 2]), hidden(5, [1, 1, 2, 3, 5, 8]), hidden(7, [1, 1, 2, 3, 5, 8, 13, 21])],
+    hints: ["¿Qué altura ocupa la primera posición de la lista?", "Para añadir la respuesta del cuarto peldaño, ¿qué dos posiciones necesitas tener listas?", "Comprueba que al pedir una altura más se añade una respuesta sin cambiar las anteriores."],
+    solution: solve(climbTable + "\nreturn tabla"),
+    alternative: solve("def contar(n):\n    if n < 2:\n        return 1\n    return contar(n - 1) + contar(n - 2)\nreturn [contar(n) for n in range(data + 1)]"),
+    mistake: solve(climbTable + "\nreturn tabla[1:]"),
+    commonError: "Empezar la lista en el peldaño uno desplaza todas las respuestas y deja vacía la consulta de altura cero.",
+    explanation: "En el suelo se anota uno. Al primer peldaño solo se llega desde el suelo. Después se suman las dos cantidades que ya están escritas. Para cuatro se aprovechan las tres maneras de llegar a tres y las dos de llegar a dos.",
+    exitQuestion: "Si solo pidieran la última cantidad, ¿qué dos respuestas anteriores convendría mantener?",
+  },
+  {
+    id: "D13.5", title: "Muchas subidas y pocos saltos", minutes: 8, activityType: "PRACTICE", runtimeMode: "FUNCTION",
+    requires: ["D10.2", "D13.4"], skill: "distinguir-minimo-y-cuenta", family: "subidas", variant: "saltos-minimos", grade: 3, trainable: true,
+    objective: "Distinguir cuántas posibilidades existen de cuántos movimientos exige la más corta.",
+    task: `${stairs} Devuelve dos números en una lista, primero el total de secuencias posibles y después el menor número de saltos para llegar. La plantilla ya calcula el primero. Completa el segundo.`,
+    theory: "Entre dos pueblos hay tres itinerarios que requieren cuatro, cinco y cuatro viajes. Hay tres opciones y el viaje más corto tiene cuatro etapas. Empatar en el mínimo no cambia su longitud.",
+    starter: solve(climbTable + "\nreturn [tabla[data], tabla[data]]"),
+    tests: [example(0, [1, 0]), example(2, [2, 1]), example(3, [3, 2]), example(4, [5, 2]), hidden(1, [1, 1]), hidden(6, [13, 3]), hidden(7, [21, 4])],
+    hints: ["Al subir dos, ¿cuántos saltos usa la opción directa?", "Compara el mínimo hasta cada altura de partida antes de añadir el último salto.", "Para altura cero ya estás allí. Comprueba por separado las dos respuestas."],
+    solution: solve(climbTable + "\nminimos = [0]\nn = 1\nwhile n <= data:\n    anterior = minimos[n - 1]\n    if n >= 2 and minimos[n - 2] < anterior:\n        anterior = minimos[n - 2]\n    minimos.append(anterior + 1)\n    n = n + 1\nreturn [tabla[data], minimos[data]]"),
+    alternative: solve(climbTable + "\nreturn [tabla[data], (data + 1) // 2]"),
+    mistake: solve(climbTable + "\nreturn [tabla[data], data // 2]"),
+    commonError: "Contar solo parejas de peldaños deja sin cubrir el último cuando la altura es impar.",
+    explanation: "Para cuatro hay cinco secuencias. La de dos saltos de dos alcanza la meta y un salto solo nunca basta. Al contar se suman las opciones. Para el mínimo se toma el menor coste anterior y se añade un salto.",
+    exitQuestion: "¿Qué parte de la respuesta podría cambiar si prohibieras una secuencia que tarda más que el mínimo?",
+  },
+  {
+    id: "D13.6", title: "Pasar por encima del peldaño roto", minutes: 8, activityType: "PRACTICE", runtimeMode: "FUNCTION",
+    requires: ["D08.5", "D13.4"], skill: "llenar-tabla", family: "subidas", variant: "apoyo-bloqueado", grade: 3, trainable: true,
+    objective: "Anular las llegadas a una posición prohibida sin borrar las llegadas anteriores.",
+    task: "`data` es una lista de cero a seis peldaños, desde el primero. Un 0 permite pisar y un 1 indica rotura. El suelo siempre está libre. Se sube uno o dos peldaños por salto. Se puede saltar por encima de una rotura. Devuelve el número de secuencias distintas de saltos que acaban en cada altura, en una lista desde el suelo hasta el último peldaño. En el suelo cuenta la secuencia vacía.",
+    theory: "Una parada cerrada no recibe pasajeros. Un servicio directo que sale de la parada anterior todavía puede dejarlos en la siguiente.",
+    starter: solve("return [1]"),
+    tests: [example([1, 0], [1, 0, 1]), example([1, 1, 0], [1, 0, 0, 0]), example([0, 0, 1, 0], [1, 1, 2, 0, 2]), example([], [1]), hidden([0, 1], [1, 1, 0]), hidden([0, 0, 0], [1, 1, 2, 3]), hidden([1, 0, 1, 0, 0, 0], [1, 0, 1, 0, 1, 1, 2])],
+    hints: ["¿Desde dónde puedes saltar al segundo peldaño si el primero está roto?", "Relaciona la posición cero de la respuesta con la primera posición de la entrada.", "Compara una rotura con dos seguidas. ¿Hasta dónde llega el salto más largo?"],
+    solution: landing("0"),
+    alternative: solve("def formas(n):\n    if n == 0:\n        return 1\n    if n < 0 or data[n - 1]:\n        return 0\n    return formas(n - 1) + formas(n - 2)\nreturn [formas(i) for i in range(len(data) + 1)]"),
+    mistake: landing("tabla[n - 1]"),
+    commonError: "Copiar el valor anterior en una rotura cuenta llegadas que terminan sobre un peldaño roto.",
+    explanation: "Con el primero roto, el suelo aporta una posibilidad y el primero ninguna. Al segundo se llega directamente desde el suelo. Con dos roturas seguidas, la siguiente posición libre recibe cero de ambas.",
+    exitQuestion: "En un mapa donde solo se avanza una celda por paso, ¿se puede saltar por encima de un muro?",
+  },
+  {
+    id: "D13.7", title: "¿Desde dónde pudo llegar?", minutes: 6, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["D08.4", "D08.5", "D13.6"], skill: "localizar-entradas", family: "rutas-en-mapa", variant: "ultimo-paso", grade: 2, trainable: true,
+    objective: "Invertir la dirección del último paso sin exigir que se conozca todavía el recorrido completo.",
+    task: `${location} ${monotone} Devuelve las posiciones libres desde las que se puede entrar en la indicada en un solo paso, aunque estén aisladas del resto del mapa. Escribe cada posición como [fila, columna], primero la de arriba y luego la de la izquierda si existen. Si el destino es un muro o no hay entradas devuelve una lista vacía. La plantilla olvida comprobar las celdas de partida.`,
+    theory: "Si una cinta transportadora siempre avanza hacia el este, una caja que acaba de llegar estaba al oeste. Para reconstruir la llegada se mira en sentido contrario al movimiento.",
+    starter: previousCells(false),
+    tests: [example(cell(clearSquare, 1, 1), [[0, 1], [1, 0]]), example(cell(detour, 1, 1), [[1, 0]]), example(cell(detour, 0, 1), []), example(cell([[1, 0, 0]], 0, 2), [[0, 1]]), hidden(cell([[0]], 0, 0), []), hidden(cell([[0], [0]], 1, 0), [[0, 0]]), hidden(cell(cutOff, 1, 1), [])],
+    hints: ["En el cuadrado, señala el paso que acaba bajando.", "Si miras la primera fila, ¿qué entrada es imposible incluso sin muros?", "Comprueba la diferencia entre una entrada libre y una entrada conectada con la esquina."],
+    solution: previousCells(true),
+    alternative: solve('m, f, c = data["mapa"], data["fila"], data["columna"]\nreturn [[i,j] for i,j in [(f-1,c),(f,c-1)] if i>=0 and j>=0 and not m[i][j] and not m[f][c]]'),
+    mistake: solve('m, f, c = data["mapa"], data["fila"], data["columna"]\nreturn [[i,j] for i,j in [(f+1,c),(f,c+1)] if i<len(m) and j<len(m[0]) and not m[i][j] and not m[f][c]]'),
+    commonError: "Mirar abajo y a la derecha busca posibles salidas y deja la esquina inferior derecha sin entradas.",
+    explanation: "En [1, 1] se puede terminar bajando desde [0, 1] o avanzando desde [1, 0]. Si la primera es un muro solo queda la segunda. Para este paso local basta que ambos extremos estén libres.",
+    exitQuestion: "Si existen dos entradas, ¿significa eso que llegan exactamente dos rutas desde el origen?",
+  },
+  {
+    id: "D13.8", title: "El recuento en cada casilla", minutes: 9, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["D08.3", "D13.4", "D13.7"], skill: "contar-por-ultimo-paso", family: "rutas-en-mapa", variant: "tabla-rectangular", grade: 3, trainable: true,
+    objective: "Pasar de una fila de respuestas a una tabla que combina la fila anterior y la actual.",
+    task: "`data` trae `filas` y `columnas`, dos enteros de 1 a 3. El mapa está libre de muros. " + startCell + " " + monotone + " Devuelve una lista de filas con el número de rutas hasta cada celda, de arriba abajo y de izquierda a derecha. La plantilla pierde parte de las llegadas.",
+    theory: "Para saber cuántos mensajes llegaron a una oficina por dos conductos independientes, reúne los dos recuentos. Si al abrir el segundo cuaderno borras el primero, faltarán mensajes.",
+    starter: blankTable("fila[c - 1]"),
+    tests: [example({ filas: 2, columnas: 2 }, [[1, 1], [1, 2]]), example({ filas: 2, columnas: 3 }, [[1, 1, 1], [1, 2, 3]]), example({ filas: 1, columnas: 1 }, [[1]]), hidden({ filas: 3, columnas: 1 }, [[1], [1], [1]]), hidden({ filas: 3, columnas: 3 }, [[1, 1, 1], [1, 2, 3], [1, 3, 6]])],
+    hints: ["¿Cuántas rutas llegan a cada borde antes de entrar al centro?", "Distingue lo ya calculado en la fila anterior de lo que llevas de la actual.", "En dos filas y tres columnas, comprueba qué aportan las dos entradas de la última casilla."],
+    solution: blankTable(fromLeft),
+    alternative: solve('from math import comb\nreturn [[comb(f+c, f) for c in range(data["columnas"])] for f in range(data["filas"])]'),
+    mistake: solve('return [[1 + f + c for c in range(data["columnas"])] for f in range(data["filas"])]'),
+    commonError: "Contar casillas visitadas da tres en la esquina de dos por dos, aunque solo hay dos rutas.",
+    explanation: "La salida aporta una ruta. En la primera fila solo se llega desde la izquierda y en la primera columna solo desde arriba. En [1, 1] se suman uno y uno. En [1, 2] llega una ruta desde arriba y dos desde la izquierda. En este orden ambas cifras ya están calculadas.",
+    exitQuestion: "Si apareciera un muro en [0, 1], ¿qué pasaría con las casillas a su derecha en esa fila?",
+  },
+  {
+    id: "D13.9", title: "El paso hasta la otra esquina", minutes: 11, activityType: "INTEGRATION", runtimeMode: "FUNCTION",
+    requires: ["D13.6", "D13.7", "D13.8"], skill: "contar-por-ultimo-paso", family: "rutas-en-mapa", variant: "esquivar-muros", grade: 3, trainable: true,
+    objective: "Combinar los dos aportes sin propagar rutas a través de una celda bloqueada.",
+    task: "`data` es el mapa. " + grid + " " + startCell + " " + monotone + " Devuelve cuántas rutas llegan a la esquina inferior derecha. Si la salida o la meta es un muro o no hay camino devuelve cero.",
+    starter: solve("return 0"),
+    theory: "Si un pasillo está cerrado quizá quede otra entrada al salón. Hay que comprobar cada entrada por separado antes de reunir las llegadas.",
+    tests: [example(clearSquare, 2), example(detour, 1), example(cutOff, 0), example([[0]], 1), example([[1]], 0), hidden([[1, 0]], 0), hidden([[0, 1, 0]], 0), hidden([[0], [1]], 0), hidden([[0, 0, 0], [0, 1, 0], [0, 0, 0]], 2), hidden(openMap, 3)],
+    hints: ["¿Qué camino queda libre por la fila de abajo en el segundo ejemplo?", "Recuerda qué aportaba una posición rota en la escalera.", "Compara una sola celda libre con una sola celda cerrada."],
+    solution: solve(`mapa = data
+${mapShape}
+${allRoutes}
+return rutas[filas - 1][columnas - 1]`),
+    alternative: solve(`mapa = data
+${routesBack}
+return contar(len(mapa) - 1, len(mapa[0]) - 1)`),
+    mistake: solve(`mapa = data
+${mapShape}
+${routeTable(fromAbove, fromLeft)}
+return rutas[filas - 1][columnas - 1]`),
+    commonError: "Contar como si todo estuviera libre da tres rutas en el segundo mapa aunque el muro bloquea dos de ellas.",
+    explanation: "El muro corta la primera fila. A su derecha queda una casilla libre sin forma de llegar desde la salida. En la segunda fila queda una única ruta que baja primero y avanza dos veces. En el cuadrado libre ambas entradas de la meta aportan una ruta cada una.",
+    exitQuestion: "Si también se pudiera subir, ¿se podría llegar a la parte superior derecha del segundo mapa?",
+  },
+  {
+    id: "D14.1", title: "Dónde puede llegar la brigada", minutes: 9, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["D08.3", "D08.5", "D09.3", "D13.9"], skill: "determinar-alcance", family: "rescate", variant: "zona-a-pie", grade: 3, trainable: true,
+    objective: "Ampliar las direcciones de la búsqueda sin visitar dos veces una celda ni atravesar muros.",
+    task: `${rescueMap} ${onFoot} Localiza todas las celdas alcanzables, incluido el campamento. ${byRows} La plantilla registra los minutos al descubrir cada posición, pero solo propone pasos hacia la derecha y hacia abajo. Repara las propuestas.`,
+    theory: "En un barrio con una calle cortada quizá haya que alejarse de la dirección buscada y volver por la calle paralela. Marcar las esquinas al descubrirlas evita dar vueltas sin fin.",
+    starter: solve(`mapa = data
+${footSearch("[[f, c + 1], [f + 1, c]]")}
+${reportCells("minutos[f][c] >= 0")}`),
+    tests: [example(detour, [[0, 0], [0, 2], [1, 0], [1, 1], [1, 2]]), example(cutOff, [[0, 0]]), example(clearSquare, [[0, 0], [0, 1], [1, 0], [1, 1]]), hidden(tallDetour, [[0, 0], [0, 1], [1, 1], [2, 0], [2, 1]]), hidden([[0]], [[0, 0]]), hidden([[0, 1, 0]], [[0, 0]]), hidden([[0, 0, 0], [1, 1, 0], [0, 0, 0]], [[0, 0], [0, 1], [0, 2], [1, 2], [2, 0], [2, 1], [2, 2]])],
+    hints: ["En el primer mapa, ¿cómo puedes entrar en [0, 2]?", "Vuelve a los cuatro lados de una celda y comprueba cuáles faltan.", "En el cuadrado con dos muros, comprueba que la diagonal sigue fuera de alcance."],
+    solution: solve(`mapa = data
+${footSearch()}
+${reportCells("minutos[f][c] >= 0")}`),
+    alternative: solve(`mapa = data
+${spread}
+return [list(p) for p in sorted(distancia)]`),
+    mistake: solve(`mapa = data
+${mapShape}
+${reportCells("mapa[f][c] == 0")}`),
+    commonError: "Aceptar todas las celdas libres incluye la esquina aislada del segundo mapa.",
+    explanation: "En el primer mapa se baja, se avanza dos veces y se sube. La celda [0, 2] se descubre al final, pero se informa en la primera fila. En el segundo mapa ningún lado libre permite salir del campamento.",
+    exitQuestion: "¿Por qué el regreso al campamento no añade otra visita a la cola?",
+  },
+  {
+    id: "D14.2", title: "Los avisos que se pueden atender", minutes: 10, activityType: "PRACTICE", runtimeMode: "FUNCTION",
+    requires: ["D09.4", "D14.1"], skill: "determinar-alcance", family: "rescate", variant: "filtrar-avisos", grade: 3, trainable: true,
+    objective: "Separar la identidad de cada aviso de la posición que comparte con otros.",
+    task: `${alerts} Los avisos llevan los números 0 y 1 en el orden recibido. Devuelve una lista con los números de los avisos alcanzables desde el campamento en ese orden. Un aviso sobre un muro es inaccesible. Incluye los del campamento. Si ninguno se puede atender devuelve una lista vacía.`,
+    theory: "Si dos pedidos van a la misma casa y la calle está abierta, se pueden entregar los dos. Basta comprobar una vez el acceso a la casa, pero cada pedido tiene su propio número.",
+    starter: solve("return []"),
+    tests: [example(twoAlerts(detour, [0, 1], [0, 2]), [1]), example(twoAlerts(cutOff, [1, 1], [0, 1]), []), example(twoAlerts(clearSquare, [1, 1], [1, 1]), [0, 1]), example(twoAlerts(cutOff, [0, 0], [1, 1]), [0]), hidden(twoAlerts(tallDetour, [2, 0], [1, 0]), [0]), hidden(twoAlerts([[0]], [0, 0], [0, 0]), [0, 1]), hidden(twoAlerts([[0, 1, 0]], [0, 2], [0, 2]), [])],
+    hints: ["¿Qué distingue los avisos cero y uno en el primer mapa?", "Separa el registro de celdas visitadas de la lista de avisos recibidos.", "Comprueba que dos avisos en una misma posición libre y alcanzable conservan ambos números."],
+    solution: solve(`mapa = data["mapa"]
+${footSearch()}
+resultado = []
+i = 0
+for aviso in data["avisos"]:
+    if minutos[aviso[0]][aviso[1]] >= 0:
+        resultado.append(i)
+    i = i + 1
+return resultado`),
+    alternative: solve(`mapa = data["mapa"]
+${spread}
+return [i for i, p in enumerate(data["avisos"]) if tuple(p) in distancia]`),
+    mistake: solve('return [i for i, (f,c) in enumerate(data["avisos"]) if data["mapa"][f][c] == 0]'),
+    commonError: "Consultar solo el contenido de cada destino acepta el primer aviso del segundo mapa aunque esté aislado.",
+    explanation: "La primera alerta señala un muro. La segunda está tras ese muro y se alcanza por la fila inferior. Se devuelve [1]. En el cuadrado libre, ambos avisos señalan la misma celda y los dos se incluyen en el informe.",
+    exitQuestion: "Si ambos avisos son alcanzables, ¿el orden en que llegaron indica cuál está más cerca?",
+  },
+  {
+    id: "D14.3", title: "Minutos hasta el lugar del aviso", minutes: 9, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["D05.4", "D10.3", "D14.1"], skill: "medir-por-capas", family: "rescate", variant: "tiempo-a-pie", grade: 3, trainable: true,
+    objective: "Recuperar el orden por capas cuando marcar la primera visita debe garantizar un mínimo.",
+    task: `${callSite} ${onFoot} Devuelve los minutos mínimos desde el campamento, cero en el propio campamento y −1 si el destino es un muro o queda aislado. La plantilla guarda la primera distancia que encuentra, pero atiende antes la última posición añadida. Corrige el orden de atención.`,
+    theory: "Si un mensaje pasa de mano en mano cada minuto, al minuto uno lo reciben todos los vecinos directos. Seguir una sola cadena hasta el final puede hacer que se anote una entrega tardía antes de ver un atajo.",
+    starter: walkingTime(footSearch(fourSides, "-1")),
+    tests: [example(cell(openMap, 0, 2), 2), example(cell(detour, 0, 2), 4), example(cell(cutOff, 1, 1), -1), example(cell([[0]], 0, 0), 0), hidden(cell(tallDetour, 2, 0), 4), hidden(cell(detour, 0, 1), -1), hidden(cell(clearSquare, 1, 1), 2)],
+    hints: ["En el mapa libre compara la fila superior con el rodeo por abajo.", "¿Qué extremo de la fila contiene la posición que lleva más tiempo esperando?", "Coloca el muro del segundo ejemplo y comprueba que ahora sí hacen falta cuatro minutos."],
+    solution: walkingTime(footSearch()),
+    alternative: solve(`mapa = data["mapa"]
+${spread}
+return distancia.get((data["fila"], data["columna"]), -1)`),
+    mistake: solve('return data["fila"] + data["columna"]'),
+    commonError: "Sumar los índices predice dos minutos incluso cuando el muro obliga a bajar y volver a subir.",
+    explanation: "Tras el primer minuto esperan [0, 1] y [1, 0]. Si se atiende primero a [0, 1], se anota [0, 2] con dos minutos. Si se atiende siempre a la última en llegar, la búsqueda recorre la fila inferior y fija cuatro minutos antes de mirar el atajo.",
+    exitQuestion: "¿Qué propiedad de los tiempos permite conservar la primera llegada al atender por turnos?",
+  },
+  {
+    id: "D14.4", title: "Qué aviso atender primero", minutes: 11, activityType: "PRACTICE", runtimeMode: "FUNCTION",
+    requires: ["B09.6", "D14.2", "D14.3"], skill: "elegir-destino", family: "rescate", variant: "primer-minimo", grade: 3, trainable: true,
+    objective: "Elegir el aviso alcanzable más cercano y conservar la prioridad de llegada al empatar.",
+    task: `${alerts} Los avisos se numeran 0 y 1 en orden de llegada. Devuelve el número del aviso alcanzable que requiere menos minutos desde el campamento. En empate gana el primero. En el campamento se tarda cero. Descarta muros y destinos aislados. Si ambos quedan fuera de alcance devuelve −1.`,
+    starter: solve("return -1"),
+    theory: "Al comparar trenes se descartan los cancelados antes de buscar el de llegada más temprana. Si dos llegan juntos puede conservarse la primera reserva.",
+    tests: [example(twoAlerts(detour, [0, 2], [1, 1]), 1), example(twoAlerts(clearSquare, [1, 0], [0, 1]), 0), example(twoAlerts(cutOff, [1, 1], [0, 0]), 1), example(twoAlerts(cutOff, [1, 1], [1, 0]), -1), hidden(twoAlerts(tallDetour, [0, 1], [2, 0]), 0), hidden(twoAlerts([[0]], [0, 0], [0, 0]), 0), hidden(twoAlerts(detour, [0, 2], [0, 1]), 0)],
+    hints: ["En el primer mapa los índices de cada aviso suman dos. ¿Cuánto se tarda realmente?", "¿Qué respuestas representan tiempos que se pueden comparar?", "Invierte los dos avisos del cuadrado libre. Debe ganar el primero de la nueva lista."],
+    solution: selectAlert("<"),
+    alternative: solve(`mapa = data["mapa"]
+${spread}
+candidatos = [(distancia[tuple(p)], i) for i, p in enumerate(data["avisos"]) if tuple(p) in distancia]
+return min(candidatos)[1] if candidatos else -1`),
+    mistake: selectAlert("<="),
+    commonError: "Cambiar de aviso al igualar el mínimo hace ganar al segundo en el cuadrado libre.",
+    explanation: "En el primer mapa se tarda cuatro minutos en llegar al primer aviso y dos en llegar al segundo. En el cuadrado libre ambos tardan uno. Solo se sustituye la primera elección si aparece un tiempo válido menor.",
+    exitQuestion: "Si el aviso elegido requiere subir una celda, ¿podría seguir esa misma ruta una camilla que solo avanza a la derecha o hacia abajo?",
+  },
+  {
+    id: "D14.5", title: "Las rutas de la camilla", minutes: 10, activityType: "PRACTICE", runtimeMode: "FUNCTION",
+    requires: ["D13.8", "D13.9", "D14.3"], skill: "contar-por-ultimo-paso", family: "rescate", variant: "destino-interior", grade: 3, trainable: true,
+    objective: "Consultar el número de rutas de un destino concreto bajo movimientos restringidos.",
+    task: `${callSite} ${stretcher} Devuelve el número de rutas desde el campamento al destino. Cuenta una ruta sin moverse en el campamento. Si el destino es un muro o no existe una ruta válida devuelve cero.`,
+    starter: solve("return 0"),
+    theory: "Al contar itinerarios de tren hasta una estación intermedia, lo que ocurre después de esa estación queda fuera del recuento. Dos trenes que llegan a la misma hora pueden haber seguido caminos distintos.",
+    tests: [example(cell(openMap, 1, 1), 2), example(cell(openMap, 1, 2), 3), example(cell(detour, 0, 2), 0), example(cell([[0]], 0, 0), 1), hidden(cell(detour, 1, 2), 1), hidden(cell(tallDetour, 1, 0), 0), hidden(cell([[0, 0, 0], [0, 0, 0], [0, 0, 0]], 2, 2), 6)],
+    hints: ["Compara los destinos de los dos primeros avisos en el mismo mapa.", "¿Qué dos entradas pueden aportar rutas a la posición que se pregunta?", "En el tercer mapa se puede llegar a pie. Comprueba si la camilla puede realizar el último paso del rodeo."],
+    solution: carried("rutas[f][c]"),
+    alternative: solve(`mapa = data["mapa"]
+${routesBack}
+return contar(data["fila"], data["columna"])`),
+    mistake: carried("rutas[filas - 1][columnas - 1]"),
+    commonError: "Consultar siempre la última esquina devuelve tres rutas en el primer ejemplo aunque el aviso pide una posición anterior.",
+    explanation: "A [1, 1] llegan dos rutas. Para [1, 2] sirven esas dos extendidas hacia la derecha y otra que baja desde [0, 2]. En el mapa con muro se necesitaría subir para alcanzar [0, 2], así que la camilla tiene cero rutas a ese destino.",
+    exitQuestion: "¿Qué se perdería al marcar un destino como terminado en cuanto llegara la primera ruta?",
+  },
+  {
+    id: "D14.6", title: "Dónde hace falta cambiar de equipo", minutes: 8, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["D13.5", "D14.1", "D14.5"], skill: "contrastar-accesos", family: "rescate", variant: "solo-a-pie", grade: 3, trainable: true,
+    objective: "Distinguir las celdas alcanzables solo a pie de las que quedan fuera de ambos recorridos.",
+    task: `${rescueMap} ${onFoot} ${stretcher} Señala únicamente las celdas a las que se llega a pie pero no con camilla. ${byRows} Si no hay ninguna devuelve una lista vacía. La plantilla ya calcula los minutos a pie (−1 si no se llega) y la cantidad de rutas con camilla (una en el campamento). Repara el filtro final.`,
+    theory: "Para localizar casas que reciben cartas pero no paquetes se necesitan los dos registros. La ausencia de paquetes también podría corresponder a una casa que no recibe nada.",
+    starter: compareAccess("rutas[f][c] == 0"),
+    tests: [example(detour, [[0, 2]]), example(cutOff, []), example(tallDetour, [[2, 0]]), example(clearSquare, []), hidden([[0]], []), hidden([[0, 1, 0], [0, 0, 0], [0, 0, 0]], [[0, 2]]), hidden([[0, 0, 0], [1, 1, 0], [0, 0, 0]], [[2, 0], [2, 1]])],
+    hints: ["En el primer mapa compara el muro con la celda que queda a su derecha.", "¿Cuál de las dos tablas distingue una celda aislada de otra que exige un rodeo?", "En el segundo mapa la esquina opuesta no sirve para ninguno de los dos equipos. Comprueba que queda fuera."],
+    solution: compareAccess("minutos[f][c] >= 0 and rutas[f][c] == 0"),
+    alternative: solve(`mapa = data
+${spread}
+${routesBack}
+return [[f,c] for f,c in sorted(distancia) if contar(f,c) == 0]`),
+    mistake: compareAccess("mapa[f][c] == 0 and rutas[f][c] == 0"),
+    commonError: "Quitar solo los muros todavía incluye la esquina libre pero aislada del segundo mapa.",
+    explanation: "En [0, 2] del primer mapa se registran cuatro minutos a pie y cero rutas con camilla. El muro también tiene cero rutas, pero su tiempo es −1. La esquina aislada del segundo mapa tiene los mismos dos valores que un muro.",
+    exitQuestion: "¿Podría haber una ruta con camilla hasta una posición inaccesible a pie con estas reglas?",
+  },
+  {
+    id: "D14.7", title: "El informe de la expedición", minutes: 15, activityType: "INTEGRATION", runtimeMode: "FUNCTION",
+    requires: ["D13.5", "D14.3", "D14.4", "D14.5", "D14.6"], skill: "contrastar-accesos", family: "rescate", variant: "informe-final", grade: 4, trainable: false,
+    objective: "Decidir por separado el acceso, la duración mínima a pie y la cantidad de rutas permitidas con camilla.",
+    task: `${callSite} ${onFoot} ${stretcher} Devuelve [equipo, minutos mínimos a pie, cantidad de rutas con camilla]. Indica "camilla" si hay alguna ruta para ella y "a pie" si solo puede llegar la brigada. En el campamento cuenta una ruta sin moverse. Para un muro o un destino inaccesible devuelve ["aislado", -1, 0].`,
+    theory: "Al preparar una salida, confirmar que existe transporte, consultar el menor tiempo de viaje y contar los trayectos autorizados son preguntas distintas. Dos recorridos pueden tardar lo mismo y ambos cuentan.",
+    starter: solve('return ["aislado", -1, 0]'),
+    tests: [example(cell(openMap, 0, 2), ["camilla", 2, 1]), example(cell(detour, 0, 2), ["a pie", 4, 0]), example(cell(cutOff, 1, 1), ["aislado", -1, 0]), example(cell([[0]], 0, 0), ["camilla", 0, 1]), example(cell(openMap, 1, 2), ["camilla", 3, 3]), example(cell(detour, 1, 2), ["camilla", 3, 1]), hidden(cell(tallDetour, 2, 0), ["a pie", 4, 0]), hidden(cell(detour, 0, 1), ["aislado", -1, 0]), hidden(cell([[0, 0, 0], [0, 0, 0], [0, 0, 0]], 2, 2), ["camilla", 4, 6]), hidden(cell([[0, 0, 0], [0, 1, 0], [0, 0, 0]], 2, 2), ["camilla", 4, 2])],
+    hints: ["Compara las tres partes del informe antes y después de colocar el muro del segundo ejemplo.", "¿En qué pregunta basta conservar la primera llegada por capas y en cuál debes reunir todas las llegadas permitidas?", "Compara un destino aislado con el propio campamento. ¿En cuál existe una ruta sin moverse?"],
+    solution: rescueReport("tiempo == -1"),
+    alternative: solve(`mapa = data["mapa"]
+${spread}
+${routesBack}
+${atTarget}
+if (f,c) not in distancia:
+    return ["aislado", -1, 0]
+n = contar(f,c)
+return ["camilla" if n else "a pie", distancia[f,c], n]`),
+    mistake: rescueReport("cantidad == 0"),
+    commonError: "Interpretar cero rutas con camilla como aislamiento pierde el rodeo de cuatro minutos del segundo mapa.",
+    explanation: "En la primera fila libre bastan dos pasos y hay una ruta con camilla. Al colocar el muro, la brigada llega en cuatro minutos por abajo. La camilla no puede subir. Para el tiempo basta la primera visita por capas porque cada paso cuesta un minuto. Para contar se suman todas las llegadas desde arriba y la izquierda. Esos pasos siempre avanzan y nunca vuelven a la misma celda.",
+    exitQuestion: "Si permitieras volver atrás con la camilla, ¿por qué dejaría de bastar la tabla y qué tendrías que aclarar antes de contar rutas?",
   },
 ];
