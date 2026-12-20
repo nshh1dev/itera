@@ -73,6 +73,8 @@ model TrainingSession {
   review      Boolean  @default(false)
   createdAt   DateTime @default(now())
   solvedAt    DateTime?
+  // Antes del primer acierto. Las sesiones anteriores a E3 no lo registraban.
+  solutionUsed Boolean? @default(false)
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   attempts    TrainingAttempt[]
   @@unique([userId, current])

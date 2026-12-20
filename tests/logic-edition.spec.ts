@@ -151,6 +151,7 @@ test("E1 · entrenar, retomar y comprobar sin alterar la ruta ni compartir inten
   await expect(page.getByText("Los ejemplos funcionan.")).toBeVisible();
   const session = await db.trainingSession.findFirstOrThrow({ where: { userId, current: true } });
   expect(session.solvedAt).toBeNull();
+  expect(session.solutionUsed).toBe(false);
   await page.getByRole("button", { name: "Comprobar solución" }).click();
   await expect(page.getByText("Reto superado.")).toBeVisible();
   const attempt = await db.trainingAttempt.findFirstOrThrow({ where: { sessionId: session.id, status: "PASSED", mode: "submit" } });
@@ -176,12 +177,37 @@ test("E1 · entrenar, retomar y comprobar sin alterar la ruta ni compartir inten
   await expect(page.getByRole("heading", { name: trainingPilot[1].title })).toBeVisible();
   await page.getByRole("button", { name: "Ver pista 1" }).press("Enter");
   await expect(page.getByText(trainingPilot[1].hints[0], { exact: false })).toBeVisible();
+  expect(await db.trainingSession.count({ where: { userId, solutionUsed: true } })).toBe(0);
   await page.getByRole("button", { name: "Ver solución explicada" }).click();
   await expect(page.getByText(trainingPilot[1].explanation)).toBeVisible();
   expect(await db.draft.findUnique({ where: { id: draft.id } })).toEqual(draft);
   expect(await db.progress.findMany({ where: { userId, id: { in: progress.map(row => row.id) } }, orderBy: { id: "asc" } })).toEqual(progress);
   expect(await db.submission.count({ where: { userId } })).toBe(0);
   expect(await db.practiceContext.count({ where: { userId } })).toBe(0);
+});
+
+test("E3 · un acierto tras ver la solución propone la misma decisión en otro contexto", async ({ page }) => {
+  const userId = await account(page);
+  const first = trainingPilot[0];
+  await markSolved(userId, first.requires.map(logicSlug));
+  await page.goto("/inicio");
+  await page.getByRole("button", { name: "Un reto más" }).click();
+  await page.getByRole("button", { name: "Ver solución explicada" }).click();
+  await expect(page.getByText(first.explanation)).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: "Editor sencillo" }).click();
+  await page.getByLabel("Código del reto").fill(first.solution);
+  await page.getByRole("button", { name: "Comprobar solución" }).click();
+  await expect(page.getByText("Reto superado.")).toBeVisible();
+  expect(await db.trainingSession.count({ where: { userId, solutionUsed: true, solvedAt: { not: null } } })).toBe(1);
+  // Ahora también existe T21, de la misma familia, pero solo T83 recupera elegir-dato.
+  await markSolved(userId, ["A01.2", "A05.3"].map(logicSlug));
+  await page.getByRole("button", { name: "Otro reto" }).click();
+  const transfer = trainingBank.find(item => item.id === "T83")!;
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(transfer.title);
+  expect(await db.trainingSession.findFirst({ where: { userId, current: true } })).toMatchObject({
+    challengeId: transfer.id, solutionUsed: false,
+  });
 });
 
 for (const [id, next] of [

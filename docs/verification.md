@@ -59,12 +59,14 @@ npm run content:python -- --apply
 npm run test:acceptance
 npx playwright test -c tests/playwright.logic.config.ts --grep "Fase 10"
 node --conditions=react-server --import tsx --test tests/training-runner.integration.ts
-npx playwright test -c tests/playwright.logic.config.ts --grep "E[12] ·"
+npx playwright test -c tests/playwright.logic.config.ts --grep "E[123] ·"
 ```
 
-El banco de entrenamiento se comprueba contra Piston real con las dos soluciones, la plantilla y un error previsto por ficha, incluidas las variantes. Los recorridos E1 y E2 necesitan las rutas activas en la base temporal. Comprueban selección, reanudación, aislamiento por cuenta y conservación de la práctica de ruta. En E2 se entrega la solución del reto base a una variante que pide otro resultado y después se corrige. Se ensayan «Más difícil» con T36-actual y T84-total y «Otro reto» con T69-visitas, T86-cierre y T113-todos. La [auditoría local](../tests/python-pilot-audit.test.ts) contrasta las doce parejas y el resto de fichas con entrada de E2.3 mediante cálculos independientes en dominios pequeños.
+El banco de entrenamiento se comprueba contra Piston real con las dos soluciones, la plantilla y un error previsto por ficha, incluidas las variantes. Los recorridos E1–E3 necesitan las rutas activas en la base temporal. Comprueban selección, reanudación, aislamiento por cuenta y conservación de la práctica de ruta. En E2 se entrega la solución del reto base a una variante que pide otro resultado y después se corrige. Se ensayan «Más difícil» con T36-actual y T84-total y «Otro reto» con T69-visitas, T86-cierre y T113-todos. La [auditoría local](../tests/python-pilot-audit.test.ts) contrasta las doce parejas y el resto de fichas con entrada de E2.3 mediante cálculos independientes en dominios pequeños.
 
 La activación valida las 295 referencias y plantillas. El navegador comprueba la portada, una cuenta nueva, el repaso y el cierre de las rutas. Para ensayar la transición con archivo usa otra base temporal vacía con las migraciones aplicadas y el filtro `--grep "L7"`. No reutilices estas bases para datos personales.
+
+En E3 se consulta la solución de T01 antes del primer acierto, se recarga y se comprueba que «Otro reto» propone T83 para aplicar la misma decisión. Las [pruebas del selector](../tests/training.test.ts) simulan 6.000 elecciones con las cuatro finalidades y otras 6.000 sin refuerzo. Comprueban también los límites de grado, las versiones retiradas y las repeticiones de un mismo contexto.
 
 ### Selección y medición
 
