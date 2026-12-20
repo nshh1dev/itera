@@ -8,9 +8,10 @@ import { logicDecisions } from "../prisma/python-logic-decisions";
 import { logicFunctions } from "../prisma/python-logic-functions";
 import { logicLists } from "../prisma/python-logic-lists";
 import { logicPilot, pilotSamples } from "../prisma/python-logic-pilot";
+import { logicProjects } from "../prisma/python-logic-projects";
 import { logicReadingRoom } from "../prisma/python-logic-reading-room";
 import { logicRecords } from "../prisma/python-logic-records";
-import { logicRepetition } from "../prisma/python-logic-repetition";
+import { logicRepetition, solve } from "../prisma/python-logic-repetition";
 import { logicSequences } from "../prisma/python-logic-sequences";
 import { logicState } from "../prisma/python-logic-state";
 import { conceptMessages, satisfiesConcept } from "../src/lib/concept-validation";
@@ -20,7 +21,7 @@ import type { Json } from "../src/lib/types";
 import { pythonConceptParser } from "../src/server/execution/concept-parsers";
 import { judge, judgeProgram } from "../src/server/execution/judge";
 
-const route = [...logicPilot, ...logicCalculations, ...logicDecisions, ...logicReadingRoom, ...logicRepetition, ...logicLists, ...logicSequences, ...logicState, ...logicFunctions, ...logicRecords, ...logicCoordination];
+const route = [...logicPilot, ...logicCalculations, ...logicDecisions, ...logicReadingRoom, ...logicRepetition, ...logicLists, ...logicSequences, ...logicState, ...logicFunctions, ...logicRecords, ...logicCoordination, ...logicProjects];
 type Exercise = (typeof route)[number];
 const entries = [...route, ...pilotSamples];
 
@@ -38,6 +39,9 @@ test("Las fichas cumplen su contrato de programa o función y solo recuperan dec
       practiceGoals: [entry.exitQuestion], prerequisites: entry.requires.map(id => previous.get(id)),
       prerequisiteSlugs: entry.requires.map(slug), commonErrors: [entry.commonError], constraints: [],
       python: { starter: entry.starter, solution: entry.solution, explanation: entry.explanation },
+      ...("project" in entry && "solutionFiles" in entry ? {
+        projects: { python: entry.project }, projectSolutions: { python: entry.solutionFiles },
+      } : {}),
     });
     if (route.includes(entry)) previous.set(entry.id, entry.title);
   }
@@ -46,7 +50,7 @@ test("Las fichas cumplen su contrato de programa o función y solo recuperan dec
   );
   assert.deepEqual([...previous.keys()], [
     ...steps("A", [3, 3, 4, 5, 5, 6, 6, 6, 5, 7, 5]), ...steps("B", [5, 6, 6, 6, 5, 6, 6, 5, 7, 7, 5, 4]),
-    ...steps("C", [6, 6, 6, 6, 6, 6, 6, 6, 6]),
+    ...steps("C", [6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6]),
   ]);
   assert.equal(new Set(entries.map(entry => entry.id)).size, entries.length);
 });
@@ -80,7 +84,7 @@ test("Saltar una práctica excluye solo los repasos que la necesitan", () => {
     .filter(entry => entry.trainable && completed.includes(entry.id) && entry.requires.every(id => completed.includes(id)))
     .map(entry => entry.id);
   const order = route.map(entry => entry.id);
-  assert.deepEqual(reviewAfter(order), order.filter(id => !["A01.1", "A05.1", "A11.4", "B01.1", "B04.1", "B07.1", "B12.3", "C01.2", "C03.1", "C04.1", "C08.1"].includes(id)));
+  assert.deepEqual(reviewAfter(order), order.filter(id => !["A01.1", "A05.1", "A11.4", "B01.1", "B04.1", "B07.1", "B12.3", "C01.2", "C03.1", "C04.1", "C08.1", "C10.2", "C11.2", "C12.5", "C12.6"].includes(id)));
   assert.ok(reviewAfter(order.filter(id => id !== "A11.4")).includes("A11.5"), "La carga no exige los tres avisos de la sala");
   for (const [missing, blocked, available] of [
     ["A04.4", "A04.5", "A04.3"], ["A05.2", "A05.4", "A04.5"],
@@ -117,6 +121,13 @@ test("Saltar una práctica excluye solo los repasos que la necesitan", () => {
     ["C08.6", "C09.1", "C08.5"], ["C09.1", "C09.2", "C08.6"],
     ["C09.2", "C09.3", "C09.1"], ["C09.3", "C09.4", "C09.2"],
     ["C09.4", "C09.5", "C09.3"], ["C09.5", "C09.6", "C09.4"],
+    ["C02.5", "C10.1", "C09.6"], ["C10.2", "C10.3", "C10.1"],
+    ["C10.3", "C10.4", "C11.1"], ["C10.4", "C10.5", "C10.3"],
+    ["C10.5", "C10.6", "C10.4"], ["C04.4", "C11.1", "C10.6"],
+    ["C11.2", "C11.3", "C11.1"], ["C11.3", "C11.4", "C11.1"],
+    ["C11.4", "C11.5", "C11.3"], ["C11.5", "C11.6", "C11.4"],
+    ["C09.3", "C12.1", "C11.6"], ["C12.1", "C12.2", "C11.6"],
+    ["C12.2", "C12.3", "C12.1"], ["C12.3", "C12.4", "C12.2"],
   ]) {
     const reviews = reviewAfter(order.filter(id => id !== missing));
     assert.ok(!reviews.includes(blocked), `${blocked} sin ${missing}`);
@@ -823,10 +834,67 @@ test("C07–C09: contrastes públicos entre contar y sumar, compartir y copiar, 
   assert.deepEqual(example("C09.5", [...attempts, { id: "A", orden: "liberar" }]), { estado: { A: "libre", B: "libre" }, aceptadas: [true, true, false, true] });
 });
 
+test("C12: el turno en memoria y las reglas aisladas conservan los demás juegos o plazas en todas las secuencias", t => {
+  const ids = ["A", "B", "X"];
+  const games = sequences(ids.flatMap(id => ["prestar", "devolver"].map(orden => ({ id, orden }))), 4);
+  const bookings = sequences(ids.flatMap(id => [1, 2, 3].map(plazas => ({ id, plazas }))), 4);
+  const loans = games.map(input => {
+    // Las peticiones repetidas para un mismo juego no cuentan como cambios.
+    let changes = 0;
+    function last(key: string) {
+      const actions = input.filter(row => row.id === key).map(row => row.orden);
+      changes += actions.filter((action, i) => action !== (actions[i - 1] ?? "devolver")).length;
+      return actions.at(-1) === "prestar" ? "prestado" : "libre";
+    }
+    const juegos = { A: last("A"), B: last("B") };
+    return { input, expected: { juegos, rechazados: input.length - changes }, visible: false };
+  });
+  const rooms = bookings.map(input => {
+    let accepted = 0;
+    function remaining(key: string, total: number) {
+      let used = 0;
+      for (const row of input.filter(row => row.id === key)) {
+        if (used + row.plazas <= total) {
+          used += row.plazas;
+          accepted++;
+        }
+      }
+      return total - used;
+    }
+    const libres = { A: remaining("A", 2), B: remaining("B", 3) };
+    return { input, expected: { libres, rechazados: input.length - accepted }, visible: false };
+  });
+  let count = 0;
+  for (const id of ["C12.3", "C12.4", "C12.5", "C12.6"]) {
+    const entry = logicProjects.find(e => e.id === id)!;
+    const domain = id === "C12.6" ? rooms : loans;
+    for (const item of entry.tests) {
+      const match = domain.find(c => isDeepStrictEqual(c.input, item.input));
+      assert.ok(match && isDeepStrictEqual(match.expected, item.expected), id);
+    }
+    // C12.3 es un archivo único. Después aislamos atender, sin simular almacenamiento.
+    // El proyecto completo se ejecuta por separado en python-logic-projects-audit.
+    function program(kind: "solution" | "alternative") {
+      if (!entry.project) return entry[kind];
+      const files = kind === "solution" ? entry.solutionFiles : entry.alternativeFiles;
+      const rule = files.find(f => f.path === "reglas.py")!.content;
+      const initial = id === "C12.6" ? '{"A": 2, "B": 3}' : '{"A": "libre", "B": "libre"}';
+      const key = id === "C12.6" ? "libres" : "juegos";
+      return rule + "\n\n" + solve(`estado = ${initial}\nfallos = sum(not atender(estado, f) for f in data)\nreturn {"${key}": estado, "rechazados": fallos}`);
+    }
+    const exercise = { ...entry, solution: program("solution"), alternative: program("alternative") };
+    for (let i = 0; i < domain.length; i += 2000) checkSolutions([{ ...exercise, tests: domain.slice(i, i + 2000) }]);
+    count += domain.length;
+  }
+  t.diagnostic(`${count} combinaciones de ficha y secuencia`);
+});
+
 test("Las dos soluciones pasan, la plantilla se ejecuta y un error plausible falla por salida o concepto", () => {
   const kinds = ["solution", "alternative", "starter", "mistake"] as const;
-  const results = runPrograms(entries, kinds);
-  for (const [i, entry] of entries.entries()) {
+  // Los proyectos necesitan el conductor de archivos y el segundo proceso, no exec de main.py aislado.
+  const singleFile = entries.filter(entry => !("project" in entry && entry.project));
+  const results = runPrograms(singleFile, kinds);
+  for (const [i, entry] of singleFile.entries()) {
     for (const [j, kind] of kinds.entries()) {
       const [outputs, program] = results[i * kinds.length + j];
       const evaluate = "runtimeMode" in entry ? judge : judgeProgram;
