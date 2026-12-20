@@ -17,6 +17,7 @@ test("diagnósticos: lectura, borradores, finalización y ejecución respetan al
   const scheduled: unknown[] = [];
   const queries: Record<string, unknown>[] = [];
   let variantLanguage = "python";
+  let published = true;
   type ItemWhere = { id: string; variantId: string; diagnostic: { userId: string; finishedAt: null } };
   const db = {
     $executeRaw: async () => {},
@@ -28,7 +29,7 @@ test("diagnósticos: lectura, borradores, finalización y ejecución respetan al
         if (where.id !== "diagnostico-a" || where.userId !== "cuenta-a") return null;
         return { id: where.id, language: "python", declaredLevel: "BEGINNER", finishedAt, items: [{
           id: "item-a", variantId: "variante", code, revision, submissions: [],
-          variant: { statement: "", version: { title: "Prueba", statement: "Prueba", runtimeMode: "FUNCTION" }, tests: [{ input: 1, expected: 1 }] },
+          variant: { statement: "", version: { exercise: { published }, title: "Prueba", statement: "Prueba", runtimeMode: "FUNCTION" }, tests: [{ input: 1, expected: 1 }] },
         }] };
       },
       update: async ({ where }: { where: { id: string } }) => { assert.equal(where.id, "diagnostico-a"); writes++; finishedAt = new Date(); },
@@ -52,7 +53,10 @@ test("diagnósticos: lectura, borradores, finalización y ejecución respetan al
         return where.id === "item-a" && where.variantId === "variante" && where.diagnostic.userId === "cuenta-a" && !finishedAt ? { id: "item-a" } : null;
       },
     },
-    exerciseVariant: { findFirst: async () => ({ id: "variante", language: variantLanguage, tests: [{ visible: true }] }) },
+    exerciseVariant: { findFirst: async ({ where }: { where: { version: unknown } }) => {
+      assert.deepEqual(where.version, { published: true, exercise: { published: true } });
+      return published ? { id: "variante", language: variantLanguage, tests: [{ visible: true }] } : null;
+    } },
     submission: {
       findUnique: async ({ where }: { where: { userId_idempotencyKey: { userId: string } } }) => {
         queries.push(where);
@@ -132,6 +136,16 @@ test("diagnósticos: lectura, borradores, finalización y ejecución respetan al
       await assert.rejects(read("inexistente"), /no encontrado/);
       user = { id: "cuenta-a", onboardingStep: 0 };
       assert.ok(JSON.stringify(await read("diagnostico-a")).includes("privado de A"));
+      user = { id: "cuenta-b", onboardingStep: 0 };
+    });
+
+    await t.test("un diagnóstico retirado conserva los datos y deja de ofrecer ejecución", async () => {
+      user = { id: "cuenta-a", onboardingStep: 0 };
+      published = false;
+      assert.match(JSON.stringify(await read("diagnostico-a")), /Diagnóstico no disponible/);
+      assert.equal((await execute()).status, 404);
+      assert.equal(writes, 0);
+      published = true;
       user = { id: "cuenta-b", onboardingStep: 0 };
     });
 

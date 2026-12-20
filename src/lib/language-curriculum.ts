@@ -1,17 +1,32 @@
-import { pythonCurriculumSlugs, pythonCurriculumUnits, hasPythonCurriculum } from "./python-curriculum";
+import { pythonCurriculumSlugs, pythonCurriculumUnits, hasPythonCurriculum, activeEdition } from "./python-curriculum";
+import { logicModules, logicSlugs, logicPathCopy } from "./python-logic-curriculum";
 import type { Language } from "./types";
 import { pythonPathCopy } from "./python-route-copy";
 
 // No proyectar borradores: el catálogo recibido debe contener solo variantes publicadas.
 export function orderLanguageCatalog<T extends { slug: string }>(catalog: T[], language: Language): T[] {
-  if (language !== "python" || !hasPythonCurriculum(catalog)) return catalog;
-  const ranks = new Map(pythonCurriculumSlugs.map((slug, index) => [slug, index]));
+  if (language !== "python") return catalog;
+  const logic = activeEdition(catalog);
+  if (!logic && !hasPythonCurriculum(catalog)) return catalog;
+  const ranks = new Map((logic ? logicSlugs : pythonCurriculumSlugs).map((slug, index) => [slug, index]));
   return [...catalog].sort((a, b) => (ranks.get(a.slug) ?? ranks.size) - (ranks.get(b.slug) ?? ranks.size));
 }
 
 export function languagePaths<T extends { slug: string; items: { exerciseId: string }[] }>(paths: T[], catalog: readonly { id: string; slug: string }[], language: Language): T[] {
-  if (language !== "python" || !hasPythonCurriculum(catalog)) return paths;
+  if (language !== "python") return paths;
+  const logic = activeEdition(catalog);
+  if (!logic && !hasPythonCurriculum(catalog)) return paths;
   const ids = new Map(catalog.map(entry => [entry.slug, entry.id]));
+  if (logic) {
+    const custom = new Set(catalog.filter(item => !logicSlugs.includes(item.slug)).map(item => item.id));
+    return paths.map(path => ({
+      ...path, ...logicPathCopy[path.slug],
+      items: [
+        ...logicModules.filter(unit => unit.path === path.slug).flatMap(unit => unit.slugs.map(slug => ({ exerciseId: ids.get(slug)! }))),
+        ...path.items.filter(item => custom.has(item.exerciseId)),
+      ],
+    }));
+  }
   const curriculumIds = new Set(pythonCurriculumSlugs.flatMap(slug => ids.has(slug) ? [ids.get(slug)!] : []));
   return paths.map(path => {
     const units = pythonCurriculumUnits.filter(unit => unit.path === path.slug);

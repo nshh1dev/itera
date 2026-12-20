@@ -9,7 +9,6 @@ import { reportOperationalFailure } from "./operational-failure";
 import { Prisma } from "@/generated/prisma/client";
 import { validateProjectDefinition, validateProjectSnapshot, validateProjectSolution } from "@/lib/project";
 import { languagePaths } from "@/lib/language-curriculum";
-import { pythonCurriculumMarker } from "@/lib/python-curriculum";
 
 export async function saveDraft(input: unknown): Promise<DraftSaveResult> {
   try {
@@ -84,14 +83,14 @@ export async function rememberPractice(input: unknown) {
   const exerciseId = variant.version.exerciseId;
   let validPath: string | null = null;
   if (pathSlug) {
-    // Para proyectar la pertenencia basta el ejercicio visitado y la señal de currículo activo.
+    // La proyección valida el conjunto publicado, sin consultar contenido ni progreso.
     const [path, entries] = await Promise.all([
       db.learningPath.findUnique({
         where: { slug: pathSlug },
         select: { slug: true, items: { where: { exerciseId }, select: { exerciseId: true } } },
       }),
       db.exercise.findMany({
-        where: { published: true, OR: [{ id: exerciseId }, { slug: pythonCurriculumMarker }],
+        where: { published: true,
           versions: { some: { published: true, variants: { some: { language } } } } },
         select: { id: true, slug: true },
       }),

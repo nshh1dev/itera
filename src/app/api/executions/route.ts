@@ -37,7 +37,7 @@ export async function POST(request: Request) {
   }
   const diagnosticWhere = { id: input.diagnosticItemId, variantId: input.variantId, diagnostic: { userId: user.id, finishedAt: null } };
   if (input.diagnosticItemId && !await db.diagnosticItem.findFirst({ where: diagnosticWhere })) return NextResponse.json({ error: "Diagnóstico no disponible." }, { status: 404 });
-  const variant = await db.exerciseVariant.findFirst({ where: { id: input.variantId, ...(!input.diagnosticItemId ? { version: { published: true, exercise: { published: true } } } : {}) }, select: { id: true, language: true, project: true, version: { select: { runtimeMode: true } }, tests: { select: { visible: true } } } });
+  const variant = await db.exerciseVariant.findFirst({ where: { id: input.variantId, version: { published: true, exercise: { published: true } } }, select: { id: true, language: true, project: true, version: { select: { runtimeMode: true } }, tests: { select: { visible: true } } } });
   if (variant?.language !== "python") return NextResponse.json({ error: "Ejercicio no disponible." }, { status: 404 });
   if (input.custom && (variant.project || (variant.version.runtimeMode === "PROGRAM" &&
     (typeof input.custom.input !== "string" || typeof input.custom.expected !== "string")))) {

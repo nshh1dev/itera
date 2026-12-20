@@ -1,4 +1,5 @@
 import { levels, type Language, type Level } from "./types";
+import { logicSlug } from "./python-logic-curriculum";
 
 export const levelDescriptions: Record<Level, string> = {
   INITIATION: "Empieza con instrucciones, valores y variables. No necesitas conocimientos previos.",
@@ -16,17 +17,25 @@ export const diagnosticExercises: Record<Level, readonly string[]> = {
   ADVANCED: ["logica-altura", "logica-potencia", "logica-escalera"],
 };
 
-export function diagnosticRulesVersion(language: Language) {
+export const logicDiagnostics: Record<Level, string[]> = {
+  INITIATION: ["A01.2", "A04.3", "B01.2"].map(logicSlug),
+  BEGINNER: ["B02.3", "B05.2", "C01.2"].map(logicSlug),
+  INTERMEDIATE: ["C03.3", "C05.2", "D02.2"].map(logicSlug),
+  ADVANCED: ["D03.3", "D07.3", "D09.3"].map(logicSlug),
+};
+
+export function diagnosticRulesVersion(language: Language, logic = false) {
+  if (language === "python" && logic) return 3;
   return language === "python" ? 2 : 1;
 }
 
 export function diagnosticRecommendation(declared: Level, outcomes: readonly ("PASSED" | "FAILED" | "ERROR" | "RUNNING" | null)[], rulesVersion = 1) {
-  if (rulesVersion !== 1 && rulesVersion !== 2) return { level: null, reason: "No podemos interpretar esta versión del diagnóstico. Conservamos tu punto de partida declarado; puedes repetirlo desde Aprendizaje." };
+  if (![1, 2, 3].includes(rulesVersion)) return { level: null, reason: "No podemos interpretar esta versión del diagnóstico. Conservamos tu punto de partida declarado; puedes repetirlo desde Aprendizaje." };
   const valid = outcomes.slice(0, 2).filter(value => value === "PASSED" || value === "FAILED");
   if (valid.length < 2) return { level: null, reason: "No hay dos ejercicios evaluados. Conservamos tu nivel declarado; los errores del ejecutor y los ejercicios sin evaluar no cuentan como fallos." };
   const passed = valid.filter(value => value === "PASSED").length;
   const index = levels.indexOf(declared);
-  if (rulesVersion === 2) {
+  if (rulesVersion === 2 || rulesVersion === 3) {
     if (passed === 0) return { level: levels[Math.max(0, index - 1)], reason: "Los dos retos iniciales no se resolvieron. Te proponemos reforzar las bases como apoyo, sin bloquear la ruta que elegiste ni atribuir un nivel de conocimientos a este resultado." };
     return { level: declared, reason: passed === 2
       ? outcomes[2] === "PASSED"

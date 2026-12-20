@@ -1,6 +1,6 @@
 import { languagePaths, orderLanguageCatalog } from "./language-curriculum";
 import { pathOptions } from "./path-navigation";
-import { pythonCurriculumSlugs } from "./python-curriculum";
+import { activeEdition } from "./python-curriculum";
 
 export type PythonEdition = {
   id: string;
@@ -15,15 +15,11 @@ type Path = { slug: string; items: { exerciseId: string }[] };
 export function projectPythonEdition(edition: PythonEdition, published: Entry[], paths: Path[]) {
   const ids = new Map(published.map(entry => [entry.slug, entry.id]));
   const steps = edition.modules.flatMap(module => module.steps);
-  const present = steps.filter(step => ids.has(step.slug)).length;
-  if (!present) {
+  if (!activeEdition(published, steps.map(step => step.slug))) {
     return {
       active: null, catalog: orderLanguageCatalog(published, "python"),
       paths: languagePaths(paths, published, "python"),
     };
-  }
-  if (present !== steps.length || pythonCurriculumSlugs.some(slug => ids.has(slug))) {
-    throw new Error("Publicación Python incompleta o con dos ediciones activas.");
   }
 
   const ordered = steps.map(({ slug }) => ({ slug, id: ids.get(slug)! }));

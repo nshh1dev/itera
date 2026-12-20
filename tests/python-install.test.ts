@@ -9,6 +9,7 @@ import { knownPythonReleases, pythonReleaseFingerprint } from "../prisma/python-
 import { inspectPythonTransition, planPythonActivation, planPythonDrafts, pythonEditionFingerprint } from "../prisma/python-transition";
 import { hasPracticeEvidence, projectPythonEdition } from "../src/lib/python-edition";
 import { pathOptions } from "../src/lib/path-navigation";
+import { logicSnapshot, prepareLogicEdition, activateLogicEdition } from "../prisma/python-logic-install";
 
 type Version = VersionContent & { id: string; number: number; published: boolean };
 type Exercise = { id: string; slug: string; category: string; order: number; published: boolean; versions: Version[] };
@@ -41,6 +42,9 @@ function memoryDatabase() {
         return row;
       },
       update: async ({ where, data }: { where: { id: string }; data: Partial<Exercise> }) => Object.assign(rows.find(row => row.id === where.id)!, data),
+      updateMany: async ({ where, data }: { where: { id: { in: string[] } }; data: Partial<Exercise> }) => {
+        for (const row of rows) if (where.id.in.includes(row.id)) Object.assign(row, data);
+      },
     },
     exerciseVersion: {
       create: async ({ data }: { data: CreateVersion & { exerciseId: string } }) => {
@@ -50,6 +54,9 @@ function memoryDatabase() {
         return item;
       },
       update: async ({ where, data }: { where: { id: string }; data: Partial<Version> }) => Object.assign(rows.flatMap(row => row.versions).find(version => version.id === where.id)!, data),
+      updateMany: async ({ where, data }: { where: { id: { in: string[] } }; data: Partial<Version> }) => {
+        for (const version of rows.flatMap(row => row.versions)) if (where.id.in.includes(version.id)) Object.assign(version, data);
+      },
     },
   });
   const db = {
@@ -150,6 +157,25 @@ test("una instalación vacía publica 224 ejercicios solo de Python y cuatro rut
     assert.deepEqual(row.versions[0].variants.map(value => value.language), ["python"]);
     assert.doesNotMatch(JSON.stringify(row.versions[0]), /JavaScript|TypeScript|ambos lenguajes/i, row.slug);
   }
+});
+
+test("L7: las 176 revisiones compartidas y las 48 propias se archivan intactas al publicar las 295 nuevas", async () => {
+  const { db, rows } = memoryDatabase();
+  await preparePythonCatalog(db);
+  await activatePythonCatalog(db, await pythonSnapshot(db));
+  const before = clone(rows());
+  assert.equal(before.length, 224);
+  assert.equal(await prepareLogicEdition(db), 295);
+  const { checked } = await logicSnapshot(db);
+  const last = rows().at(-1)!;
+  const original = last.versions[0].title;
+  last.versions[0].title = "Edición local";
+  await assert.rejects(activateLogicEdition(db, checked), /borrador distinto/);
+  assert.deepEqual(rows().filter(row => row.published), before);
+  rows().at(-1)!.versions[0].title = original;
+  await activateLogicEdition(db, checked);
+  assert.deepEqual(rows().filter(row => !row.published), before.map(row => ({ ...row, published: false })));
+  assert.equal(rows().filter(row => row.published && row.versions[0].published).length, 295);
 });
 
 // L2 usa una edición ficticia mínima. No da identidad de publicación al piloto.

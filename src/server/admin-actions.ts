@@ -16,7 +16,8 @@ import { editorialTestsIssue } from "@/lib/editorial-tests";
 import { validateExpectedProjectFiles, validateProjectDefinition, validateProjectPersistence, validateProjectSolution } from "@/lib/project";
 import { reportOperationalFailure } from "./operational-failure";
 import { editorialPayloadBytes, maximumEditorialPayloadBytes } from "@/lib/editorial-payload";
-import { pythonCurriculumSlugs } from "@/lib/python-curriculum";
+import { logicSlugs, logicMarker } from "@/lib/python-logic-curriculum";
+import { managedPythonSlug } from "@/lib/python-curriculum";
 
 async function checkPrerequisites(slug: string, slugs: string[]) {
   if (!slugs.length) return;
@@ -32,6 +33,7 @@ export async function saveExercise(input: unknown) {
   const parsed = schema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues.map(issue=>`${issue.path.join(".")}: ${issue.message}`).slice(0,3).join(" · ") };
   const data = parsed.data;
+  if (logicSlugs.includes(data.slug)) return { error: "Esta identidad pertenece a la edición de lógica." };
   try {
     const issue = await checkPrerequisites(data.slug, data.prerequisiteSlugs);
     if (issue) return { error: issue };
@@ -43,7 +45,7 @@ export async function saveExercise(input: unknown) {
         exercise = await tx.exercise.create({ data: { slug:data.slug, category:data.category, order:(order._max.order ?? -1)+1, published:false }, include:{versions:true} });
       }
       const currentVariants = exercise.versions[0] ? await tx.exerciseVariant.findMany({ where: { versionId: exercise.versions[0].id }, select: { language: true } }) : [];
-      if (pythonCurriculumSlugs.includes(data.slug) && currentVariants.length === 1 && currentVariants[0].language === "python") throw new Error("La revisión exclusiva de Python requiere el flujo content:python.");
+      if (managedPythonSlug(data.slug) && currentVariants.length === 1 && currentVariants[0].language === "python") throw new Error("La revisión exclusiva de Python requiere el flujo content:python.");
       const version = await tx.exerciseVersion.create({ data: {
         exerciseId:exercise.id, number:(exercise.versions[0]?.number ?? 0)+1, title:data.title, description:data.description,
         statement:data.statement, level:data.level, minutes:data.minutes, hints:data.hints, constraints:data.constraints,
@@ -67,6 +69,9 @@ export async function publishExerciseVersion(versionId: string) {
   if (!z.string().min(1).max(100).safeParse(versionId).success) return {error:"Versión inválida."};
   const version = await db.exerciseVersion.findUnique({where:{id:versionId},include:{exercise:true,variants:{include:{tests:{orderBy:{order:"asc"}}}}}});
   if (!version || version.variants.length !== languages.length || !languages.every(language => version.variants.some(variant => variant.language === language))) return {error:"Guarda una nueva versión de Python antes de publicar."};
+  if (logicSlugs.includes(version.exercise.slug)) {
+    return { error: "La edición de lógica requiere el flujo content:python." };
+  }
   const metadata = publicationMetadataSchema.safeParse(version);
   if (!metadata.success || version.hints.length !== 3) return {error:"Completa el objetivo, los conceptos de práctica y las tres pistas, y revisa los conocimientos previos. Guarda una nueva versión antes de publicar."};
   try {
@@ -109,11 +114,16 @@ export async function publishExerciseVersion(versionId: string) {
       if (starterSolved && version.conceptRule) starterSolved = !(await checkConcept(variant.language as Language, variant.starter, version.conceptRule));
       if (starterSolved !== (version.activityType === "OBSERVATION")) return {error: version.activityType === "OBSERVATION" ? `La plantilla de observación de ${variant.language} debe estar completa.` : `La plantilla de ${variant.language} ya resuelve todos los casos. Retira parte de la solución.`};
     }
-    await db.$transaction([
-      db.exerciseVersion.update({where:{id:version.id},data:{published:true}}),
-      db.exercise.update({where:{id:version.exerciseId},data:{published:true}}),
-      db.auditLog.create({data:{userId:user.id,action:"exercise.version.published",resource:version.id}}),
-    ]);
+    const published = await db.$transaction(async tx => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(742902)`;
+      if (managedPythonSlug(version.exercise.slug) &&
+          await tx.exercise.findFirst({ where: { slug: logicMarker, published: true }, select: { id: true } })) return false;
+      await tx.exerciseVersion.update({where:{id:version.id},data:{published:true}});
+      await tx.exercise.update({where:{id:version.exerciseId},data:{published:true}});
+      await tx.auditLog.create({data:{userId:user.id,action:"exercise.version.published",resource:version.id}});
+      return true;
+    });
+    if (!published) return { error: "Este ejercicio pertenece al catálogo anterior." };
     revalidatePath("/", "layout"); return {success:true};
   } catch { reportOperationalFailure("editorial.publish"); return {error:"No se pudo completar la validación. La versión sigue guardada."}; }
 }
@@ -121,6 +131,8 @@ export async function publishExerciseVersion(versionId: string) {
 export async function hideExercise(id: string) {
   const user = await requireAdmin();
   if (!z.string().min(1).max(100).safeParse(id).success) return {error:"Ejercicio inválido."};
+  const exercise = await db.exercise.findUnique({ where: { id }, select: { slug: true } });
+  if (exercise && logicSlugs.includes(exercise.slug)) return { error: "La edición de lógica se retira como un conjunto." };
   await db.$transaction([db.exercise.update({where:{id},data:{published:false}}),db.auditLog.create({data:{userId:user.id,action:"exercise.hidden",resource:id}})]);
   revalidatePath("/", "layout"); return {success:true};
 }
