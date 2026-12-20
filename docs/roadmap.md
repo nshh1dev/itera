@@ -1,10 +1,10 @@
 # Itera · Plan de lógica de programación y práctica continua
 
-**Plan unificado · 19 de diciembre de 2026 · Revisión 16**
+**Plan unificado · 19 de diciembre de 2026 · Revisión 17**
 
 **Itera enseña lógica de programación.** Las cuatro rutas usan Python para resolver problemas paso a paso. Con «Un reto más» se podrá seguir practicando lo aprendido durante el recorrido y después de terminarlo.
 
-**Siguiente entrega · L5. Conecta las ideas.** Retomar [la decisión de aceptar una compra](#l44--estado-y-cierre-de-construye-tus-bases) y separar esa regla del recorrido de los precios (C01). Después, comprobar llamadas independientes y coordinar varios estados. El [ensayo de transición](#ensayo-l2-con-datos-ficticios) mantiene vigente el [recorrido publicado de 224 actividades y 57 módulos](recorrido-python.md).
+**Siguiente entrega · L5.2. Conecta las ideas.** Pasar de [llamar a una función con dos cantidades](#l51--funciones-pruebas-y-textos) a leerlas en una ficha. Distinguir un dato ausente de un cero, recordar qué grupos aparecieron y contar por grupo (C04–C06). El [ensayo de transición](#ensayo-l2-con-datos-ficticios) mantiene vigente el [recorrido publicado de 224 actividades y 57 módulos](recorrido-python.md).
 
 **Guía de lectura**
 
@@ -19,7 +19,9 @@ Las filas indican el orden de trabajo. Los números identifican mejoras del tall
 
 | Fase | Entrega pendiente | Qué debe poder comprobarse al cerrarla |
 | --- | --- | --- |
-| L5 | **Conecta las ideas.** Descomposición, varios estados y ludoteca. | Antes del proyecto hay prácticas de actualización por clave, copias, rechazo, separación de reglas y recuperación de estado. Identificar prácticas breves que puedan entrenarse de forma aislada. |
+| L5.2 | **Conecta las ideas · C04–C06.** Fichas, presencia y conteos. | Reconocer campos ausentes, conservar el orden de primera aparición y recuperar el contador de un grupo intercalado. |
+| L5.3 | **Conecta las ideas · C07–C09.** Subtotales, copias y estados. | Acumular importes por clave, conservar originales y rechazar un cambio sin alterar los demás estados. |
+| L5.4 | **Conecta las ideas · C10–C12.** Archivos y ludoteca. | Separar reglas, recuperar el estado tras reabrir, resolver el proyecto y transferirlo a reservas. Revisar las prácticas breves aptas para entrenamiento. |
 | L6 | **Ve un paso más allá.** Estrategias opcionales y expedición de rescate. | Para cada estrategia hay un problema pequeño, una alternativa comprensible y un contraejemplo. Ningún reto de esta ruta se supone practicado por haber completado C. |
 | L7 | **Integración.** Revisar el conjunto completo, requisitos, instalación, activación, cobertura y archivo en pruebas. | Instalación limpia y actualización simulada coherentes. Sin referencias activas al lote retirado, mezcla de ediciones ni exposición de datos privados. Revisar simulaciones de selección para alumnos con recorridos distintos. |
 | 10 | **Continuar o repasar.** Validar con el nuevo orden antes de publicarlo en la instalación del usuario. | Al terminar un ejercicio o módulo, el siguiente pendiente se distingue del repaso. Volver del repaso conserva el borrador. Los cierres de C y D tienen una salida útil aunque el entrenamiento aún no esté disponible. Repetir las comprobaciones de 8–9. |
@@ -476,6 +478,39 @@ Las [16 fichas de B10–B12](../prisma/python-logic-state.ts) mantienen `solve(d
 
 **Límites.** El juez observa resultados, no una técnica concreta ni la explicación de la primera diferencia. El historial del ascensor por sí solo no demuestra que se distinga una orden cero de una rechazada; para eso se pide también el recuento. La [auditoría](../tests/python-pilot-audit.test.ts) cubre los dominios pequeños completos. Para la puerta se prueban todas las secuencias de hasta nueve lecturas y dos de cien, no todas las secuencias posibles. Falta observar la retirada de ayudas con principiantes.
 
+### L5.1 · Funciones, pruebas y textos
+
+Las [18 fichas de C01–C03](../prisma/python-logic-functions.ts) conservan `solve(data)` y trabajan en un solo archivo. Los identificadores son locales, las familias están en versión 1 y los tiempos son estimaciones. El primer cambio se hace sobre la compra de B11, sin estrenar a la vez una regla y una forma de llamar a otra función.
+
+| Paso | Decisión y apoyo | Contraste a mano | Repaso o transferencia |
+| --- | --- | --- | --- |
+| C01.1 | Comparar dos versiones escritas de una misma regla. | Con tres euros, `[2, 1]` deja cero; `[2, 2]` deja uno. | Recuperar B11.2 y preguntar dónde se tendría que modificar el límite. |
+| C01.2 | Ordenar los valores que recibe una auxiliar ya escrita. | Con tres se pueden pagar dos. Con dos no se pueden pagar tres. | Primera llamada a una auxiliar, fuera del sorteo. |
+| C01.3 | Conservar el valor que devuelve la caja para la siguiente vuelta. | Con `[2, 1]` la segunda llamada recibe uno, no tres. | Frente a B01.2, ahora la respuesta la usa otra función. |
+| C01.4 | Completar una auxiliar que da permiso y no descuenta el precio. | Con un euro de reserva, `[2, 1]` deja uno. | Cambiar la reserva sin tocar el recorrido. |
+| C01.5 | Con el recorrido preparado, escribir la auxiliar que considera saldo y tope. | `[2, 1]` permite dos compras; `[2, 2]`, una. | Recuperar las dos condiciones de A10.7. |
+| C01.6 | Sin recorrido preparado, coordinar plazas y grupos en espera. | En `[3, 2, 1]` queda una plaza y espera un grupo, no tres. | Variar la unidad de la cuenta sin cambiar la admisión. |
+| C02.1 | Reparar la segunda llamada cuando cada persona lleva su dinero. | Con `[2, 1]` quedan `[1, 2]`. Con `[4, 1]` la segunda sigue con dos. | Invertir la decisión de C01.3: no se hereda el saldo. |
+| C02.2 | Reiniciar al cambiar de presupuesto, no entre artículos. | Con `[1, 2]`, empezar con dos deja uno y empezar con tres deja cero. | Repetir el recorrido con distinto inicio y los mismos datos. |
+| C02.3 | Encontrar el primer desacuerdo con una regla sin cambiar la caja. | En `[2, 3, 4]` falla el índice 1. En `[2, 4]` no falla: rechazar cuatro es correcto. | B09.4 con una comparación entre lo esperado y lo obtenido. |
+| C02.4 | Con ambas cuentas preparadas, acortar solo por el final hasta el primer fallo. | De `[2, 2, 1]` basta `[2, 2]`. Con `[2]` no falla. | A diferencia de C02.3, aquí importan los pasos anteriores. |
+| C02.5 | Corregir la caja, conservar una comprobación con `assert` y proponer otra. | `[2, 2]` revela un cobro indebido; `[2, 1]` detecta el rechazo del pago exacto. | La auditoría contrasta los dos defectos por separado. C10 retomará la regla entre archivos. |
+| C02.6 | Sin receta, resolver el mismo recorrido desde dos pisos diferentes. | Con `[2, -1]` terminan en `[1, 4]`: solo el primero puede subir. | Recuperar B12.1 sin compartir el estado de ambos ascensores. |
+| C03.1 | Con el recorrido del texto dado, contar solo una letra. | `aba` tiene dos letras a; `bb` y el texto vacío no tienen ninguna. | Estreno del texto como secuencia, fuera del sorteo. |
+| C03.2 | Reconocer espacios y guiones, incluidos los consecutivos. | `a- b` contiene dos separadores; `a b`, uno. | Un espacio ocupa un lugar, a diferencia del texto vacío. |
+| C03.3 | Reparar la construcción de un texto que pierde letras. | `a- b` da `ab` y `ba-a` da `baa`. | Conservar repeticiones y orden, como en B07.2. |
+| C03.4 | Construir la primera palabra sin recorrido preparado. Si hay texto empieza por una letra. | `a- b` da `a`; `aba` da `aba` aunque no haya separador final. | Distinguir omitir de terminar. |
+| C03.5 | Con el recuerdo de la vuelta anterior preparado, contar comienzos. | `a- b` da dos palabras, `aba` una y `--` ninguna. | Recuperar B10.3 con separadores repetidos y en los extremos. |
+| C03.6 | Sin plantilla de recorrido, medir la palabra más larga. | `a-bbb` y `aba-b` dan tres aunque cambie la posición de la más larga. | Recuperar B10.7 sin confundir longitud y número de palabras. |
+
+| Decisión | Explicación y apoyo | Construcción propia | Recuperación |
+| --- | --- | --- | --- |
+| Separar una decisión del recorrido | C01.1–4 distinguen una llamada, un saldo y un permiso. | C01.5–6 retiran primero la definición y después el recorrido. | En C04 retomar saldo y precio con el acceso a un campo preparado. |
+| Aislar y comprobar una regla | C02.1–2 separan llamadas. C02.3 localiza una diferencia y C02.4 la reproduce. | C02.5 combina corrección y contraste. C02.6 cambia los estados de partida. | C10 volverá a comprobar el resultado tras separar archivos. |
+| Reconocer grupos de símbolos | C03.1–3 presentan el carácter, el separador y la unión. | C03.4 construye una palabra; C03.5–6 distinguen inicios y longitudes. | C05 cambiará la pregunta: haber visto una letra antes no exige que sea la anterior. |
+
+**Límites.** El juez comprueba los valores devueltos. Una solución equivalente sin auxiliar o sin `assert` también puede pasar. Para valorar cómo se dividió el problema y por qué se eligieron esas pruebas hace falta revisar el código y la explicación de la persona. C02.4 pide un comienzo de lista concreto, no el menor contraejemplo entre todas las entradas posibles. Las prácticas aptas requieren el paso y sus antecedentes resueltos. No hay selección automática ni publicación de estas fuentes.
+
 ## 6. Ejemplos de progresión
 
 ### 6.1 Cómo se corrige el salto de la cuenta atrás
@@ -878,6 +913,7 @@ Registro histórico de la experiencia de práctica y del recorrido. Las cifras s
 | [L4.2 · Construye tus bases: B04–B06](https://github.com/nshh1dev/itera/pull/47) | 17 funciones, 61 ejemplos y 54 casos ocultos. Se contrastaron ambas soluciones en las 16.984 combinaciones de ficha y entrada. Piston ejecutó los 115 casos con cuatro programas por ficha. Pasaron 12 pruebas del adaptador y 14 recorridos del taller existente, tres con Piston. Sin activación ni observación con principiantes. | [Matriz de listas, totales y conteos](#l42--listas-totales-y-conteos) y [auditoría](../tests/python-pilot-audit.test.ts) |
 | [L4.3 · Construye tus bases: B07–B09](https://github.com/nshh1dev/itera/pull/48) | 18 funciones, 64 ejemplos y 54 casos ocultos. Ambas soluciones se contrastaron en las 12.544 combinaciones de ficha y entrada. Piston ejecutó los 118 casos con cuatro programas por ficha. Pasaron 12 pruebas del adaptador y 14 recorridos del taller existente, tres con Piston. Sin activación ni observación con principiantes. | [Matriz de secuencias y elección](#l43--construir-secuencias-y-elegir) y [auditoría](../tests/python-pilot-audit.test.ts) |
 | [L4.4 · Construye tus bases: B10–B12](https://github.com/nshh1dev/itera/pull/49) | 16 funciones, 66 ejemplos y 54 casos ocultos. Se contrastaron ambas soluciones en 63.416 combinaciones de ficha y entrada. En los 12 bloques de B, Piston ejecutó los 467 casos de las 68 fichas con cuatro programas por ficha. Pasaron las 12 pruebas del adaptador al repetir la suite por separado y 17 recorridos del taller existente, seis con Piston. Sin activación ni observación con principiantes. | [Matriz de estado y revisión de la ruta](#l44--estado-y-cierre-de-construye-tus-bases) y [auditoría](../tests/python-pilot-audit.test.ts) |
+| [L5.1 · Conecta las ideas: C01–C03](https://github.com/nshh1dev/itera/pull/50) | 18 funciones, 74 ejemplos y 56 casos ocultos. Se contrastaron ambas soluciones en las 9.763 combinaciones de ficha y entrada. Piston ejecutó los 130 casos con cuatro programas por ficha. Pasaron 12 pruebas del adaptador y 17 recorridos del taller existente, seis con Piston. Sin activación ni observación con principiantes. | [Matriz de funciones, pruebas y textos](#l51--funciones-pruebas-y-textos) y [auditoría](../tests/python-pilot-audit.test.ts) |
 
 ### Guías de apoyo
 
