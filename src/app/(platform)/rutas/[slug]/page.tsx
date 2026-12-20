@@ -28,7 +28,7 @@ export default async function PathPage({ params, searchParams }: { params: Promi
   if (!path) notFound();
   const resolvedPath = languagePaths([path], catalog, language)[0];
   const exercises = resolvedPath.items.flatMap(item => { const exercise = catalog.find(e => e.id === item.exerciseId); return exercise ? [exercise] : []; });
-  const modules = modulesForPath(slug, hasPythonCurriculum(catalog) ? language : undefined);
+  const modules = modulesForPath(slug, hasPythonCurriculum(catalog) ? language : undefined, catalog);
   const definition = learningPaths.find(path => path.slug === slug);
   const next = definition ? learningPaths.find(path => path.order > definition.order) : undefined;
   const nextExercise = activePathExercise(exercises);
@@ -71,9 +71,9 @@ export default async function PathPage({ params, searchParams }: { params: Promi
         <section id={`module-${module.slug}`} aria-label={module.title}>
         <p className="learning-copy mb-4 text-muted-foreground">{module.objective.charAt(0).toUpperCase()}{module.objective.slice(1).replace(/\.\s*·\s*/g, ". ")}</p>
         {entries.map(exercise => <ExerciseRow key={exercise.id} exercise={{ ...exercise, order: exercises.findIndex(entry => entry.id === exercise.id) }} language={language} pathSlug={slug} recommended={exercise.id === nextExercise?.id} />)}
-        {hasPythonCurriculum(catalog) && consolidation[module.slug] && <div className="mt-4 border-t border-border-soft py-4">
+        {hasPythonCurriculum(catalog) && (module.question ?? consolidation[module.slug]) && <div className="mt-4 border-t border-border-soft py-4">
           <h3 className="font-bold text-primary-text">Reto de cierre</h3>
-          <p className="mt-1 max-w-prose leading-7">{consolidation[module.slug]}</p>
+          <p className="mt-1 max-w-prose leading-7">{(module.question ?? consolidation[module.slug])}</p>
           <p className="mt-2 text-sm text-muted-foreground">Inténtalo sin pistas y explica tu decisión. Es opcional y no suma progreso.</p>
         </div>}
         </section>

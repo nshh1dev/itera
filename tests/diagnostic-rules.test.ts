@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
-import { diagnosticExercises } from "../src/lib/learning-profile";
+import { diagnosticExercises, logicDiagnostics } from "../src/lib/learning-profile";
 import type { Language, Level } from "../src/lib/types";
 
 test("las acciones fijan reglas por sesión y nunca reinterpretan un diagnóstico antiguo", async t => {
@@ -10,6 +10,7 @@ test("las acciones fijan reglas por sesión y nunca reinterpretan un diagnóstic
   let recommendation: { suggestedLevel: Level | null; reason: string } | undefined;
   let updates = 0;
   let ids = 0;
+  let active = diagnosticExercises.BEGINNER;
   const key = Symbol.for("itera:test:diagnostic-rules");
   const globals = globalThis as typeof globalThis & { [key: symbol]: unknown };
   const db = {
@@ -17,19 +18,20 @@ test("las acciones fijan reglas por sesión y nunca reinterpretan un diagnóstic
     learningProfile: { findUnique: async ({ where }: { where: { userId_language: { userId: string } } }) => {
       assert.equal(where.userId_language.userId, "cuenta"); return { declaredLevel: "BEGINNER" };
     } },
-    exercise: { findMany: async () => diagnosticExercises.BEGINNER.map(slug => ({ slug, versions: [{ variants: [{ id: slug, starter: "plantilla", tests: [{ id: "caso" }] }] }] })) },
+    exercise: { findMany: async () => active.map(slug => ({ slug, versions: [{ variants: [{ id: slug, starter: "plantilla", tests: [{ id: "caso" }] }] }] })) },
     diagnostic: {
-      findFirst: async ({ where, include }: { where: { userId: string; id?: string }; include?: { items: { include: { submissions: { where: { mode: string } } } } } }) => {
+      findFirst: async ({ where, include }: { where: { userId: string; id?: string; rulesVersion?: number | { lt: number } }; include?: { items: { include: { submissions: { where: { mode: string } } } } } }) => {
         assert.equal(where.userId, "cuenta");
         if (where.id) {
           assert.equal(include?.items.include.submissions.where.mode, "submit");
           return session && session.id === where.id ? { ...session, items: diagnosticExercises.BEGINNER.map(() => ({ submissions: [{ status: "PASSED" }] })) } : null;
         }
+        if (where.rulesVersion === 3 && session?.rulesVersion !== 3) return null;
         return session?.finishedAt ? null : session;
       },
       create: async ({ data }: { data: Omit<Session, "id" | "finishedAt"> & { userId: string; items: { create: { variantId: string; code: string; position: number }[] } } }) => {
         assert.equal(data.userId, "cuenta");
-        assert.deepEqual(data.items.create.map(item => item.variantId), diagnosticExercises.BEGINNER);
+        assert.deepEqual(data.items.create.map(item => item.variantId), active);
         assert.deepEqual(data.items.create.map(item => item.position), [0, 1, 2]);
         session = { id: `sesion-${++ids}`, language: data.language, declaredLevel: data.declaredLevel, rulesVersion: data.rulesVersion, finishedAt: null };
         return session;
@@ -83,6 +85,16 @@ test("las acciones fijan reglas por sesión y nunca reinterpretan un diagnóstic
       const beforeUpdates = updates;
       await finishDiagnostic("antigua");
       assert.equal(updates, beforeUpdates);
+    });
+    await t.test("lógica inicia una sesión v3 aunque hubiera una sesión histórica abierta", async () => {
+      session = { id: "previa", language: "python", declaredLevel: "BEGINNER", rulesVersion: 2, finishedAt: null };
+      active = logicDiagnostics.BEGINNER;
+      const { id } = await startDiagnostic("python");
+      assert.ok(id && id !== "previa");
+      assert.equal(session.rulesVersion, 3);
+      assert.equal((await startDiagnostic("python")).id, id);
+      await finishDiagnostic(id);
+      assert.equal(recommendation?.suggestedLevel, "BEGINNER");
     });
     await t.test("JavaScript y TypeScript quedan fuera de la selección pública", async () => {
       for (const language of ["javascript", "typescript"] as const) {

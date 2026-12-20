@@ -1,11 +1,12 @@
 import { curriculumUnits, curriculumSlug, type CurriculumUnit } from "./curriculum-v2";
 import { pythonModuleCopy } from "./python-route-copy";
 import { pythonModuleTheory } from "./python-module-theory";
+import { logicMarker, logicSlugs } from "./python-logic-curriculum";
 
-// Esta señal se publica junto al lote completo, nunca durante su preparación.
+// Cada señal se publica junto al lote completo, nunca durante su preparación.
 export const pythonCurriculumMarker = "python-constante";
 export function hasPythonCurriculum(entries: readonly { slug: string }[]) {
-  return entries.some(entry => entry.slug === pythonCurriculumMarker);
+  return entries.some(entry => entry.slug === pythonCurriculumMarker || entry.slug === logicMarker);
 }
 
 function unit(slug: string, title: string, level: CurriculumUnit["level"], theory: string, example: string, steps: [string, string][]): CurriculumUnit {
@@ -134,6 +135,19 @@ export const pythonCurriculumUnits = sequence.map(unit => {
 });
 export function pythonStepSlug(key: string) { return key.startsWith("python-") ? key : curriculumSlug(key); }
 export const pythonCurriculumSlugs = pythonCurriculumUnits.flatMap(unit => unit.steps.map(step => pythonStepSlug(step.key)));
+
+export function activeEdition(entries: readonly { slug: string }[], slugs = logicSlugs) {
+  const published = new Set(entries.map(entry => entry.slug));
+  if (!slugs.some(slug => published.has(slug))) return false;
+  if (!slugs.every(slug => published.has(slug)) || pythonCurriculumSlugs.some(slug => published.has(slug))) {
+    throw new Error("Publicación Python incompleta o con dos ediciones activas.");
+  }
+  return true;
+}
+
+export function managedPythonSlug(slug: string) {
+  return pythonCurriculumSlugs.includes(slug) || logicSlugs.includes(slug);
+}
 
 type PythonActivityType = "GUIDED" | "PRACTICE" | "INTEGRATION";
 type PythonUnitMetadata = { category: string; group?: string; minutes: number; activityType: PythonActivityType };

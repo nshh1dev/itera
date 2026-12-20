@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import type { Language, Level } from "../src/lib/types";
 import type { ReactElement } from "react";
+import { logicMarker } from "../src/lib/python-logic-curriculum";
 import { pythonCurriculumMarker } from "../src/lib/python-curriculum";
 
 test("la bienvenida guarda y finaliza sin diagnóstico ni progreso y respeta la orientación anterior", async t => {
@@ -33,7 +34,7 @@ test("la bienvenida guarda y finaliza sin diagnóstico ni progreso y respeta la 
       } },
       diagnostic: { findFirst: async ({ where }: { where: { userId: string } }) => { owner(where.userId); return diagnostic; } },
       exercise: { findFirst: async (query: unknown) => {
-        assert.deepEqual(query, { where: { slug: pythonCurriculumMarker, published: true, versions: { some: { published: true, variants: { some: { language: "python" } } } } }, select: { id: true } });
+        assert.deepEqual(query, { where: { slug: { in: [pythonCurriculumMarker, logicMarker] }, published: true, versions: { some: { published: true, variants: { some: { language: "python" } } } } }, select: { slug: true } });
         return null;
       } },
       $transaction: async (operations: Promise<unknown>[]) => Promise.all(operations),

@@ -1,4 +1,5 @@
 import { learningPaths } from "../src/lib/learning-paths";
+import { logicSlugs } from "../src/lib/python-logic-curriculum";
 import { languagePaths } from "../src/lib/language-curriculum";
 import { Prisma, type PrismaClient } from "../src/generated/prisma/client";
 import { catalogRevisionDecision, type VersionContent } from "./editorial-revision";
@@ -7,6 +8,15 @@ import type { Json } from "../src/lib/types";
 import { knownPythonReleases, pythonReleaseFingerprint } from "./python-releases";
 
 const include = { versions: { orderBy: { number: "desc" as const }, include: { variants: { include: { tests: { orderBy: { order: "asc" as const } } } } } } };
+export function readPythonEditions(db: Prisma.TransactionClient) {
+  return db.exercise.findMany({ where: { slug: { in: [...pythonCatalog.map(entry => entry.slug), ...logicSlugs] } }, include });
+}
+
+async function historicalCatalog(db: Prisma.TransactionClient) {
+  const rows = await readPythonEditions(db);
+  if (rows.some(row => row.published && logicSlugs.includes(row.slug))) throw new Error("La edición de lógica ya está activa.");
+  return rows.filter(row => !logicSlugs.includes(row.slug));
+}
 const json = (value: unknown) => value === null ? Prisma.JsonNull : value as Exclude<Json, null>;
 function data(entry: { content: VersionContent }, number: number) {
   const { variants, ...content } = entry.content;
@@ -30,7 +40,7 @@ export async function preparePythonCatalog(db: PrismaClient) {
   validatePythonCatalog();
   return db.$transaction(async tx => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(742902)`;
-    const published = await tx.exercise.findMany({ where: { slug: { in: pythonCatalog.map(entry => entry.slug) } }, include });
+    const published = await historicalCatalog(tx);
     const released = published.flatMap(exercise => {
       const version = exercise.versions.find(version => version.published && version.variants.some(variant => variant.language === "python"));
       return version ? [{ slug: exercise.slug, content: onlyPython(version) }] : [];
@@ -61,8 +71,8 @@ export async function preparePythonCatalog(db: PrismaClient) {
   }, { timeout: 120000 });
 }
 
-export async function pythonSnapshot(db: PrismaClient) {
-  const exercises = await db.exercise.findMany({ where: { slug: { in: pythonCatalog.map(entry => entry.slug) } }, include });
+export async function pythonSnapshot(db: Prisma.TransactionClient) {
+  const exercises = await historicalCatalog(db);
   return pythonCatalog.map(entry => {
     const exercise = exercises.find(exercise => exercise.slug === entry.slug);
     const version = exercise?.versions.find(version => version.variants.some(variant => variant.language === "python"));
@@ -75,7 +85,7 @@ export async function pythonSnapshot(db: PrismaClient) {
 export async function activatePythonCatalog(db: PrismaClient, checked: Awaited<ReturnType<typeof pythonSnapshot>>) {
   await db.$transaction(async tx => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(742902)`;
-    const current = await pythonSnapshot(tx as PrismaClient);
+    const current = await pythonSnapshot(tx);
     for (const entry of current) {
       const prior = checked.find(item => item.slug === entry.slug);
       if (!prior || prior.version.id !== entry.version.id) throw new Error(`${entry.slug}: cambió durante la validación.`);
@@ -84,12 +94,16 @@ export async function activatePythonCatalog(db: PrismaClient, checked: Awaited<R
     }
     // Una instalación nueva no necesita activar primero el catálogo histórico.
     const catalog = current.map(({ exerciseId, slug }) => ({ id: exerciseId, slug }));
-    const paths = learningPaths.map(({ slug, title, description, order }) => ({ slug, title, description, order, items: [] as { exerciseId: string }[] }));
-    for (const { items, ...path } of languagePaths(paths, catalog, "python")) {
-      await tx.learningPath.upsert({
-        where: { slug: path.slug }, update: {},
-        create: { ...path, items: { create: items.map(({ exerciseId }, position) => ({ exerciseId, position })) } },
-      });
-    }
+    await ensurePythonPaths(tx, catalog);
   }, { timeout: 120000, isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+}
+
+export async function ensurePythonPaths(tx: Prisma.TransactionClient, catalog: { id: string; slug: string }[]) {
+  const paths = learningPaths.map(({ slug, title, description, order }) => ({ slug, title, description, order, items: [] as { exerciseId: string }[] }));
+  for (const { items, ...path } of languagePaths(paths, catalog, "python")) {
+    await tx.learningPath.upsert({
+      where: { slug: path.slug }, update: {},
+      create: { ...path, items: { create: items.map(({ exerciseId }, position) => ({ exerciseId, position })) } },
+    });
+  }
 }

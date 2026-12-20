@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import type { Level } from "../src/lib/types";
+import { logicMarker, logicPathCopy } from "../src/lib/python-logic-curriculum";
 import { pythonCurriculumMarker } from "../src/lib/python-curriculum";
 import { pythonPathCopy } from "../src/lib/python-route-copy";
 import { learningPaths } from "../src/lib/learning-paths";
@@ -9,9 +10,10 @@ import { learningPaths } from "../src/lib/learning-paths";
 test("el resumen respeta el último diagnóstico terminado, incluso inconcluso", async t => {
   let declaredLevel: Level | undefined = "BEGINNER";
   let activePython = false;
+  let logic = false;
   let expectedLanguage = "python";
   let markerQueries = 0;
-  type Diagnostic = { id: string; userId: string; language: string; declaredLevel: Level; suggestedLevel: Level | null; reason: string; createdAt: Date; finishedAt: Date | null };
+  type Diagnostic = { rulesVersion?: number; id: string; userId: string; language: string; declaredLevel: Level; suggestedLevel: Level | null; reason: string; createdAt: Date; finishedAt: Date | null };
   let diagnostics: Diagnostic[] = [];
   const entry = (id: string, extra: Partial<Diagnostic> = {}): Diagnostic => ({ id, userId: "cuenta", language: "python", declaredLevel: "BEGINNER", suggestedLevel: "INTERMEDIATE", reason: "Puedes avanzar.", createdAt: new Date("2026-10-24"), finishedAt: new Date("2026-10-24"), ...extra });
   const key = Symbol.for("itera:test:learning-summary");
@@ -35,8 +37,8 @@ test("el resumen respeta el último diagnóstico terminado, incluso inconcluso",
     } },
     exercise: { findFirst: async (query: unknown) => {
       markerQueries += 1;
-      assert.deepEqual(query, { where: { slug: pythonCurriculumMarker, published: true, versions: { some: { published: true, variants: { some: { language: "python" } } } } }, select: { id: true } });
-      return activePython ? { id: "marcador-publicado" } : null;
+      assert.deepEqual(query, { where: { slug: { in: [pythonCurriculumMarker, logicMarker] }, published: true, versions: { some: { published: true, variants: { some: { language: "python" } } } } }, select: { slug: true } });
+      return activePython ? { slug: logic ? logicMarker : pythonCurriculumMarker } : null;
     } },
   } };
   const hooks = registerHooks({
@@ -90,6 +92,21 @@ test("el resumen respeta el último diagnóstico terminado, incluso inconcluso",
       assert.equal(summary.path.slug, original.slug);
       assert.equal(summary.path.level, original.level);
       assert.equal(summary.declaredLevel, "INTERMEDIATE");
+    });
+    await t.test("la edición nueva conserva el diagnóstico anterior sin aplicarlo al recorrido actual", async () => {
+      logic = true;
+      declaredLevel = "BEGINNER";
+      diagnostics = [entry("anterior", { rulesVersion: 2 })];
+      const summary = await getLearningSummary("cuenta", "python");
+      assert.equal(summary.path.level, "BEGINNER");
+      assert.equal(summary.path.slugs.length, 68);
+      assert.equal(summary.path.description, logicPathCopy[summary.path.slug].description);
+      assert.equal(summary.diagnosticDate, null);
+      diagnostics = [entry("actual", { rulesVersion: 3, suggestedLevel: "INITIATION" })];
+      assert.equal((await getLearningSummary("cuenta", "python")).path.slugs[0], logicMarker);
+      diagnostics = [];
+      declaredLevel = "INTERMEDIATE";
+      logic = false;
     });
     await t.test("el resumen de otros lenguajes conserva los textos y no consulta el marcador Python", async () => {
       const queries = markerQueries;

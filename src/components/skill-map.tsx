@@ -15,7 +15,7 @@ export function SkillMap({ catalog, paths, language }: {
     <p className="mb-3 max-w-prose text-sm leading-6 text-muted-foreground">«Practicado» indica que completaste los ejercicios. Intenta explicar la idea con un ejemplo nuevo para comprobar qué recuerdas.</p>
     {paths.map(path => {
       const ids = new Set(path.items.map(item => item.exerciseId));
-      const skills = moduleSkills(modulesForPath(path.slug, python ? language : undefined), catalog.filter(item => ids.has(item.id)));
+      const skills = moduleSkills(modulesForPath(path.slug, python ? language : undefined, catalog), catalog.filter(item => ids.has(item.id)));
       if (!skills.length) return null;
       return <Disclosure defer key={path.slug} className="border-b" title={<><strong>{path.title}</strong>
         <span className="ml-auto shrink-0 tabular-nums">{skills.filter(s => s.done === s.total).length} / {skills.length} módulos</span></>}>

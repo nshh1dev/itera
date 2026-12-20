@@ -7,7 +7,7 @@ import { AdminEditor, type EditorialData } from "@/components/admin-editor";
 import { CatalogRevisionButton } from "@/components/catalog-revision-button";
 import { catalogRevision } from "../../../../../../prisma/editorial-revision";
 import { educationalMetadataSchema } from "@/lib/learning-metadata";
-import { pythonCurriculumSlugs } from "@/lib/python-curriculum";
+import { managedPythonSlug } from "@/lib/python-curriculum";
 
 const jsonText = (value: unknown) => value === null || value === undefined ? "" : JSON.stringify(value, null, 2);
 
@@ -19,7 +19,7 @@ export default async function AdminExercisePage({params}:{params:Promise<{slug:s
     const exercise=await db.exercise.findUnique({where:{slug},include:{versions:{orderBy:{number:"desc"},take:1,include:{variants:{include:{tests:{orderBy:{order:"asc"}}}}}}}});
     const version=exercise?.versions[0];
     if(!exercise||!version)notFound();
-    if (pythonCurriculumSlugs.includes(slug) && version.variants.length === 1 && version.variants[0].language === "python") {
+    if (managedPythonSlug(slug) && version.variants.length === 1 && version.variants[0].language === "python") {
       const variant = version.variants[0];
       return <div className="page-container max-w-4xl"><Link href="/admin" className="text-link">Volver al catálogo</Link><h1 className="page-title mt-6">{version.title}</h1><p className="mt-3 text-sm leading-7 text-muted-foreground">Versión {version.number} exclusiva de Python · {version.published ? "Publicada" : "Borrador"}. Esta actividad forma parte del recorrido de Python y se actualiza junto con el catálogo.</p><h2 className="section-title mt-6">Reto</h2><p className="mt-3 whitespace-pre-wrap text-sm leading-7">{variant.statement || version.statement}</p><h2 className="section-title mt-6">Solución de referencia privada</h2><pre className="code-block mt-3" tabIndex={0}><code>{variant.solution}</code></pre><p className="mt-4 whitespace-pre-wrap text-sm leading-7">{variant.explanation}</p></div>;
     }

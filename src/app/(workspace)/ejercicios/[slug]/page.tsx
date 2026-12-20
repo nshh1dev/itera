@@ -15,7 +15,7 @@ import { theoryForLanguage } from "@/lib/lesson-language";
 import Link from "next/link";
 import { validateProjectDefinition, validateProjectSnapshot, type ProjectFile } from "@/lib/project";
 import { languagePaths } from "@/lib/language-curriculum";
-import { hasPythonCurriculum, pythonStepMetadata } from "@/lib/python-curriculum";
+import { activeEdition, hasPythonCurriculum, pythonCurriculumSlugs, pythonStepMetadata } from "@/lib/python-curriculum";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Espacio de práctica" };
@@ -33,6 +33,14 @@ export default async function ExercisePage({ params, searchParams }: { params: P
       : null,
     exercisePromise.then(exercise => user && exercise ? getRecentSubmissions(user.id, 5, exercise.id, language) : []),
   ]);
+  if (!exercise && pythonCurriculumSlugs.includes(slug) && activeEdition(catalog)) {
+    return <main id="main-content" className="page-container">
+      <h1 className="page-title">Este ejercicio pasó al archivo</h1>
+      <p className="my-4">{user ? "Puedes consultar tus intentos y borradores anteriores en Progreso." : "Inicia sesión para ver tu archivo. Las copias de invitado solo se guardan en este navegador."}</p>
+      <Link className="text-link mr-5" href="/rutas">Ver las rutas actuales</Link>
+      <Link className="text-link" href="/progreso?archivo=1#historial-anterior">Consultar mi archivo</Link>
+    </main>;
+  }
   if (!exercise) notFound();
   const { version, solved } = exercise;
   const variant = version?.variants[0];
@@ -41,7 +49,9 @@ export default async function ExercisePage({ params, searchParams }: { params: P
   const python = language === "python" && hasPythonCurriculum(catalog);
   const category = python ? pythonStepMetadata(slug)?.category ?? exercise.category : exercise.category;
   const lessonModule = moduleForExercise(slug, python ? language : undefined);
-  const lesson = lessonModule ? { title: lessonModule.title, objective: lessonModule.objective, theory: theoryForLanguage(lessonModule, language), example: lessonModule.examples[language] } : undefined;
+  const text = variant.statement || version.statement;
+  const [statement, theory] = lessonModule?.question ? text.split("\n\nAntes de resolver:\n") : [text];
+  const lesson = lessonModule ? { title: lessonModule.title, objective: lessonModule.objective, theory: theory ?? theoryForLanguage(lessonModule, language), example: lessonModule.examples[language] } : undefined;
   const resolvedPath = path ? languagePaths([path], catalog, language)[0] : undefined;
   const pathSlugs = resolvedPath?.items.flatMap(item => { const entry = catalog.find(e => e.id === item.exerciseId); return entry ? [entry.slug] : []; });
   const pathSlug = pathSlugs?.includes(slug) ? path!.slug : undefined;
@@ -83,6 +93,6 @@ export default async function ExercisePage({ params, searchParams }: { params: P
       }
     }
   }
-  const challenge = lessonModule?.slugs.at(-1) === slug && python ? consolidation[lessonModule.slug] : undefined;
-  return <Workspace catalogSuffix={suffix} challenge={challenge} solved={solved} review={solved && query.repaso === "1"} userId={user?.id} user={user ? { name: user.name, email: user.email, role: user.role } : null} slug={slug} title={version.title} category={category} level={version.level} minutes={version.minutes} statement={variant.statement || version.statement} objective={version.objective} prerequisites={version.prerequisites} practiceGoals={version.practiceGoals} previousExercises={previousExercises} activityType={activityType} runtimeMode={version.runtimeMode} constraints={version.constraints} hints={version.hints} complexity={version.complexity} commonErrors={version.commonErrors} recentSubmissions={recentSubmissions} language={language} lesson={lesson} variantId={variant.id} starter={variant.starter} initialCode={draft?.code ?? variant.starter} project={project} initialFiles={initialFiles} previousFiles={previousFiles} previousProject={previousProject} previousStorageKey={previousVariantId ? `itera:draft:${user?.id ?? "guest"}:${previousVariantId}` : undefined} revision={draft?.revision ?? 0} examples={variant.tests as {input:Json;expected:Json;expectedFiles?:ProjectFile[];explanation:string}[]} nextHref={nextHref} previousHref={previousHref} position={position} total={total} pathSlug={pathSlug} />;
+  const challenge = lessonModule?.slugs.at(-1) === slug && python ? lessonModule.question ?? consolidation[lessonModule.slug] : undefined;
+  return <Workspace catalogSuffix={suffix} challenge={challenge} solved={solved} review={solved && query.repaso === "1"} userId={user?.id} user={user ? { name: user.name, email: user.email, role: user.role } : null} slug={slug} title={version.title} category={category} level={version.level} minutes={version.minutes} statement={statement} objective={version.objective} prerequisites={version.prerequisites} practiceGoals={version.practiceGoals} previousExercises={previousExercises} activityType={activityType} runtimeMode={version.runtimeMode} constraints={version.constraints} hints={version.hints} complexity={version.complexity} commonErrors={version.commonErrors} recentSubmissions={recentSubmissions} language={language} lesson={lesson} variantId={variant.id} starter={variant.starter} initialCode={draft?.code ?? variant.starter} project={project} initialFiles={initialFiles} previousFiles={previousFiles} previousProject={previousProject} previousStorageKey={previousVariantId ? `itera:draft:${user?.id ?? "guest"}:${previousVariantId}` : undefined} revision={draft?.revision ?? 0} examples={variant.tests as {input:Json;expected:Json;expectedFiles?:ProjectFile[];explanation:string}[]} nextHref={nextHref} previousHref={previousHref} position={position} total={total} pathSlug={pathSlug} />;
 }

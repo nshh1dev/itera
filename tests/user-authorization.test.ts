@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
+import { logicSlugs } from "../src/lib/python-logic-curriculum";
 
 test("intentos y borradores usan la identidad de sesión, nunca la enviada por el cliente", async t => {
   let user: { id: string } | null = { id: "cuenta-b" };
@@ -22,10 +23,12 @@ test("intentos y borradores usan la identidad de sesión, nunca la enviada por e
         calls++;
         return where.id === "variante" ? { id: "variante", version: { exerciseId: "ejercicio" } } : null;
       } },
-      exercise: { findMany: async ({ where }: { where: unknown }) => {
+      exercise: { findMany: async ({ where, select }: { where: unknown; select: unknown }) => {
         calls++;
-        assert.deepEqual(where, { published: true, OR: [{ id: "ejercicio" }, { slug: "python-constante" }],
+        assert.deepEqual(select, { id: true, slug: true });
+        assert.deepEqual(where, { published: true,
           versions: { some: { published: true, variants: { some: { language: "python" } } } } });
+        if (logicSlugs.includes(exerciseSlug)) return logicSlugs.map(slug => ({ slug, id: slug === exerciseSlug ? "ejercicio" : slug }));
         return [{ id: "ejercicio", slug: exerciseSlug }, ...(curriculumActive ? [{ id: "señal", slug: "python-constante" }] : [])];
       } },
       learningPath: { findUnique: async ({ where }: { where: { slug: string } }) => {
@@ -195,6 +198,10 @@ test("intentos y borradores usan la identidad de sesión, nunca la enviada por e
       await visit();
       await rememberPractice({ variantId: "retirada", language: "python", pathSlug: "desde-cero" });
       assert.deepEqual(visits, ["desde-cero", null, null, "personalizada", "primeros-pasos", "primeros-pasos", null, null]);
+      exerciseSlug = logicSlugs[0];
+      await visit("desde-cero");
+      await visit("primeros-pasos");
+      assert.deepEqual(visits.slice(-2), ["desde-cero", null]);
     });
 
     await t.test("sin sesión o con entradas inválidas no se consulta ni escribe en la base", async () => {
