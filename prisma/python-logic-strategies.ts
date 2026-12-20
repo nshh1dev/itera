@@ -481,6 +481,182 @@ for destino in "abcd":
             destinos.append(destino)
 return destinos`)}`;
 
+const to = (origen: string, destino: string, ...vias: string[]) => ({ origen, destino, vias });
+const crossing = to("a", "d", "ac", "ab", "bd", "cd");
+const shortcut = to("a", "d", "ab", "bc", "cd", "ad");
+const journey = `${network} \`destino\` es una de las cuatro letras y puede coincidir con el origen. Recorrer una vía cuenta como un paso.`;
+const layers = (width: string) => solve(`${table}
+origen = data["origen"]
+cola = [origen]
+vistas = {origen: True}
+capas = []
+while len(cola) > 0:
+    capa = []
+    faltan = ${width}
+    while faltan > 0:
+        actual = cola.pop(0)
+        capa.append(actual)
+        for vecina in vecinos[actual]:
+            if vecina not in vistas:
+                vistas[vecina] = True
+                cola.append(vecina)
+        faltan = faltan - 1
+    capas.append(capa)
+return capas`);
+const distances = (next: string, result: string, directions = bothWays, start = 'data["origen"]') => solve(`${adjacency('data["vias"]', directions)}
+origen = ${start}
+pasos = {origen: 0}
+cola = [origen]
+while len(cola) > 0:
+    actual = cola.pop(0)
+    for vecina in vecinos[actual]:
+        if vecina not in pasos:
+            pasos[vecina] = ${next}
+            cola.append(vecina)
+${result}`);
+const nextDistance = "pasos[actual] + 1";
+const paths = (extend: string) => solve(`${table}
+origen = data["origen"]
+rutas = {origen: [origen]}
+cola = [origen]
+while len(cola) > 0:
+    actual = cola.pop(0)
+    for vecina in vecinos[actual]:
+        if vecina not in rutas:
+            ${extend}
+            cola.append(vecina)
+destino = data["destino"]
+if destino in rutas:
+    return rutas[destino]
+return []`);
+const pathsByLayer = (result: string) => solve(`${table}
+origen = data["origen"]
+rutas = {origen: [origen]}
+capa = [origen]
+capas = []
+while capa:
+    capas.append(capa)
+    nuevas = []
+    for a in capa:
+        for b in vecinos[a]:
+            if b not in rutas:
+                rutas[b] = rutas[a] + [b]
+                nuevas.append(b)
+    capa = nuevas
+${result}`);
+const compareTimes = solve(`a = 0
+b = 0
+for minutos in data["a"]:
+    a = a + minutos
+for minutos in data["b"]:
+    b = b + minutos
+if a < b:
+    return "a"
+if b < a:
+    return "b"
+return "empate"`);
+
+const slots = "Cada reserva es una pareja `[inicio, fin]` de horas enteras de 0 a 4. El inicio es anterior al fin.";
+const bookings = "`data` contiene de cero a cuatro reservas. Puede haber reservas iguales. " + slots;
+const touching = "Solo hay una sala. Una reserva puede empezar justo cuando termina otra.";
+const trap = [[0, 4], [1, 2], [2, 3]];
+const byEnd = (field: number, comparison: string) => `orden = []
+for nueva in data:
+    fila = []
+    pendiente = True
+    for reserva in orden:
+        if pendiente and reserva[${field}] ${comparison} nueva[${field}]:
+            fila.append(nueva)
+            pendiente = False
+        fila.append(reserva)
+    if pendiente:
+        fila.append(nueva)
+    orden = fila`;
+const sortSlots = byEnd(1, ">");
+const takeSlots = (update: string) => solve(`libre = 0
+aceptadas = []
+for reserva in data:
+    if reserva[0] >= libre:
+        aceptadas.append(reserva)
+        ${update}
+return aceptadas`);
+const countSlots = (gap: number, ordering = sortSlots) => solve(`${ordering}
+libre = 0
+cantidad = 0
+for reserva in orden:
+    if reserva[0] >= libre:
+        cantidad = cantidad + 1
+        libre = reserva[1]${gap ? " + 1" : ""}
+return cantidad`);
+const chooseAgain = (gap: number) => solve(`libre = 0
+cantidad = 0
+while True:
+    finales = [fin for inicio, fin in data if inicio >= libre]
+    if not finales:
+        return cantidad
+    libre = min(finales)${gap ? " + 1" : ""}
+    cantidad += 1`);
+const gainedSlots = (condition: string) => solve(`ganadas = []
+for inicio in data["inicios"]:
+    if ${condition}:
+        ganadas.append(inicio)
+return ganadas`);
+const exchange = (antes: number, ahora: number, ...inicios: number[]) => ({ antes, ahora, inicios });
+
+const nextChoice = (indice: number, ...elegidos: number[]) => ({ indice, elegidos });
+const branchOrder = "Numera las posiciones desde cero. Para cada posición explora primero todas las opciones que la incluyen y después las que la dejan fuera. Conserva ese orden y escribe cada selección como una lista de posiciones crecientes.";
+const selectionTask = "`data` es la cantidad de sobres, un entero de 0 a 3. Devuelve todas las selecciones posibles, incluida la vacía. " + branchOrder;
+const combinations = (record: string, undo: string) => solve(`seleccion = []
+resultados = []
+def probar(i):
+    if i == data:
+        resultados.append(${record})
+        return
+    seleccion.append(i)
+    probar(i + 1)
+    ${undo}
+    probar(i + 1)
+probar(0)
+return resultados`);
+const copyChoices = solve(`def probar(i, elegidos):
+    if i == data:
+        return [elegidos]
+    return probar(i + 1, elegidos + [i]) + probar(i + 1, elegidos)
+return probar(0, [])`);
+const triplets = [[0, 1, 2], [0, 1], [0, 2], [0], [1, 2], [1], [2], []];
+const weights = "`data` trae `pesos`, una lista de cero a cuatro pesos enteros de 1 a 3 kilos, y `meta`, un entero de 0 a 5 kilos. Cada paquete se puede tomar una vez.";
+const loadGoal = (meta: number, ...pesos: number[]) => ({ pesos, meta });
+const saveAtEnd = (condition: string) => `if i == len(valores):
+        if ${condition}:
+            resultados.append(seleccion.copy())
+        return`;
+const saveAtCut = (condition: string) => `if ${condition}:
+        resultados.append(seleccion.copy())
+        return
+    if i == len(valores):
+        return`;
+const balanced = saveAtEnd("total == meta and len(seleccion) > 0");
+const exploreChoices = (values: string, target: string, base: string) => solve(`valores = ${values}
+meta = ${target}
+seleccion = []
+resultados = []
+def probar(i, total):
+    ${base}
+    seleccion.append(i)
+    probar(i + 1, total + valores[i])
+    seleccion.pop()
+    probar(i + 1, total)
+probar(0, 0)
+return resultados`);
+const packChoices = (base: string) => exploreChoices('data["pesos"]', 'data["meta"]', base);
+const byCopies = (values: string, base: string) => solve(`valores = ${values}
+def buscar(i, elegidos, total):
+    ${base}
+    con = buscar(i + 1, elegidos + [i], total + valores[i])
+    sin = buscar(i + 1, elegidos, total)
+    return con + sin
+return buscar(0, [], 0)`);
+
 export const logicStrategies: StrategyExercise[] = [
   {
     id: "D01.1", title: "¿Cuántas marcas miraste?", minutes: 5, activityType: "GUIDED", runtimeMode: "FUNCTION",
@@ -1501,5 +1677,341 @@ export const logicStrategies: StrategyExercise[] = [
     commonError: "Exigir una vuelta directa descarta b aunque permita volver pasando por c.",
     explanation: "Con ab y bc se puede ir desde a a las otras dos, pero desde ninguna se vuelve. Al añadir ca, c vuelve a a y b puede regresar pasando por c. Se aceptan b y c. Otra opción es partir de a con todas las flechas invertidas para descubrir quién puede llegar a a y comparar con la ida.",
     exitQuestion: "Si solo te preguntan si se puede volver, ¿necesitas averiguar cuál es el viaje más corto?",
+  },
+  {
+    id: "D10.1", title: "Las paradas de cada ronda", minutes: 7, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["D05.3", "D07.6", "D09.2", "D09.3"], skill: "medir-por-capas", family: "caminos", variant: "agrupar-visitas", grade: 2, trainable: true,
+    objective: "Separar las visitas que ya esperaban al empezar una ronda de las que se descubren en ella.",
+    task: `${network} Devuelve una lista de rondas. La primera contiene solo el origen. Cada ronda posterior reúne las estaciones nuevas que se descubren desde la anterior. Revisa las estaciones en orden de llegada y sus vecinas en orden de las vías. Apunta cada estación una sola vez. Omite rondas vacías. La plantilla cierra cada ronda tras una sola visita. Corrígela.`,
+    theory: "Un aviso sale del colegio. Dos familias lo reciben a la vez y ambas avisan a una tercera. Hay tres grupos: colegio, las dos familias y la tercera. Cada grupo es una capa. La última familia aparece una vez aunque le lleguen dos avisos.",
+    starter: layers("1"),
+    tests: [example(diamond, [["a"], ["c", "b"], ["d"]]), example(triangle, [["a"], ["b", "c"]]), example(routeFrom("d", "ab"), [["d"]]), hidden(line, [["c"], ["b"], ["a"]]), hidden(routeFrom("b", "bc", "ab", "bd"), [["b"], ["c", "a", "d"]])],
+    hints: ["¿Quiénes esperan justo después de visitar a en el primer ejemplo?", "Recuerda cuándo fijabas la cantidad de turnos de un nivel del árbol.", "Comprueba que d aparece una sola vez y después de c y b."],
+    solution: layers("len(cola)"),
+    alternative: pathsByLayer("return capas"),
+    mistake: solve(`${table}\no = data["origen"]\nreturn [[o]] + [vecinos[o]] if vecinos[o] else [[o]]`),
+    commonError: "Quedarse en las vecinas directas de a pierde la ronda en la que aparece d.",
+    explanation: "Después de a esperan c y b, así que se reservan dos turnos. Al atender c se apunta d. Al atender b ya se conoce d. El siguiente turno empieza otra capa con d como única estación.",
+    exitQuestion: "Si a tuviera también una vía directa a d, ¿en qué ronda aparecería d?",
+  },
+  {
+    id: "D10.2", title: "El número de pasos hasta cada estación", minutes: 8, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["C06.2", "D09.3", "D10.1"], skill: "medir-por-capas", family: "caminos", variant: "distancia-desde-origen", grade: 3, trainable: true,
+    objective: "Asignar a cada nueva estación un paso más que a la estación desde la que se descubre.",
+    task: `${network} Cada vía recorrida cuenta como un paso. Devuelve un diccionario con el menor número de pasos desde el origen hasta cada estación alcanzable. Incluye el origen con cero y omite las estaciones inaccesibles. La plantilla confunde el orden de descubrimiento con la distancia. Repara esa cuenta.`,
+    theory: "Si desde casa llegas en un paso al parque y también a la plaza, ambos están a distancia uno. Que anotes la plaza en segundo lugar no la aleja. Si desde el parque descubres la fuente en la ronda siguiente, se llega en dos pasos.",
+    starter: distances("len(pasos)", "return pasos"),
+    tests: [example(diamond, { a: 0, c: 1, b: 1, d: 2 }), example(triangle, { a: 0, b: 1, c: 1 }), example(routeFrom("d", "ab"), { d: 0 }), hidden(line, { c: 0, b: 1, a: 2 }), hidden(routeFrom("b", "ad", "cd", "bc"), { b: 0, c: 1, d: 2, a: 3 })],
+    hints: ["¿Pueden dos estaciones de la misma capa tener distintos números de pasos?", "Mira cuánto costó llegar a la estación que estás atendiendo.", "Comprueba que llegar a d desde c o desde b cuesta lo mismo en el primer ejemplo."],
+    solution: distances(nextDistance, "return pasos"),
+    alternative: pathsByLayer("return {x: len(ruta) - 1 for x, ruta in rutas.items()}"),
+    mistake: distances("1", "return pasos"),
+    commonError: "Dar un paso a todas las estaciones nuevas sitúa d al lado de a aunque haga falta pasar por otra.",
+    explanation: "El origen a empieza en cero. Desde allí se anotan c y b con un paso. Desde c se llega a d con dos. La cola termina cada capa antes de avanzar a la siguiente. Si hubiera una ruta de un paso hasta d, ya se habría descubierto al visitar a.",
+    exitQuestion: "¿Por qué no hace falta aumentar la distancia de d cuando también se propone desde b?",
+  },
+  {
+    id: "D10.3", title: "Ya estás allí o no puedes llegar", minutes: 6, activityType: "PRACTICE", runtimeMode: "FUNCTION",
+    requires: ["C04.4", "D09.4", "D10.2"], skill: "distinguir-distancia-ausente", family: "caminos", variant: "un-destino", grade: 2, trainable: true,
+    objective: "Distinguir un recorrido de cero pasos de un destino ausente en el registro.",
+    task: `${journey} Devuelve el mínimo de pasos hasta el destino, cero si ya estás allí o −1 si no se puede llegar. La plantilla ya mide las distancias hasta las estaciones alcanzables. Corrige la respuesta para las demás.`,
+    theory: "Un marcador de reparto puede indicar cero kilómetros porque el paquete ya está en su destino. Si la dirección está en otra isla sin transporte, no hay distancia de reparto disponible. Conviene representar ambas situaciones de forma distinta.",
+    starter: distances(nextDistance, 'destino = data["destino"]\nif destino in pasos:\n    return pasos[destino]\nreturn 0'),
+    tests: [example(to("a", "a"), 0), example(to("a", "d"), -1), example(crossing, 2), example(shortcut, 1), hidden(to("c", "a", "ab", "cd"), -1), hidden(to("b", "a", "ad", "cd", "bc"), 3), hidden(to("d", "d", "ad"), 0)],
+    hints: ["En los dos primeros ejemplos no hay vías. ¿Dónde empieza y acaba cada viaje?", "¿Qué clave figura siempre en el registro aunque nadie se mueva?", "Comprueba que la primera respuesta sigue siendo cero después de corregir la segunda."],
+    solution: distances(nextDistance, 'destino = data["destino"]\nif destino in pasos:\n    return pasos[destino]\nreturn -1'),
+    alternative: pathsByLayer('return len(rutas.get(data["destino"], [])) - 1'),
+    mistake: distances(nextDistance, 'return pasos.get(data["destino"]) or -1'),
+    commonError: "Tratar el valor cero como si faltara la clave rechaza el viaje que empieza en su destino.",
+    explanation: "Sin vías solo se registra a con distancia cero. Al pedir a se encuentra la clave y se devuelve su valor. Al pedir d no hay clave, así que se devuelve −1. La presencia decide si existe viaje.",
+    exitQuestion: "Si d tiene vías dentro de otra zona, ¿basta eso para que figure en el registro desde a?",
+  },
+  {
+    id: "D10.4", title: "El primer recorrido más corto", minutes: 10, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["C08.2", "D09.3", "D10.2", "D10.3"], skill: "conservar-camino", family: "caminos", variant: "primer-descubrimiento", grade: 3, trainable: true,
+    objective: "Extender un camino sin modificar el de otras estaciones y conservar el primer empate.",
+    task: `${journey} Devuelve la lista de estaciones de un recorrido con el mínimo de pasos, incluidos origen y destino. Si empatan, conserva el primero descubierto al atender por llegada y revisar las vías en su orden. Si ya estás allí devuelve solo el origen en una lista. Si no se llega devuelve \`[]\`. La plantilla mezcla caminos que deberían ser independientes.`,
+    theory: "Dos excursiones comparten una libreta de instrucciones hasta el puente. Para escribir después playa en una y bosque en la otra, cada grupo necesita una copia de las instrucciones hasta el puente.",
+    starter: paths("rutas[vecina] = rutas[actual]\n            rutas[vecina].append(vecina)"),
+    tests: [example(crossing, ["a", "c", "d"]), example(to("a", "d", "ab", "ac", "bd", "cd"), ["a", "b", "d"]), example(shortcut, ["a", "d"]), example(to("a", "a"), ["a"]), example(to("a", "d"), []), hidden(to("d", "b", "ad", "ac", "bc"), ["d", "a", "c", "b"]), hidden(to("c", "c", "bc"), ["c"]), hidden(to("a", "d", "ab", "cd"), [])],
+    hints: ["Los caminos de b y c empiezan en a. ¿Tiene que aparecer b en el camino de c?", "Recuerda qué ocurría al añadir una visita a una lista compartida.", "Invierte las dos primeras vías y comprueba que cambia la parada intermedia, pero no la distancia."],
+    solution: paths("rutas[vecina] = rutas[actual].copy()\n            rutas[vecina].append(vecina)"),
+    alternative: pathsByLayer('return rutas.get(data["destino"], [])'),
+    mistake: paths("rutas[vecina] = [origen, vecina]"),
+    commonError: "Guardar solo el origen y el destino inventa una vía directa cuando hace falta una parada intermedia.",
+    explanation: "Se guardan por separado [a, c] y [a, b]. Como c entró primero, desde allí se guarda [a, c, d]. Cuando llega el turno de b ya hay camino a d. Cambiar el orden inicial de las vías cambia qué empate se conserva.",
+    exitQuestion: "¿Cuántos pasos representa un camino con tres estaciones?",
+  },
+  {
+    id: "D10.5", title: "El envío desde a hasta d", minutes: 10, activityType: "PRACTICE", runtimeMode: "FUNCTION",
+    requires: ["D09.6", "D10.2", "D10.3"], skill: "medir-por-capas", family: "caminos", variant: "flechas", grade: 3, trainable: true,
+    objective: "Construir la búsqueda del menor número de pasos respetando el sentido de las vías.",
+    task: `${stations} \`data\` trae \`vias\`, una lista de cero a tres vías distintas. Cada vía es un texto con dos letras de estaciones distintas y permite viajar solo de la primera a la segunda. Cada viaje por una vía tarda un minuto. Devuelve los minutos mínimos para enviar un paquete desde a hasta d, o −1 si es imposible.`,
+    theory: "Un pasillo de salida puede llevar del patio a la calle sin permitir la entrada. El tiempo de recorrerlo solo importa cuando se permite avanzar en el sentido que necesitas.",
+    starter: solve("return -1"),
+    tests: [example({ vias: ["ab", "bd"] }, 2), example({ vias: ["ab", "db"] }, -1), example({ vias: ["ab", "bd", "ad"] }, 1), example({ vias: [] }, -1), hidden({ vias: ["cd", "bc", "ab"] }, 3), hidden({ vias: ["ab", "ba", "cd"] }, -1), hidden({ vias: ["ac", "cd", "da"] }, 2)],
+    hints: ["Compara bd con db cuando el paquete ya está en b.", "¿Qué dato puedes guardar al descubrir cada estación por primera vez?", "Si ad figura al final, comprueba que sigue ganando a la ruta que pasa por b."],
+    solution: distances(nextDistance, 'if "d" in pasos:\n    return pasos["d"]\nreturn -1', outward, '"a"'),
+    alternative: solve('capa = {"a"}\nfor minutos in range(1, 4):\n    capa = {b for a, b in data["vias"] if a in capa}\n    if "d" in capa:\n        return minutos\nreturn -1'),
+    mistake: distances(nextDistance, 'return pasos.get("d", -1)', bothWays, '"a"'),
+    commonError: "Usar db como si fuera bd da dos minutos para un envío que no puede salir de b.",
+    explanation: "Con ab y bd se llega a b al minuto uno y a d al dos. Si también existe ad se llega a d en la primera ronda. Si solo hay ab y db las dos vías terminan en b, donde ya no se puede avanzar.",
+    exitQuestion: "Si ad tardara cinco minutos y ab y bd uno cada una, ¿seguiría ganando el viaje directo?",
+  },
+  {
+    id: "D10.6", title: "El trayecto que tarda menos", minutes: 7, activityType: "PRACTICE", runtimeMode: "FUNCTION",
+    requires: ["B05.4", "D02.5", "D10.5"], skill: "comparar-costes", family: "caminos", variant: "minutos-o-pasos", grade: 3, trainable: true,
+    objective: "Comparar dos trayectos ya dados cuando cada paso puede durar un tiempo distinto.",
+    task: "`data` trae dos trayectos completos, `a` y `b`, que llegan al mismo destino. Cada lista tiene de uno a tres pasos y cada número es la duración de un paso en minutos enteros de 1 a 3. Devuelve `\"a\"` o `\"b\"` según cuál tarde menos en total. Si duran lo mismo devuelve `\"empate\"`, aunque tengan distinta cantidad de pasos.",
+    theory: "Dos canciones de un minuto ocupan menos tiempo que una de tres. Contar canciones permite comparar duraciones si todas duran lo mismo. Con duraciones distintas hay que saber cuánto dura el conjunto.",
+    starter: solve('return "empate"'),
+    tests: [example(pair([3], [1, 1]), "b"), example(pair([2], [1, 1]), "empate"), example(pair([1], [1, 1]), "a"), hidden(pair([1, 2], [2, 1]), "empate"), hidden(pair([2, 2, 1], [3, 3]), "a"), hidden(pair([2, 1], [1, 1]), "b")],
+    hints: ["En los tres ejemplos, ¿cambia la cantidad de pasos de a?", "Anota la unidad que se compara al elegir al ganador.", "Comprueba el viaje de dos minutos frente a dos pasos de un minuto."],
+    solution: compareTimes,
+    alternative: solve('a, b = sum(data["a"]), sum(data["b"])\nreturn "empate" if a == b else "a" if a < b else "b"'),
+    mistake: solve('a, b = len(data["a"]), len(data["b"])\nreturn "empate" if a == b else "a" if a < b else "b"'),
+    commonError: "Comparar longitudes da la victoria a un trayecto de tres minutos frente a otro de dos.",
+    explanation: "El viaje b tarda dos minutos en los tres ejemplos. El viaje a tiene siempre un paso pero tarda tres, dos o un minuto. Pierde, empata y gana. Las capas de pasos no ordenan por minutos cuando las duraciones cambian.",
+    exitQuestion: "¿Qué supuesto de la búsqueda anterior permitía usar el número de pasos como tiempo?",
+  },
+  {
+    id: "D10.7", title: "¿Cuándo pierde la entrega directa?", minutes: 9, activityType: "INTEGRATION", runtimeMode: "FUNCTION",
+    requires: ["B09.4", "C02.4", "D10.6"], skill: "construir-contraejemplo", family: "caminos", variant: "directo-mas-lento", grade: 4, trainable: true,
+    objective: "Construir un contraejemplo mínimo a la regla de elegir siempre menos pasos.",
+    task: "`data` es una lista con los minutos de dos etapas de una entrega, dos enteros de 1 a 3. Una entrega directa cubre el mismo viaje en una etapa que puede durar de 1 a 5 minutos enteros. Devuelve la menor duración permitida que haga que la entrega directa tarde estrictamente más que la de dos etapas. Si no existe devuelve −1.",
+    theory: "Para refutar que una caja grande siempre pesa igual o menos que dos pequeñas hace falta un ejemplo donde pese más. Si las dos pequeñas suman tres kilos, una grande de tres empata y no refuta la afirmación.",
+    starter: solve("return -1"),
+    tests: [example([1, 1], 3), example([1, 3], 5), example([2, 3], -1), hidden([3, 3], -1), hidden([2, 1], 4), hidden([2, 2], 5)],
+    hints: ["¿Cuánto tarda la entrega con dos etapas?", "Distingue empatar de demostrar que el viaje directo pierde.", "Si el viaje de dos etapas dura cuatro minutos, ¿queda alguna opción permitida?"],
+    solution: solve("duracion = 1\nwhile duracion <= 5:\n    if duracion > data[0] + data[1]:\n        return duracion\n    duracion = duracion + 1\nreturn -1"),
+    alternative: solve("minimo = sum(data) + 1\nreturn minimo if minimo <= 5 else -1"),
+    mistake: solve("return sum(data) + 1"),
+    commonError: "Sumar un minuto sin comprobar el tope propone seis minutos para un viaje directo que solo puede durar cinco.",
+    explanation: "Con dos etapas de un minuto, dos minutos directos empatan. Tres es la primera duración que hace perder al viaje de un solo paso. Si las etapas ya suman cinco, ninguna duración permitida lo supera. Un contraejemplo basta para descartar la regla general.",
+    exitQuestion: "Si todos los pasos duraran exactamente un minuto, ¿podrías construir el mismo contraejemplo?",
+  },
+  {
+    id: "D11.1", title: "El instante en que se libera la sala", minutes: 5, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["B09.4", "D02.5"], skill: "comprobar-disponibilidad", family: "reservas", variant: "contacto", grade: 2, trainable: true,
+    objective: "Comparar la apertura de una reserva con el momento en que se libera la sala.",
+    task: `${slots} ${touching} ` + "`data` trae dos reservas ordenadas por hora de inicio, de menor a mayor, con posibles empates. Devuelve `True` si se pueden atender ambas en ese orden y `False` si se superponen. Repara la plantilla.",
+    theory: "Si devuelves una bicicleta a las dos y alguien la recoge a las dos, no la usan a la vez. Recogerla a la una sí crearía un conflicto.",
+    starter: solve("return data[1][0] > data[0][1]"),
+    tests: [example([[0, 2], [2, 3]], true), example([[0, 2], [1, 3]], false), example([[0, 1], [2, 3]], true), hidden([[1, 4], [2, 3]], false), hidden([[1, 2], [1, 2]], false), hidden([[2, 3], [3, 4]], true)],
+    hints: ["Compara las dos horas centrales del primer ejemplo.", "¿En qué instante deja de estar ocupada la sala?", "Comprueba los tres casos posibles al adelantar o retrasar la segunda entrada."],
+    solution: solve("return data[1][0] >= data[0][1]"),
+    alternative: solve("primera, segunda = data\nreturn not primera[1] > segunda[0]"),
+    mistake: solve("return data[1][1] >= data[0][1]"),
+    commonError: "Comparar los dos finales permite que el segundo grupo entre mientras el primero sigue dentro.",
+    explanation: "La reserva de cero a dos libera la sala a las dos. Entrar a esa hora es válido. Entrar a la una exige compartir la sala durante una hora.",
+    exitQuestion: "Si hubiera que limpiar durante una hora, ¿cuándo podría entrar el segundo grupo?",
+  },
+  {
+    id: "D11.2", title: "Atender a quien empieza antes", minutes: 7, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["D11.1", "D02.7"], skill: "ensayar-eleccion-local", family: "reservas", variant: "por-inicio", grade: 2, trainable: true,
+    objective: "Seguir una regla local y conservar el último cierre aceptado al rechazar una propuesta.",
+    task: `${bookings} ${touching} En esta prueba vienen ordenadas por hora de inicio, de menor a mayor. Revisa las reservas en ese orden, también en los empates. Acepta cada una si cabe después de las ya aceptadas. La sala empieza libre a la hora cero. Devuelve la lista de aceptadas en ese orden. La plantilla olvida cuándo se libera la sala.`,
+    theory: "Una elección local usa la información del momento. Si subes al primer bus que pasa, ya decidiste sin comparar cuándo llegan los demás a tu destino.",
+    starter: takeSlots("libre = reserva[0]"),
+    tests: [example(trap, [[0, 4]]), example([[0, 2], [1, 4], [2, 3]], [[0, 2], [2, 3]]), example([], []), hidden([[1, 4], [1, 2], [2, 4]], [[1, 4]]), hidden([[0, 1], [0, 1], [1, 2]], [[0, 1], [1, 2]]), hidden([[0, 3], [1, 2], [2, 3]], [[0, 3]])],
+    hints: ["En la primera agenda, ¿qué reserva ocupa toda la jornada?", "¿Puede una solicitud rechazada cambiar la hora de salida del grupo que está dentro?", "Comprueba que rechazar la reserva de una a cuatro no impide entrar a las dos en el segundo ejemplo."],
+    solution: takeSlots("libre = reserva[1]"),
+    alternative: solve("aceptadas = []\nfor r in data:\n    if not aceptadas or aceptadas[-1][1] <= r[0]:\n        aceptadas.append(r)\nreturn aceptadas"),
+    mistake: solve("return [r for i, r in enumerate(data) if i == 0 or r[0] >= data[i-1][1]]"),
+    commonError: "Consultar la solicitud anterior aunque se haya rechazado hace perder el turno de las dos en la segunda agenda.",
+    explanation: "La primera agenda deja ocupada la sala hasta las cuatro. En la segunda, la primera reserva termina a las dos. La siguiente se descarta y la hora libre sigue siendo las dos. La última sí entra.",
+    exitQuestion: "En la primera agenda, ¿cuántas reservas caben si dejas pasar la primera?",
+  },
+  {
+    id: "D11.3", title: "¿Cuándo se pierden dos turnos?", minutes: 8, activityType: "PRACTICE", runtimeMode: "FUNCTION",
+    requires: ["D10.7", "D11.2"], skill: "construir-contraejemplo", family: "reservas", variant: "cierre-minimo", grade: 3, trainable: true,
+    objective: "Construir el cierre más temprano que refuta elegir siempre por inicio.",
+    task: "`data` trae tres horas enteras distintas en orden creciente de 1 a 4. Hay dos reservas seguidas, de la primera hora a la segunda y de la segunda a la tercera. Se propone otra de 0 a una hora entera de 1 a 4. ¿A qué hora debe terminar la nueva reserva para impedir que se atienda a cualquiera de los otros dos grupos? Devuelve la primera hora que lo consiga. " + touching,
+    theory: "Para demostrar que salir antes no garantiza llegar antes, sirve un viaje que sale a las ocho y llega después de otro que sale a las nueve. Llegar juntos no demuestra que el primero pierda.",
+    starter: solve("return data[0]"),
+    tests: [example([1, 2, 4], 3), example([1, 3, 4], 4), hidden([1, 2, 3], 3), hidden([2, 3, 4], 4)],
+    hints: ["¿A qué hora empieza la última reserva?", "Si la propuesta acaba justo a esa hora, ¿cuántas reservas caben todavía?", "Prueba el final anterior al que elegiste. Debería quedar al menos un turno."],
+    solution: solve("fin = 1\nwhile fin <= data[1]:\n    fin = fin + 1\nreturn fin"),
+    alternative: solve("return data[1] + 1"),
+    mistake: solve("return data[2]"),
+    commonError: "Esperar al último cierre propone las cuatro cuando terminar a las tres ya bloquea ambas entradas.",
+    explanation: "Con horas 1, 2 y 4, cerrar a las dos aún permite el turno de dos a cuatro. Cerrar a las tres impide los dos turnos. Elegir la primera propuesta consigue una reserva donde esperar permitía dos.",
+    exitQuestion: "¿Qué tendrías que comparar si la meta fuera ocupar más horas en vez de atender más grupos?",
+  },
+  {
+    id: "D11.4", title: "La agenda por hora de salida", minutes: 8, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["D02.4", "D11.3"], skill: "ordenar-por-clave", family: "reservas", variant: "cierre-estable", grade: 2, trainable: true,
+    objective: "Elegir el cierre como clave y mantener el orden de llegada en los empates.",
+    task: `${bookings} Devuelve todas las reservas ordenadas por fin de menor a mayor. Conserva el orden recibido entre las que terminan a la misma hora. La plantilla ya inserta cada reserva en una fila, pero usa la hora equivocada.`,
+    theory: "Al ordenar paquetes por fecha de entrega, uno recibido hoy puede ir delante de otro de ayer. Si vencen juntos se respeta la llegada.",
+    starter: solve(byEnd(0, ">") + "\nreturn orden"),
+    tests: [example(trap, [[1, 2], [2, 3], [0, 4]]), example([[2, 4], [0, 4], [1, 2]], [[1, 2], [2, 4], [0, 4]]), example([], []), hidden([[0, 3], [0, 3]], [[0, 3], [0, 3]]), hidden([[3, 4], [0, 1], [1, 2], [0, 2]], [[0, 1], [1, 2], [0, 2], [3, 4]])],
+    hints: ["¿Qué reserva acaba primero en la primera agenda?", "Recuerda qué posición de la pareja indica cuándo sale el grupo.", "Comprueba que las dos salidas de las cuatro mantienen su orden aunque las entradas estén invertidas."],
+    solution: solve(sortSlots + "\nreturn orden"),
+    alternative: solve("return sorted(data, key=lambda r: r[1])"),
+    mistake: solve(byEnd(1, ">=") + "\nreturn orden"),
+    commonError: "Insertar antes de un cierre igual invierte las dos salidas de las cuatro.",
+    explanation: "La reserva de una a dos pasa delante de la de cero a cuatro. La de dos a tres queda entre ambas. Solo adelantamos a una reserva cuando su cierre es estrictamente posterior.",
+    exitQuestion: "¿Podrías aceptar dos reservas con la misma hora de salida en una sola sala?",
+  },
+  {
+    id: "D11.5", title: "El mayor número de grupos", minutes: 9, activityType: "PRACTICE", runtimeMode: "FUNCTION",
+    requires: ["D11.2", "D11.4"], skill: "elegir-por-cierre", family: "reservas", variant: "maximo", grade: 3, trainable: true,
+    objective: "Aprovechar el orden de cierre para atender al máximo de grupos compatibles.",
+    task: `${bookings} ${touching} Cada grupo pide una reserva completa. Devuelve el máximo número de grupos que puedes atender. La plantilla entrega la agenda por cierre en ` + "`orden`. Completa la selección.",
+    theory: "Si puedes terminar la primera entrevista a las dos en vez de a las tres, cualquier cita que cabía después de las tres todavía cabe. La nueva hora libre puede dar más opciones.",
+    starter: solve(sortSlots + "\nreturn len(orden)"),
+    tests: [example(trap, 2), example([[0, 2], [1, 3], [2, 4]], 2), example([[0, 4], [1, 4]], 1), example([], 0), hidden([[2, 3], [3, 4], [1, 2], [0, 1]], 4), hidden([[1, 2], [1, 2], [0, 1]], 2), hidden([[0, 3], [1, 2], [2, 4]], 2), hidden([[1, 3], [0, 2], [2, 4]], 2)],
+    hints: ["¿Qué dos grupos caben si descartas la reserva que dura cuatro horas?", "Recupera la hora que quedaba libre tras cada aceptación.", "Comprueba que en la segunda agenda puedes rechazar al grupo intermedio sin perder el último."],
+    solution: countSlots(0),
+    alternative: chooseAgain(0),
+    mistake: countSlots(0, byEnd(0, ">")),
+    commonError: "Empezar por la reserva de cero a cuatro deja sitio para un solo grupo en la primera agenda.",
+    explanation: "Se puede cambiar la primera reserva de una agenda óptima por la que antes termina. Todas las posteriores siguen cabiendo, así que el cambio conserva la cantidad. El mismo argumento vale para las reservas que aún caben. En la primera agenda quedan los turnos de una a dos y de dos a tres.",
+    exitQuestion: "Si dos grupos salen a la misma hora, ¿cambia la cantidad de turnos posteriores que pueden caber?",
+  },
+  {
+    id: "D11.6", title: "Las opciones que abre un cambio", minutes: 7, activityType: "PRACTICE", runtimeMode: "FUNCTION",
+    requires: ["D11.1", "D11.5"], skill: "justificar-intercambio", family: "reservas", variant: "opciones-nuevas", grade: 3, trainable: true,
+    objective: "Identificar qué opciones individuales se ganan al adelantar un cierre.",
+    task: "`data` trae la hora de salida anterior `antes`, la nueva `ahora` y una lista `inicios` con cero a tres posibles horas de entrada, quizá repetidas. Son enteros de 0 a 4 y la salida se adelanta o queda igual. Devuelve en orden recibido cada entrada que ahora se puede aceptar y antes no. Considera cada opción por separado. Se puede entrar a la hora de salida.",
+    theory: "Si el tren llega a las dos en vez de a las cuatro, ahora alcanzas el bus de las tres. El de las cuatro ya lo alcanzabas. Solo el primero es una opción nueva.",
+    starter: solve("return []"),
+    tests: [example(exchange(4, 2, 2, 3, 4), [2, 3]), example(exchange(3, 3, 3), []), example(exchange(3, 1, 2, 0, 1), [2, 1]), hidden(exchange(2, 0, 0, 1, 0), [0, 1, 0]), hidden(exchange(4, 0), []), hidden(exchange(1, 0, 2, 4), [])],
+    hints: ["¿El grupo de las cuatro necesitaba el cambio?", "Pregunta por separado si la entrada era posible antes y si lo es ahora.", "Si las dos horas de salida coinciden, comprueba que no se gana ninguna opción."],
+    solution: gainedSlots('inicio >= data["ahora"] and inicio < data["antes"]'),
+    alternative: solve('return [h for h in data["inicios"] if data["ahora"] <= h < data["antes"]]'),
+    mistake: gainedSlots('inicio >= data["ahora"]'),
+    commonError: "Devolver todas las entradas que caben ahora incluye la de las cuatro que ya era posible.",
+    explanation: "Al adelantar la salida de cuatro a dos se ganan las entradas de las dos y de las tres. Cualquier entrada desde las cuatro sigue siendo posible. Por eso sustituir el primer turno por otro que termina antes conserva todas las opciones posteriores.",
+    exitQuestion: "¿Ganar dos posibles entradas garantiza poder atender a esos dos grupos juntos?",
+  },
+  {
+    id: "D11.7", title: "Una hora entre funciones", minutes: 12, activityType: "INTEGRATION", runtimeMode: "FUNCTION",
+    requires: ["D11.4", "D11.5", "D11.6"], skill: "elegir-por-cierre", family: "reservas", variant: "descanso", grade: 4, trainable: true,
+    objective: "Adaptar la selección de turnos cuando cada cambio necesita un tiempo fijo.",
+    task: `${bookings} Son funciones de teatro en un único escenario. Se necesita al menos una hora libre entre el fin de una función y el inicio de la siguiente. No hace falta tiempo extra antes de la primera ni después de la última. Devuelve la mayor cantidad de funciones completas que caben.`,
+    theory: "Si todas las bicicletas necesitan diez minutos de revisión al volver, la que regresa primero también estará lista primero. Esos minutos solo importan si alguien va a usarla después.",
+    starter: solve("return 0"),
+    tests: [example([[0, 1], [1, 2]], 1), example([[0, 1], [2, 3]], 2), example([[0, 4], [3, 4], [1, 2]], 2), example([], 0), hidden([[3, 4]], 1), hidden([[1, 3], [0, 1], [2, 4]], 2), hidden([[0, 2], [2, 3], [3, 4]], 2)],
+    hints: ["¿Qué cambia entre las dos primeras carteleras?", "¿Qué hora tienes que recordar para saber si el escenario está listo?", "En la tercera cartelera comprueba que la última función puede terminar a las cuatro."],
+    solution: countSlots(1),
+    alternative: chooseAgain(1),
+    mistake: countSlots(0),
+    commonError: "Admitir dos funciones seguidas sin tiempo para el cambio cuenta dos en la primera cartelera.",
+    explanation: "En la tercera cartelera la primera salida posible es a las dos. El escenario vuelve a estar listo a las tres y cabe la función de tres a cuatro. Sumar la misma hora de preparación a todos los cierres conserva su orden. Por eso sigue sirviendo el intercambio anterior.",
+    exitQuestion: "¿Seguiría sirviendo mirar solo el cierre si cada función necesitara una preparación distinta al terminar?",
+  },
+  {
+    id: "D12.1", title: "Dos continuaciones de la misma selección", minutes: 6, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["C08.2", "D11.3"], skill: "ramificar-seleccion", family: "selecciones", variant: "dos-opciones", grade: 1, trainable: false,
+    objective: "Representar las dos ramas de una decisión sin perder lo elegido antes.",
+    task: "Hay cuatro sobres numerados de 0 a 3. `data` trae `indice`, el número del sobre en turno, y `elegidos`, los números ya aceptados, distintos, en orden creciente y menores que `indice`. Devuelve dos listas dentro de una lista. Primero la selección si tomas el sobre actual y después la selección si lo dejas. La plantilla ya prepara una copia.",
+    theory: "Al armar un menú ya elegiste sopa. Con postre, el menú lleva sopa y postre. Sin postre todavía lleva sopa. Las dos posibilidades nacen de la misma decisión anterior.",
+    starter: solve('con = data["elegidos"].copy()\ncon.append(data["indice"])\nreturn [con, []]'),
+    tests: [example(nextChoice(0), [[0], []]), example(nextChoice(2, 0), [[0, 2], [0]]), example(nextChoice(2), [[2], []]), hidden(nextChoice(3, 0, 2), [[0, 2, 3], [0, 2]]), hidden(nextChoice(1, 0), [[0, 1], [0]])],
+    hints: ["Al llegar al sobre dos, ¿qué diferencia hay entre los dos últimos ejemplos?", "Señala las decisiones que se mantienen en las dos ramas.", "Comprueba que dejar el sobre dos no quita el cero."],
+    solution: solve('con = data["elegidos"].copy()\ncon.append(data["indice"])\nreturn [con, data["elegidos"]]'),
+    alternative: solve('previos = data["elegidos"]\nreturn [previos + [data["indice"]], previos.copy()]'),
+    mistake: solve('return [[data["indice"]], data["elegidos"]]'),
+    commonError: "Empezar de nuevo al tomar el sobre dos pierde el cero de la primera opción.",
+    explanation: "Con el cero elegido se dibujan dos ramas. Una añade el dos a la copia y da [0, 2]. La otra conserva [0]. Haber llegado al dos no implica haber tomado el uno.",
+    exitQuestion: "Si faltan dos sobres por decidir y cada uno se puede tomar o dejar, ¿cuántas selecciones salen de aquí?",
+  },
+  {
+    id: "D12.2", title: "Volver a la selección anterior", minutes: 8, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["D05.2", "D06.3", "D07.5", "D12.1"], skill: "restaurar-seleccion", family: "selecciones", variant: "deshacer", grade: 2, trainable: true,
+    objective: "Deshacer la última incorporación entre las dos llamadas que comparten una lista.",
+    task: `${selectionTask} La plantilla guarda una copia al terminar cada selección. Repara el paso entre las dos llamadas para que dejar un sobre no lo conserve en la lista compartida.`,
+    theory: "Al probar una chaqueta sobre una camisa te quitas la chaqueta antes de probar otra. La camisa queda puesta. Explorar una opción y deshacer su cambio antes de probar otra se llama retroceso.",
+    starter: combinations("seleccion.copy()", "# Aquí termina la opción de tomar el sobre."),
+    tests: [example(1, [[0], []]), example(2, [[0, 1], [0], [1], []]), example(0, [[]]), hidden(3, triplets)],
+    hints: ["Con un solo sobre, ¿por qué aparece también al dejarlo?", "Recuerda qué extremo de la lista devuelve el último elemento añadido.", "Al volver de probar [0, 1] debería quedar el cero para la siguiente selección."],
+    solution: combinations("seleccion.copy()", "seleccion.pop()"),
+    alternative: copyChoices,
+    mistake: combinations("seleccion.copy()", "seleccion.clear()"),
+    commonError: "Vaciar toda la selección al volver de [0, 1] también borra el cero que se debía conservar.",
+    explanation: "Al tomar el cero se entra en la primera rama. Dentro se toma el uno y se guarda [0, 1]. Al quitar solo el uno queda [0]. Al terminar las dos opciones del uno, se quita el cero y se exploran [1] y []. Sin sobres ya hay una selección terminada, la vacía.",
+    exitQuestion: "¿Cómo debe quedar la lista al terminar una llamada en comparación con el momento en que empezó?",
+  },
+  {
+    id: "D12.3", title: "Un registro que sobreviva al regreso", minutes: 7, activityType: "PRACTICE", runtimeMode: "FUNCTION",
+    requires: ["D05.5", "D12.2"], skill: "conservar-seleccion", family: "selecciones", variant: "copiar-al-guardar", grade: 2, trainable: true,
+    objective: "Separar los resultados terminados de la lista que se sigue modificando.",
+    task: `${selectionTask} Ahora se deshace cada cambio a tiempo, pero al final todas las selecciones guardadas aparecen vacías. Repara el registro sin cambiar el orden de exploración.`,
+    theory: "Un enlace a un tablero muestra siempre la última jugada. Una foto del tablero conserva la posición que había al tomarla.",
+    starter: combinations("seleccion", "seleccion.pop()"),
+    tests: [example(2, [[0, 1], [0], [1], []]), example(0, [[]]), hidden(1, [[0], []]), hidden(3, triplets)],
+    hints: ["¿Cuánto queda en la lista de trabajo después del último regreso?", "Distingue la lista que cambia de la que quieres poder consultar mañana.", "Comprueba que quitar el uno no modifica el primer resultado guardado."],
+    solution: combinations("seleccion.copy()", "seleccion.pop()"),
+    alternative: copyChoices,
+    mistake: combinations("seleccion.copy()", "# Falta restaurar la selección."),
+    commonError: "Guardar copias sin deshacer las elecciones conserva el uno en la segunda respuesta.",
+    explanation: "Al guardar [0, 1] se necesita una lista independiente. La lista de trabajo vuelve a [0] y sigue cambiando hasta quedar vacía. Cada copia se mantiene como estaba al cerrar su rama.",
+    exitQuestion: "¿En qué momento se habría perdido ya la información si hicieras las copias después de terminar el recorrido?",
+  },
+  {
+    id: "D12.4", title: "Todos los equipos de un tamaño", minutes: 10, activityType: "PRACTICE", runtimeMode: "FUNCTION",
+    requires: ["D06.4", "D12.2", "D12.3"], skill: "filtrar-selecciones", family: "selecciones", variant: "cantidad-exacta", grade: 3, trainable: true,
+    objective: "Construir las ramas y guardar solo las selecciones del tamaño pedido.",
+    task: "`data` trae `personas`, una cantidad de 0 a 4, y `plazas`, otra de 0 a 4. Devuelve todos los equipos distintos que llenan exactamente las plazas, sin repetir personas. " + branchOrder + " Si no hay equipo posible devuelve `[]`. Para cero plazas hay un equipo vacío.",
+    theory: "Al elegir dos colores de rojo, azul y verde, rojo con azul y azul con rojo forman la misma pareja. Decidir una sola vez por color evita repetirla.",
+    starter: solve("return []"),
+    tests: [example({ personas: 3, plazas: 2 }, [[0, 1], [0, 2], [1, 2]]), example({ personas: 1, plazas: 2 }, []), example({ personas: 2, plazas: 0 }, [[]]), hidden({ personas: 4, plazas: 1 }, [[0], [1], [2], [3]]), hidden({ personas: 0, plazas: 0 }, [[]]), hidden({ personas: 2, plazas: 2 }, [[0, 1]])],
+    hints: ["¿Qué dos equipos del primer ejemplo llevan a la persona cero?", "Al terminar las decisiones, ¿qué distingue los equipos que sirven de los demás?", "Compara pedir más plazas que personas con pedir cero plazas."],
+    solution: solve('equipo = []\nresultados = []\ndef probar(i):\n    if i == data["personas"]:\n        if len(equipo) == data["plazas"]:\n            resultados.append(equipo.copy())\n        return\n    equipo.append(i)\n    probar(i + 1)\n    equipo.pop()\n    probar(i + 1)\nprobar(0)\nreturn resultados'),
+    alternative: solve('from itertools import combinations\nreturn [list(e) for e in combinations(range(data["personas"]), data["plazas"])]'),
+    mistake: solve('return [list(range(data["plazas"]))]'),
+    commonError: "Elegir siempre a las primeras personas deja fuera dos de los tres equipos y puede inventar personas.",
+    explanation: "Al terminar con las tres personas elegidas sobra una. Al dejar fuera la última aparece [0, 1]. Cambiar la decisión de la segunda permite [0, 2]. Sin la primera solo queda [1, 2]. Si no se piden plazas, dejar fuera a todo el mundo da el único equipo válido.",
+    exitQuestion: "Si ya elegiste tres personas para dos plazas, ¿puede arreglarlo alguna decisión sobre las que faltan?",
+  },
+  {
+    id: "D12.5", title: "Cargas de peso exacto", minutes: 10, activityType: "PRACTICE", runtimeMode: "FUNCTION",
+    requires: ["D06.4", "D12.4"], skill: "filtrar-selecciones", family: "selecciones", variant: "peso-exacto", grade: 3, trainable: true,
+    objective: "Conservar la identidad de cada paquete y separar el peso de la cantidad.",
+    task: `${weights} Devuelve todas las selecciones que suman exactamente la meta. ${branchOrder} Si ninguna sirve devuelve ` + "`[]`. La selección vacía pesa cero.",
+    theory: "Dos entradas de cinco euros tienen el mismo precio, pero son entradas distintas. Para gastar cinco puedes escoger cualquiera de las dos.",
+    starter: solve("return []"),
+    tests: [example(loadGoal(2, 1, 1, 2), [[0, 1], [2]]), example(loadGoal(2, 2, 2), [[0], [1]]), example(loadGoal(1, 2), []), example(loadGoal(0), [[]]), hidden(loadGoal(3, 3, 1, 2), [[0], [1, 2]]), hidden(loadGoal(0, 1), [[]]), hidden(loadGoal(5, 2, 2, 2, 3), [[0, 3], [1, 3], [2, 3]])],
+    hints: ["¿Cuántos paquetes lleva cada respuesta del primer ejemplo?", "¿Qué cambia en el peso al elegir un paquete y qué pasa al dejarlo?", "Comprueba que dos paquetes del mismo peso dan dos opciones distintas."],
+    solution: packChoices(saveAtEnd("total == meta")),
+    alternative: byCopies('data["pesos"]', 'if i == len(valores):\n        return [elegidos] if total == data["meta"] else []'),
+    mistake: packChoices(saveAtEnd("len(seleccion) == meta")),
+    commonError: "Exigir dos paquetes para dos kilos descarta el paquete que ya pesa dos por sí solo.",
+    explanation: "Con los dos primeros paquetes se llega a dos kilos. Al volver se recupera el peso anterior porque cada llamada tiene su propio total. La lista compartida sí necesita deshacer el último cambio. Al dejar los dos primeros fuera se puede tomar el tercero solo.",
+    exitQuestion: "Si la meta es dos y ya llevas tres kilos, ¿puede ayudarte añadir otro paquete de peso positivo?",
+  },
+  {
+    id: "D12.6", title: "Dónde detener cada rama", minutes: 9, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["D04.7", "D12.5"], skill: "justificar-descarte", family: "selecciones", variant: "primer-exceso", grade: 3, trainable: true,
+    objective: "Señalar el primer exceso de cada rama sin perder las demás opciones.",
+    task: `${weights} ${branchOrder} Al superar la meta por primera vez en una rama, anota la selección actual y deja de ampliar esa rama. Devuelve solo las selecciones anotadas. Con el peso justo aún se puede probar otro paquete. Si nunca hay exceso devuelve ` + "`[]`. Corrige el límite de la plantilla.",
+    theory: "Al llenar una mochila sin sacar nada, si ya pesa más de lo permitido, añadir libros solo aumentará el exceso. Dejar de explorar continuaciones imposibles se llama poda.",
+    starter: packChoices(saveAtCut("total >= meta")),
+    tests: [example(loadGoal(2, 2, 1), [[0, 1]]), example(loadGoal(1, 2, 1), [[0]]), example(loadGoal(3, 2, 1), []), example(loadGoal(0, 1, 2), [[0], [1]]), hidden(loadGoal(2, 1, 1, 2), [[0, 1, 2], [0, 2], [1, 2]]), hidden(loadGoal(0), []), hidden(loadGoal(1, 1, 1, 1), [[0, 1], [0, 2], [1, 2]])],
+    hints: ["¿En cuál de los dos primeros ejemplos basta el paquete cero para excederse?", "¿Puede un paquete pendiente reducir el peso actual?", "Con meta cero y dos paquetes deben aparecer dos descartes separados."],
+    solution: packChoices(saveAtCut("total > meta")),
+    alternative: byCopies('data["pesos"]', 'if total > data["meta"]:\n        return [elegidos]\n    if i == len(valores):\n        return []'),
+    mistake: packChoices(saveAtEnd("total > meta")),
+    commonError: "Esperar hasta el final sigue probando paquetes tras el primer exceso y añade [0, 1] cuando ya sobraba el cero solo.",
+    explanation: "Con meta dos, tomar el paquete de dos permite continuar. Añadir el de uno produce el primer exceso. Con meta uno ya se corta al tomar el de dos. Al volver, todavía se explora la opción de dejarlo fuera.",
+    exitQuestion: "¿Sería seguro detenerse al superar la meta si alguna elección pudiera reducir el total?",
+  },
+  {
+    id: "D12.7", title: "Movimientos que dejan el saldo igual", minutes: 12, activityType: "INTEGRATION", runtimeMode: "FUNCTION",
+    requires: ["D04.7", "D12.5", "D12.6"], skill: "justificar-descarte", family: "selecciones", variant: "compensaciones", grade: 4, trainable: true,
+    objective: "Reconocer cuándo un exceso provisional puede compensarse y seguir explorando.",
+    task: "`data` contiene de cero a cuatro movimientos enteros de −2 a 2, incluidos posibles ceros. Devuelve todas las selecciones no vacías cuya suma sea cero. Cada movimiento se puede usar una vez. " + branchOrder + " Sin soluciones devuelve `[]`.",
+    theory: "Si subes dos pisos todavía puedes volver al punto de partida bajando dos. Un movimiento de cero pisos también te deja donde estabas.",
+    starter: solve("return []"),
+    tests: [example([2, -2], [[0, 1]]), example([2, 1], []), example([0], [[0]]), example([1, -1, 0], [[0, 1, 2], [0, 1], [2]]), hidden([], []), hidden([-1, 1, 1], [[0, 1], [0, 2]]), hidden([0, 0], [[0, 1], [0], [1]]), hidden([2, -1, -1, 2], [[0, 1, 2], [1, 2, 3]])],
+    hints: ["¿Qué movimiento permite regresar a cero en el primer ejemplo?", "¿Qué supuesto sobre los pesos de los paquetes se ha perdido?", "Comprueba que el cero del último ejemplo puede ir solo o acompañar a los otros dos movimientos."],
+    solution: exploreChoices("data", "0", balanced),
+    alternative: byCopies("data", "if i == len(valores):\n        return [elegidos] if elegidos and total == 0 else []"),
+    mistake: exploreChoices("data", "0", `if total > meta:\n        return\n    ${balanced}`),
+    commonError: "Parar al quedar por encima de cero descarta el ingreso de dos antes de ver la salida de dos.",
+    explanation: "El primer movimiento suma dos y el segundo los descuenta. La selección completa sirve. En [1, −1, 0] hay dos formas de conservar el par que se compensa y además se puede elegir el último movimiento solo. Aunque dos ramas lleguen al mismo saldo, pueden contener posiciones distintas.",
+    exitQuestion: "Si solo quisieras contar continuaciones, ¿bastaría saber el saldo o también importaría qué movimientos quedan?",
   },
 ];

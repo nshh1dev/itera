@@ -1,10 +1,10 @@
 # Itera · Plan de lógica de programación y práctica continua
 
-**Plan unificado · 19 de diciembre de 2026 · Revisión 23**
+**Plan unificado · 20 de diciembre de 2026 · Revisión 24**
 
 **Itera enseña lógica de programación.** Las cuatro rutas usan Python para resolver problemas paso a paso. Con «Un reto más» se podrá seguir practicando lo aprendido durante el recorrido y después de terminarlo.
 
-**Siguiente entrega · L6.4. Ve un paso más allá.** Retomar [las visitas por niveles y el alcance](#l63--jerarquías-cuadrículas-y-conexiones) para buscar un camino con el menor número de pasos. Después, poner a prueba una elección local y deshacer una decisión antes de explorar otra (D10–D12). El [ensayo de transición](#ensayo-l2-con-datos-ficticios) mantiene vigente el [recorrido publicado de 224 actividades y 57 módulos](recorrido-python.md).
+**Siguiente entrega · L6.5. Ve un paso más allá.** Retomar [los caminos y la exploración de alternativas](#l64--caminos-elecciones-y-retroceso) para reutilizar respuestas a subproblemas repetidos y cerrar la ruta con una expedición de rescate (D13–D14). El [ensayo de transición](#ensayo-l2-con-datos-ficticios) mantiene vigente el [recorrido publicado de 224 actividades y 57 módulos](recorrido-python.md).
 
 **Guía de lectura**
 
@@ -19,7 +19,6 @@ Las filas indican el orden de trabajo. Los números identifican mejoras del tall
 
 | Fase | Entrega pendiente | Qué debe poder comprobarse al cerrarla |
 | --- | --- | --- |
-| L6.4 | **Ve un paso más allá · D10–D12.** Caminos, decisiones locales y exploración. | Distinguir llegar de minimizar pasos, refutar una elección local y deshacer una decisión antes de probar otra. |
 | L6.5 | **Ve un paso más allá · D13–D14.** Subproblemas repetidos y expedición de rescate. | Distinguir alcance, distancia y número de rutas. Revisar en los 14 bloques el problema pequeño, la alternativa y el contraejemplo de cada estrategia. |
 | L7 | **Integración.** Revisar el conjunto completo, requisitos, instalación, activación, cobertura y archivo en pruebas. | Instalación limpia y actualización simulada coherentes. Sin referencias activas al lote retirado, mezcla de ediciones ni exposición de datos privados. Revisar simulaciones de selección para alumnos con recorridos distintos. |
 | 10 | **Continuar o repasar.** Validar con el nuevo orden antes de publicarlo en la instalación del usuario. | Al terminar un ejercicio o módulo, el siguiente pendiente se distingue del repaso. Volver del repaso conserva el borrador. Los cierres de C y D tienen una salida útil aunque el entrenamiento aún no esté disponible. Repetir las comprobaciones de 8–9. |
@@ -718,6 +717,42 @@ Las [21 fichas de D07–D09](../prisma/python-logic-strategies.ts) continúan la
 
 **Repaso y límites.** Completar A–C mantiene D fuera del repaso. De las nuevas fichas, 19 son aptas tras resolverlas y practicar sus requisitos. D07.1 y D08.1 introducen las representaciones con apoyo y se reservan para la ruta. Al variar árboles se conserva el orden de los hijos. Al cambiar dimensiones se revisan los índices y las vecinas. Con otras vías se recalculan tanto el alcance como el orden de descubrimiento. La [auditoría](../tests/python-pilot-audit.test.ts) contrasta ambas soluciones en todos los dominios declarados y observa el mapa después de cada llamada en D08.6–7. El juez solo compara la respuesta devuelta. La estrategia usada, la conservación efectiva de la entrada del alumno y el motivo por el que termina una visita con ciclos requieren otra evidencia. Sigue pendiente la observación con principiantes.
 
+### L6.4 · Caminos, elecciones y retroceso
+
+Las [21 fichas de D10–D12](../prisma/python-logic-strategies.ts) continúan la ruta opcional con `solve(data)`, identificadores locales, familias en versión 1 y tiempos estimados. D10 vuelve a la red de D09 para medir un viaje. D11 compara dos maneras de elegir reservas y pregunta qué se conserva al cambiar la primera. D12 explora las dos ramas cuando hace falta conocer todas las respuestas.
+
+| Ficha | Al terminar podrá decidir | Prueba a mano y contraste | Apoyo y error observable |
+| --- | --- | --- | --- |
+| D10.1 | Dónde termina una capa. | Con `ac, ab, bd, cd` se forman `[a]`, `[c, b]` y `[d]`. Desde una estación aislada solo hay una ronda. | La cola marca al entrar. Fijar un turno por ronda separa a c de b. |
+| D10.2 | Qué distancia asignar al descubrir una estación. | En la misma red c y b están a un paso y d a dos. | Reparar la cuenta que confunde posición de llegada con distancia. |
+| D10.3 | Distinguir origen y destino inaccesible. | Sin vías, de a a a hay cero pasos. De a a d se devuelve −1. | Se entrega el registro. Comprobar la presencia de la clave permite conservar el cero. |
+| D10.4 | Qué camino conservar al empatar. | En la primera red se viaja por c. Al intercambiar las dos primeras vías se viaja por b. | Reparar la lista compartida sin cambiar el orden de la cola. |
+| D10.5 | Qué vías seguir en un envío dirigido. | `ab, bd` tarda dos minutos. Con `ab, db` no hay envío. Añadir `ad` permite llegar en uno. | Construir el recorrido sin panel preparado. |
+| D10.6 | Cuándo comparar minutos. | Un paso de tres minutos pierde ante dos de uno. Con un paso de dos empata. | Sin recorrido preparado. Contar etapas produce el mismo ganador en ambos casos. |
+| D10.7 | Cómo refutar la ventaja del viaje directo. | Frente a dos etapas de un minuto, tres minutos directos ya pierden. Frente a cinco en total no hay duración permitida que pierda. | Construir el mínimo estricto y comprobar el tope. |
+| D11.1 | Si dos turnos pueden tocarse. | Tras `[0, 2]` se admite `[2, 3]`. Adelantar la entrada a la una crea un conflicto. | Reparar la comparación que rechaza la igualdad. |
+| D11.2 | Qué cierre recordar al descartar una propuesta. | Con `[0, 4], [1, 2], [2, 3]` solo entra la primera. Si la primera termina a las dos, cabe la última. | El orden viene dado. Rechazar una solicitud deja intacta la hora libre. |
+| D11.3 | Construir una reserva que haga perder dos turnos. | Con las horas 1, 2 y 4, terminar a las dos deja un turno. Terminar a las tres ya impide ambos. | Encontrar el primer cierre que demuestra el fallo de elegir por inicio. |
+| D11.4 | Cómo ordenar por salida. | La agenda de D11.2 deja `[0, 4]` al final. Dos salidas a las cuatro conservan su orden de llegada. | Cambiar la clave de la inserción de D02 sin adelantar empates. |
+| D11.5 | Cuántos grupos caben como máximo. | En esa misma agenda caben dos al esperar. Dos reservas que terminan a la vez solo admiten un grupo. | La agenda ya está ordenada por cierre. Construir la selección. |
+| D11.6 | Qué opciones se ganan con un cierre anterior. | Al pasar de cuatro a dos, se ganan las entradas de las dos y las tres. La de las cuatro ya cabía. | Comparar las dos disponibilidades por separado. |
+| D11.7 | Si el intercambio sigue sirviendo con descanso fijo. | Después de `[0, 1]` cabe `[2, 3]` pero no `[1, 2]`. | Sin orden preparado. El descanso se exige solo entre funciones. |
+| D12.1 | Dibujar las dos ramas de una elección. | Con el sobre cero elegido, al decidir sobre el dos se obtienen `[0, 2]` y `[0]`. | Se entrega una copia. Dejar el dos mantiene el cero. |
+| D12.2 | Cuándo deshacer el último cambio. | Tras `[0, 1]` debe aparecer `[0]`. Sin sobres existe una selección vacía. | La plantilla copia al guardar. Vaciar la lista pierde las decisiones previas. |
+| D12.3 | Cuándo separar el registro de la lista de trabajo. | Con dos sobres quedan cuatro resultados distintos aunque la lista termine vacía. | Se entrega el retroceso. Guardar la misma lista borra todas las selecciones al volver. |
+| D12.4 | Qué equipos están completos. | De tres personas salen tres parejas. Para cero plazas hay un equipo vacío y para dos plazas con una persona no hay ninguno. | Construir las dos ramas y filtrar por tamaño. |
+| D12.5 | Qué selecciones alcanzan el peso pedido. | Con `[1, 1, 2]` se llega a dos kilos con `[0, 1]` o `[2]`. | Mantener separados los índices y el peso. |
+| D12.6 | Dónde se supera el límite por primera vez. | Con `[2, 1]` y meta dos se corta en `[0, 1]`. Con meta uno basta `[0]`. | Corregir el corte que confunde igualdad con exceso. |
+| D12.7 | Si un exceso puede compensarse. | En `[2, −2]` sirven los dos movimientos juntos. En `[0]` sirve el movimiento solo. | Sin recorrido preparado. Descartar todo saldo positivo pierde la primera respuesta. |
+
+| Decisión | Primera explicación y práctica con apoyo | Construcción propia | Recuperación |
+| --- | --- | --- | --- |
+| Medir un camino | D10.1–4 recuperan niveles, visitas y copias. | D10.5–7 | D14 retomará la distancia y la distinguirá del número de rutas. |
+| Elegir y defender un intercambio | D11.1–2 separan contacto y aceptación. D11.4–5 cambian el orden. | D11.3 y D11.6–7 | D12.1 abre las dos opciones cuando interesa conservar todas las selecciones. |
+| Restaurar y descartar | D12.1–3 distinguen rama, regreso y copia. D12.6 repara el límite. | D12.4–5 y D12.7 | D13 preguntará qué parte del estado basta para reutilizar una respuesta. |
+
+**Repaso y límites.** Completar A–C mantiene D fuera del repaso. Veinte fichas son aptas después de resolverlas y practicar sus requisitos. D12.1 se reserva para presentar las dos ramas. Al cambiar una red se recalculan los empates por orden de descubrimiento. Al variar las reservas se conserva la regla de contacto o descanso de la ficha. En selecciones se distingue cada posición aunque se repita el valor. La [auditoría](../tests/python-pilot-audit.test.ts) enumera caminos sin repetir estaciones, contrasta el máximo con cada subconjunto de reservas y reconstruye las selecciones por posiciones. El juez comprueba las respuestas, incluido el primer exceso en D12.6. Justificar un intercambio, explicar qué se restauró o demostrar que se evitó trabajo requiere otra evidencia. Sigue pendiente observar a principiantes.
+
 ## 6. Ejemplos de progresión
 
 ### 6.1 Cómo se corrige el salto de la cuenta atrás
@@ -1127,6 +1162,7 @@ Registro histórico de la experiencia de práctica y del recorrido. Las cifras s
 | [L6.1 · Ve un paso más allá: D01–D03](https://github.com/nshh1dev/itera/pull/54) | 21 fichas, 78 ejemplos y 55 casos ocultos. Ambas soluciones se contrastaron en las 21.208 combinaciones de ficha y entrada. Piston ejecutó los 133 casos con cuatro programas por ficha. Pasaron 12 pruebas del adaptador y 20 recorridos del taller existente, nueve con Piston. Sin activación ni observación con principiantes. | [Matriz de trabajo, orden y búsqueda](#l61--trabajo-orden-y-búsqueda) y [auditoría](../tests/python-pilot-audit.test.ts) |
 | [L6.2 · Ve un paso más allá: D04–D06](https://github.com/nshh1dev/itera/pull/55) | 21 fichas, 78 ejemplos y 55 casos ocultos. Se contrastaron ambas soluciones en 16.541 combinaciones de ficha y entrada. Piston ejecutó los 133 casos con cuatro programas por ficha. Pasaron 12 pruebas del adaptador y 25 recorridos del taller vigente, nueve con Piston. Sin instalación, activación ni observación con principiantes. | [Matriz de tramos, turnos y llamadas pendientes](#l62--tramos-turnos-y-llamadas-pendientes) y [auditoría](../tests/python-pilot-audit.test.ts) |
 | [L6.3 · Ve un paso más allá: D07–D09](https://github.com/nshh1dev/itera/pull/56) | 21 fichas, 82 ejemplos y 52 casos ocultos. Se contrastaron ambas soluciones en 44.549 combinaciones de ficha y entrada. Piston ejecutó los 134 casos con cuatro programas por ficha. Pasaron 12 pruebas del adaptador y 25 recorridos del taller vigente, nueve con Piston. Sin instalación, activación ni observación con principiantes. | [Matriz de jerarquías, cuadrículas y conexiones](#l63--jerarquías-cuadrículas-y-conexiones) y [auditoría](../tests/python-pilot-audit.test.ts) |
+| [L6.4 · Ve un paso más allá · D10–D12](https://github.com/nshh1dev/itera/pull/57) | 21 fichas, 70 ejemplos y 57 casos ocultos. Ambas soluciones se contrastaron en 63.825 combinaciones de ficha y entrada. Piston ejecutó los 127 casos con cuatro programas por ficha. Pasaron 12 pruebas del adaptador y 30 recorridos del taller vigente. Fallaron dos de bienvenida por un selector anterior y seis por faltar el proyecto de inventario en la base local. Sin instalación, activación ni observación con principiantes. | [Matriz de caminos, elecciones y retroceso](#l64--caminos-elecciones-y-retroceso) y [auditoría](../tests/python-pilot-audit.test.ts) |
 
 ### Guías de apoyo
 
