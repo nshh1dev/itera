@@ -51,7 +51,7 @@ test("Las fichas cumplen su contrato de programa o función y solo recuperan dec
   );
   assert.deepEqual([...previous.keys()], [
     ...steps("A", [3, 3, 4, 5, 5, 6, 6, 6, 5, 7, 5]), ...steps("B", [5, 6, 6, 6, 5, 6, 6, 5, 7, 7, 5, 4]),
-    ...steps("C", [6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6]), ...steps("D", [7, 7, 7, 7, 7, 7, 7, 7, 7]),
+    ...steps("C", [6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6]), ...steps("D", [7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7]),
   ]);
   assert.equal(new Set(entries.map(entry => entry.id)).size, entries.length);
 });
@@ -85,7 +85,7 @@ test("Saltar una práctica excluye solo los repasos que la necesitan", () => {
     .filter(entry => entry.trainable && completed.includes(entry.id) && entry.requires.every(id => completed.includes(id)))
     .map(entry => entry.id);
   const order = route.map(entry => entry.id);
-  assert.deepEqual(reviewAfter(order), order.filter(id => !["A01.1", "A05.1", "A11.4", "B01.1", "B04.1", "B07.1", "B12.3", "C01.2", "C03.1", "C04.1", "C08.1", "C10.2", "C11.2", "C12.5", "C12.6", "D01.2", "D03.2", "D05.1", "D06.1", "D07.1", "D08.1"].includes(id)));
+  assert.deepEqual(reviewAfter(order), order.filter(id => !["A01.1", "A05.1", "A11.4", "B01.1", "B04.1", "B07.1", "B12.3", "C01.2", "C03.1", "C04.1", "C08.1", "C10.2", "C11.2", "C12.5", "C12.6", "D01.2", "D03.2", "D05.1", "D06.1", "D07.1", "D08.1", "D12.1"].includes(id)));
   const throughC = order.filter(id => !id.startsWith("D"));
   assert.deepEqual(reviewAfter(throughC), reviewAfter(order).filter(id => !id.startsWith("D")));
   assert.ok(reviewAfter(order.filter(id => id !== "A11.4")).includes("A11.5"), "La carga no exige los tres avisos de la sala");
@@ -163,6 +163,17 @@ test("Saltar una práctica excluye solo los repasos que la necesitan", () => {
     ["D09.2", "D09.3", "D09.1"], ["D09.3", "D09.4", "D09.2"],
     ["D09.4", "D09.5", "D09.3"], ["D09.4", "D09.6", "D09.3"],
     ["D09.6", "D09.7", "D09.5"],
+    ["D07.6", "D10.1", "D09.7"], ["D09.3", "D10.2", "D09.7"],
+    ["D10.1", "D10.2", "D09.7"], ["D10.2", "D10.3", "D10.1"],
+    ["C08.2", "D10.4", "D10.3"], ["D09.6", "D10.5", "D10.4"],
+    ["D10.5", "D10.6", "D10.4"], ["D10.6", "D10.7", "D10.5"],
+    ["D11.1", "D11.2", "D10.7"], ["D10.7", "D11.3", "D11.2"],
+    ["D02.4", "D11.4", "D11.3"], ["D11.4", "D11.5", "D11.3"],
+    ["D11.5", "D11.6", "D11.4"], ["D11.6", "D11.7", "D11.5"],
+    ["D12.1", "D12.2", "D11.7"], ["D06.3", "D12.2", "D11.7"],
+    ["D12.2", "D12.3", "D11.7"], ["D12.3", "D12.4", "D12.2"],
+    ["D12.4", "D12.5", "D12.3"], ["D12.5", "D12.6", "D12.4"],
+    ["D04.7", "D12.7", "D12.5"], ["D12.6", "D12.7", "D12.5"],
   ]) {
     const reviews = reviewAfter(order.filter(id => id !== missing));
     assert.ok(!reviews.includes(blocked), `${blocked} sin ${missing}`);
@@ -1211,8 +1222,7 @@ test("D08: cada posición de cada rectángulo conserva los límites, las vecinas
   t.diagnostic(finish(/^D08\./));
 });
 
-test("D09: todas las redes y orígenes respetan el orden de descubrimiento, las zonas y el sentido de las vías", t => {
-  const { check, finish } = strategyAudit();
+function stationNetworks() {
   const names = [..."abcd"];
   const links = names.flatMap(a => names.filter(b => a !== b).map(b => a + b));
   const distinct = (row: string[]) => new Set(row).size === row.length;
@@ -1222,21 +1232,28 @@ test("D09: todas las redes y orígenes respetan el orden de descubrimiento, las 
   const exits = (vias: string[], at: string, oneWay: boolean) => vias.flatMap(([a, b]) =>
     a === at ? [b] : !oneWay && b === at ? [a] : []);
   // Enumerar rutas sin repetir estación. A igual longitud se conserva el orden de las vías.
-  function distances(vias: string[], origin: string, oneWay = false) {
+  function shortest(vias: string[], origin: string, oneWay = false) {
     const paths: string[] = [];
     function extend(path: string) {
       paths.push(path);
       for (const next of exits(vias, path.at(-1)!, oneWay)) if (!path.includes(next)) extend(path + next);
     }
     extend(origin);
-    const result = new Map<string, number>();
+    const result = new Map<string, string>();
     for (const path of paths.sort((a, b) => a.length - b.length)) {
       const last = path.at(-1)!;
-      if (!result.has(last)) result.set(last, path.length - 1);
+      if (!result.has(last)) result.set(last, path);
     }
     return result;
   }
-  const both = origins(undirected), arrows = origins(directed);
+  const distances = (vias: string[], origin: string, oneWay = false) =>
+    new Map([...shortest(vias, origin, oneWay)].map(([x, path]) => [x, path.length - 1]));
+  return { names, undirected, directed, both: origins(undirected), arrows: origins(directed), exits, shortest, distances };
+}
+
+test("D09: todas las redes y orígenes respetan el orden de descubrimiento, las zonas y el sentido de las vías", t => {
+  const { check, finish } = strategyAudit();
+  const { names, undirected, both, arrows, exits, distances } = stationNetworks();
   check("D09.1", undirected, vias => Object.fromEntries(names.map(x => [x, exits(vias, x, false)])));
   check("D09.2", both, ({ vias, origen }) => [...distances(vias, origen)].filter(([, n]) => n === 2).map(([x]) => x));
   check("D09.3", both, ({ vias, origen }) => [...distances(vias, origen).keys()]);
@@ -1277,6 +1294,107 @@ test("D07–D09: los ejemplos públicos separan rama y nivel, fila y columna, id
   assert.deepEqual(example("D09.6", line), ["c"]);
   assert.deepEqual(example("D09.7", { origen: "a", vias: line.vias }), []);
   assert.deepEqual(example("D09.7", { origen: "a", vias: [...line.vias, "ca"] }), ["b", "c"]);
+});
+
+test("D10: los caminos simples determinan las capas, el primer mínimo y la ausencia de viaje", t => {
+  const { check, finish } = strategyAudit();
+  const { names, both, directed, shortest, distances } = stationNetworks();
+  const trips = both.flatMap(row => names.map(destino => ({ ...row, destino })));
+  check("D10.1", both, ({ vias, origen }) => {
+    const layers: string[][] = [];
+    for (const [station, depth] of distances(vias, origen)) (layers[depth] ??= []).push(station);
+    return layers;
+  });
+  check("D10.2", both, ({ vias, origen }) => Object.fromEntries(distances(vias, origen)));
+  check("D10.3", trips, ({ vias, origen, destino }) => distances(vias, origen).get(destino) ?? -1);
+  check("D10.4", trips, ({ vias, origen, destino }) => [...(shortest(vias, origen).get(destino) ?? "")]);
+  check("D10.5", directed.map(vias => ({ vias })), ({ vias }) => distances(vias, "a", true).get("d") ?? -1);
+  const times = lists(1, 3, 1, 3);
+  const sum = (row: number[]) => row.reduce((a, b) => a + b, 0);
+  check("D10.6", times.flatMap(a => times.map(b => ({ a, b }))), ({ a, b }) =>
+    sum(a) === sum(b) ? "empate" : sum(a) < sum(b) ? "a" : "b");
+  check("D10.7", lists(1, 3, 2, 2), row => [1, 2, 3, 4, 5].find(n => n > sum(row)) ?? -1);
+  t.diagnostic(finish(/^D10\./));
+});
+
+// En orden de inclusión antes que omisión, sin compartir estado entre ramas.
+function selections(size: number) {
+  return lists(0, 1, size, size).reverse().map(bits => bits.flatMap((bit, i) => bit ? [i] : []));
+}
+
+test("D11: elegir por cierre alcanza el máximo de todas las agendas posibles con y sin pausa", t => {
+  const { check, finish } = strategyAudit();
+  const slots = lists(0, 4, 2, 2).filter(([a, b]) => a < b);
+  const schedules = sequences(slots, 4);
+  const ordered = schedules.filter(row => row.every(([a], i) => !i || row[i - 1][0] <= a));
+  const subsets = [0, 1, 2, 3, 4].map(selections);
+  // Probar cada subconjunto por compatibilidad entre parejas, sin suponer la regla de cierre.
+  const maximum = (row: number[][], gap: number) => Math.max(...subsets[row.length].map(indices =>
+    indices.every(i => indices.every(j => i === j || row[i][1] + gap <= row[j][0] || row[j][1] + gap <= row[i][0]))
+      ? indices.length : 0));
+  check("D11.1", ordered.filter(row => row.length === 2), ([a, b]) => a[1] <= b[0]);
+  check("D11.2", ordered, row => {
+    const chosen: number[][] = [];
+    for (const slot of row) if (chosen.every(([, end]) => end <= slot[0])) chosen.push(slot);
+    return chosen;
+  });
+  check("D11.3", lists(1, 4, 3, 3).filter(([a, b, c]) => a < b && b < c), ([a, b]) =>
+    [1, 2, 3, 4].find(end => end > a && end > b)!);
+  check("D11.4", schedules, row => [...row].sort((a, b) => a[1] - b[1]));
+  check("D11.5", schedules, row => maximum(row, 0));
+  // Elegir por duración y desempatar por llegada puede bloquear dos turnos compatibles.
+  const byDuration = (row: number[][]) => {
+    const chosen: number[][] = [];
+    for (const [a, b] of [...row].sort(([x, y], [u, v]) => (y - x) - (v - u))) {
+      if (chosen.every(([start, end]) => b <= start || end <= a)) chosen.push([a, b]);
+    }
+    return chosen.length;
+  };
+  const examples = logicStrategies.find(entry => entry.id === "D11.5")!.tests;
+  assert.ok(examples.some(item => byDuration(item.input as number[][]) < Number(item.expected)));
+  const starts = lists(0, 4, 0, 3);
+  const changes = lists(0, 4, 2, 2).filter(([a, b]) => a >= b)
+    .flatMap(([antes, ahora]) => starts.map(inicios => ({ antes, ahora, inicios })));
+  check("D11.6", changes, ({ antes, ahora, inicios }) => inicios.filter(h => h >= ahora && h < antes));
+  check("D11.7", schedules, row => maximum(row, 1));
+  t.diagnostic(finish(/^D11\./));
+});
+
+test("D12: cada selección conserva sus posiciones y solo se corta en el primer exceso", t => {
+  const { check, finish } = strategyAudit();
+  const counts = [0, 1, 2, 3];
+  const choices = counts.flatMap(indice => selections(indice).map(elegidos => ({ indice, elegidos })));
+  check("D12.1", choices, ({ indice, elegidos }) => [[...elegidos, indice], elegidos]);
+  check("D12.2", counts, selections);
+  check("D12.3", counts, selections);
+  check("D12.4", lists(0, 4, 2, 2).map(([personas, plazas]) => ({ personas, plazas })),
+    ({ personas, plazas }) => selections(personas).filter(row => row.length === plazas));
+  const loads = lists(1, 3, 0, 4).flatMap(pesos => [0, 1, 2, 3, 4, 5].map(meta => ({ pesos, meta })));
+  const total = (values: number[], indices: number[]) => indices.reduce((sum, i) => sum + values[i], 0);
+  check("D12.5", loads, ({ pesos, meta }) => selections(pesos.length).filter(row => total(pesos, row) === meta));
+  // Con pesos positivos, quitar la última elección de un primer exceso deja un peso permitido.
+  check("D12.6", loads, ({ pesos, meta }) => selections(pesos.length).filter(row =>
+    total(pesos, row) > meta && total(pesos, row.slice(0, -1)) <= meta));
+  check("D12.7", lists(-2, 2, 0, 4), values => selections(values.length).filter(row => row.length && !total(values, row)));
+  t.diagnostic(finish(/^D12\./));
+});
+
+test("D10–D12: los ejemplos visibles distinguen empates, intercambios y decisiones reversibles", () => {
+  const trip = { origen: "a", destino: "d", vias: ["ac", "ab", "bd", "cd"] };
+  assert.equal(example("D10.3", { ...trip, vias: [], destino: "a" }), 0);
+  assert.equal(example("D10.3", { ...trip, vias: [] }), -1);
+  assert.deepEqual(example("D10.4", trip), ["a", "c", "d"]);
+  assert.deepEqual(example("D10.4", { ...trip, vias: ["ab", "ac", "bd", "cd"] }), ["a", "b", "d"]);
+  assert.equal(example("D10.6", { a: [3], b: [1, 1] }), "b");
+  const agenda = [[0, 4], [1, 2], [2, 3]];
+  assert.deepEqual(example("D11.2", agenda), [[0, 4]]);
+  assert.equal(example("D11.5", agenda), 2);
+  assert.equal(example("D11.7", [[0, 1], [1, 2]]), 1);
+  assert.equal(example("D11.7", [[0, 1], [2, 3]]), 2);
+  for (const id of ["D12.2", "D12.3"]) assert.deepEqual(example(id, 2), [[0, 1], [0], [1], []]);
+  assert.deepEqual(example("D12.6", { pesos: [2, 1], meta: 2 }), [[0, 1]]);
+  assert.deepEqual(example("D12.6", { pesos: [2, 1], meta: 1 }), [[0]]);
+  assert.deepEqual(example("D12.7", [2, -2]), [[0, 1]]);
 });
 
 test("Las dos soluciones pasan, la plantilla se ejecuta y un error plausible falla por salida o concepto", () => {
