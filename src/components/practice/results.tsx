@@ -49,7 +49,8 @@ export const Results = memo(function Results({ result, request, codeChanged = fa
   const firstFailure = visible.find(test => !test.passed);
   const hidden = result?.status === "ERROR" ? [] : result?.results.filter(test => !test.visible) ?? [];
   const singleProgram = runtimeMode === "PROGRAM" && result?.mode !== "tests" && visible.length === 1 && !visible[0].expectedFiles?.length && !visible[0].actualFiles?.length;
-  const output = singleProgram && visible[0].passed ? visible[0].output ?? String(visible[0].actual ?? "") : undefined;
+  const showOutputOnly = singleProgram && (visible[0].passed || visible[0].counterexample !== undefined);
+  const output = showOutputOnly ? visible[0].output ?? String(visible[0].actual ?? "") : undefined;
   const programOutput = summary && output !== undefined && <div>
     <h3 className="text-xs font-medium text-muted-foreground">Salida de tu programa</h3>
     <pre className="mt-2 max-h-24 overflow-auto font-mono text-sm">{output.length ? output : "(el programa no mostró nada)"}</pre>
@@ -90,7 +91,7 @@ export const Results = memo(function Results({ result, request, codeChanged = fa
       </div>
       {summary && result && <>
           {result.status !== "PASSED" && programOutput && <div className="mt-4">{programOutput}</div>}
-          <div className="mt-4 flex flex-col gap-2">{visible.filter(test => !singleProgram || !test.passed).map((test, visibleIndex) => {
+          <div className="mt-4 flex flex-col gap-2">{!showOutputOnly && visible.map((test, visibleIndex) => {
             const asText = runtimeMode === "PROGRAM";
             const plain = (value: Json | undefined) => String(value ?? "");
             const feedback = !test.passed && test !== firstFailure

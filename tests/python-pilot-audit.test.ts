@@ -16,6 +16,7 @@ import { logicSequences } from "../prisma/python-logic-sequences";
 import { logicState } from "../prisma/python-logic-state";
 import { logicStrategies } from "../prisma/python-logic-strategies";
 import type { TrainingChallenge } from "../prisma/python-training";
+import { counterexamples } from "../prisma/python-training-counterexamples";
 import { trainingBank } from "../prisma/python-training-expansion";
 import { thirdExpansion, thirdVariants } from "../prisma/python-training-third";
 import { conceptMessages, satisfiesConcept } from "../src/lib/concept-validation";
@@ -1778,6 +1779,53 @@ test("E4 · las dos correcciones conservan los aciertos en los cuatro retos de d
     item => "oferta" in item ? { precio: item.oferta, especial: true } : { precio: item.normal, especial: false });
   checkSolutions(checks);
   t.diagnostic(`${checks.reduce((n, entry) => n + entry.tests.length, 0)} combinaciones de ficha y entrada`);
+});
+
+test("E4.2 · solo se acepta una propuesta del dominio que separe las dos reglas", t => {
+  const [words, visits] = counterexamples;
+  for (const entry of [words, visits]) {
+    const [item] = entry.tests;
+    assert.equal(entry.tests.length, 1);
+    assert.ok(item.visible && item.input === "" && typeof item.expected === "string" && item.counterexample);
+    const check = (stdout: string) => judgeProgram({ stdout, stderr: "", code: 0 }, { ...item, order: 0 });
+    const alphabet = entry === words ? ["a", "b", "-"] : ["a", "b", "c"];
+    let valid = 0, accepted = 0;
+    // Incluye el vacío, los extremos prohibidos y una longitud más de la permitida.
+    for (const row of sequences(alphabet, entry === words ? 7 : 6)) {
+      const text = row.join("");
+      const result = check(text + "\r\n");
+      const allowed = row.length > 0 && (entry === words
+        ? row.length <= 6 && row[0] !== "-" && row.at(-1) !== "-" : row.length <= 5);
+      let reference = 0, defective = 0;
+      if (entry === words) {
+        reference = (text.match(/[ab]+/g) ?? []).length;
+        defective = 1 + row.filter(c => c === "-").length;
+      } else {
+        reference = row.filter((c, i) => row.indexOf(c) < i).length;
+        defective = text.length - text.replace(/(.)\1+/g, "$1").length;
+      }
+      assert.deepEqual(result.counterexample, allowed ? { reference, defective } : null, text);
+      assert.equal(result.passed, allowed && reference !== defective, text);
+      if (allowed) valid++;
+      if (result.passed) accepted++;
+    }
+    assert.deepEqual([accepted, valid], entry === words ? [108, 486] : [228, 363]);
+    t.diagnostic(`${entry.id}: ${accepted} contraejemplos de ${valid} entradas válidas`);
+    const witness = entry === words ? "a--b" : "aba";
+    assert.equal(check(witness + "  \n\n").passed, true, "normalización de PROGRAM");
+    for (const invalid of [" " + witness, witness + "x", "a b", "á", witness + "\n" + witness, item.expected]) {
+      const result = check(invalid);
+      assert.equal(result.counterexample, null);
+      assert.equal(result.passed, false);
+    }
+    const output = { stdout: witness, stderr: "privado", code: 0 };
+    const hidden = { ...item, order: 0, visible: false };
+    assert.deepEqual(judgeProgram(output, hidden), { index: 1, visible: false, status: "passed", passed: true });
+    for (const failure of [{ code: 1 }, { signal: "SIGTERM" }, { status: "TO" }]) {
+      const result = judgeProgram({ ...output, ...failure }, hidden);
+      assert.deepEqual(result, { index: 1, visible: false, passed: false, status: "status" in failure ? "timeout" : "runtime" });
+    }
+  }
 });
 
 test("Las dos soluciones pasan, la plantilla se ejecuta y un error plausible falla por salida o concepto", () => {

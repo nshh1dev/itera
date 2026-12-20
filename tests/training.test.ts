@@ -16,15 +16,15 @@ function visit(challengeId: string, outcome?: Practice["outcome"]): Practice {
 
 const all = logicSlugs.map(slug => ({ slug, solved: true }));
 
-test("E2 · 120 retos exclusivos y doce variantes con antecedentes en la edición activa", () => {
+test("E2–E4 · 122 retos exclusivos y doce variantes con antecedentes en la edición activa", () => {
   assert.deepEqual(levels.map(level => trainingPilot.filter(item => item.level === level).length), [5, 5, 5, 5]);
   assert.deepEqual(levels.map(level => trainingExpansion.filter(item => item.level === level).length), [7, 9, 8, 6]);
   assert.deepEqual(levels.map(level => secondExpansion.filter(item => item.level === level).length), [4, 9, 11, 6]);
   assert.deepEqual(levels.map(level => thirdExpansion.filter(item => item.level === level).length), [4, 12, 16, 8]);
   assert.deepEqual(levels.map(level => trainingVariants.filter(item => item.level === level).length), [3, 3, 3, 3]);
   const bases = trainingBank.filter(item => !("baseId" in item));
-  assert.deepEqual(levels.map(level => bases.filter(item => item.level === level).length), [20, 35, 40, 25]);
-  assert.equal(trainingBank.length, 132);
+  assert.deepEqual(levels.map(level => bases.filter(item => item.level === level).length), [20, 35, 42, 25]);
+  assert.equal(trainingBank.length, 134);
   assert.equal(new Set(trainingBank.map(item => item.title)).size, trainingBank.length);
   assert.equal(new Set(trainingBank.map(item => item.id)).size, trainingBank.length);
   assert.equal(new Set(trainingBank.map(item => item.family + "/" + item.variant)).size, trainingBank.length);
@@ -42,12 +42,17 @@ test("E2 · 120 retos exclusivos y doce variantes con antecedentes en la edició
   assert.deepEqual(eligibleChallenges(trainingBank, all.map(row => ({ ...row, solved: false }))), []);
 });
 
-test("E4 · cada nivel ofrece tres formas de razonar y cada variante conserva su propia consigna", () => {
+test("E4 · solo las dos fichas con comparación privada ofrecen buscar un contraejemplo", () => {
   const batch = trainingBank.filter(item => item.approach);
   for (const level of levels) {
     const modes = batch.filter(item => item.level === level).map(item => item.approach?.mode);
-    assert.deepEqual(new Set(modes), new Set(["Completar", "Depurar", "Resolver"]), level);
+    const expected = new Set(["Completar", "Depurar", "Resolver"]);
+    if (level === "INTERMEDIATE") expected.add("Buscar un contraejemplo");
+    assert.deepEqual(new Set(modes), expected, level);
   }
+  const searches = trainingBank.filter(item => item.tests.some(test => test.counterexample));
+  assert.deepEqual(searches.map(item => item.id), ["T121", "T122"]);
+  assert.deepEqual(batch.filter(item => item.approach?.mode === "Buscar un contraejemplo"), searches);
   assert.equal(new Set(batch.map(item => item.approach?.prompt.trim())).size, batch.length);
   const [books, visits] = bank("T69", "T69-visitas");
   assert.equal(books.approach?.mode, "Resolver");

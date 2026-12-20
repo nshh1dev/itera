@@ -51,6 +51,7 @@ function Workshop({ item }: { item: Item }) {
   const fontSize = Number.isFinite(layout?.fontSize) ? Math.max(12, Math.min(22, layout.fontSize)) : 16;
   const [panel, setPanel] = useState<"task" | "code">("task");
   const blocked = moving || execution.busy || recovery.pending;
+  const counterexample = item.approach?.mode === "Buscar un contraejemplo";
 
   function edit(value: string) {
     if (value.length > 30000) { setError("El código admite hasta 30 000 caracteres."); return; }
@@ -130,7 +131,7 @@ function Workshop({ item }: { item: Item }) {
         {item.approach && <p className="mt-3 text-sm leading-6">
           <strong>{item.approach.mode}.</strong> {item.approach.prompt}
         </p>}
-        <Examples examples={item.examples} runtimeMode={item.runtimeMode} readableJson />
+        {!counterexample && <Examples examples={item.examples} runtimeMode={item.runtimeMode} readableJson />}
         <div className="mt-5 space-y-4 border-t border-border pt-4 text-sm leading-6">
           <details><summary className="cursor-pointer font-bold">Antes de resolver</summary><p>{item.theory}</p></details>
           {item.hints.slice(0, hints).map((hint, i) => <p key={hint}>Pista {i + 1} · {hint}</p>)}
@@ -163,7 +164,7 @@ function Workshop({ item }: { item: Item }) {
               readOnly={moving || recovery.pending} onChange={edit} onRun={() => move("examples")} onSubmit={() => move("submit")} />}
         </div>
         <div className="flex flex-wrap justify-end gap-2 bg-surface p-3">
-          <Button variant="outline" disabled={blocked} onClick={() => move("examples")}>Ejecutar ejemplos</Button>
+          <Button variant="outline" disabled={blocked} onClick={() => move("examples")}>{counterexample ? "Probar propuesta" : "Ejecutar ejemplos"}</Button>
           <Button disabled={blocked} onClick={() => move("submit")}>Comprobar solución</Button>
         </div>
         <Results result={execution.result} request={execution.request} codeChanged={execution.request?.code !== code}

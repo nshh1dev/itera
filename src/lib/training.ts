@@ -7,7 +7,7 @@ type Candidate = {
   grade: number; level: Level; requires: string[];
 };
 export type TrainingApproach = {
-  mode: "Resolver" | "Completar" | "Depurar";
+  mode: "Resolver" | "Completar" | "Depurar" | "Buscar un contraejemplo";
   prompt: string;
 };
 export type Adjustment = "auto" | "easier" | "harder";
