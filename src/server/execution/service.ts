@@ -1,6 +1,7 @@
 import "server-only";
 import { savedPracticeCase } from "@/lib/practice-case";
 import { db } from "@/server/db";
+import type { Prisma } from "@/generated/prisma/client";
 import { judge, judgeOwnTests, judgeProgram, judgeProject } from "./judge";
 import { availableRuntime, runCode, RunnerUnavailable } from "./piston";
 import type { Json, Language, RuntimeMode, TestResult } from "@/lib/types";
@@ -10,6 +11,17 @@ import { reportOperationalFailure, type OperationalPhase } from "@/server/operat
 import { validateExpectedProjectFiles, validateProjectDefinition, validateProjectPersistence, validateProjectSnapshot } from "@/lib/project";
 
 export const interrupted = { status: "ERROR" as const, message: "La evaluación se interrumpió. No cuenta como un resultado incorrecto; puedes volver a intentarlo." };
+
+// Ambas modalidades reservan bajo el mismo bloqueo, antes de llamar a Piston.
+export async function executionBusy(tx: Prisma.TransactionClient, userId: string) {
+  const active = await tx.submission.count({ where: { status: "RUNNING" } });
+  const training = await tx.trainingAttempt.findMany({
+    where: { status: "RUNNING", createdAt: { gt: new Date(Date.now() - minimumSubmissionBudgetMs) } },
+    select: { session: { select: { userId: true } } },
+  });
+  return active + training.length >= 4 || training.some(row => row.session.userId === userId) ||
+    await tx.submission.count({ where: { userId, status: "RUNNING" } }) > 0;
+}
 
 export async function evaluateSubmission(id: string) {
   const submission = await db.submission.findUnique({ where: { id }, include: { variant: { include: { tests: { orderBy: { order: "asc" } }, version: { select: { exerciseId: true, runtimeMode: true, conceptRule: true } } } } } }).catch(error => {

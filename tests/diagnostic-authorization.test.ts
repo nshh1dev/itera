@@ -87,6 +87,10 @@ test("diagnósticos: lectura, borradores, finalización y ejecución respetan al
     requireUser: async () => { if (!user) throw new Error("sin sesión"); return user; },
     after: (callback: unknown) => { scheduled.push(callback); },
     availableRuntime: async () => { runtimeCalls++; },
+    executionBusy: async (tx: typeof db, userId: string) => {
+      assert.equal(userId, user?.id);
+      return await tx.submission.count() > 0;
+    },
   };
   // Solo dobles en fronteras: página, acciones y endpoint se importan del código
   // real. No se conecta Prisma, no se ejecuta código ni se inicia Next/Piston.
@@ -99,6 +103,7 @@ test("diagnósticos: lectura, borradores, finalización y ejecución respetan al
           "./auth": "auth", "@/server/auth": "auth", "./db": "db", "@/server/db": "db", "next/cache": "cache",
           "next/server": "server", "next/navigation": "navigation", "@/server/execution/piston": "piston",
           "@/server/execution/service": "service", "@/server/learning": "learning",
+          "@/server/execution/training": "training",
           "next/link": "components", "@/components/diagnostic-workspace": "components", "@/components/starting-point": "components", "@/components/ui/button": "components",
         };
         if (replacements[specifier]) return { url: `itera-diagnostic-test:${replacements[specifier]}`, shortCircuit: true };
@@ -114,7 +119,8 @@ test("diagnósticos: lectura, borradores, finalización y ejecución respetan al
         server: "export const {NextResponse, after} = state;",
         navigation: "export function notFound() { throw new Error('no encontrado'); }",
         piston: "export const {availableRuntime} = state; export class RunnerUnavailable extends Error {}",
-        service: "export async function expireInterruptedSubmissions() {} export async function evaluateSubmission() { throw new Error('evaluación inesperada'); }",
+        service: "export const {executionBusy} = state; export async function expireInterruptedSubmissions() {} export async function evaluateSubmission() { throw new Error('evaluación inesperada'); }",
+        training: "export function startTrainingAttempt() { throw new Error('El diagnóstico no debe ejecutar un entrenamiento'); }",
         learning: "export async function getLearningSummary() { return {}; }",
         components: "export default function Component() { return null; } export const DiagnosticWorkspace = Component, StartingPoint = Component, Button = Component;",
       };
@@ -213,6 +219,11 @@ test("diagnósticos: lectura, borradores, finalización y ejecución respetan al
       assert.equal(scheduled.length, 0);
       closeDuringReservation = false;
       finishedAt = null;
+      running = 1;
+      assert.equal((await execute()).status, 429);
+      assert.equal(writes, before);
+      assert.equal(scheduled.length, 0);
+      running = 0;
       itemChecks = 0;
       const response = await execute({ userId: "cuenta-b" });
       assert.equal(response.status, 202);

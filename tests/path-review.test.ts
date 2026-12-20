@@ -57,6 +57,11 @@ test("el cierre de ruta depende del catálogo del usuario y lenguaje, sin escrib
   globals[key] = {
     db: { learningPath: { findUnique: async () => ({ slug: pathSlug, title: "Desde cero", description: "Descripción", items: [...modules[0].slugs.map(exerciseId => ({ exerciseId }))] }) } },
     currentUser: async () => user,
+    trainingLabel: async (userId: string) => {
+      assert.equal(userId, user?.id);
+      return null;
+    },
+    openTraining: () => { throw new Error("Renderizar una ruta no debe iniciar un reto"); },
     getCatalog: async (userId: string | undefined, language: Language) => {
       reads++;
       assert.equal(userId, user?.id);
@@ -66,6 +71,8 @@ test("el cierre de ruta depende del catálogo del usuario y lenguaje, sin escrib
   const hooks = registerHooks({
     resolve(specifier, context, next) {
       if (decodeURI(context.parentURL ?? "").replaceAll("\\", "/").includes("/rutas/[slug]/page.tsx")) {
+        if (specifier === "@/server/training") return { url: "itera-path-review:trainingLabel", shortCircuit: true };
+        if (specifier === "@/server/training-actions") return { url: "itera-path-review:openTraining", shortCircuit: true };
         const name = specifier === "@/server/db" ? "db" : specifier === "@/server/auth" ? "currentUser" : specifier === "@/server/catalog" ? "getCatalog" : null;
         if (name) return { url: `itera-path-review:${name}`, shortCircuit: true };
       }

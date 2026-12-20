@@ -56,7 +56,41 @@ model User {
   helpUsage     HelpUsage[]
   auditLogs     AuditLog[]
   practiceContexts PracticeContext[]
+  trainingSessions TrainingSession[]
   accountActionLimit AccountActionLimit?
+}
+
+model TrainingSession {
+  id          String   @id @default(cuid())
+  userId      String
+  challengeId String
+  version     Int
+  edition     String
+  // Solo la instancia actual lleva true. Las anteriores conservan su borrador.
+  current     Boolean?
+  code        String
+  revision    Int      @default(1)
+  review      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  solvedAt    DateTime?
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attempts    TrainingAttempt[]
+  @@unique([userId, current])
+  @@index([userId, createdAt])
+}
+
+model TrainingAttempt {
+  id             String           @id @default(cuid())
+  sessionId      String
+  idempotencyKey String
+  code           String
+  mode           String
+  status         SubmissionStatus @default(RUNNING)
+  results        Json?
+  createdAt      DateTime         @default(now())
+  session        TrainingSession  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  @@unique([sessionId, idempotencyKey])
+  @@index([status, createdAt])
 }
 
 model AccountActionLimit {

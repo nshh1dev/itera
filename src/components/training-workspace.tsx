@@ -1,0 +1,170 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { levelNames, type ExecutionResult, type Level, type RuntimeMode } from "@/lib/types";
+import type { Adjustment } from "@/lib/training";
+import { nextTraining, saveTraining, trainingSolution } from "@/server/training-actions";
+import { Button } from "./ui/button";
+import { Statement } from "./practice/statement";
+import { Examples, type PublicExample } from "./practice/examples";
+import { Results } from "./practice/results";
+import { DraftRecovery } from "./practice/draft-recovery";
+import { useDraftRecovery } from "./practice/use-draft-recovery";
+import { useExecution } from "./practice/use-execution";
+
+const CodeEditor = dynamic(() => import("./practice/code-editor"), { ssr: false });
+const subscribe = () => () => {};
+type Item = {
+  id: string; userId: string; code: string; revision: number; review: boolean; backHref: string;
+  title: string; level: Level; task: string; theory: string; runtimeMode: RuntimeMode;
+  hints: string[]; commonError: string; examples: PublicExample[]; result: ExecutionResult | null;
+};
+
+export function TrainingWorkspace({ item }: { item: Item }) {
+  const ready = useSyncExternalStore(subscribe, () => true, () => false);
+  return ready ? <Workshop item={item} /> : <p className="p-5">Preparando tu reto…</p>;
+}
+
+function Workshop({ item }: { item: Item }) {
+  const router = useRouter();
+  const key = `itera:training:${item.userId}:${item.id}`;
+  const execution = useExecution({ key: key + ":execution", variantId: "training-" + item.id, initialResult: item.result });
+  const recovery = useDraftRecovery(key, { code: item.code, revision: item.revision });
+  const [code, setCode] = useState(recovery.initialCode);
+  const latest = useRef(code);
+  const remote = useRef({ code: item.code, revision: item.revision });
+  const [revision, setRevision] = useState(item.revision);
+  const saving = useRef<Promise<boolean> | null>(null);
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState(code === item.code);
+  const [moving, transition] = useTransition();
+  const [solution, setSolution] = useState<Awaited<ReturnType<typeof trainingSolution>>>(null);
+  const [hints, setHints] = useState(0);
+  const [layout] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("itera:workspace") ?? "null"); }
+    catch { return null; }
+  });
+  const [simple, setSimple] = useState(layout?.simple === true);
+  const fontSize = Number.isFinite(layout?.fontSize) ? Math.max(12, Math.min(22, layout.fontSize)) : 16;
+  const [panel, setPanel] = useState<"task" | "code">("task");
+  const blocked = moving || execution.busy || recovery.pending;
+
+  function edit(value: string) {
+    if (value.length > 30000) { setError("El código admite hasta 30 000 caracteres."); return; }
+    latest.current = value;
+    setCode(value);
+    setSaved(value === remote.current.code);
+    recovery.persist(value, remote.current.revision, remote.current.code);
+  }
+
+  async function save(): Promise<boolean> {
+    if (recovery.pending) return false;
+    if (saving.current) return await saving.current && save();
+    const snapshot = latest.current;
+    if (snapshot === remote.current.code) return true;
+    saving.current = (async () => {
+      try {
+        const next = await saveTraining({ variantId: item.id, code: snapshot, revision: remote.current.revision });
+        if (!next) { setError("El reto cambió en otra ventana. Recarga para comparar las copias."); return false; }
+        remote.current = { code: snapshot, revision: next };
+        setRevision(next);
+        recovery.persist(latest.current, next, snapshot);
+        setSaved(latest.current === snapshot);
+        return true;
+      } catch {
+        setError("No se pudo guardar en la cuenta. Conserva tu código y vuelve a intentarlo.");
+        return false;
+      }
+    })();
+    try { return await saving.current; } finally { saving.current = null; }
+  }
+
+  useEffect(() => {
+    const timer = setTimeout(() => { void save(); }, 800);
+    return () => clearTimeout(timer);
+    // La escritura se programa al editar o resolver un conflicto.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code, recovery.pending]);
+
+  function move(action: Adjustment | "end" | "submit" | "examples") {
+    if (blocked) return;
+    setError("");
+    transition(async () => {
+      if (!await save()) return;
+      if (action === "end") { router.push(item.backHref); return; }
+      if (action === "examples" || action === "submit") {
+        if (!code.trim()) { setError("Escribe código antes de ejecutar."); return; }
+        execution.start(code, action);
+        return;
+      }
+      try {
+        const response = await nextTraining(item.id, action);
+        if (response.error) setError(response.error);
+        else router.refresh();
+      } catch { setError("No se pudo cambiar de reto. Recarga para comprobar el reto actual."); }
+    });
+  }
+
+  return <main id="main-content" className="min-h-dvh">
+    <header className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+      <Button size="sm" variant="ghost" disabled={blocked} onClick={() => move("end")}>Terminar</Button>
+      <span className="mr-auto text-sm font-bold">Entrenamiento · {levelNames[item.level]}{item.review && " · Repaso"}</span>
+      <div className="flex flex-wrap gap-1">
+        <Button size="sm" variant="ghost" disabled={blocked} onClick={() => move("easier")}>Más fácil</Button>
+        <Button size="sm" variant="ghost" disabled={blocked} onClick={() => move("harder")}>Más difícil</Button>
+        <Button size="sm" variant="outline" disabled={blocked} onClick={() => move("auto")}>Otro reto</Button>
+      </div>
+    </header>
+    {error && <p className="px-5 py-2 text-sm text-primary-text" role="alert">{error}</p>}
+    <div className="flex gap-1 p-2 min-[1200px]:hidden">
+      <Button variant="segment" aria-pressed={panel === "task"} onClick={() => setPanel("task")}>Enunciado</Button>
+      <Button variant="segment" aria-pressed={panel === "code"} onClick={() => setPanel("code")}>Código y resultados</Button>
+    </div>
+    <div className="grid min-[1200px]:grid-cols-[36%_1fr]">
+      <section className={`min-w-0 border-r border-border px-5 py-5 lg:px-7 ${panel === "task" ? "" : "max-[1199px]:hidden"}`}>
+        <h1 className="section-title">{item.title}</h1>
+        <Statement text={item.task} inlineCode />
+        <Examples examples={item.examples} runtimeMode={item.runtimeMode} readableJson />
+        <div className="mt-5 space-y-4 border-t border-border pt-4 text-sm leading-6">
+          <details><summary className="cursor-pointer font-bold">Antes de resolver</summary><p>{item.theory}</p></details>
+          {item.hints.slice(0, hints).map((hint, i) => <p key={hint}>Pista {i + 1} · {hint}</p>)}
+          {hints < 3 ? <Button size="sm" variant="outline" onClick={() => setHints(hints + 1)}>Ver pista {hints + 1}</Button> : <p>{item.commonError}</p>}
+          {solution ? <div className="space-y-3"><pre className="overflow-auto bg-editor-background p-3">{solution.code}</pre>
+            <p>{solution.explanation}</p><p className="font-bold">{solution.question}</p></div>
+            : <Button size="sm" variant="ghost" onClick={async () => {
+              try { setSolution(await trainingSolution(item.id)); } catch { setError("No se pudo consultar la solución."); }
+            }}>Ver solución explicada</Button>}
+        </div>
+      </section>
+      <section className={`min-w-0 ${panel === "code" ? "" : "max-[1199px]:hidden"}`} aria-label="Código y resultados">
+        <div className="flex flex-wrap items-center gap-2 bg-surface px-4 py-1 text-sm">
+          <strong>Python</strong>
+          <span className="mr-auto text-xs text-muted-foreground" role="status">{saved ? "Reto guardado" : "Pendiente de guardar"}</span>
+          <Button variant="ghost" size="sm" aria-pressed={simple} onClick={() => setSimple(!simple)}>Editor sencillo</Button>
+        </div>
+        <DraftRecovery pending={recovery.pending} copies={recovery.copies} current={{ code, revision, source: "local" }}
+          onChoose={copy => { recovery.resolve(copy, { code, revision }, remote.current.code); edit(copy.code); }} />
+        {recovery.error && <p role="alert">{recovery.error}</p>}
+        <div className="h-[48dvh] min-h-52 bg-editor-background">
+          {simple ? <textarea aria-label="Código del reto" value={code} readOnly={moving || recovery.pending}
+            className="h-full w-full resize-none bg-editor-background p-4 font-mono leading-7 focus-visible:-outline-offset-2"
+            style={{ fontSize }} onChange={e => edit(e.target.value)} onKeyDown={e => {
+              if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && !e.nativeEvent.isComposing) {
+                e.preventDefault(); if (!e.repeat) move(e.shiftKey ? "submit" : "examples");
+              }
+            }} spellCheck={false} /> :
+            <CodeEditor code={code} language="python" fontSize={fontSize} autocomplete={layout?.autocomplete !== false}
+              readOnly={moving || recovery.pending} onChange={edit} onRun={() => move("examples")} onSubmit={() => move("submit")} />}
+        </div>
+        <div className="flex flex-wrap justify-end gap-2 bg-surface p-3">
+          <Button variant="outline" disabled={blocked} onClick={() => move("examples")}>Ejecutar ejemplos</Button>
+          <Button disabled={blocked} onClick={() => move("submit")}>Comprobar solución</Button>
+        </div>
+        <Results result={execution.result} request={execution.request} codeChanged={execution.request?.code !== code}
+          busy={execution.busy} error={execution.error} notice={execution.storageError} runtimeMode={item.runtimeMode} />
+      </section>
+    </div>
+  </main>;
+}
