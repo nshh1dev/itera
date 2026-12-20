@@ -146,6 +146,7 @@ test("L8: una base nueva solo recibe las 295 actividades de lógica en el orden 
   const { db, rows, paths } = memoryDatabase();
   rows().length = 0;
   assert.equal(await prepareLogicEdition(db), 295);
+  await assert.rejects(preparePythonCatalog(db), /preparada o activa/);
   assert.equal(await prepareLogicEdition(db), 0);
   assert.equal(paths.size, 0);
   assert.ok(rows().every(row => !row.published && !row.versions[0].published));

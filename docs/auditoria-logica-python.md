@@ -17,7 +17,7 @@ importa el catálogo. Si ya lo generaste con el build, pasa directamente a la
 auditoría.
 
 ```sh
-npm run content:audit -- --python
+npm run content:audit -- --legacy
 node --import tsx --test tests/python-*audit.test.ts tests/concept-validation.test.ts
 ```
 

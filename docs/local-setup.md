@@ -158,9 +158,9 @@ sin mostrar credenciales. Si necesitas investigar PostgreSQL, consulta
 | `npm run db:seed:users -- --apply` | Perfiles ficticios para el catálogo histórico; no usar en la edición de lógica. |
 | `npm run db:studio` | Inspección local mediante Prisma Studio. |
 | `npm run content:python` | Validar las fuentes de Python; `-- --apply` valida en Piston y activa. |
-| `npm run content:revisions` | Compatibilidad con las revisiones históricas. No usar para preparar la edición de lógica. |
+| `npm run content:revisions` | Vista previa de lógica. Por compatibilidad, `-- --apply` en este comando solo prepara borradores; no publica. |
 | `npm run content:paths` / `npm run content:metadata` | Navegación y metadatos del catálogo histórico. |
-| `npm run content:audit` | Auditar el catálogo y sus reglas conceptuales. |
+| `npm run content:audit` | Auditar las 295 actividades de lógica. `-- --legacy` revisa las 224 históricas y `-- --shared` las 176 compartidas. |
 | `npm run doctor` | Estado de dependencias locales. |
 | `npm run lint` / `npm run typecheck` | Calidad estática. |
 | `npm test` | Evaluador, validación y referencias editoriales. |
