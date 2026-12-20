@@ -1,10 +1,10 @@
 # Itera · Plan de lógica de programación y práctica continua
 
-**Plan unificado · 19 de diciembre de 2026 · Revisión 22**
+**Plan unificado · 19 de diciembre de 2026 · Revisión 23**
 
 **Itera enseña lógica de programación.** Las cuatro rutas usan Python para resolver problemas paso a paso. Con «Un reto más» se podrá seguir practicando lo aprendido durante el recorrido y después de terminarlo.
 
-**Siguiente entrega · L6.3. Ve un paso más allá.** Recuperar [los turnos y las llamadas pendientes](#l62--tramos-turnos-y-llamadas-pendientes) al recorrer una jerarquía por ramas o por niveles. Después, delimitar los vecinos de una celda y seguir conexiones sin repetir visitas (D07–D09). El [ensayo de transición](#ensayo-l2-con-datos-ficticios) mantiene vigente el [recorrido publicado de 224 actividades y 57 módulos](recorrido-python.md).
+**Siguiente entrega · L6.4. Ve un paso más allá.** Retomar [las visitas por niveles y el alcance](#l63--jerarquías-cuadrículas-y-conexiones) para buscar un camino con el menor número de pasos. Después, poner a prueba una elección local y deshacer una decisión antes de explorar otra (D10–D12). El [ensayo de transición](#ensayo-l2-con-datos-ficticios) mantiene vigente el [recorrido publicado de 224 actividades y 57 módulos](recorrido-python.md).
 
 **Guía de lectura**
 
@@ -19,7 +19,6 @@ Las filas indican el orden de trabajo. Los números identifican mejoras del tall
 
 | Fase | Entrega pendiente | Qué debe poder comprobarse al cerrarla |
 | --- | --- | --- |
-| L6.3 | **Ve un paso más allá · D07–D09.** Jerarquías, cuadrículas y conexiones. | Delimitar vecinos, evitar visitas repetidas y distinguir conexiones con dirección. |
 | L6.4 | **Ve un paso más allá · D10–D12.** Caminos, decisiones locales y exploración. | Distinguir llegar de minimizar pasos, refutar una elección local y deshacer una decisión antes de probar otra. |
 | L6.5 | **Ve un paso más allá · D13–D14.** Subproblemas repetidos y expedición de rescate. | Distinguir alcance, distancia y número de rutas. Revisar en los 14 bloques el problema pequeño, la alternativa y el contraejemplo de cada estrategia. |
 | L7 | **Integración.** Revisar el conjunto completo, requisitos, instalación, activación, cobertura y archivo en pruebas. | Instalación limpia y actualización simulada coherentes. Sin referencias activas al lote retirado, mezcla de ediciones ni exposición de datos privados. Revisar simulaciones de selección para alumnos con recorridos distintos. |
@@ -678,10 +677,46 @@ Las [21 fichas de D04–D06](../prisma/python-logic-strategies.ts) mantienen la 
 | Decisión | Primera explicación y práctica con apoyo | Construcción propia | Recuperación |
 | --- | --- | --- | --- |
 | Reutilizar sumas y justificar descartes | D04.1–3 separan trabajo, marcas y resta. D04.5–6 distinguen ancho y límite. | D04.4 y D04.7 | D06.4 retoma los primeros n datos. D11 volverá a preguntar cuándo se puede descartar una alternativa. |
-| Elegir qué sale y qué queda | D05.1–4 aíslan los extremos. D05.5 recupera las copias. | D05.6–7 | D06.2–3 recuperan la pila. D07 y D09 retomarán la cola. |
-| Reducir y combinar respuestas | D06.1–3 separan parada, espera y retorno. D06.6 cambia el tamaño del paso. | D06.4–5 y D06.7 | En D07 habrá que retomar el recuento después de cada rama y distinguirlo del recorrido por niveles. |
+| Elegir qué sale y qué queda | D05.1–4 aíslan los extremos. D05.5 recupera las copias. | D05.6–7 | D06.2–3 recuperan la pila. D07.6 y D09.3 retoman la cola. |
+| Reducir y combinar respuestas | D06.1–3 separan parada, espera y retorno. D06.6 cambia el tamaño del paso. | D06.4–5 y D06.7 | D07.3–5 retoman la respuesta de cada rama antes de pasar al recorrido por niveles. |
 
 **Repaso y límites.** Terminar A–C sigue dejando D fuera del repaso. Hay 19 fichas nuevas aptas tras resolverlas y practicar sus requisitos. D05.1 y D06.1 introducen la retirada y el caso base con apoyo y se reservan para la ruta. Al variar datos hay que conservar los índices válidos, el dominio de signos y la regla de atención. Al variar el tamaño del paso se revisan los casos base. La [auditoría](../tests/python-pilot-audit.test.ts) contrasta ambas soluciones con todos los tramos, órdenes y tamaños admitidos. El juez comprueba los resultados y los registros pedidos. Saber si se reutilizó una suma, se usó recursividad o se entendió el motivo de un descarte requiere revisar el razonamiento. Sigue pendiente la observación con principiantes.
+
+### L6.3 · Jerarquías, cuadrículas y conexiones
+
+Las [21 fichas de D07–D09](../prisma/python-logic-strategies.ts) continúan la ruta opcional con `solve(data)`, identificadores locales, familias en versión 1 y tiempos estimados. D07 recupera las llamadas pendientes de D06 y la cola de D05. D08 vuelve a las parejas de D01 y a las copias de C08. En D09 los vecinos se consultan por clave y una misma estación puede aparecer desde dos puntos distintos.
+
+| Ficha | Decisión | Contraste a mano con ejemplos públicos | Apoyo y error que distingue |
+| --- | --- | --- | --- |
+| D07.1 | Leer solo los hijos directos. | Una raíz 1 con dos hijos de valor 2 da `[2, 2]` aunque del primero cuelgue otro 1. | Corregir de qué ficha se toma cada valor. Conservar los repetidos. |
+| D07.2 | Distinguir ausencia, hoja y rama. | `None` indica ausencia. Una ficha sin hijos es una hoja y con uno ya forma una rama. | Se entrega la comprobación de ausencia antes de consultar campos. |
+| D07.3 | Contar descendientes. | Tanto el primer árbol como la cadena de cuatro fichas tienen tres descendientes. | Añadir a cada hijo la cuenta de su rama. La raíz queda fuera. |
+| D07.4 | Comparar las alturas de las ramas. | El primer árbol ocupa tres niveles y la cadena cuatro. Una hoja ocupa uno. | Reparar la suma de alturas. Elegir siempre la última también falla. |
+| D07.5 | Completar una rama antes de visitar otra. | En el primer árbol se anota `[1, 2, 1, 2]`. El segundo hijo espera mientras se visita el nieto. | Se entrega el registro compartido. Recuperar el orden de entrada de D06.2. |
+| D07.6 | Cerrar un nivel antes de atender el siguiente. | El mismo árbol da `[[1], [2, 2], [1]]`. Agrupar de uno en uno separa a los hermanos. | Con la cola preparada, fijar los turnos antes de añadir hijos. |
+| D07.7 | Cubrir el mayor consumo simultáneo. | Las cargas son 1, 4 y 1. En la cadena con los mismos valores basta una batería de dos. | Sin recorrido preparado. Sumar dentro del turno y comparar entre turnos. |
+| D08.1 | Localizar una celda. | En `[[0, 1, 0], [0, 0, 1]]`, `[0, 1]` contiene un muro y `[1, 0]` está libre. | La fila viene seleccionada. Queda elegir la columna. |
+| D08.2 | Comprobar los límites por separado. | `[1, 2]` cabe en dos filas y tres columnas. Al intercambiar las dimensiones queda fuera. | Reparar un límite que en un cuadrado parecería correcto. |
+| D08.3 | Visitar todas las celdas por filas. | En el rectángulo los muros están en `[0, 1]` y `[1, 2]`. En el cuadrado del ejemplo el segundo está en `[1, 0]`. | Construir el recorrido. Volver a la primera columna al bajar. |
+| D08.4 | Descartar pasos fuera del plano. | En el centro de tres por tres quedan cuatro vecinas, en la esquina del rectángulo dos y en una celda sola ninguna. | Filtrar las cuatro propuestas preparadas. Rechazar los índices negativos. |
+| D08.5 | Distinguir posición válida de paso libre. | Desde la esquina `[0, 0]` del rectángulo solo queda libre `[1, 0]`. | Se entregan dos propuestas. Completar las demás y consultar el contenido después de validar los índices. |
+| D08.6 | Marcar una visita en una copia. | En `[1, 1]` el cero cambia a 2 solo en la copia. En `[0, 1]` ambos mapas conservan el muro. | Reparar la copia exterior que todavía comparte filas. |
+| D08.7 | Iluminar solo las vecinas libres. | En el centro del ejemplo se iluminan tres celdas. En la esquina del rectángulo, una. La baliza conserva su valor. | Sin lista de propuestas. Distinguir los lados de las diagonales y limitar la luz a un paso. |
+| D09.1 | Registrar cada vía en sus dos extremos. | Con `ab, bc` la lista de b es `[a, c]`. Invertir las vías da `[c, a]`. | Completar el panel que solo registra la ida. Conservar las estaciones sin vías. |
+| D09.2 | Reconocer las novedades del segundo paso. | Con `ac, ab, bd, cd` desde a, tanto c como b proponen d. Solo entra una vez. En un triángulo no hay novedad. | El recorrido interior ya está escrito. Revisar las dos rondas. |
+| D09.3 | Marcar al entrar en la cola, incluido el origen. | En la misma red se visita a, c, b y d. Desde una estación aislada solo se visita esa estación. | Reparar el inicio para impedir que un regreso vuelva a apuntarlo. |
+| D09.4 | Identificar las estaciones fuera de alcance. | Con `ab, cd`, desde a quedan fuera c y d aunque estén conectadas entre sí. | Sin panel preparado. Contrastar la visita completa con las cuatro estaciones. |
+| D09.5 | Decidir cuándo empezar otra exploración. | Dos pares separados necesitan dos brigadas. Un triángulo y una estación aislada también. | Se entrega la exploración desde un inicio. Recordar todo el grupo cubierto. |
+| D09.6 | Respetar el sentido de cada vía. | Desde c con `ab, bc` antes se visitaba c, b y a. Con esas flechas solo se visita c. | Reparar el panel de doble sentido sin cambiar la cola. |
+| D09.7 | Comprobar la ida y la vuelta. | Desde a con `ab, bc` no se puede regresar. Añadir `ca` permite volver tanto desde b como desde c. | Sin recorrido preparado. Exigir vuelta directa pierde b. |
+
+| Decisión | Primera explicación y práctica con apoyo | Construcción propia | Recuperación |
+| --- | --- | --- | --- |
+| Terminar una rama o completar un nivel | D07.1–4 separan hijos, ausencia, cantidad y altura. D07.6 recupera los turnos. | D07.5 y D07.7 | D09.2–3 retoman las rondas al admitir varias llegadas a una estación. |
+| Delimitar y marcar celdas | D08.1–2 separan índices. D08.4 propone los lados y D08.6 recupera las copias. | D08.3, D08.5 y D08.7 | D09.1 cambia de coordenadas a claves. D13 y D14 volverán a los mapas con obstáculos. |
+| Distinguir el alcance desde cada origen | D09.1–3 separan vecinos, propuestas y visitas. D09.5–6 cambian el origen y el sentido. | D09.4 y D09.7 | D10 retomará los niveles para medir pasos y distinguir el origen de un destino inaccesible. |
+
+**Repaso y límites.** Completar A–C mantiene D fuera del repaso. De las nuevas fichas, 19 son aptas tras resolverlas y practicar sus requisitos. D07.1 y D08.1 introducen las representaciones con apoyo y se reservan para la ruta. Al variar árboles se conserva el orden de los hijos. Al cambiar dimensiones se revisan los índices y las vecinas. Con otras vías se recalculan tanto el alcance como el orden de descubrimiento. La [auditoría](../tests/python-pilot-audit.test.ts) contrasta ambas soluciones en todos los dominios declarados y observa el mapa después de cada llamada en D08.6–7. El juez solo compara la respuesta devuelta. La estrategia usada, la conservación efectiva de la entrada del alumno y el motivo por el que termina una visita con ciclos requieren otra evidencia. Sigue pendiente la observación con principiantes.
 
 ## 6. Ejemplos de progresión
 
@@ -1091,6 +1126,7 @@ Registro histórico de la experiencia de práctica y del recorrido. Las cifras s
 | [L5.4 · Conecta las ideas: C10–C12](https://github.com/nshh1dev/itera/pull/53) | 18 fichas, 61 ejemplos y 48 casos ocultos. Ambas soluciones se contrastaron en 12.046 combinaciones de ficha y secuencia de C12. En los 12 bloques de C, Piston ejecutó los 458 casos con cuatro programas por ficha, incluidas 108 reaperturas. Pasaron 12 pruebas del adaptador y 27 recorridos del taller existente, 16 con Piston. Sin activación ni observación con principiantes. | [Matriz de archivos y ludoteca](#l54--archivos-y-cierre-de-conecta-las-ideas) y [auditoría de proyectos](../tests/python-logic-projects-audit.test.ts) |
 | [L6.1 · Ve un paso más allá: D01–D03](https://github.com/nshh1dev/itera/pull/54) | 21 fichas, 78 ejemplos y 55 casos ocultos. Ambas soluciones se contrastaron en las 21.208 combinaciones de ficha y entrada. Piston ejecutó los 133 casos con cuatro programas por ficha. Pasaron 12 pruebas del adaptador y 20 recorridos del taller existente, nueve con Piston. Sin activación ni observación con principiantes. | [Matriz de trabajo, orden y búsqueda](#l61--trabajo-orden-y-búsqueda) y [auditoría](../tests/python-pilot-audit.test.ts) |
 | [L6.2 · Ve un paso más allá: D04–D06](https://github.com/nshh1dev/itera/pull/55) | 21 fichas, 78 ejemplos y 55 casos ocultos. Se contrastaron ambas soluciones en 16.541 combinaciones de ficha y entrada. Piston ejecutó los 133 casos con cuatro programas por ficha. Pasaron 12 pruebas del adaptador y 25 recorridos del taller vigente, nueve con Piston. Sin instalación, activación ni observación con principiantes. | [Matriz de tramos, turnos y llamadas pendientes](#l62--tramos-turnos-y-llamadas-pendientes) y [auditoría](../tests/python-pilot-audit.test.ts) |
+| [L6.3 · Ve un paso más allá: D07–D09](https://github.com/nshh1dev/itera/pull/56) | 21 fichas, 82 ejemplos y 52 casos ocultos. Se contrastaron ambas soluciones en 44.549 combinaciones de ficha y entrada. Piston ejecutó los 134 casos con cuatro programas por ficha. Pasaron 12 pruebas del adaptador y 25 recorridos del taller vigente, nueve con Piston. Sin instalación, activación ni observación con principiantes. | [Matriz de jerarquías, cuadrículas y conexiones](#l63--jerarquías-cuadrículas-y-conexiones) y [auditoría](../tests/python-pilot-audit.test.ts) |
 
 ### Guías de apoyo
 

@@ -51,7 +51,7 @@ test("Las fichas cumplen su contrato de programa o función y solo recuperan dec
   );
   assert.deepEqual([...previous.keys()], [
     ...steps("A", [3, 3, 4, 5, 5, 6, 6, 6, 5, 7, 5]), ...steps("B", [5, 6, 6, 6, 5, 6, 6, 5, 7, 7, 5, 4]),
-    ...steps("C", [6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6]), ...steps("D", [7, 7, 7, 7, 7, 7]),
+    ...steps("C", [6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6]), ...steps("D", [7, 7, 7, 7, 7, 7, 7, 7, 7]),
   ]);
   assert.equal(new Set(entries.map(entry => entry.id)).size, entries.length);
 });
@@ -85,7 +85,7 @@ test("Saltar una práctica excluye solo los repasos que la necesitan", () => {
     .filter(entry => entry.trainable && completed.includes(entry.id) && entry.requires.every(id => completed.includes(id)))
     .map(entry => entry.id);
   const order = route.map(entry => entry.id);
-  assert.deepEqual(reviewAfter(order), order.filter(id => !["A01.1", "A05.1", "A11.4", "B01.1", "B04.1", "B07.1", "B12.3", "C01.2", "C03.1", "C04.1", "C08.1", "C10.2", "C11.2", "C12.5", "C12.6", "D01.2", "D03.2", "D05.1", "D06.1"].includes(id)));
+  assert.deepEqual(reviewAfter(order), order.filter(id => !["A01.1", "A05.1", "A11.4", "B01.1", "B04.1", "B07.1", "B12.3", "C01.2", "C03.1", "C04.1", "C08.1", "C10.2", "C11.2", "C12.5", "C12.6", "D01.2", "D03.2", "D05.1", "D06.1", "D07.1", "D08.1"].includes(id)));
   const throughC = order.filter(id => !id.startsWith("D"));
   assert.deepEqual(reviewAfter(throughC), reviewAfter(order).filter(id => !id.startsWith("D")));
   assert.ok(reviewAfter(order.filter(id => id !== "A11.4")).includes("A11.5"), "La carga no exige los tres avisos de la sala");
@@ -151,6 +151,18 @@ test("Saltar una práctica excluye solo los repasos que la necesitan", () => {
     ["D06.1", "D06.2", "D05.7"], ["D06.2", "D06.3", "D05.7"],
     ["D06.3", "D06.4", "D06.2"], ["D06.4", "D06.5", "D06.3"],
     ["D06.5", "D06.6", "D06.4"], ["D06.6", "D06.7", "D06.5"],
+    ["D07.1", "D07.2", "D06.7"], ["D06.4", "D07.3", "D07.2"],
+    ["D07.2", "D07.3", "D06.7"], ["D07.3", "D07.4", "D07.2"],
+    ["D06.2", "D07.5", "D07.4"], ["D05.3", "D07.6", "D07.5"],
+    ["D07.5", "D07.6", "D07.4"], ["D07.6", "D07.7", "D07.5"],
+    ["D08.1", "D08.2", "D07.7"], ["D01.3", "D08.3", "D08.2"],
+    ["D08.2", "D08.3", "D07.7"], ["D08.3", "D08.4", "D08.2"],
+    ["D08.4", "D08.5", "D08.3"], ["C08.6", "D08.6", "D08.5"],
+    ["D08.6", "D08.7", "D08.5"], ["D08.4", "D09.1", "D08.6"],
+    ["C05.4", "D09.2", "D09.1"], ["D09.1", "D09.2", "D08.7"],
+    ["D09.2", "D09.3", "D09.1"], ["D09.3", "D09.4", "D09.2"],
+    ["D09.4", "D09.5", "D09.3"], ["D09.4", "D09.6", "D09.3"],
+    ["D09.6", "D09.7", "D09.5"],
   ]) {
     const reviews = reviewAfter(order.filter(id => id !== missing));
     assert.ok(!reviews.includes(blocked), `${blocked} sin ${missing}`);
@@ -724,8 +736,10 @@ test("C04–C06: los ejemplos separan cero y ausencia, primera visita, vuelta, f
   }
 });
 
-// Solo para fuentes fijas. En C08 se observa también la entrada tras la llamada:
+// Solo para fuentes fijas. En C08 y D08 se observa también la entrada tras la llamada:
 // devolver una instantánea correcta no demuestra que se conservara el original.
+const observeInput = (source: string) => `${source}\nresolver = solve\ndef solve(data):\n    return [resolver(data), data]`;
+
 function verifyCoordination<T extends Json>(id: string, inputs: T[], expected: (input: T) => Json) {
   const entry = logicCoordination.find(item => item.id === id)!;
   const tests = inputs.map(input => ({ input, expected: expected(input), visible: false }));
@@ -734,9 +748,8 @@ function verifyCoordination<T extends Json>(id: string, inputs: T[], expected: (
     assert.ok(match && isDeepStrictEqual(match.expected, item.expected), entry.id);
   }
   if (id.startsWith("C08.")) {
-    const observe = (source: string) => `${source}\nresolver = solve\ndef solve(data):\n    return [resolver(data), data]`;
     checkSolutions([{
-      ...entry, solution: observe(entry.solution), alternative: observe(entry.alternative),
+      ...entry, solution: observeInput(entry.solution), alternative: observeInput(entry.alternative),
       tests: tests.map(item => ({ ...item, expected: [item.expected, item.input] })),
     }]);
   } else {
@@ -922,7 +935,15 @@ function strategyAudit() {
       const match = tests.find(c => isDeepStrictEqual(c.input, item.input));
       assert.ok(match && isDeepStrictEqual(match.expected, item.expected), id);
     }
-    for (let i = 0; i < tests.length; i += 1500) checkSolutions([{ ...entry, tests: tests.slice(i, i + 1500) }]);
+    const preserve = id === "D08.6" || id === "D08.7";
+    const programs = preserve ? { solution: observeInput(entry.solution), alternative: observeInput(entry.alternative) } : {};
+    for (let i = 0; i < tests.length; i += 1500) {
+      const batch = tests.slice(i, i + 1500);
+      checkSolutions([{
+        ...entry, ...programs,
+        tests: preserve ? batch.map(item => ({ ...item, expected: [item.expected, item.input] })) : batch,
+      }]);
+    }
     covered.add(id);
     count += tests.length;
   }
@@ -1115,6 +1136,147 @@ test("D04–D06: el contraste público separa exceso provisional, prioridad, esp
   assert.equal(example("D06.5", [3, 1, 0]), -1);
   assert.equal(example("D06.4", [2, 1, 3]), 6);
   assert.equal(example("D06.7", [2, 1, 3]), 5);
+});
+
+test("D07: todas las formas de árbol distinguen descendientes, altura, ramas y niveles", t => {
+  const { check, finish } = strategyAudit();
+  type Tree = { valor: number; hijos: Tree[] };
+  // Repartir las fichas que quedan entre cero, uno o dos hijos, manteniendo su orden.
+  function trees(n: number): Tree[] {
+    const children: Tree[][] = n === 1 ? [[]] : trees(n - 1).map(child => [child]);
+    for (let left = 1; left < n - 1; left++) {
+      const right = trees(n - 1 - left);
+      for (const a of trees(left)) for (const b of right) children.push([a, b]);
+    }
+    return children.flatMap(hijos => [1, 2].map(valor => ({ valor, hijos })));
+  }
+  const rooted = [1, 2, 3, 4, 5].flatMap(trees);
+  const inputs = [null, ...rooted];
+  // Las rutas de índices ordenan hermanos y distinguen fichas de valor idéntico.
+  function paths(root: Tree | null) {
+    const visits: { path: string; value: number }[] = [];
+    function record(n: Tree, path: string) {
+      visits.push({ path, value: n.valor });
+      n.hijos.forEach((child, i) => record(child, path + i));
+    }
+    if (root) record(root, "");
+    return visits;
+  }
+  function levels(root: Tree | null) {
+    const groups: number[][] = [];
+    for (const { path, value } of paths(root)) (groups[path.length] ??= []).push(value);
+    return groups;
+  }
+  check("D07.1", rooted, root => root.hijos.map(child => child.valor));
+  check("D07.2", inputs, root => !root ? "vacio" : root.hijos.length ? "rama" : "hoja");
+  check("D07.3", inputs, root => paths(root).filter(x => x.path.length > 0).length);
+  check("D07.4", inputs, root => levels(root).length);
+  check("D07.5", inputs, root => paths(root).map(x => x.value));
+  check("D07.6", inputs, levels);
+  check("D07.7", inputs, root => Math.max(0, ...levels(root).map(row => row.reduce((a, b) => a + b, 0))));
+  t.diagnostic(finish(/^D07\./));
+});
+
+test("D08: cada posición de cada rectángulo conserva los límites, las vecinas y el mapa recibido", t => {
+  const { check, finish } = strategyAudit();
+  const sizes = [1, 2, 3].flatMap(filas => [1, 2, 3].map(columnas => ({ filas, columnas })));
+  const indices = [-1, 0, 1, 2, 3];
+  const positions = sizes.flatMap(size => indices.flatMap(fila => indices.map(columna => ({ ...size, fila, columna }))));
+  const inside = ({ filas, columnas, fila, columna }: typeof positions[number]) =>
+    fila >= 0 && fila < filas && columna >= 0 && columna < columnas;
+  const maps = sizes.flatMap(({ filas, columnas }) => lists(0, 1, filas * columnas, filas * columnas)
+    .map(bits => Array.from({ length: filas }, (_, i) => bits.slice(i * columnas, (i + 1) * columnas))));
+  const cells = maps.flatMap(mapa => mapa.flatMap((row, fila) => row.map((_, columna) => ({ mapa, fila, columna }))));
+  type Cell = typeof cells[number];
+  // Buscar por distancia en el rectángulo entero, sin generar pasos fuera del plano.
+  const touches = (f: number, c: number, p: Pick<Cell, "fila" | "columna">) =>
+    Math.abs(f - p.fila) + Math.abs(c - p.columna) === 1;
+  function adjacent(p: typeof positions[number]) {
+    const rank = ([f, c]: number[]) => f < p.fila ? 0 : c > p.columna ? 1 : f > p.fila ? 2 : 3;
+    return positions.filter(q => q.filas === p.filas && q.columnas === p.columnas && inside(q) && touches(q.fila, q.columna, p))
+      .map(q => [q.fila, q.columna]).sort((a, b) => rank(a) - rank(b));
+  }
+  const change = (p: Cell, around: boolean) => [p.mapa, p.mapa.map((row, f) => row.map((x, c) => {
+    const selected = around ? touches(f, c, p) : f === p.fila && c === p.columna;
+    return x === 0 && selected ? 2 : x;
+  }))];
+  check("D08.1", cells, ({ mapa, fila, columna }) => mapa[fila][columna]);
+  check("D08.2", positions, inside);
+  check("D08.3", maps, mapa => mapa.flatMap((row, f) => row.flatMap((x, c) => x ? [[f, c]] : [])));
+  check("D08.4", positions.filter(inside), adjacent);
+  check("D08.5", cells, p => adjacent({ ...p, filas: p.mapa.length, columnas: p.mapa[0].length })
+    .filter(([f, c]) => p.mapa[f][c] === 0));
+  check("D08.6", cells, p => change(p, false));
+  check("D08.7", cells, p => change(p, true));
+  t.diagnostic(finish(/^D08\./));
+});
+
+test("D09: todas las redes y orígenes respetan el orden de descubrimiento, las zonas y el sentido de las vías", t => {
+  const { check, finish } = strategyAudit();
+  const names = [..."abcd"];
+  const links = names.flatMap(a => names.filter(b => a !== b).map(b => a + b));
+  const distinct = (row: string[]) => new Set(row).size === row.length;
+  const undirected = sequences(links.filter(([a, b]) => a < b), 4).filter(distinct);
+  const directed = sequences(links, 3).filter(distinct);
+  const origins = (rows: string[][]) => rows.flatMap(vias => names.map(origen => ({ vias, origen })));
+  const exits = (vias: string[], at: string, oneWay: boolean) => vias.flatMap(([a, b]) =>
+    a === at ? [b] : !oneWay && b === at ? [a] : []);
+  // Enumerar rutas sin repetir estación. A igual longitud se conserva el orden de las vías.
+  function distances(vias: string[], origin: string, oneWay = false) {
+    const paths: string[] = [];
+    function extend(path: string) {
+      paths.push(path);
+      for (const next of exits(vias, path.at(-1)!, oneWay)) if (!path.includes(next)) extend(path + next);
+    }
+    extend(origin);
+    const result = new Map<string, number>();
+    for (const path of paths.sort((a, b) => a.length - b.length)) {
+      const last = path.at(-1)!;
+      if (!result.has(last)) result.set(last, path.length - 1);
+    }
+    return result;
+  }
+  const both = origins(undirected), arrows = origins(directed);
+  check("D09.1", undirected, vias => Object.fromEntries(names.map(x => [x, exits(vias, x, false)])));
+  check("D09.2", both, ({ vias, origen }) => [...distances(vias, origen)].filter(([, n]) => n === 2).map(([x]) => x));
+  check("D09.3", both, ({ vias, origen }) => [...distances(vias, origen).keys()]);
+  check("D09.4", both, ({ vias, origen }) => {
+    const reachable = distances(vias, origen);
+    return names.filter(x => !reachable.has(x));
+  });
+  // Cada zona tiene una única estación que va primero en orden alfabético.
+  check("D09.5", undirected, vias => names.filter(x => [...distances(vias, x).keys()].sort()[0] === x).length);
+  check("D09.6", arrows, ({ vias, origen }) => [...distances(vias, origen, true).keys()]);
+  check("D09.7", arrows, ({ vias, origen }) => {
+    const forward = distances(vias, origen, true);
+    return names.filter(x => x !== origen && forward.has(x) && distances(vias, x, true).has(origen));
+  });
+  t.diagnostic(finish(/^D09\./));
+});
+
+test("D07–D09: los ejemplos públicos separan rama y nivel, fila y columna, ida y vuelta", () => {
+  const leaf = (valor: number) => ({ valor, hijos: [] });
+  const tree = { valor: 1, hijos: [{ valor: 2, hijos: [leaf(1)] }, leaf(2)] };
+  assert.equal(example("D07.2", null), "vacio");
+  assert.equal(example("D07.2", leaf(1)), "hoja");
+  assert.deepEqual(example("D07.5", tree), [1, 2, 1, 2]);
+  assert.deepEqual(example("D07.6", tree), [[1], [2, 2], [1]]);
+  assert.equal(example("D07.7", tree), 4);
+  const corner = { filas: 2, columnas: 3, fila: 1, columna: 2 };
+  assert.equal(example("D08.2", corner), true);
+  assert.equal(example("D08.2", { ...corner, filas: 3, columnas: 2 }), false);
+  const mapa = [[0, 1, 0], [0, 0, 1]];
+  const start = { mapa, fila: 0, columna: 0 };
+  assert.deepEqual(example("D08.5", start), [[1, 0]]);
+  assert.deepEqual(example("D08.7", start), [mapa, [[0, 1, 0], [2, 0, 1]]]);
+  const shared = { origen: "a", vias: ["ac", "ab", "bd", "cd"] };
+  assert.deepEqual(example("D09.2", shared), ["d"]);
+  assert.deepEqual(example("D09.3", shared), ["a", "c", "b", "d"]);
+  const line = { origen: "c", vias: ["ab", "bc"] };
+  assert.deepEqual(example("D09.3", line), ["c", "b", "a"]);
+  assert.deepEqual(example("D09.6", line), ["c"]);
+  assert.deepEqual(example("D09.7", { origen: "a", vias: line.vias }), []);
+  assert.deepEqual(example("D09.7", { origen: "a", vias: [...line.vias, "ca"] }), ["b", "c"]);
 });
 
 test("Las dos soluciones pasan, la plantilla se ejecuta y un error plausible falla por salida o concepto", () => {

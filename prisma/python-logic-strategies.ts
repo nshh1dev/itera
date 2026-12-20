@@ -277,6 +277,210 @@ const trips = (one: number, next: string, size = "data") => `def viajes(n):
 
 ${solve(`return viajes(${size})`)}`;
 
+const node = (valor: number, ...hijos: Json[]) => ({ valor, hijos });
+const fork = node(1, node(2, node(1)), node(2));
+const chain = node(1, node(2, node(1, node(2))));
+const pairOfLeaves = node(2, node(1), node(1));
+const tree = "Cada ficha tiene un `valor` (1 o 2) y una lista `hijos` con cero, una o dos fichas del mismo tipo en orden. Hay hasta cinco fichas en total. Aunque tengan el mismo valor, cuentan por separado.";
+const hierarchy = `\`data\` es la ficha inicial, llamada raíz, o \`None\` si no hay árbol. ${tree}`;
+const classify = (empty: string, lone: string) => solve(`if data is None:
+    return "${empty}"
+if len(data["hijos"]) == 0:
+    return "${lone}"
+return "rama"`);
+const descendants = (add: string) => `def contar(nodo):
+    total = 0
+    for hijo in nodo["hijos"]:
+        total = total + ${add}
+    return total
+
+${solve("if data is None:\n    return 0\nreturn contar(data)")}`;
+const depth = (combine: string) => `def altura(nodo):
+    if nodo is None:
+        return 0
+    mayor = 0
+    for hijo in nodo["hijos"]:
+        niveles = altura(hijo)
+        ${combine}
+    return 1 + mayor
+
+${solve("return altura(data)")}`;
+const walkBranch = (before: string, after: string) => `def visitar(nodo, orden):
+    ${before}
+    for hijo in nodo["hijos"]:
+        visitar(hijo, orden)
+    ${after}
+
+${solve("orden = []\nif data is not None:\n    visitar(data, orden)\nreturn orden")}`;
+const levels = (start: string, update: string, record: string, finish: string, width = "len(cola)", take = "0") => solve(`if data is None:
+    return ${start}
+cola = [data]
+resultado = ${start}
+while len(cola) > 0:
+    faltan = ${width}
+    ${update}
+    while faltan > 0:
+        nodo = cola.pop(${take})
+        ${record}
+        for hijo in nodo["hijos"]:
+            cola.append(hijo)
+        faltan = faltan - 1
+    ${finish}
+return resultado`);
+const grouped = (width: string, take = "0") => levels("[]", "nivel = []", 'nivel.append(nodo["valor"])', "resultado.append(nivel)", width, take);
+const byDepth = (result: string) => `def anotar(nodo, indice, filas):
+    if nodo is None:
+        return
+    if len(filas) == indice:
+        filas.append([])
+    filas[indice].append(nodo["valor"])
+    for hijo in nodo["hijos"]:
+        anotar(hijo, indice + 1, filas)
+
+${solve(`filas = []\nanotar(data, 0, filas)\nreturn ${result}`)}`;
+
+const rectangle = [[0, 1, 0], [0, 0, 1]];
+const field = [[0, 0, 1], [1, 0, 0], [0, 0, 0]];
+const cell = (mapa: number[][], fila: number, columna: number) => ({ mapa, fila, columna });
+const board = (filas: number, columnas: number, fila: number, columna: number) => ({ filas, columnas, fila, columna });
+const grid = "El mapa es una lista de filas de arriba abajo. Cada fila es una lista de celdas de izquierda a derecha. Hay de una a tres filas y de una a tres columnas, todas las filas del mismo largo. Un 0 indica paso libre y un 1 indica muro.";
+const location = `\`data\` trae \`mapa\`, \`fila\` y \`columna\`. ${grid} Los índices empiezan en cero y la posición indicada está dentro.`;
+const dimensions = "`data` indica el tamaño de un mapa con `filas` y `columnas`, dos enteros de 1 a 3. Los índices empiezan en cero y crecen hacia abajo y hacia la derecha.";
+const adjacent = "Mira solo las celdas que comparten un lado con la posición indicada, en este orden: arriba, derecha, abajo e izquierda. Omite las que queden fuera.";
+const points = "Devuelve la lista de parejas `[fila, columna]` en ese orden o `[]` si no hay ninguna.";
+const candidates = `f = data["fila"]
+c = data["columna"]
+candidatas = [[f - 1, c], [f, c + 1], [f + 1, c], [f, c - 1]]`;
+const near = (condition: string) => solve(`${candidates}
+vecinas = []
+for posicion in candidatas:
+    fila = posicion[0]
+    columna = posicion[1]
+    if ${condition}:
+        vecinas.append(posicion)
+return vecinas`);
+const inside = '0 <= fila and fila < data["filas"] and 0 <= columna and columna < data["columnas"]';
+const free = (condition: string) => solve(`mapa = data["mapa"]
+${candidates}
+libres = []
+for posicion in candidatas:
+    fila = posicion[0]
+    columna = posicion[1]
+    if 0 <= fila and fila < len(mapa) and 0 <= columna and columna < len(mapa[0]):
+        if ${condition}:
+            libres.append(posicion)
+return libres`);
+const copyRows = `original = data["mapa"]
+copia = []
+for fila in original:
+    copia.append(fila.copy())`;
+const mark = (copy: string, condition: string) => solve(`${copy}
+f = data["fila"]
+c = data["columna"]
+if ${condition}:
+    copia[f][c] = 2
+return [original, copia]`);
+const survey = (condition: string) => solve(`${copyRows}
+${candidates}
+for posicion in candidatas:
+    fila = posicion[0]
+    columna = posicion[1]
+    if 0 <= fila and fila < len(copia) and 0 <= columna and columna < len(copia[0]):
+        if ${condition}:
+            copia[fila][columna] = 2
+return [original, copia]`);
+
+const stations = "Hay cuatro estaciones: a, b, c y d.";
+const links = "Las vías son una lista de cero a cuatro textos distintos entre `ab`, `ac`, `ad`, `bc`, `bd` y `cd`. Cada vía une las dos estaciones en ambos sentidos.";
+const network = `${stations} \`data\` trae \`origen\`, una de ellas, y \`vias\`. ${links}`;
+const directed = `${stations} \`data\` trae \`origen\`, una de ellas, y \`vias\`, una lista de cero a tres vías sin repetir. Cada vía es un texto con las letras de dos estaciones distintas. Solo se viaja de la primera a la segunda. Por ejemplo, \`ab\` permite ir desde a hasta b. Para volver hace falta otra vía o una ruta de varias vías.`;
+const routeFrom = (origen: string, ...vias: string[]) => ({ origen, vias });
+const diamond = routeFrom("a", "ac", "ab", "bd", "cd");
+const triangle = routeFrom("a", "ab", "bc", "ac");
+const line = routeFrom("c", "ab", "bc");
+const orderRule = "Devuelve las estaciones en orden de visita, empezando por el origen. Al visitar una estación, apunta al final de la fila sus vecinas todavía sin apuntar, según el orden de las vías. Atiende por llegada y visita cada estación una sola vez.";
+const adjacency = (source: string, directions: string) => `vecinos = {"a": [], "b": [], "c": [], "d": []}
+for via in ${source}:
+    salida = via[0]
+    destino = via[1]
+    ${directions}`;
+const outward = "vecinos[salida].append(destino)";
+const inward = "vecinos[destino].append(salida)";
+const bothWays = `${outward}\n    ${inward}`;
+const table = adjacency('data["vias"]', bothWays);
+const twoSteps = (condition: string) => solve(`${table}
+origen = data["origen"]
+directas = vecinos[origen]
+nuevas = []
+for primera in directas:
+    for segunda in vecinos[primera]:
+        if ${condition}:
+            nuevas.append(segunda)
+return nuevas`);
+const explore = (directions: string, initial: string, take: string) => solve(`${adjacency('data["vias"]', directions)}
+origen = data["origen"]
+cola = [origen]
+vistas = ${initial}
+orden = []
+while len(cola) > 0:
+    actual = cola.pop(${take})
+    orden.append(actual)
+    for vecina in vecinos[actual]:
+        if vecina not in vistas:
+            vistas[vecina] = True
+            cola.append(vecina)
+return orden`);
+const rounds = (directed: boolean) => solve(`orden = [data["origen"]]
+i = 0
+while i < len(orden):
+    actual = orden[i]
+    for a, b in data["vias"]:
+        if a == actual and b not in orden:
+            orden.append(b)${directed ? "" : "\n        if b == actual and a not in orden:\n            orden.append(a)"}
+    i += 1
+return orden`);
+const reachable = `def alcanzar(vecinos, origen):
+    vistas = {origen: True}
+    cola = [origen]
+    while len(cola) > 0:
+        actual = cola.pop(0)
+        for vecina in vecinos[actual]:
+            if vecina not in vistas:
+                vistas[vecina] = True
+                cola.append(vecina)
+    return vistas`;
+const isolated = (condition: string) => `${reachable}
+
+${solve(`${table}
+vistas = alcanzar(vecinos, data["origen"])
+fuera = []
+for estacion in "abcd":
+    if ${condition}:
+        fuera.append(estacion)
+return fuera`)}`;
+const zones = (update: string) => `${reachable}
+
+${solve(`${adjacency("data", bothWays)}
+contadas = {}
+zonas = 0
+for inicio in "abcd":
+    if inicio not in contadas:
+        zonas = zonas + 1
+        grupo = alcanzar(vecinos, inicio)
+        ${update}
+return zonas`)}`;
+const returns = (condition: string) => `${reachable}
+
+${solve(`${adjacency('data["vias"]', outward)}
+origen = data["origen"]
+ida = alcanzar(vecinos, origen)
+destinos = []
+for destino in "abcd":
+    if destino != origen and destino in ida:
+        if ${condition}:
+            destinos.append(destino)
+return destinos`)}`;
+
 export const logicStrategies: StrategyExercise[] = [
   {
     id: "D01.1", title: "¿Cuántas marcas miraste?", minutes: 5, activityType: "GUIDED", runtimeMode: "FUNCTION",
@@ -961,5 +1165,341 @@ export const logicStrategies: StrategyExercise[] = [
     commonError: "Contar viajes da dos para ambas listas de tres paquetes aunque el último precio cambie.",
     explanation: "De [2, 1, 3] salen juntos 1 y 3. Queda sumar el 3 al coste de [2], que se resuelve directamente. Al volver se obtienen 2 más 3, cinco. También se pueden recorrer los precios desde el final saltando de dos en dos y acumularlos sin dejar llamadas pendientes.",
     exitQuestion: "Con cuatro paquetes, ¿qué precios quedan pendientes de sumar cuando se llega al caso sin paquetes?",
+  },
+  {
+    id: "D07.1", title: "Justo debajo de la primera ficha", minutes: 6, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["B07.2", "C04.5", "C08.5"], skill: "leer-hijos", family: "jerarquias", variant: "solo-directos", grade: 2, trainable: false,
+    objective: "Distinguir los hijos directos de la ficha inicial y de las fichas más profundas.",
+    task: `\`data\` es una ficha. ${tree} Devuelve en orden los valores de sus hijos directos. Deja fuera el valor inicial y los hijos de los hijos. Sin hijos devuelve \`[]\`. La plantilla repite el valor inicial.`,
+    theory: "Una carpeta contiene dos carpetas, Fotos y Música. Dentro de Fotos está Viajes. Al abrir la primera solo ves Fotos y Música. Esta organización se llama árbol. Cada carpeta es un nodo y las que contiene directamente son sus hijos.",
+    starter: solve('valores = []\nfor hijo in data["hijos"]:\n    valores.append(data["valor"])\nreturn valores'),
+    tests: [example(fork, [2, 2]), example(chain, [2]), example(node(1), []), example(node(2, node(2), node(1)), [2, 1]), hidden(node(1, node(1), node(2)), [1, 2]), hidden(node(2, node(1, node(2), node(2))), [1])],
+    hints: ["Localiza los dos hijos de la primera ficha del ejemplo.", "¿Qué nombre cambia cada vez que el recorrido pasa a otro hijo?", "Comprueba que se conservan los dos doses aunque solo uno tenga hijos."],
+    solution: solve('valores = []\nfor hijo in data["hijos"]:\n    valores.append(hijo["valor"])\nreturn valores'),
+    alternative: solve('return [ficha["valor"] for ficha in data["hijos"]]'),
+    mistake: solve('return list(dict.fromkeys(h["valor"] for h in data["hijos"]))'),
+    commonError: "Eliminar valores repetidos convierte dos hijos distintos con valor 2 en uno solo.",
+    explanation: "La ficha de valor 1 tiene dos hijos de valor 2. El 1 que aparece dentro del primero está un paso más abajo. Solo se leen las dos fichas de la lista inicial.",
+    exitQuestion: "Si añadieras otro hijo al primer 2, ¿cambiaría la respuesta?",
+  },
+  {
+    id: "D07.2", title: "¿Falta la ficha o termina aquí?", minutes: 5, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["C04.4", "D07.1"], skill: "distinguir-ausencia", family: "jerarquias", variant: "vacio-hoja-rama", grade: 2, trainable: true,
+    objective: "Separar la ausencia de raíz de una raíz presente sin hijos.",
+    task: `${hierarchy} Devuelve \`"vacio"\` si no hay raíz, \`"hoja"\` si la raíz existe pero no tiene hijos y \`"rama"\` si los tiene. La plantilla ya reconoce la ausencia con \`is None\`, pero confunde dos respuestas.`,
+    theory: "Una página en blanco sigue siendo una página. Si el cuaderno no trae ninguna, ni siquiera puedes abrir la primera. En Python `None` representa aquí esa ausencia. Solo una ficha presente puede tener una lista vacía de hijos.",
+    starter: classify("hoja", "hoja"),
+    tests: [example(null, "vacio"), example(node(1), "hoja"), example(node(1, node(2)), "rama"), example(fork, "rama"), hidden(node(2), "hoja"), hidden(node(1, node(1)), "rama")],
+    hints: ["Distingue no tener ficha de tener una sin hijos.", "¿En qué caso sería imposible consultar el campo hijos?", "Una sola ficha de valor 1 debe dar una respuesta distinta de None."],
+    solution: classify("vacio", "hoja"),
+    alternative: solve('if data is not None:\n    return "rama" if data["hijos"] else "hoja"\nreturn "vacio"'),
+    mistake: solve('if data is None:\n    return "vacio"\nreturn "rama" if len(data["hijos"]) == 2 else "hoja"'),
+    commonError: "Exigir dos hijos clasifica como hoja una ficha que tiene uno.",
+    explanation: "Sin raíz se devuelve vacio antes de leer campos. Si hay raíz, su lista permite distinguir una hoja de una rama. Basta un hijo para continuar.",
+    exitQuestion: "¿Cuántas fichas hay en un árbol que solo tiene una hoja como raíz?",
+  },
+  {
+    id: "D07.3", title: "Todos los que dependen de la raíz", minutes: 8, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["D06.4", "D07.1", "D07.2"], skill: "contar-descendientes", family: "jerarquias", variant: "sin-raiz", grade: 3, trainable: true,
+    objective: "Combinar el recuento de cada rama incluyendo al hijo que la inicia.",
+    task: `${hierarchy} Devuelve cuántas fichas hay por debajo de la raíz a cualquier profundidad. Son sus descendientes. Excluye la raíz. Sin raíz o sin hijos devuelve 0. La plantilla solo cuenta hijos directos. Completa la cuenta para cada hijo.`,
+    theory: "Un equipo tiene dos responsables. La primera coordina a otras tres personas y la segunda trabaja sola. Bajo la dirección hay cinco personas: las dos responsables y las tres de la primera. Cada responsable puede hacer la misma pregunta sobre su propio grupo.",
+    starter: descendants("1"),
+    tests: [example(fork, 3), example(chain, 3), example(pairOfLeaves, 2), example(node(1), 0), example(null, 0), hidden(node(1, node(2, node(1)), node(1, node(2))), 4), hidden(node(2, node(2)), 1)],
+    hints: ["Compara dos árboles de cuatro fichas con distinto número de hijos directos.", "Si ya sabes cuántos descendientes tiene un hijo, ¿a quién deja fuera esa cuenta?", "Al llegar a una hoja, comprueba cuánto devuelve y cuánto aporta a su padre."],
+    solution: descendants("1 + contar(hijo)"),
+    alternative: solve('pendientes = list(data["hijos"]) if data else []\ntotal = 0\nwhile pendientes:\n    total += 1\n    pendientes.extend(pendientes.pop()["hijos"])\nreturn total'),
+    mistake: descendants("contar(hijo)"),
+    commonError: "Sumar únicamente las respuestas de los hijos deja en cero el árbol con dos hojas.",
+    explanation: "El primer 2 aporta su propia ficha y el 1 que cuelga de ella. El segundo 2 aporta solo su ficha. En total hay tres descendientes. En cada llamada queda una rama más pequeña y en una hoja el recorrido no da ninguna vuelta.",
+    exitQuestion: "¿Cambiaría el total si el hijo más profundo pasara a depender del otro 2?",
+  },
+  {
+    id: "D07.4", title: "Hasta la hoja más lejana", minutes: 8, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["B10.7", "D07.3"], skill: "comparar-alturas", family: "jerarquias", variant: "niveles-ocupados", grade: 3, trainable: true,
+    objective: "Elegir la mayor altura entre ramas en lugar de sumar sus tamaños.",
+    task: `${hierarchy} La altura es la cantidad de fichas en la ruta más larga que baja desde la raíz hasta una hoja. Sin árbol es 0 y con una sola ficha es 1. Devuelve la altura. Corrige cómo combina la plantilla las alturas de los hijos.`,
+    theory: "Un edificio tiene dos alas de dos y tres plantas sobre una planta baja común. Para llegar a lo más alto pasas por la planta baja y las tres plantas del ala alta. Las dos alas empiezan a la misma altura.",
+    starter: depth("mayor = mayor + niveles"),
+    tests: [example(fork, 3), example(chain, 4), example(pairOfLeaves, 2), example(node(2), 1), example(null, 0), hidden(node(1, node(1), node(2, node(2, node(1)))), 4), hidden(node(1, node(1, node(1)), node(2, node(2))), 3)],
+    hints: ["¿Se pueden visitar ambos hijos bajando por una sola ruta?", "Cada rama propone una altura. ¿Cuál permite llegar más lejos?", "Comprueba que añadir una segunda hoja junto a la primera no añade un nivel."],
+    solution: depth("if niveles > mayor:\n            mayor = niveles"),
+    alternative: solve('fila = [data] if data else []\naltura = 0\nwhile fila:\n    altura += 1\n    fila = [h for n in fila for h in n["hijos"]]\nreturn altura'),
+    mistake: depth("mayor = niveles"),
+    commonError: "Quedarse con la última altura pierde la rama más larga cuando se visita primero.",
+    explanation: "En el primer árbol las dos ramas miden dos y una fichas. Se conserva la mayor, dos, y se añade la raíz. En la cadena de cuatro todas pertenecen a una misma ruta y la altura es cuatro.",
+    exitQuestion: "¿Qué dos árboles de los ejemplos tienen igual cantidad de descendientes y distinta altura?",
+  },
+  {
+    id: "D07.5", title: "Termina una rama antes de pasar a otra", minutes: 9, activityType: "PRACTICE", runtimeMode: "FUNCTION",
+    requires: ["C08.1", "D06.2", "D07.3"], skill: "ordenar-visitas", family: "jerarquias", variant: "por-ramas", grade: 3, trainable: true,
+    objective: "Registrar cada ficha al entrar y completar la rama de cada hijo antes de seguir con su hermano.",
+    task: `${hierarchy} Devuelve una lista de valores. Anota primero la raíz y después visita cada hijo en orden, aplicando la misma regla dentro de él antes de pasar al siguiente. Incluye las repeticiones. Sin árbol devuelve \`[]\`. Completa la función que comparte el registro.`,
+    theory: "En una visita guiada se anuncia cada sala al entrar. Si la sala azul da acceso a un balcón, se anuncia el balcón antes de volver al pasillo para entrar en la sala verde. Este recorrido se llama en profundidad.",
+    starter: `def visitar(nodo, orden):\n    orden.append(nodo["valor"])\n\n${solve("orden = []\nif data is not None:\n    visitar(data, orden)\nreturn orden")}`,
+    tests: [example(fork, [1, 2, 1, 2]), example(pairOfLeaves, [2, 1, 1]), example(node(1), [1]), example(null, []), hidden(node(2, node(1), node(2, node(2))), [2, 1, 2, 2]), hidden(node(1, node(2, node(2), node(1)), node(1)), [1, 2, 2, 1, 1])],
+    hints: ["Señala la primera ficha anotada y el primer hijo que se visita.", "Al volver de un hijo, ¿qué queda por hacer en la lista de su padre?", "Comprueba si el 1 que está bajo el primer 2 aparece antes del segundo 2."],
+    solution: walkBranch('orden.append(nodo["valor"])', "# Ya se visitaron sus hijos."),
+    alternative: solve('pila = [data] if data else []\norden = []\nwhile pila:\n    actual = pila.pop()\n    orden.append(actual["valor"])\n    pila.extend(reversed(actual["hijos"]))\nreturn orden'),
+    mistake: walkBranch("# Se visitan los hijos.", 'orden.append(nodo["valor"])'),
+    commonError: "Anotar al volver deja la raíz al final del recorrido.",
+    explanation: "Se anota el 1 inicial y se entra en el primer 2. El segundo 2 queda pendiente mientras se visita el 1 interior. Al volver se completa la visita con el segundo 2. Todas las llamadas añaden valores al mismo registro.",
+    exitQuestion: "Si usaras una pila y pusieras los hijos en su orden, ¿cuál saldría primero?",
+  },
+  {
+    id: "D07.6", title: "Una lista por nivel", minutes: 9, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["D01.3", "D05.3", "D07.4", "D07.5"], skill: "ordenar-visitas", family: "jerarquias", variant: "por-niveles", grade: 3, trainable: true,
+    objective: "Completar el nivel actual antes de atender las fichas que se acaban de añadir.",
+    task: `${hierarchy} Devuelve una lista de listas de valores. La primera contiene la raíz. Cada lista siguiente reúne los hijos del nivel anterior, según el orden de sus padres y de cada lista de hijos. Sin árbol devuelve \`[]\`. La plantilla ya atiende por llegada pero cierra cada nivel tras una sola ficha. Corrige cuántos turnos reserva al empezar cada nivel.`,
+    theory: "En una ronda esperan Ana y Luis. Ana propone a Sol para la siguiente. Aunque Sol ya figure en la fila, todavía le toca a Luis. Contar cuántos esperaban al empezar permite saber dónde termina la ronda.",
+    starter: grouped("1"),
+    tests: [example(fork, [[1], [2, 2], [1]]), example(node(1, node(1), node(2)), [[1], [1, 2]]), example(node(1, node(1), node(2, node(2))), [[1], [1, 2], [2]]), example(chain, [[1], [2], [1], [2]]), example(null, []), hidden(node(1, node(2), node(1, node(2))), [[1], [2, 1], [2]]), hidden(node(2, node(1, node(1)), node(2, node(2))), [[2], [1, 2], [1, 2]])],
+    hints: ["¿Cuántas fichas esperan justo después de atender a la raíz?", "Distingue las que ya esperaban al empezar el nivel de las que se añaden mientras lo recorres.", "Con dos hijos y un nieto, comprueba que el nieto espera hasta el tercer nivel."],
+    solution: grouped("len(cola)"),
+    alternative: byDepth("filas"),
+    mistake: grouped("len(cola)", ""),
+    commonError: "Sacar la última ficha en vez de la primera puede adelantar un nieto a un hijo que todavía espera.",
+    explanation: "Se procesa una raíz y quedan dos hijos. Se fijan dos turnos. El primero añade su hijo al final, detrás del segundo 2. Tras los dos turnos se cierra [2, 2]. El 1 pendiente ocupa el nivel siguiente.",
+    exitQuestion: "¿Qué pasaría si para cerrar un nivel esperaras a que la cola quedara vacía?",
+  },
+  {
+    id: "D07.7", title: "Batería para el encendido simultáneo", minutes: 11, activityType: "INTEGRATION", runtimeMode: "FUNCTION",
+    requires: ["B05.4", "B10.7", "D07.4", "D07.6"], skill: "agrupar-por-nivel", family: "jerarquias", variant: "demanda-maxima", grade: 4, trainable: true,
+    objective: "Elegir qué consumos sumar y qué totales comparar cuando las ramas trabajan a la vez.",
+    task: `${hierarchy} Cada ficha es una lámpara y su valor es la energía que necesita durante un turno. Primero se enciende la raíz. En el turno siguiente se encienden juntos todos los hijos de las lámparas del turno anterior, que ya se han apagado. La batería se recarga entre turnos. Devuelve la capacidad mínima para cubrir cualquier turno. Sin lámparas devuelve 0.`,
+    theory: "Si dos hornos de 2 y 3 unidades funcionan juntos necesitas 5 unidades. Si otro de 4 funciona más tarde, la capacidad de 5 sigue bastando. Importa qué aparatos coinciden.",
+    starter: solve("return 0"),
+    tests: [example(fork, 4), example(chain, 2), example(pairOfLeaves, 2), example(null, 0), hidden(node(2, node(1)), 2), hidden(node(1, node(1, node(2)), node(1, node(2))), 4), hidden(node(2, node(1), node(2)), 3)],
+    hints: ["¿Qué lámparas comparten el segundo turno?", "Una rama puede coincidir en el tiempo con otra. ¿Qué valores pertenecen a la misma carga?", "Los dos primeros árboles tienen los mismos valores. Dibuja los turnos para explicar la diferencia."],
+    solution: levels("0", "nivel = 0", 'nivel = nivel + nodo["valor"]', "if nivel > resultado:\n        resultado = nivel"),
+    alternative: byDepth("max([0] + [sum(fila) for fila in filas])"),
+    mistake: byDepth("sum(sum(fila) for fila in filas)"),
+    commonError: "Sumar todos los consumos exige una sola carga para turnos separados y da seis en los dos primeros ejemplos.",
+    explanation: "En el primer árbol los turnos piden 1, luego 2 más 2 y finalmente 1. Una batería de cuatro cubre todos los turnos. En la cadena solo se enciende una lámpara cada vez y basta con dos.",
+    exitQuestion: "¿Qué cambiaría si la batería no se recargara entre turnos?",
+  },
+  {
+    id: "D08.1", title: "Una casilla en el plano", minutes: 5, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["B04.2", "C08.5", "D01.3"], skill: "localizar-celda", family: "cuadricula", variant: "leer-posicion", grade: 2, trainable: false,
+    objective: "Localizar primero la fila y después la posición dentro de ella.",
+    task: `${location} Devuelve el número de la celda indicada. La plantilla ya selecciona la fila correcta pero siempre mira su primera columna.`,
+    theory: "Una estantería tiene dos baldas con tres libros cada una. `baldas[1]` da la segunda balda entera. Si guardas esa lista en `balda`, `balda[2]` da su tercer libro. También puedes escribir `baldas[1][2]`.",
+    starter: solve('fila = data["mapa"][data["fila"]]\nreturn fila[0]'),
+    tests: [example(cell(rectangle, 0, 1), 1), example(cell(rectangle, 1, 0), 0), example(cell(rectangle, 1, 2), 1), hidden(cell([[0], [1], [0]], 1, 0), 1), hidden(cell([[0]], 0, 0), 0), hidden(cell([[1, 0]], 0, 1), 0)],
+    hints: ["Compara las posiciones [0, 1] y [1, 0] del mismo mapa.", "¿Qué índice queda por usar cuando ya tienes una fila?", "Localiza a mano la última celda de la segunda fila del rectángulo."],
+    solution: solve('fila = data["mapa"][data["fila"]]\nreturn fila[data["columna"]]'),
+    alternative: solve('return data["mapa"][data["fila"]][data["columna"]]'),
+    mistake: solve('return data["mapa"][0][data["columna"]]'),
+    commonError: "Leer siempre la primera fila devuelve un cero para el muro de la segunda fila y tercera columna.",
+    explanation: "En [0, 1] se toma la primera fila, [0, 1, 0], y se consulta su segundo dato. En [1, 0] se elige [0, 0, 1] y se lee su primer dato. Cambiar el orden de los índices cambia la celda.",
+    exitQuestion: "En el mapa de dos filas y tres columnas, ¿por qué existe [1, 2] y no [2, 1]?",
+  },
+  {
+    id: "D08.2", title: "¿Cabe la posición en el plano?", minutes: 6, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["B04.5", "D08.1"], skill: "comprobar-limites", family: "cuadricula", variant: "dos-dimensiones", grade: 2, trainable: true,
+    objective: "Comprobar cada índice contra su propia dimensión y rechazar los negativos.",
+    task: `${dimensions} \`fila\` y \`columna\` son dos enteros de −1 a 3. Devuelve \`True\` si la posición está dentro del mapa y \`False\` si queda fuera por cualquier lado. Corrige la plantilla para los mapas rectangulares.`,
+    theory: "En una sala de dos filas de cinco asientos, la última fila lleva el índice 1 y el último asiento de cada fila lleva el 4. Un índice −1 queda fuera del plano aunque Python permita leer desde el final con ese índice.",
+    starter: solve('f = data["fila"]\nc = data["columna"]\nreturn 0 <= f and f < data["filas"] and 0 <= c and c < data["filas"]'),
+    tests: [example(board(2, 3, 1, 2), true), example(board(2, 3, 2, 1), false), example(board(3, 2, 1, 2), false), example(board(2, 3, -1, 0), false), hidden(board(1, 1, 0, 0), true), hidden(board(3, 1, 2, -1), false), hidden(board(3, 3, 3, 3), false)],
+    hints: ["Dibuja dos filas con tres huecos cada una.", "¿Qué cantidad limita los desplazamientos a la derecha?", "Prueba [1, 2] antes y después de intercambiar las dimensiones del mapa."],
+    solution: solve(`fila = data["fila"]\ncolumna = data["columna"]\nreturn ${inside}`),
+    alternative: solve('return data["fila"] in range(data["filas"]) and data["columna"] in range(data["columnas"])'),
+    mistake: solve('return data["fila"] < data["filas"] and data["columna"] < data["columnas"]'),
+    commonError: "Comprobar solo el límite superior deja entrar la fila −1 desde fuera del mapa.",
+    explanation: "En dos filas y tres columnas caben las filas 0 y 1 y las columnas 0, 1 y 2. La posición [1, 2] cabe justo en la esquina. Si hay solo dos columnas, el mismo 2 ya queda fuera.",
+    exitQuestion: "¿Por qué un mapa cuadrado no detecta que usaste la cantidad de filas para ambos límites?",
+  },
+  {
+    id: "D08.3", title: "Las ubicaciones de los muros", minutes: 8, activityType: "PRACTICE", runtimeMode: "FUNCTION",
+    requires: ["B07.4", "D01.3", "D08.1", "D08.2"], skill: "recorrer-celdas", family: "cuadricula", variant: "posiciones-ocupadas", grade: 3, trainable: true,
+    objective: "Reiniciar el recorrido de columnas al cambiar de fila y guardar las coordenadas que cumplen la regla.",
+    task: `\`data\` es el mapa. ${grid} Devuelve las posiciones de todos los muros como parejas \`[fila, columna]\` desde cero. Recorre cada fila de izquierda a derecha antes de pasar a la siguiente, empezando arriba. Sin muros devuelve \`[]\`.`,
+    theory: "Al numerar butacas se vuelve al primer asiento cada vez que cambia la fila. Si se ocupan el segundo de la primera y el primero de la segunda, se anotan [0, 1] y [1, 0] en ese orden.",
+    starter: solve("muros = []\nreturn muros"),
+    tests: [example(rectangle, [[0, 1], [1, 2]]), example([[0, 1], [1, 0]], [[0, 1], [1, 0]]), example([[0]], []), hidden([[1], [0], [1]], [[0, 0], [2, 0]]), hidden([[1, 1, 1]], [[0, 0], [0, 1], [0, 2]]), hidden(field, [[0, 2], [1, 0]])],
+    hints: ["¿Qué índice se mantiene al pasar a la celda de la derecha?", "Recuerda el recorrido de parejas. ¿Cuándo vuelve a cero la columna?", "En el mapa de dos por dos, comprueba qué muro se encuentra primero."],
+    solution: solve("muros = []\nf = 0\nwhile f < len(data):\n    c = 0\n    while c < len(data[f]):\n        if data[f][c] == 1:\n            muros.append([f, c])\n        c = c + 1\n    f = f + 1\nreturn muros"),
+    alternative: solve("return [[f, c] for f, fila in enumerate(data) for c, valor in enumerate(fila) if valor]"),
+    mistake: solve("return [[f, c] for c in range(len(data[0])) for f in range(len(data)) if data[f][c]]"),
+    commonError: "Completar una columna antes de pasar a la siguiente invierte los dos muros del mapa cuadrado.",
+    explanation: "En el primer mapa se encuentra un muro en la columna uno de la primera fila. Al bajar se vuelve a la columna cero y se llega hasta la dos. Se conservan [0, 1] y [1, 2].",
+    exitQuestion: "¿Qué muro del segundo ejemplo se perdería si al bajar continuaras desde la última columna?",
+  },
+  {
+    id: "D08.4", title: "Un paso sin salir del mapa", minutes: 7, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["D08.2", "D08.3"], skill: "enumerar-vecinos", family: "cuadricula", variant: "cuatro-lados", grade: 2, trainable: true,
+    objective: "Proponer cuatro movimientos y conservar solo posiciones válidas en el orden pedido.",
+    task: `${dimensions} \`fila\` y \`columna\` indican una posición válida. ${adjacent} ${points} La plantilla calcula las cuatro candidatas pero acepta todas.`,
+    theory: "En un tablero, desde [2, 2] subir cambia solo la fila y lleva a [1, 2]. Ir a [1, 1] cambia ambos índices y es una diagonal. A las casillas que podemos alcanzar con un solo paso las llamamos vecinas.",
+    starter: near("True"),
+    tests: [example(board(3, 3, 1, 1), [[0, 1], [1, 2], [2, 1], [1, 0]]), example(board(2, 3, 0, 0), [[0, 1], [1, 0]]), example(board(1, 1, 0, 0), []), hidden(board(3, 1, 1, 0), [[0, 0], [2, 0]]), hidden(board(1, 3, 0, 2), [[0, 1]]), hidden(board(2, 3, 1, 1), [[0, 1], [1, 2], [1, 0]])],
+    hints: ["En la esquina superior izquierda, ¿qué dos propuestas salen del plano?", "Aplica los límites a la posición propuesta en cada paso.", "En una sola celda deben quedar fuera las cuatro propuestas."],
+    solution: near(inside),
+    alternative: solve('f, c = data["fila"], data["columna"]\nreturn [[i,j] for i,j in [(f-1,c),(f,c+1),(f+1,c),(f,c-1)] if i in range(data["filas"]) and j in range(data["columnas"])]'),
+    mistake: near('fila < data["filas"] and columna < data["columnas"]'),
+    commonError: "Aceptar índices negativos inventa vecinas por encima y a la izquierda de la esquina.",
+    explanation: "Desde [0, 0] subir propone la fila −1 y moverse a la izquierda la columna −1. Solo quedan la derecha [0, 1] y abajo [1, 0]. Filtrar propuestas conserva su orden.",
+    exitQuestion: "¿Qué dos direcciones podrían servir en un mapa de una sola columna?",
+  },
+  {
+    id: "D08.5", title: "Salidas libres junto al puesto", minutes: 8, activityType: "PRACTICE", runtimeMode: "FUNCTION",
+    requires: ["D08.1", "D08.4"], skill: "enumerar-vecinos", family: "cuadricula", variant: "solo-paso-libre", grade: 3, trainable: true,
+    objective: "Comprobar los límites antes de consultar qué hay en una celda vecina.",
+    task: `${location} La posición indica dónde está el puesto de observación y puede ser un muro. ${adjacent} Conserva solo las vecinas libres. ${points} La plantilla propone subir y moverse a la derecha. Completa los movimientos y comprueba cuáles sirven.`,
+    theory: "Para elegir una taquilla disponible primero compruebas si su número existe. Solo entonces puedes mirar si está ocupada. Si consultas una posición fuera de una lista, puedes leer otro dato por accidente o provocar un error.",
+    starter: solve('mapa = data["mapa"]\nf = data["fila"]\nc = data["columna"]\ncandidatas = [[f - 1, c], [f, c + 1]]\nreturn candidatas'),
+    tests: [example(cell(field, 1, 1), [[0, 1], [1, 2], [2, 1]]), example(cell(rectangle, 0, 0), [[1, 0]]), example(cell(rectangle, 0, 1), [[0, 2], [1, 1], [0, 0]]), example(cell([[0]], 0, 0), []), hidden(cell([[1, 0, 1]], 0, 1), []), hidden(cell([[0], [0], [1]], 1, 0), [[0, 0]])],
+    hints: ["Separa las propuestas que caen fuera de las que sí tienen celda.", "Entre las que quedan dentro, ¿qué dato indica que se puede pasar?", "En la esquina del rectángulo la derecha es un muro y abajo hay paso. ¿Cuál queda?"],
+    solution: free("mapa[fila][columna] == 0"),
+    alternative: solve(`m = data["mapa"]\n${candidates}\nreturn [[i,j] for i,j in candidatas if i in range(len(m)) and j in range(len(m[i])) and not m[i][j]]`),
+    mistake: free("True"),
+    commonError: "Usar solo los límites conserva el muro de la izquierda del puesto central.",
+    explanation: "En el centro del primer mapa existen las cuatro celdas. Arriba, derecha y abajo contienen ceros. La izquierda contiene un uno y queda fuera del resultado. El dato del puesto no decide si las vecinas están libres.",
+    exitQuestion: "¿Qué celda leería Python por error si miraras la fila −1 antes de comprobar el límite?",
+  },
+  {
+    id: "D08.6", title: "Una visita en la copia del plano", minutes: 8, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["C08.6", "D08.1", "D08.3"], skill: "marcar-sin-alterar", family: "cuadricula", variant: "una-visita", grade: 3, trainable: true,
+    objective: "Separar las filas que se van a modificar del mapa original.",
+    task: `${location} En una copia del mapa cambia a 2 la celda indicada si está libre. Si es muro déjala intacta. Devuelve \`[original, copia]\`, dos mapas, sin cambiar el recibido. La plantilla ya marca la visita pero modifica los dos mapas. Repara la copia.`,
+    theory: "Si dos álbumes comparten las mismas hojas, escribir en una hoja cambia lo que se ve en ambos. Copiar solo la lista exterior conserva las mismas filas dentro. Con `fila.copy()` consigues otra lista de números.",
+    starter: mark('original = data["mapa"]\ncopia = original.copy()', "copia[f][c] == 0"),
+    tests: [example(cell(rectangle, 1, 1), [rectangle, [[0, 1, 0], [0, 2, 1]]]), example(cell(rectangle, 0, 1), [rectangle, rectangle]), example(cell([[0]], 0, 0), [[[0]], [[2]]]), hidden(cell([[1], [0]], 1, 0), [[[1], [0]], [[1], [2]]]), hidden(cell(field, 0, 2), [field, field]), hidden(cell(rectangle, 0, 2), [rectangle, [[0, 1, 2], [0, 0, 1]]])],
+    hints: ["¿En cuál de los dos mapas aparece un 2 que no esperabas?", "Distingue la lista de filas de cada fila con sus números.", "Prueba con una sola celda libre. Al final deben verse un cero y un dos en mapas distintos."],
+    solution: mark(copyRows, "copia[f][c] == 0"),
+    alternative: solve('m = data["mapa"]\nf, c = data["fila"], data["columna"]\nnuevo = m.copy()\nnuevo[f] = m[f].copy()\nif not m[f][c]:\n    nuevo[f][c] = 2\nreturn [m, nuevo]'),
+    mistake: mark(copyRows, "True"),
+    commonError: "Marcar cualquier celda transforma también los muros en visitas.",
+    explanation: "Al copiar cada fila, el cambio de la segunda fila ya no llega al mapa recibido. En [1, 1] el cero de la copia pasa a 2. En [0, 1] hay un muro y los dos mapas conservan sus números.",
+    exitQuestion: "Si solo se escribe en una fila, ¿qué otras filas podrían compartirse sin cambiar el original?",
+  },
+  {
+    id: "D08.7", title: "La zona iluminada por una baliza", minutes: 11, activityType: "INTEGRATION", runtimeMode: "FUNCTION",
+    requires: ["D08.3", "D08.5", "D08.6"], skill: "marcar-sin-alterar", family: "cuadricula", variant: "alrededor-del-puesto", grade: 4, trainable: true,
+    objective: "Elegir qué celdas cambian alrededor de un punto y conservar el resto de los dos mapas.",
+    task: `${location} La baliza está en la posición indicada, incluso si es un muro. Ilumina solo las celdas libres que comparten un lado con ella. Deja sin cambios la propia baliza, las diagonales y los muros. Devuelve \`[original, iluminado]\` con un 2 en cada celda iluminada del segundo mapa. Conserva el mapa recibido.`,
+    theory: "Si una ventana da luz al pasillo contiguo, ese pasillo no se convierte a su vez en otra ventana. Una zona iluminada no amplía por sí sola el alcance del foco original.",
+    starter: solve('return [data["mapa"], data["mapa"]]'),
+    tests: [example(cell(field, 1, 1), [field, [[0, 2, 1], [1, 0, 2], [0, 2, 0]]]), example(cell(rectangle, 0, 0), [rectangle, [[0, 1, 0], [2, 0, 1]]]), example(cell(rectangle, 0, 1), [rectangle, [[2, 1, 2], [0, 2, 1]]]), example(cell([[0]], 0, 0), [[[0]], [[0]]]), hidden(cell([[0, 0, 0]], 0, 1), [[[0, 0, 0]], [[2, 0, 2]]]), hidden(cell([[0], [1], [0]], 2, 0), [[[0], [1], [0]], [[0], [1], [0]]])],
+    hints: ["Compara las posiciones que se iluminan con las salidas libres del puesto.", "¿Qué parte del mapa puedes cambiar sin que se altere la primera respuesta?", "Revisa la esquina del rectángulo: el muro, la diagonal y el punto de partida conservan su valor."],
+    solution: survey("copia[fila][columna] == 0"),
+    alternative: solve('m = data["mapa"]\nf, c = data["fila"], data["columna"]\nreturn [m, [[2 if x == 0 and abs(i-f)+abs(j-c) == 1 else x for j,x in enumerate(row)] for i,row in enumerate(m)]]'),
+    mistake: survey("True"),
+    commonError: "Marcar las cuatro direcciones sin mirar su contenido ilumina también el muro.",
+    explanation: "Desde el centro del primer mapa reciben luz tres celdas: la superior, la derecha y la inferior. En la copia se cambian esos tres ceros a doses. El muro de la izquierda, el centro y las esquinas permanecen iguales. También se puede revisar el mapa entero comprobando qué celdas comparten un lado.",
+    exitQuestion: "Si la luz pudiera avanzar desde cada nueva celda iluminada, ¿qué tendrías que recordar para evitar volver a la misma?",
+  },
+  {
+    id: "D09.1", title: "El panel de conexiones directas", minutes: 7, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["C06.2", "C06.5", "D08.4"], skill: "registrar-vecinos", family: "conexiones", variant: "ambos-sentidos", grade: 2, trainable: true,
+    objective: "Añadir cada enlace a las listas de los dos extremos sin perder las estaciones aisladas.",
+    task: `${stations} \`data\` contiene las vías. ${links} Devuelve un diccionario con las cuatro letras como claves. Para cada una incluye sus vecinas directas en el orden en que aparecen las vías, o \`[]\` si no tiene. La plantilla registra solo un sentido.`,
+    theory: "Si Ana y Sol comparten mesa, Ana figura en la lista de Sol y Sol en la de Ana. Una red de puntos y conexiones se llama grafo. Los vecinos de un punto son aquellos con los que se conecta directamente. Una lista por clave permite consultarlos después.",
+    starter: solve(`${adjacency("data", outward)}\nreturn vecinos`),
+    tests: [example(["ab", "bc"], { a: ["b"], b: ["a", "c"], c: ["b"], d: [] }), example(["bc", "ab"], { a: ["b"], b: ["c", "a"], c: ["b"], d: [] }), example([], { a: [], b: [], c: [], d: [] }), hidden(["ad"], { a: ["d"], b: [], c: [], d: ["a"] }), hidden(["cd", "ac", "bc", "bd"], { a: ["c"], b: ["c", "d"], c: ["d", "a", "b"], d: ["c", "b"] })],
+    hints: ["Busca las dos estaciones que deben mostrar la vía ab.", "Cada letra elige una lista. ¿Qué letra se añade en cada extremo?", "Invierte el orden de las dos vías del ejemplo y mira qué cambia en b."],
+    solution: solve(`${adjacency("data", bothWays)}\nreturn vecinos`),
+    alternative: solve('return {x: [v.replace(x, "") for v in data if x in v] for x in "abcd"}'),
+    mistake: solve('return {x: sorted(v.replace(x, "") for v in data if x in v) for x in "abcd"}'),
+    commonError: "Ordenar alfabéticamente todas las listas hace que los dos primeros paneles parezcan iguales.",
+    explanation: "La vía ab añade b a la lista de a y a a la de b. Después bc añade c a la de b y b a la de c. La d conserva una lista vacía. Con las vías al revés, b recibe primero c y luego a.",
+    exitQuestion: "Si ab permitiera viajar solo desde a, ¿qué lista perdería una vecina?",
+  },
+  {
+    id: "D09.2", title: "Las estaciones nuevas del segundo paso", minutes: 8, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["C05.4", "D01.3", "D09.1"], skill: "evitar-revisitas", family: "conexiones", variant: "segunda-ronda", grade: 3, trainable: true,
+    objective: "Descartar el origen, los vecinos directos y las propuestas ya aceptadas en la misma ronda.",
+    task: `${network} Revisa las vecinas del origen en el orden de las vías. Para cada una revisa sus propias vecinas en ese mismo orden. Devuelve solo las estaciones nuevas de este segundo paso: excluye el origen y las directas, y conserva cada nueva una vez en orden de descubrimiento. Sin novedades devuelve \`[]\`. La plantilla ya descarta el origen.`,
+    theory: "Invitas a dos amigas y ambas proponen a Leo. Si Leo aún no estaba invitado se añade con la primera propuesta. La segunda ya llega tarde. Una propuesta de alguien que ya estaba en la primera lista tampoco añade a nadie.",
+    starter: twoSteps("segunda != origen"),
+    tests: [example(diamond, ["d"]), example(triangle, []), example(line, ["a"]), example(routeFrom("a", "ab", "bd", "bc"), ["d", "c"]), hidden(routeFrom("d", "ab", "bc"), []), hidden(routeFrom("b", "ab", "ac", "ad", "bd"), ["c"])],
+    hints: ["Desde a en el primer ejemplo, ¿quién propone d y cuántas veces?", "Separa los nombres conocidos antes de la ronda de los que ya aceptaste durante ella.", "En el triángulo de a, b y c, comprueba que el segundo paso no aporta otra estación."],
+    solution: twoSteps("segunda != origen and segunda not in directas and segunda not in nuevas"),
+    alternative: solve(`${table}\no = data["origen"]\nvistas = [o] + vecinos[o]\nreturn list(dict.fromkeys(y for x in vecinos[o] for y in vecinos[x] if y not in vistas))`),
+    mistake: twoSteps("segunda != origen and segunda not in directas"),
+    commonError: "Consultar solo lo conocido antes de la ronda permite que d entre dos veces por caminos distintos.",
+    explanation: "Desde a se conocen primero c y b. Desde c se propone volver a a o llegar a d. Solo se añade d. Al revisar b, la d ya figura entre las nuevas, así que se devuelve una sola vez.",
+    exitQuestion: "¿Por qué apuntarías una estación en cuanto se propone y no al acabar la ronda?",
+  },
+  {
+    id: "D09.3", title: "La visita completa desde una estación", minutes: 9, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["C05.2", "D05.3", "D07.6", "D09.2"], skill: "evitar-revisitas", family: "conexiones", variant: "hasta-agotar-cola", grade: 3, trainable: true,
+    objective: "Registrar también el origen para que un regreso no genere otra visita.",
+    task: `${network} ${orderRule} Termina cuando se vacíe la fila. La plantilla registra cada nueva estación al apuntarla, pero olvida una al empezar. Repara el registro.`,
+    theory: "En una ronda de llamadas, Ana avisa a Luis y Luis puede llamar a Ana. Ese regreso forma un ciclo. Si ya marcaste a Ana al empezar, Luis puede saltársela. Marcar al poner en espera también evita que dos personas avisen a la misma tercera.",
+    starter: explore(bothWays, "{}", "0"),
+    tests: [example(diamond, ["a", "c", "b", "d"]), example(triangle, ["a", "b", "c"]), example(line, ["c", "b", "a"]), example(routeFrom("d", "ab"), ["d"]), hidden(routeFrom("a", "cd", "bc", "ab"), ["a", "b", "c", "d"]), hidden(routeFrom("b", "bd", "bc", "ab", "ad"), ["b", "d", "c", "a"])],
+    hints: ["Al atender al primer vecino, ¿qué estación puede proponerse de nuevo?", "Compara qué contiene la cola al empezar con las claves del registro.", "En el triángulo comprueba que a solo aparece en la primera posición."],
+    solution: explore(bothWays, "{origen: True}", "0"),
+    alternative: rounds(false),
+    mistake: explore(bothWays, "{origen: True}", ""),
+    commonError: "Sacar primero la última propuesta adelanta b a c en el primer ejemplo.",
+    explanation: "Se apunta y marca a. Al atenderla entran c y b. Desde c se marca d, que espera detrás de b. Al atender b, tanto a como d ya están marcadas. Sale d y la cola queda vacía. Cada estación solo puede entrar una vez, aunque haya ciclos.",
+    exitQuestion: "¿Qué duplicado aparecería en el primer ejemplo si solo marcaras al sacar de la cola?",
+  },
+  {
+    id: "D09.4", title: "Las paradas fuera de alcance", minutes: 10, activityType: "PRACTICE", runtimeMode: "FUNCTION",
+    requires: ["B07.4", "D09.1", "D09.3"], skill: "determinar-alcance", family: "conexiones", variant: "fuera-del-origen", grade: 3, trainable: true,
+    objective: "Distinguir tener alguna conexión de estar conectado con el origen.",
+    task: `${network} Devuelve en orden alfabético las estaciones a las que no se puede llegar desde el origen ni siquiera usando varias vías. El origen ya está alcanzado. Si todas son accesibles devuelve \`[]\`.`,
+    theory: "Dos islas pueden tener carreteras internas y seguir separadas entre sí. Para saber qué pueblos quedan fuera de una excursión hay que conocer desde dónde se parte.",
+    starter: solve("return []"),
+    tests: [example(routeFrom("a", "ab", "cd"), ["c", "d"]), example(line, ["d"]), example(diamond, []), example(routeFrom("b"), ["a", "c", "d"]), hidden(routeFrom("d", "ac", "bc", "ab"), ["a", "b", "c"]), hidden(routeFrom("b", "ad", "bc"), ["a", "d"]), hidden(routeFrom("a", "cd", "bc", "ab"), [])],
+    hints: ["En el primer ejemplo, ¿qué se puede visitar sin salir del par a y b?", "Una vez agotadas las visitas, compara las cuatro letras con las que sí aparecieron.", "Si no hay vías y partes de b, comprueba que b nunca se incluye en la respuesta."],
+    solution: isolated("estacion not in vistas"),
+    alternative: solve('grupo = {data["origen"]}\nfor _ in range(3):\n    for via in data["vias"]:\n        if grupo.intersection(via):\n            grupo.update(via)\nreturn sorted(set("abcd") - grupo)'),
+    mistake: solve('return [x for x in "abcd" if x != data["origen"] and all(x not in via for via in data["vias"])]'),
+    commonError: "Buscar solo estaciones sin vías deja fuera del informe el par c y d, que se comunican entre sí pero no con a.",
+    explanation: "Desde a se llega a b. Ninguna de las dos tiene vía hacia c o d. Aunque c y d compartan una vía, ambas quedan fuera. En cambio, desde c en la cadena se pasa por b hasta a y solo queda fuera d.",
+    exitQuestion: "Si en la primera red salieras de c, ¿qué dos estaciones quedarían fuera?",
+  },
+  {
+    id: "D09.5", title: "Una brigada por zona", minutes: 9, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["C05.3", "D09.4"], skill: "separar-zonas", family: "conexiones", variant: "inicios-necesarios", grade: 3, trainable: true,
+    objective: "Iniciar otra exploración únicamente cuando queda una estación sin cubrir.",
+    task: `${stations} \`data\` contiene las vías. ${links} Cada brigada empieza en una estación y cubre todas las que puede alcanzar, incluida la inicial. Devuelve el mínimo de brigadas para cubrir las cuatro. Una estación aislada necesita la suya. La plantilla ya calcula el grupo de cada inicio pero recuerda solo una estación. Al recorrer un diccionario con \`for\` se leen sus claves.`,
+    theory: "En un archipiélago, dos islas unidas por un puente se pueden visitar desde cualquiera de las dos. Cuando ya has cubierto ese grupo, volver a partir desde otra isla del grupo no te lleva a un lugar nuevo. Cada grupo separado es una zona.",
+    starter: zones("contadas[inicio] = True"),
+    tests: [example(["ab", "cd"], 2), example(["ab", "bc", "ac"], 2), example([], 4), example(["ab", "bc", "cd"], 1), hidden(["ad"], 3), hidden(["cd", "ac", "ab", "bd"], 1)],
+    hints: ["Cuando ya salió una brigada de a hacia b, ¿hace falta otra en b?", "Mira qué claves trae el grupo devuelto por alcanzar.", "En el triángulo comprueba que basta una brigada para tres estaciones y otra para d."],
+    solution: zones("for estacion in grupo:\n            contadas[estacion] = True"),
+    alternative: solve('grupos = [{x} for x in "abcd"]\nfor via in data:\n    unidos = [g for g in grupos if g.intersection(via)]\n    grupos = [g for g in grupos if g not in unidos] + [set.union(*unidos)]\nreturn len(grupos)'),
+    mistake: solve("return 4 - len(data)"),
+    commonError: "Descontar una brigada por cada vía vuelve a descontar al cerrar el triángulo aunque d siga aislada.",
+    explanation: "En la red con ab y cd, desde a quedan cubiertas a y b. Se salta b. Desde c se cubren c y d y se salta d. Hacen falta dos inicios porque ninguna vía cruza entre los dos grupos.",
+    exitQuestion: "Si añadieras una vía entre b y c a esos dos grupos, ¿cuántas brigadas bastarían?",
+  },
+  {
+    id: "D09.6", title: "El sentido de las vías", minutes: 8, activityType: "PRACTICE", runtimeMode: "FUNCTION",
+    requires: ["D09.1", "D09.3", "D09.4"], skill: "registrar-vecinos", family: "conexiones", variant: "solo-salidas", grade: 3, trainable: true,
+    objective: "Adaptar la lista de vecinos cuando una vía permite viajar en un solo sentido.",
+    task: `${directed} ${orderRule} Aquí solo son vecinas las estaciones a las que se puede salir directamente. Repara el recorrido de doble sentido de la plantilla.`,
+    theory: "En un mapa de flechas, una flecha de Sol a Mar sale de Sol y llega a Mar. Al consultar las salidas de Mar no cuenta esa llegada. Se llama grafo dirigido cuando cada conexión indica en qué sentido se puede avanzar.",
+    starter: explore(bothWays, "{origen: True}", "0"),
+    tests: [example(line, ["c"]), example(routeFrom("a", "ab", "bc"), ["a", "b", "c"]), example(routeFrom("a", "ac", "ab", "ca"), ["a", "c", "b"]), example(routeFrom("b", "ab", "bc", "ca"), ["b", "c", "a"]), hidden(routeFrom("d"), ["d"]), hidden(routeFrom("d", "da", "ad", "ba"), ["d", "a"]), hidden(routeFrom("b", "ca", "dc", "bd"), ["b", "d", "c", "a"])],
+    hints: ["Mira qué vías empiezan en c en el primer ejemplo.", "Distingue dónde se guardan las salidas y dónde estarías añadiendo una vuelta inventada.", "Con ab y bc compara salir de a y salir de c."],
+    solution: explore(outward, "{origen: True}", "0"),
+    alternative: rounds(true),
+    mistake: explore(inward, "{origen: True}", "0"),
+    commonError: "Guardar únicamente los viajes al revés permite salir de c y bloquea la salida desde a en la cadena.",
+    explanation: "En ab y bc, c solo recibe una vía. Si se empieza allí, se visita c y se termina. Desde a se llega a b y después a c. Las reglas para recordar y atender estaciones se conservan. Cambia qué salidas se anotan.",
+    exitQuestion: "En la cadena ab y bc, ¿qué vía permitiría volver desde c hasta a sin pasar por b?",
+  },
+  {
+    id: "D09.7", title: "Destinos con viaje de vuelta", minutes: 12, activityType: "INTEGRATION", runtimeMode: "FUNCTION",
+    requires: ["C01.5", "D09.4", "D09.5", "D09.6"], skill: "determinar-alcance", family: "conexiones", variant: "ida-y-vuelta", grade: 4, trainable: true,
+    objective: "Comprobar por separado si se puede llegar y si existe una ruta de regreso.",
+    task: `${directed} Devuelve en orden alfabético las otras estaciones que se pueden visitar desde el origen y desde las que se puede volver a él. Tanto la ida como la vuelta pueden pasar por otras estaciones. Excluye el origen. Si no hay destinos posibles devuelve \`[]\`.`,
+    theory: "Una carta puede llegar a un refugio por una línea de reparto. Para recibir respuesta hace falta que haya algún envío desde el refugio que termine en casa. Puede pasar por otras oficinas distintas de las de la ida.",
+    starter: solve("return []"),
+    tests: [example(routeFrom("a", "ab", "bc"), []), example(routeFrom("a", "ab", "bc", "ca"), ["b", "c"]), example(routeFrom("a", "ac", "ab", "ca"), ["c"]), example(routeFrom("c", "ca"), []), hidden(routeFrom("d", "dc", "cb", "bd"), ["b", "c"]), hidden(routeFrom("b", "ab", "bc", "cb"), ["c"]), hidden(routeFrom("a"), []), hidden(routeFrom("a", "ba", "cb"), [])],
+    hints: ["¿Qué cambia al añadir ca a la cadena ab y bc?", "Si ya estás en un posible destino, ¿qué estación necesitas alcanzar desde allí?", "En el ciclo de tres estaciones, comprueba que se puede regresar desde b aunque no exista ba."],
+    solution: returns("origen in alcanzar(vecinos, destino)"),
+    alternative: solve('o = data["origen"]\nida, vuelta = {o}, {o}\nfor _ in range(3):\n    for x, y in data["vias"]:\n        if x in ida:\n            ida.add(y)\n        if y in vuelta:\n            vuelta.add(x)\nreturn sorted((ida & vuelta) - {o})'),
+    mistake: returns("origen in vecinos[destino]"),
+    commonError: "Exigir una vuelta directa descarta b aunque permita volver pasando por c.",
+    explanation: "Con ab y bc se puede ir desde a a las otras dos, pero desde ninguna se vuelve. Al añadir ca, c vuelve a a y b puede regresar pasando por c. Se aceptan b y c. Otra opción es partir de a con todas las flechas invertidas para descubrir quién puede llegar a a y comparar con la ida.",
+    exitQuestion: "Si solo te preguntan si se puede volver, ¿necesitas averiguar cuál es el viaje más corto?",
   },
 ];
