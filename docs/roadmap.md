@@ -1,10 +1,10 @@
 # Itera · Plan de lógica de programación y práctica continua
 
-**Plan unificado · 20 de diciembre de 2026 · Revisión 29**
+**Plan unificado · 20 de diciembre de 2026 · Revisión 30**
 
 **Itera enseña lógica de programación.** Las cuatro rutas usan Python para resolver problemas paso a paso. Con «Un reto más» se puede seguir practicando lo aprendido durante el recorrido y después de terminarlo.
 
-**Siguiente entrega · E2.** Revisar la cobertura del [piloto de 20 retos exclusivos](#banco-de-entrenamiento) antes de ampliar. Priorizar las habilidades con pocas alternativas compatibles y comprobar cada variante local con su propia evaluación.
+**Siguiente entrega · E2.2.** El [banco de entrenamiento](#banco-de-entrenamiento) reúne 50 retos y cuatro variantes. Priorizar las decisiones con pocas alternativas: conservar el estado tras un rechazo, distinguir búsquedas, agrupar por clave y elegir estrategias para recorrer redes.
 
 **Guía de lectura**
 
@@ -963,6 +963,26 @@ El [piloto E1](../prisma/python-training.ts) tiene cinco retos por nivel. Cada f
 | T11–T15 · Intermedio | Separar palabras, reconocer ausencias, ordenar segundas visitas, acumular máximos y aislar saldos. | Revisar la cobertura de funciones auxiliares y copias independientes. |
 | T16–T20 · Avanzado | Intersecar secuencias, acortar un tramo, comprobar anidación, limitar el alcance y comparar planes. | Explorar árboles y selección de estrategias sin repetir los problemas de ruta. |
 
+La [primera ampliación E2.1](../prisma/python-training-expansion.ts) añade 30 retos. Al completar A01 en orden ya se puede entrenar con T21. Al terminar A03 se dispone de tres retos frente a uno en el piloto. Quien completa B01–B03 con sus antecedentes puede practicar cinco retos de Principiante antes de aprender listas.
+
+| Fichas nuevas · total por nivel | Práctica previa y decisión que cambia | Qué falta reforzar |
+| --- | --- | --- |
+| T21–T27 · 12 de Iniciación | A01–A03: deshacer acciones y combinar una lectura con una cuenta. A04–A06: invertir el sentido del cambio, conservar un código y separar pérdidas por unidad y por lote. A07–A09: comparar con margen y clasificar después de una ventaja. | A10: combinar condiciones sin perder la cantidad anterior al rechazar una operación. |
+| T28–T36 · 14 de Principiante | B01–B03: limitar un ascenso, cambiar el coste de cada vuelta, reservar antes de duplicar y decidir cuándo parar. B04–B10: distinguir la última pareja, perder capacidad sobrante, registrar antes de salir y descontar el arranque de una racha. | B09 y B11: elegir entre primera y última coincidencia y reanudar una secuencia tras un rechazo. |
+| T37–T44 · 13 de Intermedio | C01–C03: usar retornos independientes, desempatar palabras y detener un prefijo. C05–C09: descartar repetidos completos, desempatar por el momento del voto, separar dos copias y detectar la primera transición imposible. | C07: distinguir subtotales y frecuencias con claves intercaladas. |
+| T45–T50 · 11 de Avanzado | D01, D03 y D06–D08: contar inversiones, hallar el último índice válido, dividir cantidades impares, sumar según los hijos y medir lados expuestos. D11: cubrir intervalos con el mínimo de fotos. | D09–D10 y D13: distinguir alcance, distancia mínima y cantidad de caminos. |
+
+**Variantes locales, versión 1.** El servidor construye solo las cuatro combinaciones previstas, además de sus bases. La sesión guarda la edición, el identificador concreto y la versión. Cada pareja tiene al menos un ejemplo público en el que la misma entrada exige respuestas distintas.
+
+| Base y variante | Decisión y requisitos |
+| --- | --- |
+| T26 y T26-salida | Pasar de una ventaja estricta de la entrada a una ventaja mínima de dos en la salida. La segunda añade A04.2 para calcular el margen. |
+| T36 y T36-actual | Medir el mejor tramo o el que sigue activo. Solo el récord exige B10.7. |
+| T39 y T39-ultima | Conservar la primera o la última palabra entre las más largas. Ambas necesitan práctica de desempate en B09.7. |
+| T48 y T48-ramas | Sumar las hojas o los medidores con hijos. Ambas recuperan la distinción de D07.2 y el recorrido de D07.3. |
+
+La [auditoría](../tests/python-pilot-audit.test.ts) comprueba ambas soluciones en todas las parejas de longitudes de fila permitidas, secuencias binarias de hasta nueve horas, textos de hasta seis caracteres sobre `a`, `b` y `|`, y todas las formas de árbol admitidas con lecturas de prueba. El juez comprueba los resultados. La elección de estrategia y su justificación se trabajan con las preguntas de cierre.
+
 La referencia para el banco completo es de **120 retos**, con este reparto orientativo.
 
 | Iniciación | Principiante | Intermedio | Avanzado | Total |
@@ -1272,7 +1292,8 @@ Registro histórico de la experiencia de práctica y del recorrido. Las cifras s
 | [10 · Continuar o repasar](https://github.com/nshh1dev/itera/pull/60) | Resultados distingue el siguiente pendiente del repaso temporal. Se comprobaron el borrador, el salto de resueltos, el cambio de módulo y los cierres de C y D en PostgreSQL temporal. Pasaron 727 pruebas locales, 12 del ejecutor y 71 recorridos de navegador. Falló una prueba anterior de preferencias que espera un encabezado en Progreso. Sin activación en la instalación del usuario ni entrenamiento automático. | [Continuidad](learning-experience.md#repasos-práctica-y-diario) y [recorridos con Piston](../tests/logic-edition.spec.ts) |
 | [L8 · Activación limpia](https://github.com/nshh1dev/itera/pull/61) | Ambas instalaciones usan 295 actividades en 49 módulos sin cuentas ni progreso heredados. Pasaron 728 pruebas, 12 del ejecutor y cuatro recorridos de navegador. | [Activación y límites](#l8-y-l9--instalación-y-dependencias-históricas) |
 | [L9 · Dependencias históricas](https://github.com/nshh1dev/itera/pull/62) | Retirado el instalador compartido. Auditoría, preparación y aceptación sobre la edición de lógica. Pasaron 28 recorridos del catálogo nuevo, cuatro de transición y continuidad y uno del proyecto histórico. Se conservan versiones, archivo y auditorías anteriores. | [Dependencias](#l8-y-l9--instalación-y-dependencias-históricas) |
-| E1 · Un reto más | Piloto de 20 retos independientes, selección según la práctica, ajuste puntual, reanudación y comprobación. 117 casos y 468 ejecuciones con Piston. Pendiente observar la experiencia con alumnos. | [Banco y revisión](#banco-de-entrenamiento) y [pruebas](verification.md#edición-de-lógica) |
+| [E1 · Un reto más](https://github.com/nshh1dev/itera/pull/64) | Piloto de 20 retos independientes, selección según la práctica, ajuste puntual, reanudación y comprobación. 117 casos y 468 ejecuciones con Piston. Pendiente observar la experiencia con alumnos. | [Banco y revisión](#banco-de-entrenamiento) y [pruebas](verification.md#edición-de-lógica) |
+| E2.1 · Primera ampliación | 50 retos y cuatro variantes. Piston ejecutó 330 casos con cuatro programas por ficha. Se contrastaron 6.520 combinaciones de ficha y entrada en las cuatro parejas. Pendiente la observación con alumnos. | [Cobertura por nivel](#banco-de-entrenamiento) y [selección](../tests/training.test.ts) |
 
 ### Guías de apoyo
 

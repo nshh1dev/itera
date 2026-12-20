@@ -9,10 +9,10 @@ type Challenge = Omit<Pilot, "grade" | "trainable" | "tests" | "conceptRule" | "
   tests: { input: Json; expected: Json; visible: boolean }[];
 };
 
-const example = (input: Json, expected: Json) => ({ input, expected, visible: true });
-const hidden = (input: Json, expected: Json) => ({ input, expected, visible: false });
-const program = (entry: Challenge) => ({ ...entry, version: 1, runtimeMode: "PROGRAM" as const });
-const task = (entry: Challenge) => ({
+export const example = (input: Json, expected: Json) => ({ input, expected, visible: true });
+export const hidden = (input: Json, expected: Json) => ({ input, expected, visible: false });
+export const program = (entry: Challenge) => ({ ...entry, version: 1, runtimeMode: "PROGRAM" as const });
+export const task = (entry: Challenge) => ({
   ...entry, version: 1, runtimeMode: "FUNCTION" as const,
   starter: solve(entry.starter), solution: solve(entry.solution),
   alternative: solve(entry.alternative), mistake: solve(entry.mistake),

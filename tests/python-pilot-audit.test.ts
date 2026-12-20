@@ -15,7 +15,8 @@ import { logicRepetition, solve } from "../prisma/python-logic-repetition";
 import { logicSequences } from "../prisma/python-logic-sequences";
 import { logicState } from "../prisma/python-logic-state";
 import { logicStrategies } from "../prisma/python-logic-strategies";
-import { trainingPilot, type TrainingChallenge } from "../prisma/python-training";
+import type { TrainingChallenge } from "../prisma/python-training";
+import { trainingBank } from "../prisma/python-training-expansion";
 import { conceptMessages, satisfiesConcept } from "../src/lib/concept-validation";
 import { editorialSchema } from "../src/lib/editorial";
 import { executionSummary } from "../src/lib/execution-feedback";
@@ -25,7 +26,7 @@ import { judge, judgeProgram } from "../src/server/execution/judge";
 
 const route = [...logicPilot, ...logicCalculations, ...logicDecisions, ...logicReadingRoom, ...logicRepetition, ...logicLists, ...logicSequences, ...logicState, ...logicFunctions, ...logicRecords, ...logicCoordination, ...logicProjects, ...logicStrategies];
 type Exercise = (typeof route)[number];
-const entries = [...route, ...pilotSamples, ...trainingPilot];
+const entries = [...route, ...pilotSamples, ...trainingBank];
 
 test("Las fichas cumplen su contrato de programa o función y solo recuperan decisiones anteriores de la ruta", () => {
   const previous = new Map<string, string>();
@@ -58,7 +59,7 @@ test("Las fichas cumplen su contrato de programa o función y solo recuperan dec
 });
 
 test("Cada reto con entrada ofrece un contraste público y no repite casos", () => {
-  for (const { id, tests } of [...route, ...trainingPilot]) {
+  for (const { id, tests } of [...route, ...trainingBank]) {
     for (const [i, item] of tests.entries()) {
       assert.ok(!tests.slice(0, i).some(previous => isDeepStrictEqual(previous.input, item.input)), id);
     }
@@ -272,11 +273,11 @@ print(json.dumps(results))`;
   return JSON.parse(run.stdout);
 }
 
-function checkSolutions(exhaustive: Exercise[]) {
+function checkSolutions(exhaustive: (Exercise | TrainingChallenge)[]) {
   const kinds = ["solution", "alternative"] as const;
   const results = runPrograms(exhaustive, kinds);
   for (const [i, entry] of exhaustive.entries()) {
-    const evaluate = "runtimeMode" in entry ? judge : judgeProgram;
+    const evaluate = "runtimeMode" in entry && entry.runtimeMode === "FUNCTION" ? judge : judgeProgram;
     for (const [j, kind] of kinds.entries()) {
       const [outputs] = results[i * kinds.length + j];
       for (const [order, item] of entry.tests.entries()) {
@@ -1514,6 +1515,64 @@ test("D13–D14: los ejemplos públicos separan reutilizar, contar y llegar por 
   assert.deepEqual(example("D14.7", { ...target, fila: 1 }), ["camilla", 3, 1]);
   assert.deepEqual(example("D14.7", { mapa: [[0]], fila: 0, columna: 0 }), ["camilla", 0, 1]);
   assert.deepEqual(example("D14.7", { mapa: [[0, 1], [1, 0]], fila: 1, columna: 1 }), ["aislado", -1, 0]);
+});
+
+test("E2 · las dos soluciones de cada pareja respetan sus reglas en dominios pequeños", t => {
+  const checks: TrainingChallenge[] = [];
+  function pair<T extends Json>(ids: [string, string], inputs: T[], answers: (input: T) => [Json, Json]) {
+    for (const [index, id] of ids.entries()) {
+      const entry = trainingBank.find(item => item.id === id);
+      assert.ok(entry, id);
+      const tests = inputs.map(input => ({ input, expected: answers(input)[index], visible: false }));
+      checks.push({ ...entry, tests });
+    }
+  }
+
+  // Todas las longitudes de fila permitidas, incluidas diferencias de cero, uno y dos.
+  const queues = lists(0, 30, 2, 2).map(row => row.join("\n"));
+  pair(["T26", "T26-salida"], queues, input => {
+    const [entry, exit] = input.split("\n").map(Number);
+    const lead = exit - entry;
+    return [lead < 0 ? "si" : "no", lead >= 2 ? "si" : "no"];
+  });
+
+  pair(["T36", "T36-actual"], lists(0, 1, 0, 9), hours => {
+    // Cada ventana de tres unos produce una unidad en su última hora.
+    let current = 0, best = 0;
+    for (const [i, wind] of hours.entries()) {
+      if (!wind) current = 0;
+      else if (hours[i - 2] && hours[i - 1]) current++;
+      best = Math.max(best, current);
+    }
+    return [best, current];
+  });
+
+  pair(["T39", "T39-ultima"], sequences(["a", "b", "|"], 6).map(chars => chars.join("")), text => {
+    const words = text.match(/[ab]+/g) ?? [];
+    const size = Math.max(0, ...words.map(word => word.length));
+    const winners = words.filter(word => word.length === size);
+    return [winners[0] ?? "", winners.at(-1) ?? ""];
+  });
+
+  // Todas las formas de hasta cuatro niveles con cero, uno o dos hijos por nodo.
+  type Meter = { valor: number; hijos: Meter[] };
+  function meters(depth: number): Meter[] {
+    const children = depth === 1 ? [] : meters(depth - 1);
+    return sequences(children, 2).map((hijos, i) => ({ valor: 1 + i % 90, hijos }));
+  }
+  pair(["T48", "T48-ramas"], meters(4), root => {
+    let leaves = 0, branches = 0, level = [root];
+    while (level.length) {
+      for (const node of level) {
+        if (node.hijos.length) branches += node.valor;
+        else leaves += node.valor;
+      }
+      level = level.flatMap(node => node.hijos);
+    }
+    return [leaves, branches];
+  });
+  checkSolutions(checks);
+  t.diagnostic(`${checks.reduce((n, item) => n + item.tests.length, 0)} combinaciones de ficha y entrada`);
 });
 
 test("Las dos soluciones pasan, la plantilla se ejecuta y un error plausible falla por salida o concepto", () => {
