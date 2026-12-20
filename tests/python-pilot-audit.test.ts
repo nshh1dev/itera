@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { isDeepStrictEqual } from "node:util";
 import { logicCalculations } from "../prisma/python-logic-calculations";
 import { logicDecisions } from "../prisma/python-logic-decisions";
+import { logicFunctions } from "../prisma/python-logic-functions";
 import { logicLists } from "../prisma/python-logic-lists";
 import { logicPilot, pilotSamples } from "../prisma/python-logic-pilot";
 import { logicReadingRoom } from "../prisma/python-logic-reading-room";
@@ -16,7 +17,7 @@ import { executionSummary } from "../src/lib/execution-feedback";
 import { pythonConceptParser } from "../src/server/execution/concept-parsers";
 import { judge, judgeProgram } from "../src/server/execution/judge";
 
-const route = [...logicPilot, ...logicCalculations, ...logicDecisions, ...logicReadingRoom, ...logicRepetition, ...logicLists, ...logicSequences, ...logicState];
+const route = [...logicPilot, ...logicCalculations, ...logicDecisions, ...logicReadingRoom, ...logicRepetition, ...logicLists, ...logicSequences, ...logicState, ...logicFunctions];
 type Exercise = (typeof route)[number];
 const entries = [...route, ...pilotSamples];
 
@@ -28,7 +29,7 @@ test("Las fichas cumplen su contrato de programa o función y solo recuperan dec
     // Proyección solo para validar, sin asignar identidades de publicación.
     editorialSchema.parse({
       ...entry, slug: slug(entry.id), category: "Fundamentos",
-      level: "runtimeMode" in entry ? "BEGINNER" : "INITIATION",
+      level: entry.id.startsWith("C") ? "INTERMEDIATE" : "runtimeMode" in entry ? "BEGINNER" : "INITIATION",
       runtimeMode: "runtimeMode" in entry ? entry.runtimeMode : "PROGRAM",
       description: entry.objective, statement: `${entry.task}\n\nAntes de resolver:\n${entry.theory}`,
       practiceGoals: [entry.exitQuestion], prerequisites: entry.requires.map(id => previous.get(id)),
@@ -42,6 +43,7 @@ test("Las fichas cumplen su contrato de programa o función y solo recuperan dec
   );
   assert.deepEqual([...previous.keys()], [
     ...steps("A", [3, 3, 4, 5, 5, 6, 6, 6, 5, 7, 5]), ...steps("B", [5, 6, 6, 6, 5, 6, 6, 5, 7, 7, 5, 4]),
+    ...steps("C", [6, 6, 6]),
   ]);
   assert.equal(new Set(entries.map(entry => entry.id)).size, entries.length);
 });
@@ -73,7 +75,7 @@ test("Saltar una práctica excluye solo los repasos que la necesitan", () => {
     .filter(entry => entry.trainable && completed.includes(entry.id) && entry.requires.every(id => completed.includes(id)))
     .map(entry => entry.id);
   const order = route.map(entry => entry.id);
-  assert.deepEqual(reviewAfter(order), order.filter(id => !["A01.1", "A05.1", "A11.4", "B01.1", "B04.1", "B07.1", "B12.3"].includes(id)));
+  assert.deepEqual(reviewAfter(order), order.filter(id => !["A01.1", "A05.1", "A11.4", "B01.1", "B04.1", "B07.1", "B12.3", "C01.2", "C03.1"].includes(id)));
   assert.ok(reviewAfter(order.filter(id => id !== "A11.4")).includes("A11.5"), "La carga no exige los tres avisos de la sala");
   for (const [missing, blocked, available] of [
     ["A04.4", "A04.5", "A04.3"], ["A05.2", "A05.4", "A04.5"],
@@ -92,6 +94,11 @@ test("Saltar una práctica excluye solo los repasos que la necesitan", () => {
     ["B10.6", "B10.7", "B10.5"], ["B11.2", "B11.3", "B11.1"],
     ["B11.5", "B12.1", "B11.4"], ["B11.3", "B12.2", "B11.4"],
     ["B09.4", "B12.4", "B10.3"], ["B10.4", "B12.4", "B12.1"],
+    ["C01.2", "C01.3", "C01.1"], ["C01.4", "C01.5", "C01.3"],
+    ["C01.5", "C01.6", "C02.1"], ["C02.1", "C02.2", "C01.3"],
+    ["C02.3", "C02.4", "C02.2"], ["C02.4", "C02.5", "C02.6"],
+    ["C03.1", "C03.2", "C02.6"], ["C03.3", "C03.4", "C03.2"],
+    ["B10.3", "C03.5", "C03.4"], ["B10.7", "C03.6", "C03.5"],
   ]) {
     const reviews = reviewAfter(order.filter(id => id !== missing));
     assert.ok(!reviews.includes(blocked), `${blocked} sin ${missing}`);
@@ -313,7 +320,7 @@ test("B04–B06: ambas soluciones cubren todas las listas del dominio de cada fi
   checkSolutions(exhaustive);
 });
 
-function example(id: string, input: number | number[]) {
+function example(id: string, input: number | number[] | string) {
   const entry = route.find(item => item.id === id)!;
   return entry.tests.find(item => item.visible && isDeepStrictEqual(item.input, input))?.expected;
 }
@@ -469,6 +476,113 @@ test("B10–B12: los ejemplos separan duración y aperturas, aceptar sin moverse
   assert.deepEqual(example("B12.4", [2, 1, 0, 3, 1]), [1, 2]);
   assert.deepEqual(example("B12.4", [1, 1, 0]), [0, 1]);
   assert.deepEqual(example("B12.4", []), [-1, 0]);
+});
+
+test("C01–C03: ambas soluciones respetan los límites, la independencia de llamadas y los separadores en todo el dominio", () => {
+  const pairs = lists(1, 4, 2, 2);
+  const wallets = [0, 1, 2, 3].flatMap(balance => [1, 2, 3, 4].map(price => [balance, price]));
+  const prices = lists(1, 4, 0, 4);
+  const purchase = (balance: number, price: number) => price > balance ? balance : balance - price;
+  const shop = (data: number[], start = 3) => data.reduce(purchase, start);
+  function admissions(data: number[], places: number) {
+    let accepted = 0;
+    for (const size of data) {
+      if (size > Math.min(2, places)) continue;
+      accepted++;
+      places -= size;
+    }
+    return { places, accepted };
+  }
+  const lift = (data: number[], start: number) => data.reduce((floor, step) =>
+    step < -floor || step > 5 - floor ? floor : floor + step, start);
+  const texts = (alphabet: string) => lists(0, alphabet.length - 1, 0, 5)
+    .map(indices => indices.map(i => alphabet[i]).join(""));
+  const messages = texts("ab -");
+  const words = (text: string) => text.match(/[ab]+/g) ?? [];
+  type FunctionTest = (typeof logicFunctions)[number]["tests"][number];
+  function cases<T extends FunctionTest["input"]>(domain: T[], expected: (data: T) => FunctionTest["expected"]): FunctionTest[] {
+    return domain.map(input => ({ input, expected: expected(input), visible: false }));
+  }
+  const domains = new Map([
+    ["C01.1", cases(pairs, data => shop(data))],
+    ["C01.2", cases(wallets, ([balance, price]) => purchase(balance, price))],
+    ["C01.3", cases(prices, data => shop(data))],
+    ["C01.4", cases(prices, data => 1 + shop(data, 2))],
+    ["C01.5", cases(prices, data => admissions(data, 3).accepted)],
+    ["C01.6", cases(prices, data => {
+      const { places, accepted } = admissions(data, 4);
+      return [places, data.length - accepted];
+    })],
+    ["C02.1", cases(pairs, data => data.map(price => purchase(3, price)))],
+    ["C02.2", cases(prices, data => [shop(data, 2), shop(data, 3)])],
+    ["C02.3", cases(prices, data => data.indexOf(3))],
+    ["C02.4", cases(prices, data => {
+      // La caja solo se separa de la regla cuando lo que intenta cobrar supera el presupuesto.
+      let spent = 0;
+      for (const [i, price] of data.entries()) {
+        if (price <= 3) spent += price;
+        if (spent > 3) return data.slice(0, i + 1);
+      }
+      return [];
+    })],
+    ["C02.5", cases(prices, data => shop(data))],
+    ["C02.6", cases(lists(-2, 2, 0, 4), data => [lift(data, 0), lift(data, 5)])],
+    ["C03.1", cases(texts("ab"), text => text.split("a").length - 1)],
+    ["C03.2", cases(messages, text => text.length - words(text).join("").length)],
+    ["C03.3", cases(messages, text => words(text).join(""))],
+    ["C03.4", cases(messages.filter(text => !/^[ -]/.test(text)), text => words(text)[0] ?? "")],
+    ["C03.5", cases(messages, text => words(text).length)],
+    ["C03.6", cases(messages, text => Math.max(0, ...words(text).map(word => word.length)))],
+  ]);
+  const exhaustive = logicFunctions.map(entry => {
+    const tests = domains.get(entry.id);
+    assert.ok(tests, entry.id);
+    for (const item of entry.tests) {
+      const match = tests.find(test => isDeepStrictEqual(test.input, item.input));
+      assert.ok(match && isDeepStrictEqual(match.expected, item.expected), entry.id);
+    }
+    return { ...entry, tests };
+  });
+  checkSolutions(exhaustive);
+});
+
+test("C01–C03: los contrastes públicos distinguen saldos compartidos, regresiones y palabras sin cierre", () => {
+  assert.equal(example("C01.3", [2, 1]), 0);
+  assert.equal(example("C01.4", [2, 1]), 1);
+  assert.equal(example("C01.5", [2, 1]), 2);
+  assert.deepEqual(example("C02.1", [2, 1]), [1, 2]);
+  assert.deepEqual(example("C02.1", [4, 1]), [3, 2]);
+  assert.deepEqual(example("C02.2", [1, 2]), [1, 0]);
+  assert.equal(example("C02.3", [2, 4]), -1);
+  assert.equal(example("C02.3", [2, 3, 4]), 1);
+  assert.deepEqual(example("C02.4", [2, 2, 1]), [2, 2]);
+  assert.deepEqual(example("C02.4", [2]), []);
+  for (const data of [[2, 1], [2, 2]]) {
+    assert.equal(example("C02.5", data), example("C01.3", data));
+  }
+  assert.deepEqual(example("C02.6", [2, -1]), [1, 4]);
+  for (const [id, expected] of [["C03.2", 2], ["C03.3", "ab"], ["C03.4", "a"], ["C03.5", 2], ["C03.6", 1]] as const) {
+    assert.equal(example(id, "a- b"), expected, id);
+  }
+  assert.equal(example("C03.4", "aba"), "aba");
+  assert.equal(example("C03.5", "--"), 0);
+  assert.equal(example("C03.6", "a-bbb"), 3);
+  assert.equal(example("C03.6", "aba-b"), 3);
+});
+
+test("C02.5: las dos compras de control detectan errores distintos al corregir la caja", () => {
+  const entry = logicFunctions.find(item => item.id === "C02.5")!;
+  const results = runPrograms([entry], ["starter", "mistake"]);
+  for (const [index, [outputs]] of results.entries()) {
+    const passes = (prices: number[]) => {
+      const order = entry.tests.findIndex(item => item.visible && isDeepStrictEqual(item.input, prices));
+      assert.notEqual(order, -1);
+      return judge({ stdout: outputs[order], stderr: "", code: 0 }, { ...entry.tests[order], order }).passed;
+    };
+    // La caja original permite gastar de más; la corrección estricta impide pagar el importe exacto.
+    assert.equal(passes([2, 1]), index === 0);
+    assert.equal(passes([2, 2]), index === 1);
+  }
 });
 
 test("Las dos soluciones pasan, la plantilla se ejecuta y un error plausible falla por salida o concepto", () => {
