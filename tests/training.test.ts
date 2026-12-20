@@ -5,18 +5,23 @@ import { logicRoute } from "../prisma/python-logic-edition";
 import { trainingPilot } from "../prisma/python-training";
 import { trainingBank, trainingExpansion, trainingVariants } from "../prisma/python-training-expansion";
 import { secondExpansion } from "../prisma/python-training-second";
+import { thirdExpansion } from "../prisma/python-training-third";
 import { logicSlug, logicSlugs } from "../src/lib/python-logic-curriculum";
 import { levels } from "../src/lib/types";
 import { chooseChallenge, eligibleChallenges } from "../src/lib/training";
 
 const all = logicSlugs.map(slug => ({ slug, solved: true }));
 
-test("E2 · 80 retos exclusivos y ocho variantes con antecedentes en la edición activa", () => {
+test("E2 · 120 retos exclusivos y doce variantes con antecedentes en la edición activa", () => {
   assert.deepEqual(levels.map(level => trainingPilot.filter(item => item.level === level).length), [5, 5, 5, 5]);
   assert.deepEqual(levels.map(level => trainingExpansion.filter(item => item.level === level).length), [7, 9, 8, 6]);
   assert.deepEqual(levels.map(level => secondExpansion.filter(item => item.level === level).length), [4, 9, 11, 6]);
-  assert.deepEqual(levels.map(level => trainingVariants.filter(item => item.level === level).length), [2, 2, 2, 2]);
-  assert.equal(trainingBank.length, 88);
+  assert.deepEqual(levels.map(level => thirdExpansion.filter(item => item.level === level).length), [4, 12, 16, 8]);
+  assert.deepEqual(levels.map(level => trainingVariants.filter(item => item.level === level).length), [3, 3, 3, 3]);
+  const bases = trainingBank.filter(item => !("baseId" in item));
+  assert.deepEqual(levels.map(level => bases.filter(item => item.level === level).length), [20, 35, 40, 25]);
+  assert.equal(trainingBank.length, 132);
+  assert.equal(new Set(trainingBank.map(item => item.title)).size, trainingBank.length);
   assert.equal(new Set(trainingBank.map(item => item.id)).size, trainingBank.length);
   assert.equal(new Set(trainingBank.map(item => item.family + "/" + item.variant)).size, trainingBank.length);
   assert.equal(new Set(trainingBank.map(item => item.task)).size, trainingBank.length);
@@ -37,6 +42,8 @@ test("E2 · cada variante cambia una decisión observable con el mismo ejemplo p
   for (const variant of trainingVariants) {
     const base = trainingBank.find(item => item.id === variant.baseId);
     assert.ok(base, variant.id);
+    assert.ok(!("baseId" in base), variant.id);
+    assert.equal(variant.level, base.level);
     assert.equal(variant.family, base.family);
     assert.equal(variant.runtimeMode, base.runtimeMode);
     assert.equal(variant.version, 1);
@@ -68,6 +75,14 @@ test("E2 · la selección respeta los pasos omitidos incluso al pedir más dific
   const ports = after("D09.6", "D10.2", "D10.3", "D10.5");
   assert.deepEqual(ports.map(item => item.id), ["T77", "T77-ambas"]);
   assert.equal(chooseChallenge(ports, ["T77"], "auto")?.id, "T77-ambas");
+  assert.deepEqual(after("A01.1", "A01.2", "A01.3").map(item => item.id), ["T21", "T81"]);
+  assert.deepEqual(after("A03.1", "A03.4").map(item => item.id), ["T84-total"]);
+  const recording = after("B07.2", "B08.4", "B09.4", "A07.1");
+  assert.deepEqual(recording.map(item => item.id), ["T86-cierre"]);
+  assert.equal(chooseChallenge(recording, ["T86-cierre"], "harder"), null);
+  assert.deepEqual(after("C03.3", "C03.6", "B10.2", "B10.5").map(item => item.id), ["T106", "T106-solas"]);
+  assert.deepEqual(after("D04.5", "B09.5", "B07.4").map(item => item.id), ["T113-todos"]);
+  assert.deepEqual(after("D04.5", "B09.6", "B04.1").map(item => item.id), ["T113"]);
 });
 
 test("E1 · la elección termina sin candidatos y distingue ajuste puntual, variedad y repaso", () => {
