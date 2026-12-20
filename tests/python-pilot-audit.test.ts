@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { isDeepStrictEqual } from "node:util";
 import { logicCalculations } from "../prisma/python-logic-calculations";
+import { logicCoordination } from "../prisma/python-logic-coordination";
 import { logicDecisions } from "../prisma/python-logic-decisions";
 import { logicFunctions } from "../prisma/python-logic-functions";
 import { logicLists } from "../prisma/python-logic-lists";
@@ -15,10 +16,11 @@ import { logicState } from "../prisma/python-logic-state";
 import { conceptMessages, satisfiesConcept } from "../src/lib/concept-validation";
 import { editorialSchema } from "../src/lib/editorial";
 import { executionSummary } from "../src/lib/execution-feedback";
+import type { Json } from "../src/lib/types";
 import { pythonConceptParser } from "../src/server/execution/concept-parsers";
 import { judge, judgeProgram } from "../src/server/execution/judge";
 
-const route = [...logicPilot, ...logicCalculations, ...logicDecisions, ...logicReadingRoom, ...logicRepetition, ...logicLists, ...logicSequences, ...logicState, ...logicFunctions, ...logicRecords];
+const route = [...logicPilot, ...logicCalculations, ...logicDecisions, ...logicReadingRoom, ...logicRepetition, ...logicLists, ...logicSequences, ...logicState, ...logicFunctions, ...logicRecords, ...logicCoordination];
 type Exercise = (typeof route)[number];
 const entries = [...route, ...pilotSamples];
 
@@ -44,7 +46,7 @@ test("Las fichas cumplen su contrato de programa o función y solo recuperan dec
   );
   assert.deepEqual([...previous.keys()], [
     ...steps("A", [3, 3, 4, 5, 5, 6, 6, 6, 5, 7, 5]), ...steps("B", [5, 6, 6, 6, 5, 6, 6, 5, 7, 7, 5, 4]),
-    ...steps("C", [6, 6, 6, 6, 6, 6]),
+    ...steps("C", [6, 6, 6, 6, 6, 6, 6, 6, 6]),
   ]);
   assert.equal(new Set(entries.map(entry => entry.id)).size, entries.length);
 });
@@ -78,7 +80,7 @@ test("Saltar una práctica excluye solo los repasos que la necesitan", () => {
     .filter(entry => entry.trainable && completed.includes(entry.id) && entry.requires.every(id => completed.includes(id)))
     .map(entry => entry.id);
   const order = route.map(entry => entry.id);
-  assert.deepEqual(reviewAfter(order), order.filter(id => !["A01.1", "A05.1", "A11.4", "B01.1", "B04.1", "B07.1", "B12.3", "C01.2", "C03.1", "C04.1"].includes(id)));
+  assert.deepEqual(reviewAfter(order), order.filter(id => !["A01.1", "A05.1", "A11.4", "B01.1", "B04.1", "B07.1", "B12.3", "C01.2", "C03.1", "C04.1", "C08.1"].includes(id)));
   assert.ok(reviewAfter(order.filter(id => id !== "A11.4")).includes("A11.5"), "La carga no exige los tres avisos de la sala");
   for (const [missing, blocked, available] of [
     ["A04.4", "A04.5", "A04.3"], ["A05.2", "A05.4", "A04.5"],
@@ -107,6 +109,14 @@ test("Saltar una práctica excluye solo los repasos que la necesitan", () => {
     ["C05.4", "C05.5", "C05.3"], ["C05.5", "C05.6", "C04.6"],
     ["C04.3", "C06.2", "C06.1"], ["C06.2", "C06.3", "C06.1"],
     ["C06.3", "C06.4", "C06.2"], ["C06.5", "C06.6", "C06.4"],
+    ["C06.6", "C07.1", "C06.5"], ["C07.1", "C07.2", "C06.6"],
+    ["C07.2", "C07.3", "C07.1"], ["C07.3", "C07.4", "C07.2"],
+    ["C07.4", "C07.5", "C07.3"], ["C04.6", "C07.6", "C07.5"],
+    ["C08.1", "C08.2", "C07.6"], ["C08.2", "C08.3", "C07.5"],
+    ["C08.3", "C08.4", "C08.2"], ["C08.5", "C08.6", "C08.4"],
+    ["C08.6", "C09.1", "C08.5"], ["C09.1", "C09.2", "C08.6"],
+    ["C09.2", "C09.3", "C09.1"], ["C09.3", "C09.4", "C09.2"],
+    ["C09.4", "C09.5", "C09.3"], ["C09.5", "C09.6", "C09.4"],
   ]) {
     const reviews = reviewAfter(order.filter(id => id !== missing));
     assert.ok(!reviews.includes(blocked), `${blocked} sin ${missing}`);
@@ -592,13 +602,14 @@ test("C02.5: las dos compras de control detectan errores distintos al corregir l
   }
 });
 
+function sequences<T>(items: T[], maxLength = 3) {
+  return lists(0, items.length - 1, 0, maxLength).map(indices => indices.map(i => items[i]));
+}
+
 test("C04–C06: ambas soluciones distinguen ausencia, identidad, orden y cuentas intercaladas", () => {
   type RecordTest = (typeof logicRecords)[number]["tests"][number];
   function cases<T extends RecordTest["input"]>(domain: T[], expected: (input: T) => RecordTest["expected"]): RecordTest[] {
     return domain.map(input => ({ input, expected: expected(input), visible: false }));
-  }
-  function sequences<T>(items: T[]) {
-    return lists(0, items.length - 1, 0, 3).map(indices => indices.map(i => items[i]));
   }
   const balances = [0, 1, 2, 3].map(saldo => ({ saldo }));
   const purchases = balances.flatMap(({ saldo }) => [1, 2, 3, 4].map(precio => ({ precio, saldo })));
@@ -677,6 +688,139 @@ test("C04–C06: los ejemplos separan cero y ausencia, primera visita, vuelta, f
   for (const id of ["C06.2", "C06.3", "C06.6"]) {
     assert.deepEqual(example(id, data), { Azul: 2, Verde: 1 });
   }
+});
+
+// Solo para fuentes fijas. En C08 se observa también la entrada tras la llamada:
+// devolver una instantánea correcta no demuestra que se conservara el original.
+function verifyCoordination<T extends Json>(id: string, inputs: T[], expected: (input: T) => Json) {
+  const entry = logicCoordination.find(item => item.id === id)!;
+  const tests = inputs.map(input => ({ input, expected: expected(input), visible: false }));
+  for (const item of entry.tests) {
+    const match = tests.find(test => isDeepStrictEqual(test.input, item.input));
+    assert.ok(match && isDeepStrictEqual(match.expected, item.expected), entry.id);
+  }
+  if (id.startsWith("C08.")) {
+    const observe = (source: string) => `${source}\nresolver = solve\ndef solve(data):\n    return [resolver(data), data]`;
+    checkSolutions([{
+      ...entry, solution: observe(entry.solution), alternative: observe(entry.alternative),
+      tests: tests.map(item => ({ ...item, expected: [item.expected, item.input] })),
+    }]);
+  } else {
+    // Acotar la salida JSON de cada proceso al probar las secuencias largas.
+    for (let i = 0; i < tests.length; i += 2500) checkSolutions([{ ...entry, tests: tests.slice(i, i + 2500) }]);
+  }
+  return tests.length;
+}
+
+test("C07: los subtotales conservan los ceros y suman el total, incluso con entregas intercaladas", t => {
+  type Card = { grupo: string; cantidad: number };
+  const amounts = [0, 1, 2, 3, 4];
+  const deliveries = (names: string[]) => sequences(names.flatMap(grupo => amounts.map(cantidad => ({ grupo, cantidad }))));
+  const sum = (cards: Card[]) => cards.reduce((n, card) => n + card.cantidad, 0);
+  const subtotals = (cards: Card[]) => Object.fromEntries([...new Set(cards.map(c => c.grupo))].map(name =>
+    [name, sum(cards.filter(c => c.grupo === name))],
+  ));
+  const report = (cards: Card[]) => ({ grupos: subtotals(cards), total: sum(cards) });
+  const samples = [...deliveries(["Azul", "Verde", "Rojo"]), ...deliveries(["Sol", "sol", "MontesClaros"]).slice(1)];
+  let count = 0;
+  for (const id of ["C07.1", "C07.2", "C07.3", "C07.5"]) {
+    // Los nombres no se pueden enumerar todos. Incluir también los del lote fuera de la muestra.
+    const domain = [...samples];
+    for (const { input } of logicCoordination.find(entry => entry.id === id)!.tests) {
+      assert.ok(Array.isArray(input) && input.length <= 3);
+      const cards = input.map(row => {
+        assert.ok(row && typeof row === "object" && !Array.isArray(row));
+        const { grupo, cantidad } = row;
+        assert.ok(typeof grupo === "string" && /^[a-zA-Z]{1,12}$/.test(grupo));
+        assert.ok(typeof cantidad === "number" && amounts.includes(cantidad));
+        return { grupo, cantidad };
+      });
+      if (!samples.some(sample => isDeepStrictEqual(sample, cards))) domain.push(cards);
+    }
+    count += verifyCoordination(id, domain, id === "C07.1" || id === "C07.2" ? subtotals : report);
+  }
+  const parts = lists(0, 7, 2, 2).flatMap(([Azul, Verde]) => Array.from({ length: 15 }, (_, total) => ({ grupos: { Azul, Verde }, total })));
+  count += verifyCoordination("C07.4", parts, ({ grupos, total }) => total === grupos.Azul + grupos.Verde);
+  const payments: { grupo: string; importe?: number }[] = ["Sol", "Mar"].flatMap(grupo => [
+    { grupo }, ...amounts.map(importe => ({ grupo, importe })),
+  ]);
+  count += verifyCoordination("C07.6", sequences(payments), rows => report(rows.flatMap(({ grupo, importe }) =>
+    importe === undefined ? [] : [{ grupo, cantidad: importe }],
+  )));
+  t.diagnostic(`${count} combinaciones de ficha y entrada`);
+});
+
+test("C08: ambas soluciones conservan la entrada real además de las dos versiones devueltas", t => {
+  const rounds = lists(0, 3, 0, 3);
+  const purchases = [0, 1, 2, 3].flatMap(saldo => [1, 2, 3].map(precio => ({ saldo, precio })));
+  const cards = ["Sol", "Mar"].flatMap(grupo => rounds.map(rondas => ({ grupo, rondas })));
+  const boxes = ["Azul", "Verde"].flatMap(grupo => lists(0, 3, 2, 2).map(([Azul, Verde]) => ({ grupo, cajas: { Azul, Verde } })));
+  let count = verifyCoordination("C08.1", rounds, data => ({ registro: [...data, 0], panel: [...data, 0] }));
+  count += verifyCoordination("C08.2", rounds, original => ({ original, copia: [...original, 0] }));
+  count += verifyCoordination("C08.3", purchases, original => ({ original, copia: { ...original, precio: original.precio + 1 } }));
+  count += verifyCoordination("C08.4", purchases, original => {
+    const { saldo, precio } = original;
+    return { original, copia: { precio, saldo: saldo < precio ? saldo : saldo - precio } };
+  });
+  count += verifyCoordination("C08.5", cards, original => ({ original, copia: { ...original, rondas: [...original.rondas, 0] } }));
+  count += verifyCoordination("C08.6", boxes, original => {
+    const { grupo, cajas: { Azul, Verde } } = original;
+    return { original, copia: { grupo, cajas: { Azul: Azul + Number(grupo === "Azul"), Verde: Verde + Number(grupo === "Verde") } } };
+  });
+  t.diagnostic(`${count} combinaciones de ficha y entrada`);
+});
+
+test("C09: cada intento depende solo de las órdenes previas del mismo identificador", t => {
+  const actions = ["ocupar", "liberar"];
+  const orders = ["A", "B", "X"].flatMap(id => actions.map(orden => ({ id, orden })));
+  // Para cada taquilla, la última petición conocida da su estado incluso si era redundante.
+  function history(rows: typeof orders) {
+    const last = (id: string, end: number) => rows.slice(0, end).findLast(row => row.id === id)?.orden ?? (id === "A" ? "liberar" : "ocupar");
+    const state = (id: string) => last(id, rows.length) === "ocupar" ? "ocupada" : "libre";
+    const aceptadas = rows.map(({ id, orden }, i) => id !== "X" && orden !== last(id, i));
+    return { estado: { A: state("A"), B: state("B") }, aceptadas };
+  }
+  let count = verifyCoordination("C09.1", orders.filter(row => row.id !== "X"), row => history([row]).estado);
+  const pairs = ["libre", "ocupada"].flatMap(actual => actions.map(orden => ({ actual, orden })));
+  count += verifyCoordination("C09.2", pairs, ({ actual, orden }) => (actual === "libre") === (orden === "ocupar"));
+  count += verifyCoordination("C09.3", orders, row => ({ estado: history([row]).estado, aceptada: history([row]).aceptadas[0] }));
+  const all = sequences(orders, 4);
+  for (const id of ["C09.4", "C09.5"]) count += verifyCoordination(id, all, history);
+  const charges = ["Sol", "Mar", "X"].flatMap(id => [1, 2, 3].map(precio => ({ id, precio })));
+  count += verifyCoordination("C09.6", sequences(charges, 4), rows => {
+    const aceptadas = rows.map(() => false);
+    function balance(name: string, initial: number) {
+      let spent = 0;
+      rows.forEach(({ id, precio }, i) => {
+        if (id === name && spent + precio <= initial) {
+          spent += precio;
+          aceptadas[i] = true;
+        }
+      });
+      return initial - spent;
+    }
+    const saldos = { Sol: balance("Sol", 3), Mar: balance("Mar", 2) };
+    return { saldos, aceptadas };
+  });
+  t.diagnostic(`${count} combinaciones de ficha y entrada`);
+});
+
+test("C07–C09: contrastes públicos entre contar y sumar, compartir y copiar, rechazar y reiniciar", () => {
+  const data = [{ grupo: "Azul", cantidad: 4 }, { grupo: "Verde", cantidad: 0 }, { grupo: "Azul", cantidad: 3 }];
+  const grupos = { Azul: 7, Verde: 0 };
+  assert.deepEqual(example("C06.6", data), { Azul: 2, Verde: 1 });
+  assert.deepEqual(example("C07.1", data), grupos);
+  for (const order of [data, [data[0], data[2], data[1]]]) {
+    assert.deepEqual(example("C07.2", order), grupos);
+    assert.deepEqual(example("C07.3", order), { grupos, total: 7 });
+  }
+  assert.equal(example("C07.4", { grupos, total: 7 }), true);
+  assert.deepEqual(example("C08.1", [2, 1]), { registro: [2, 1, 0], panel: [2, 1, 0] });
+  assert.deepEqual(example("C08.2", [2, 1]), { original: [2, 1], copia: [2, 1, 0] });
+  const take = { id: "A", orden: "ocupar" };
+  const attempts = [take, { id: "B", orden: "liberar" }, take];
+  assert.deepEqual(example("C09.5", attempts), { estado: { A: "ocupada", B: "libre" }, aceptadas: [true, true, false] });
+  assert.deepEqual(example("C09.5", [...attempts, { id: "A", orden: "liberar" }]), { estado: { A: "libre", B: "libre" }, aceptadas: [true, true, false, true] });
 });
 
 test("Las dos soluciones pasan, la plantilla se ejecuta y un error plausible falla por salida o concepto", () => {

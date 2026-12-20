@@ -1,10 +1,10 @@
 # Itera · Plan de lógica de programación y práctica continua
 
-**Plan unificado · 19 de diciembre de 2026 · Revisión 18**
+**Plan unificado · 19 de diciembre de 2026 · Revisión 19**
 
 **Itera enseña lógica de programación.** Las cuatro rutas usan Python para resolver problemas paso a paso. Con «Un reto más» se podrá seguir practicando lo aprendido durante el recorrido y después de terminarlo.
 
-**Siguiente entrega · L5.3. Conecta las ideas.** Pasar de [contar fichas por grupo](#l52--fichas-presencia-y-conteos) a sumar sus cantidades, distinguir una copia del original y coordinar cambios independientes por identificador (C07–C09). El [ensayo de transición](#ensayo-l2-con-datos-ficticios) mantiene vigente el [recorrido publicado de 224 actividades y 57 módulos](recorrido-python.md).
+**Siguiente entrega · L5.4. Conecta las ideas.** Recuperar una regla ya probada en memoria, seguirla entre archivos y guardar los [estados independientes por identificador](#l53--subtotales-copias-y-estados) en el proyecto de la ludoteca (C10–C12). Transferir lo aprendido a reservas y revisar los repasos breves. El [ensayo de transición](#ensayo-l2-con-datos-ficticios) mantiene vigente el [recorrido publicado de 224 actividades y 57 módulos](recorrido-python.md).
 
 **Guía de lectura**
 
@@ -19,7 +19,6 @@ Las filas indican el orden de trabajo. Los números identifican mejoras del tall
 
 | Fase | Entrega pendiente | Qué debe poder comprobarse al cerrarla |
 | --- | --- | --- |
-| L5.3 | **Conecta las ideas · C07–C09.** Subtotales, copias y estados. | Acumular importes por clave, conservar originales y rechazar un cambio sin alterar los demás estados. |
 | L5.4 | **Conecta las ideas · C10–C12.** Archivos y ludoteca. | Separar reglas, recuperar el estado tras reabrir, resolver el proyecto y transferirlo a reservas. Revisar las prácticas breves aptas para entrenamiento. |
 | L6 | **Ve un paso más allá.** Estrategias opcionales y expedición de rescate. | Para cada estrategia hay un problema pequeño, una alternativa comprensible y un contraejemplo. Ningún reto de esta ruta se supone practicado por haber completado C. |
 | L7 | **Integración.** Revisar el conjunto completo, requisitos, instalación, activación, cobertura y archivo en pruebas. | Instalación limpia y actualización simulada coherentes. Sin referencias activas al lote retirado, mezcla de ediciones ni exposición de datos privados. Revisar simulaciones de selección para alumnos con recorridos distintos. |
@@ -543,6 +542,39 @@ Las [18 fichas de C04–C06](../prisma/python-logic-records.ts) mantienen `solve
 
 **Límites.** El juez distingue el orden de las listas, no el de las claves de un diccionario. La [auditoría](../tests/python-pilot-audit.test.ts) contrasta los dominios pequeños completos. Para C06.6 recorre todas las combinaciones de cantidades y posiciones de dos conjuntos de tres nombres, no todos los nombres admitidos. Las fichas aptas requieren haber resuelto el paso y sus antecedentes. No se certifica una estructura interna concreta, la complejidad del recorrido ni la comprensión sin ayudas.
 
+### L5.3 · Subtotales, copias y estados
+
+Las [18 fichas de C07–C09](../prisma/python-logic-coordination.ts) siguen en `solve(data)`, con identificadores locales, familias en versión 1 y tiempos provisionales. El [ensayo 6.3](#63-ensayo-l1--de-contar-fichas-a-repartir-cantidades) pasa a ser el primer contraste del lote. Después se cambia qué se puede compartir y, por último, qué cambios se pueden aceptar. En los tres bloques se puede encontrar el primer error sin esperar al resultado de una secuencia larga.
+
+| Ficha | Decisión | Prueba a mano y contraste | Apoyo o retirada |
+| --- | --- | --- | --- |
+| C07.1 | Cambiar la unidad de ficha a caja. | Azul empieza en 4, Verde aparece con 0 y Azul termina en 7. C06.6 daba 2 y 1. | Se entrega el recorrido de C06.6, incluidas las dos ramas. |
+| C07.2 | Recuperar el subtotal al volver un grupo. | Azul, Azul, Verde da también 7 y 0. Reiniciar al cambiar el nombre falla solo en el otro orden. | Retirar el recorrido. Si desaparece una clave, volver a C06.3–4. |
+| C07.3 | Mantener la suma general sin duplicar aportes anteriores. | Entran 4, 0 y 3. Sumar el último subtotal de 7 a los 4 ya contados daría 11. | Se prepara la ficha con `grupos` y `total`. |
+| C07.4 | Verificar un parte ya escrito. | Con 4 y 2, solo cuadra 6. Tanto 4 como 7 son incorrectos. | Se abre la ficha interior y se conocen las dos claves. |
+| C07.5 | Entregar las dos cuentas sin plantilla de informe. | 3 y 3 o 6 y 0 suman 6. El total por sí solo no distingue a Sol de sol. | Construir el parte y contrastarlo a mano. |
+| C07.6 | Elegir qué cobros de la feria participan. | Mar pendiente o con cero confirmado no cambia los 5 euros de Sol. Solo en el segundo caso figura Mar. | Transferir la distinción de C04.4 a las dos cuentas. |
+| C08.1 | Compartir los cambios entre dos nombres. | Al añadir un cero desde el panel, ambos muestran `[2, 1, 0]`. Incluso sin rondas ambos muestran `[0]`. | La lista se crea dentro de la función. Primer contacto guiado, no apto para repaso. |
+| C08.2 | Separar las rondas de prueba antes de añadir una. | Con los mismos puntos, el original se queda en `[2, 1]`. Si empieza vacío sigue vacío. | Se explica la copia de listas y se entrega el retorno de ambas versiones. |
+| C08.3 | Elegir la ficha donde se escribe un nuevo precio. | De 2 a 3 cambia el precio provisional, no el original ni el saldo. | La copia está preparada. Corregir el destino de la escritura. |
+| C08.4 | Simular una compra sin cobrarla. | Pagar 2 con 2 deja 0 solo en la propuesta. Con 1 se conserva 1 en ambas versiones. | Retirar la preparación. Un rechazo solo no detectaría un cobro real. |
+| C08.5 | Separar la lista interior antes de cambiarla. | Sol conserva dos rondas y ensaya una tercera. Mar conserva su lista vacía. | Recuperar C08.2 dentro de una ficha que ya se ha copiado. |
+| C08.6 | Preparar otro reparto sin alterar el primero. | De 2 y 0 se propone 3 y 0 o 2 y 1 según el grupo. El reparto de partida no cambia. | Elegir qué cuenta interior separar y actualizar sin receta. |
+| C09.1 | Dirigir una orden a una sola taquilla. | Liberar B deja ambas libres. Liberar A deja B ocupada. | Se da el estado inicial y se calcula el destino. Todavía no se pregunta si se acepta. |
+| C09.2 | Comprobar la situación anterior. | Liberar una taquilla ocupada es válido y liberar una libre no. | Aislar la decisión con una sola taquilla. |
+| C09.3 | Rechazar sin crear una clave. | Ocupar X y liberar A al inicio dan dos rechazos por motivos distintos. No aparece X. | Se entrega la comparación entre estado actual y destino. Contrastar con C06.3. |
+| C09.4 | Conservar el estado justo anterior al rechazo. | Ocupar A dos veces deja A ocupada. Liberarla a continuación funciona. | Reparar el reinicio sin perder el aviso ni cortar el recorrido. |
+| C09.5 | Consultar la última situación de cada taquilla. | Ocupar A, liberar B y volver a pedir A deja A ocupada y B libre. Después se puede liberar A. | Construir el estado y una respuesta por intento desde la firma. |
+| C09.6 | Decidir cada pago con el saldo de ese puesto. | Mar no puede gastar 3 y conserva 2. Dos pagos iguales de 1 sí caben y un tercero no. | Transferir a importes: repetir una petición no basta para rechazarla. |
+
+| Decisión | Primera explicación y apoyo | Construcción propia | Recuperación y repaso |
+| --- | --- | --- | --- |
+| Acumular importes por clave y contrastarlos | C07.1 recupera B06 y C06.6. C07.3–4 separan producción y comprobación. | C07.2 y C07.5 | C07.6 selecciona cobros. C09.6 descuenta solo los aceptados. |
+| Compartir o conservar | C08.1–3 distinguen dos nombres de dos versiones. C08.5 muestra el límite de copiar solo el exterior. | C08.4 y C08.6 | C09.1 recupera la cuenta elegida. En C11 comparar el estado inicial con el recuperado tras reabrir. |
+| Aceptar sin afectar a otros identificadores | C09.1–3 aíslan destino, permiso y existencia. C09.4 recupera el rechazo de B11 en secuencia. | C09.5 | C09.6 cambia la regla de aceptación. En C10 trasladar primero una regla ya resuelta de C01–C02, sin estrenar almacenamiento. C12 recuperará las órdenes intercaladas. |
+
+**Repaso y límites.** Salvo C08.1, las fichas son aptas como repaso tras resolverlas y practicar sus requisitos. Cambiar solo nombres o cifras sigue siendo repaso. Para variar el orden hay que recalcular la secuencia de respuestas: en C07 se conservan las sumas, en C09 puede cambiar hasta el estado final. La [auditoría](../tests/python-pilot-audit.test.ts) compara ambas soluciones en los dominios pequeños completos. Para los nombres abiertos de C07 usa dos conjuntos de tres nombres y los casos editoriales adicionales. En C08 observa también la entrada después de cada llamada de las soluciones fijas. El juez habitual solo ve el retorno: no certifica identidad, ausencia de mutaciones ni la comprobación a mano. No hay activación ni observación con principiantes.
+
 ## 6. Ejemplos de progresión
 
 ### 6.1 Cómo se corrige el salto de la cuenta atrás
@@ -947,6 +979,7 @@ Registro histórico de la experiencia de práctica y del recorrido. Las cifras s
 | [L4.4 · Construye tus bases: B10–B12](https://github.com/nshh1dev/itera/pull/49) | 16 funciones, 66 ejemplos y 54 casos ocultos. Se contrastaron ambas soluciones en 63.416 combinaciones de ficha y entrada. En los 12 bloques de B, Piston ejecutó los 467 casos de las 68 fichas con cuatro programas por ficha. Pasaron las 12 pruebas del adaptador al repetir la suite por separado y 17 recorridos del taller existente, seis con Piston. Sin activación ni observación con principiantes. | [Matriz de estado y revisión de la ruta](#l44--estado-y-cierre-de-construye-tus-bases) y [auditoría](../tests/python-pilot-audit.test.ts) |
 | [L5.1 · Conecta las ideas: C01–C03](https://github.com/nshh1dev/itera/pull/50) | 18 funciones, 74 ejemplos y 56 casos ocultos. Se contrastaron ambas soluciones en las 9.763 combinaciones de ficha y entrada. Piston ejecutó los 130 casos con cuatro programas por ficha. Pasaron 12 pruebas del adaptador y 17 recorridos del taller existente, seis con Piston. Sin activación ni observación con principiantes. | [Matriz de funciones, pruebas y textos](#l51--funciones-pruebas-y-textos) y [auditoría](../tests/python-pilot-audit.test.ts) |
 | [L5.2 · Conecta las ideas: C04–C06](https://github.com/nshh1dev/itera/pull/51) | 18 funciones, 65 ejemplos y 50 casos ocultos. Se contrastaron ambas soluciones en 29.445 combinaciones de ficha y entrada. Piston ejecutó los 115 casos con cuatro programas por ficha. Pasaron 12 pruebas del adaptador y 17 recorridos del taller existente, seis con Piston. Sin activación ni observación con principiantes. | [Matriz de fichas, presencia y conteos](#l52--fichas-presencia-y-conteos) y [auditoría](../tests/python-pilot-audit.test.ts) |
+| [L5.3 · Conecta las ideas: C07–C09](https://github.com/nshh1dev/itera/pull/52) | 18 funciones, 59 ejemplos y 45 casos ocultos. Ambas soluciones se contrastaron en 42.676 combinaciones de ficha y entrada. Piston ejecutó 104 casos con cuatro programas por ficha y 54 comprobaciones adicionales de conservación en C08. Pasaron 12 pruebas del adaptador y 20 recorridos del taller existente, nueve con Piston. Sin activación ni observación con principiantes. | [Matriz de subtotales, copias y estados](#l53--subtotales-copias-y-estados) y [auditoría](../tests/python-pilot-audit.test.ts) |
 
 ### Guías de apoyo
 

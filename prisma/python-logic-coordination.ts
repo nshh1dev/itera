@@ -1,0 +1,421 @@
+import type { Json } from "../src/lib/types";
+import { solve, type ScalarExercise } from "./python-logic-repetition";
+
+// L5.3 · Fuentes editoriales, sin instalar ni activar la edición.
+type CoordinationExercise = Omit<ScalarExercise, "tests"> & {
+  tests: { input: Json; expected: Json; visible: boolean }[];
+};
+const example = (input: Json, expected: Json) => ({ input, expected, visible: true });
+const hidden = (input: Json, expected: Json) => ({ input, expected, visible: false });
+const card = (grupo: string, cantidad: number) => ({ grupo, cantidad });
+const deliveries = [card("Azul", 4), card("Verde", 0), card("Azul", 3)];
+const together = [deliveries[0], deliveries[2], deliveries[1]];
+const boxes = "En `data` llegan de cero a tres fichas en orden. Cada una trae `grupo`, un nombre de 1 a 12 letras (`a`–`z` o `A`–`Z`, sin ñ ni tildes), y `cantidad`, un entero de 0 a 4 cajas. Sol y sol son grupos distintos.";
+const subtotals = "Devuelve un diccionario con el total de cajas de cada grupo que aparezca, aunque solo entregue cero cajas. Sin fichas devuelve `{}`.";
+const report = "Devuelve una ficha con `grupos`, el diccionario de cajas por grupo, y `total`, la cantidad de cajas entre todos. Incluye solo los grupos presentes, incluso con cero cajas. Sin fichas devuelve `{\"grupos\": {}, \"total\": 0}`.";
+const accumulate = 'grupos = {}\nfor ficha in data:\n    grupo = ficha["grupo"]\n    cantidad = ficha["cantidad"]\n    if grupo not in grupos:\n        grupos[grupo] = 0\n    grupos[grupo] = grupos[grupo] + cantidad';
+const withTotal = 'return {"grupos": grupos, "total": total}';
+const byName = 'grupos = {}\nfor ficha in data:\n    nombre = ficha["grupo"]\n    grupos[nombre] = grupos.get(nombre, 0) + ficha["cantidad"]';
+const rounds = "`data` es una lista de cero a tres puntuaciones enteras de 0 a 3, en orden.";
+const receipt = "La ficha `data` contiene `saldo` (de 0 a 3 euros) y `precio` (de 1 a 3 euros), ambos enteros.";
+const versions = "No modifiques la entrada. Devuelve una ficha con `original`, la ficha recibida, y `copia`, la ficha con el cambio. Mantén los demás campos.";
+const both = 'return {"original": data, "copia": copia}';
+const locker = (id: string, orden: string) => ({ id, orden });
+const takeA = locker("A", "ocupar");
+const freeA = locker("A", "liberar");
+const freeB = locker("B", "liberar");
+const start = 'estado = {"A": "libre", "B": "ocupada"}';
+const lockers = "Al empezar, la taquilla A está libre y la B ocupada. Cada orden es una ficha con `id` (A, B o X) y `orden` (`ocupar` o `liberar`). Solo se puede ocupar una taquilla libre o liberar una ocupada. X no existe. Rechaza las órdenes incompatibles o para X sin cambiar ninguna taquilla.";
+const decisions = "Devuelve una ficha con `estado` (A y B, cada una `libre` u `ocupada`) y `aceptadas` (una lista en orden, True por cada aceptación y False por cada rechazo). Sin órdenes conserva el estado inicial y devuelve la lista vacía.";
+const result = 'return {"estado": estado, "aceptadas": aceptadas}';
+const sequence = `En \`data\` llegan de cero a cuatro órdenes en una lista. ${lockers} Procesa todas en orden. ${decisions}`;
+const transition = `    clave = ficha["id"]
+    destino = "ocupada"
+    if ficha["orden"] == "liberar":
+        destino = "libre"
+    vale = False
+    if clave in estado:
+        vale = estado[clave] != destino
+    if vale:
+        estado[clave] = destino
+    aceptadas.append(vale)`;
+const alternativeSequence = solve(`${start}\naceptadas = []\nfor f in data:\n    clave = f["id"]\n    previo, nuevo = ("libre", "ocupada") if f["orden"] == "ocupar" else ("ocupada", "libre")\n    vale = estado.get(clave) == previo\n    aceptadas.append(vale)\n    if vale:\n        estado[clave] = nuevo\n${result}`);
+
+export const logicCoordination: CoordinationExercise[] = [
+  {
+    id: "C07.1", title: "Ahora cuentan las cajas", minutes: 5, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["B06.3", "C04.5", "C06.6"], skill: "sumar-por-clave", family: "agrupacion", variant: "cambiar-unidad", grade: 2, trainable: true,
+    objective: "Distinguir lo que aporta una ficha del número de veces que llega el grupo.",
+    task: `${boxes} ${subtotals} La plantilla cuenta fichas. Cambia el aporte tanto de la primera entrega como de las siguientes. La suma de un solo grupo se llama subtotal.`,
+    theory: "Dos viajes con cinco y dos pasajeros son dos viajes, pero transportan siete personas. Si se pregunta por pasajeros, el primer viaje ya aporta cinco y el segundo añade dos.",
+    starter: solve('cuentas = {}\nfor ficha in data:\n    grupo = ficha["grupo"]\n    if grupo in cuentas:\n        cuentas[grupo] = cuentas[grupo] + 1\n    else:\n        cuentas[grupo] = 1\nreturn cuentas'),
+    tests: [example([deliveries[0]], { Azul: 4 }), example(deliveries.slice(0, 2), { Azul: 4, Verde: 0 }), example(deliveries, { Azul: 7, Verde: 0 }), example([], {}), hidden([card("Sol", 0), card("sol", 4)], { Sol: 0, sol: 4 }), hidden([card("Rio", 2), card("Rio", 0)], { Rio: 2 }), hidden([card("Rojo", 4), card("Azul", 1), card("Rojo", 2)], { Rojo: 6, Azul: 1 })],
+    hints: [
+      "¿Cuántas fichas y cuántas cajas hay en el primer ejemplo?",
+      "Cuando aparece Verde se sabe cuántas cajas trajo. ¿Debe figurar su nombre?",
+      "Sigue solo a Azul en el tercer ejemplo. Antes de su segunda entrega, ¿cuánto había acumulado?",
+    ],
+    solution: solve('cuentas = {}\nfor ficha in data:\n    grupo = ficha["grupo"]\n    if grupo in cuentas:\n        cuentas[grupo] = cuentas[grupo] + ficha["cantidad"]\n    else:\n        cuentas[grupo] = ficha["cantidad"]\nreturn cuentas'),
+    alternative: solve(`${byName}\nreturn grupos`),
+    mistake: solve('cuentas = {}\nfor ficha in data:\n    if ficha["cantidad"] > 0:\n        grupo = ficha["grupo"]\n        cuentas[grupo] = cuentas.get(grupo, 0) + ficha["cantidad"]\nreturn cuentas'),
+    commonError: "Descartar las entregas de cero deja el número correcto de cajas pero borra a Verde del informe.",
+    explanation: "Azul empieza con cuatro, no con una. Verde abre su cuenta con cero. Al volver Azul se suman tres a sus cuatro y quedan siete. La cuenta de Verde sigue ahí.",
+    exitQuestion: "¿Qué cantidades harían que contar fichas diera por casualidad los subtotales correctos?",
+  },
+  {
+    id: "C07.2", title: "El mismo reparto en dos órdenes", minutes: 7, activityType: "PRACTICE", runtimeMode: "FUNCTION",
+    requires: ["C06.4", "C06.6", "C07.1"], skill: "sumar-por-clave", family: "agrupacion", variant: "entregas-intercaladas", grade: 2, trainable: true,
+    objective: "Reconstruir cada subtotal aunque cambie el orden de las entregas.",
+    task: `${boxes} ${subtotals} Compara los dos primeros ejemplos: las fichas se pueden separar o juntar sin cambiar el reparto final.`,
+    theory: "En dos tandas de pintura usas un litro de blanco y después otros dos. Pintar de rojo entre ambas tandas no cambia los tres litros de blanco que necesitas comprar.",
+    starter: solve("return {}"),
+    tests: [example(deliveries, { Azul: 7, Verde: 0 }), example(together, { Azul: 7, Verde: 0 }), example([card("Sol", 2), card("sol", 3)], { Sol: 2, sol: 3 }), example([], {}), hidden([card("A", 0)], { A: 0 }), hidden([card("MontesClaros", 4), card("MontesClaros", 4), card("MontesClaros", 1)], { MontesClaros: 9 }), hidden([card("Sur", 1), card("Sol", 2), card("Sur", 3)], { Sur: 4, Sol: 2 })],
+    hints: [
+      "¿Qué se mantiene igual para Azul en los dos órdenes?",
+      "Antes de empezar una cuenta, ¿qué te dice el nombre actual que no te dice el nombre anterior?",
+      "Comprueba que en el tercer ejemplo no aparece una sola cuenta con cinco cajas.",
+    ],
+    solution: solve(`${accumulate}\nreturn grupos`),
+    alternative: solve('return {f["grupo"]: sum(x["cantidad"] for x in data if x["grupo"] == f["grupo"]) for f in data}'),
+    mistake: solve('grupos = {}\nanterior = ""\nfor ficha in data:\n    grupo = ficha["grupo"]\n    if grupo != anterior:\n        grupos[grupo] = 0\n    grupos[grupo] += ficha["cantidad"]\n    anterior = grupo\nreturn grupos'),
+    commonError: "Reiniciar al cambiar de nombre deja solo tres cajas de Azul cuando Verde llega en medio. Con las dos entregas juntas el fallo no se ve.",
+    explanation: "Cada nombre empieza en cero solo si todavía no tiene cuenta. Azul pasa por cuatro y siete en ambos órdenes. La llegada de Verde crea otra cuenta y no toca la de Azul.",
+    exitQuestion: "¿Qué resultado cambiaría al invertir dos entregas: la primera cantidad de cada grupo o su subtotal?",
+  },
+  {
+    id: "C07.3", title: "El recuento del almacén", minutes: 6, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["B05.3", "C04.3", "C07.2"], skill: "coordinar-totales", family: "agrupacion", variant: "total-y-subtotales", grade: 2, trainable: true,
+    objective: "Actualizar el total general sin volver a sumar lo que el grupo ya había entregado.",
+    task: `${boxes} ${report} La plantilla ya prepara las dos partes de la respuesta. Corrige la cuenta general.`,
+    theory: 'Una ficha puede contener otra: en `{"por_sala": {"Sur": 2}, "visitas": 2}` hay dos visitas en Sur. Si llega otra allí, se añade una visita al edificio, no las tres que lleva la sala.',
+    starter: solve(`total = 0\n${accumulate}\n    total = total + grupos[grupo]\n${withTotal}`),
+    tests: [example(deliveries, { grupos: { Azul: 7, Verde: 0 }, total: 7 }), example(together, { grupos: { Azul: 7, Verde: 0 }, total: 7 }), example([card("Azul", 4), card("Verde", 2)], { grupos: { Azul: 4, Verde: 2 }, total: 6 }), example([], { grupos: {}, total: 0 }), hidden([card("Sol", 1), card("sol", 2), card("Sol", 0)], { grupos: { Sol: 1, sol: 2 }, total: 3 }), hidden([card("Faro", 0)], { grupos: { Faro: 0 }, total: 0 }), hidden([card("Verde", 2), card("Rojo", 3), card("Verde", 4)], { grupos: { Verde: 6, Rojo: 3 }, total: 9 })],
+    hints: [
+      "En la última entrega del primer ejemplo, ¿entran tres cajas o siete?",
+      "Distingue lo que ya había en el almacén de lo que acaba de llegar.",
+      "Suma los subtotales finales del primer ejemplo. ¿Coinciden con la cifra general?",
+    ],
+    solution: solve(`total = 0\n${accumulate}\n    total = total + cantidad\n${withTotal}`),
+    alternative: solve(`${byName}\ntotal = sum(grupos.values())\n${withTotal}`),
+    mistake: solve(`total = 0\n${accumulate}\n    total = grupos[grupo]\n${withTotal}`),
+    commonError: "Guardar el último subtotal como total parece funcionar si Azul termina con todas las cajas, pero da cero cuando Verde llega al final.",
+    explanation: "El total avanza de cero a cuatro, sigue en cuatro y sube a siete. El subtotal final de Azul ya contiene las cuatro primeras cajas. Sumarlas de nuevo daría once. Los subtotales siete y cero confirman el total de siete.",
+    exitQuestion: "¿Qué dato del tercer ejemplo se perdería si el total solo recordara el último grupo?",
+  },
+  {
+    id: "C07.4", title: "¿Cuadra el parte?", minutes: 6, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["A07.1", "C04.2", "C07.3"], skill: "contrastar-subtotales", family: "agrupacion", variant: "revisar-parte", grade: 2, trainable: true,
+    objective: "Comprobar un total declarado a partir de los subtotales y no de la cifra que se quiere verificar.",
+    task: "Ahora `data` es el parte ya escrito. Trae `grupos`, una ficha con los subtotales de Azul y Verde (ambos de 0 a 7 cajas), y `total` (de 0 a 14 cajas). Todos son enteros. Devuelve True si los dos subtotales suman exactamente el total declarado y False si no. La plantilla ya abre la ficha interior, pero solo revisa Azul.",
+    theory: 'En `informe = {"turnos": {"dia": 2, "noche": 3}, "visitas": 6}`, primero se lee `turnos = informe["turnos"]`. Al juntar los dos turnos salen cinco visitas. La cifra de seis no concuerda.',
+    starter: solve('grupos = data["grupos"]\ncalculado = grupos["Azul"]\nreturn calculado == data["total"]'),
+    tests: [example({ grupos: { Azul: 7, Verde: 0 }, total: 7 }, true), example({ grupos: { Azul: 4, Verde: 2 }, total: 6 }, true), example({ grupos: { Azul: 4, Verde: 2 }, total: 4 }, false), example({ grupos: { Azul: 4, Verde: 2 }, total: 7 }, false), hidden({ grupos: { Azul: 0, Verde: 0 }, total: 0 }, true), hidden({ grupos: { Azul: 7, Verde: 7 }, total: 14 }, true), hidden({ grupos: { Azul: 0, Verde: 3 }, total: 2 }, false)],
+    hints: [
+      "¿Qué grupo aporta algo en el segundo parte que no aportaba en el primero?",
+      "Si taparas el total escrito, ¿con qué datos podrías reconstruirlo?",
+      "Con cuatro y dos cajas, comprueba tanto un total demasiado bajo como uno demasiado alto.",
+    ],
+    solution: solve('grupos = data["grupos"]\ncalculado = grupos["Azul"] + grupos["Verde"]\nreturn calculado == data["total"]'),
+    alternative: solve('return data["total"] == sum(data["grupos"].values())'),
+    mistake: solve('return sum(data["grupos"].values()) <= data["total"]'),
+    commonError: "Comprobar solo que las cajas no superen el total permite declarar siete cuando hay seis.",
+    explanation: "En el primer parte, siete más cero son siete. En los otros tres, cuatro más dos son seis. Solo cambia el número declarado: seis cuadra, cuatro y siete no.",
+    exitQuestion: "Si se intercambian los dos subtotales, ¿puede esta comprobación detectar el intercambio?",
+  },
+  {
+    id: "C07.5", title: "El parte completo de las entregas", minutes: 8, activityType: "PRACTICE", runtimeMode: "FUNCTION",
+    requires: ["C04.3", "C06.6", "C07.2", "C07.3", "C07.4"], skill: "coordinar-totales", family: "agrupacion", variant: "construir-parte", grade: 3, trainable: true,
+    objective: "Construir un informe que conserve a quién corresponde cada cantidad y cuánto llegó en conjunto.",
+    task: `${boxes} ${report} Comprueba a mano que los subtotales de tu primer resultado suman el total.`,
+    theory: "Un marcador de ocho puntos puede corresponder a dos equipos con cuatro cada uno o a uno con ocho y otro con cero. Conocer la suma no basta para reconstruir el reparto.",
+    starter: solve("return {}"),
+    tests: [example([card("Sol", 2), card("sol", 3), card("Sol", 1)], { grupos: { Sol: 3, sol: 3 }, total: 6 }), example([card("Sol", 3), card("sol", 0), card("Sol", 3)], { grupos: { Sol: 6, sol: 0 }, total: 6 }), example([], { grupos: {}, total: 0 }), hidden([card("Rojo", 0)], { grupos: { Rojo: 0 }, total: 0 }), hidden(deliveries.slice(1), { grupos: { Verde: 0, Azul: 3 }, total: 3 }), hidden([card("A", 4), card("Al", 2), card("L", 3)], { grupos: { A: 4, Al: 2, L: 3 }, total: 9 }), hidden([card("Faro", 4), card("Faro", 4), card("Faro", 4)], { grupos: { Faro: 12 }, total: 12 })],
+    hints: [
+      "Los dos primeros informes tienen el mismo total. ¿En qué se diferencian?",
+      "¿Qué cuenta cambia con cualquier entrega positiva y cuál depende además del nombre?",
+      "Revisa la segunda entrega del segundo ejemplo. ¿Hay alguna razón para omitir ese nombre?",
+    ],
+    solution: solve(`total = 0\n${accumulate}\n    total = total + cantidad\n${withTotal}`),
+    alternative: solve(`${byName}\ntotal = sum(f["cantidad"] for f in data)\n${withTotal}`),
+    mistake: solve('grupos = {}\ntotal = 0\nfor ficha in data:\n    total += ficha["cantidad"]\n    grupos[ficha["grupo"]] = total\n' + withTotal),
+    commonError: "Guardar en cada grupo el total general asigna cinco cajas a sol tras la segunda entrega del primer ejemplo. Solo trajo tres.",
+    explanation: "Sol trae dos y luego una. sol trae tres. Las dos cuentas terminan en tres y entre ambas suman seis. En el segundo reparto también llegan seis, pero las seis corresponden a Sol.",
+    exitQuestion: "¿Qué revisarías si el total es correcto y al sumar los subtotales obtienes más cajas?",
+  },
+  {
+    id: "C07.6", title: "La recaudación confirmada", minutes: 9, activityType: "INTEGRATION", runtimeMode: "FUNCTION",
+    requires: ["C04.4", "C04.6", "C07.5"], skill: "coordinar-totales", family: "agrupacion", variant: "solo-confirmados", grade: 3, trainable: true,
+    objective: "Decidir qué anotaciones participan en las dos partes del informe.",
+    task: "En `data` hay de cero a tres fichas de una feria. Cada una indica un `grupo` (Sol o Mar). Si trae `importe` (un entero de 0 a 4 euros), el cobro está confirmado. Si falta, está pendiente. Devuelve `grupos`, con los euros de cada grupo que tenga algún cobro confirmado, y `total`, la recaudación confirmada, en una sola ficha. Un cobro confirmado de cero sí incluye al grupo. Sin confirmaciones devuelve `{\"grupos\": {}, \"total\": 0}`.",
+    theory: "Una mesa sin revisar y una mesa revisada donde nadie se apuntó aportan cero personas a la suma. Solo la segunda puede aparecer en la lista de mesas revisadas.",
+    starter: solve("return {}"),
+    tests: [example([{ grupo: "Sol", importe: 2 }, { grupo: "Mar" }, { grupo: "Sol", importe: 3 }], { grupos: { Sol: 5 }, total: 5 }), example([{ grupo: "Sol", importe: 2 }, { grupo: "Mar", importe: 0 }, { grupo: "Sol", importe: 3 }], { grupos: { Sol: 5, Mar: 0 }, total: 5 }), example([{ grupo: "Mar" }], { grupos: {}, total: 0 }), example([], { grupos: {}, total: 0 }), hidden([{ grupo: "Mar", importe: 4 }, { grupo: "Sol", importe: 3 }, { grupo: "Mar" }], { grupos: { Mar: 4, Sol: 3 }, total: 7 }), hidden([{ grupo: "Sol" }, { grupo: "Sol", importe: 1 }], { grupos: { Sol: 1 }, total: 1 }), hidden([{ grupo: "Mar", importe: 0 }], { grupos: { Mar: 0 }, total: 0 })],
+    hints: [
+      "Entre los dos primeros ejemplos solo cambia la ficha de Mar. ¿Qué parte de la respuesta cambia?",
+      "¿Qué pregunta distingue un cobro pendiente de uno confirmado sin ingresos?",
+      "Comprueba que una ficha pendiente entre dos cobros de Sol no borra el primero.",
+    ],
+    solution: solve('grupos = {}\ntotal = 0\nfor ficha in data:\n    if "importe" in ficha:\n        grupo = ficha["grupo"]\n        if grupo not in grupos:\n            grupos[grupo] = 0\n        grupos[grupo] = grupos[grupo] + ficha["importe"]\n        total = total + ficha["importe"]\n' + withTotal),
+    alternative: solve('grupos = {}\nfor f in data:\n    if "importe" in f:\n        grupos[f["grupo"]] = grupos.get(f["grupo"], 0) + f["importe"]\ntotal = sum(grupos.values())\n' + withTotal),
+    mistake: solve('grupos = {}\nfor f in data:\n    grupos[f["grupo"]] = grupos.get(f["grupo"], 0) + f.get("importe", 0)\ntotal = sum(grupos.values())\n' + withTotal),
+    commonError: "Tratar lo pendiente como un importe de cero crea una cuenta para Mar incluso sin confirmación.",
+    explanation: "Los dos cobros de Sol suman cinco. En el primer parte no se sabe si Mar cobró, así que no figura. En el segundo se confirmó un cobro de cero: Mar figura y el total se mantiene en cinco.",
+    exitQuestion: "Si llega una ficha pendiente después de un cobro confirmado del mismo grupo, ¿debe desaparecer el grupo?",
+  },
+  {
+    id: "C08.1", title: "Dos paneles para el mismo registro", minutes: 5, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["A04.5", "B07.2", "C04.3"], skill: "compartir-lista", family: "copias", variant: "dos-nombres", grade: 1, trainable: false,
+    objective: "Reconocer cuándo dos nombres deben mostrar los cambios de una misma lista.",
+    task: `${rounds} La plantilla transcribe las rondas en una lista nueva. Después se añade un cero desde el panel. Haz que registro y panel sean dos nombres para la misma lista. Devuelve ambos campos con todas las rondas y el cero final. Cambia solo cómo se prepara el panel.`,
+    theory: "Con `cola = []` y después `fila = cola` hay una sola lista y dos nombres. Si haces `fila.append(8)`, al consultar cola también ves `[8]`. En cambio, escribir `fila = []` crea otra lista vacía.",
+    starter: solve('registro = []\npanel = []\nfor puntos in data:\n    registro.append(puntos)\npanel.append(0)\nreturn {"registro": registro, "panel": panel}'),
+    tests: [example([2, 1], { registro: [2, 1, 0], panel: [2, 1, 0] }), example([], { registro: [0], panel: [0] }), example([0], { registro: [0, 0], panel: [0, 0] }), hidden([3, 0, 3], { registro: [3, 0, 3, 0], panel: [3, 0, 3, 0] }), hidden([1], { registro: [1, 0], panel: [1, 0] })],
+    hints: [
+      "¿En qué lista aparecen los puntos y en cuál aparece el cero al ejecutar la plantilla?",
+      "¿Cuántas listas distintas se crean antes del recorrido?",
+      "Con la entrada vacía, comprueba que añadir el cero desde el panel también cambia lo que ves en registro.",
+    ],
+    solution: solve('registro = []\npanel = registro\nfor puntos in data:\n    registro.append(puntos)\npanel.append(0)\nreturn {"registro": registro, "panel": panel}'),
+    alternative: solve('panel = []\nregistro = panel\nfor puntos in data:\n    registro.append(puntos)\npanel.append(0)\nreturn {"registro": registro, "panel": panel}'),
+    mistake: solve('registro = list(data)\npanel = list(registro)\npanel.append(0)\nreturn {"registro": registro, "panel": panel}'),
+    commonError: "Preparar dos listas con los mismos puntos hace que coincidan al principio, pero el cero nuevo solo aparece en el panel.",
+    explanation: "Los dos nombres señalan la misma lista vacía. Al añadir dos y uno desde registro, el panel ya muestra ambos puntos. Al añadir el cero desde panel, también aparece al consultar registro.",
+    exitQuestion: "¿Ver los mismos números en dos listas basta para saber si comparten los cambios?",
+  },
+  {
+    id: "C08.2", title: "Una ronda de prueba", minutes: 6, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["B07.2", "C08.1"], skill: "preservar-original", family: "copias", variant: "lista-independiente", grade: 2, trainable: true,
+    objective: "Separar la lista de prueba antes de añadirle un resultado.",
+    task: `${rounds} Esta vez el cero extra es de prueba. Devuelve una ficha con \`original\` (la lista recibida, sin modificar) y \`copia\` (todas las rondas y un cero más al final). La plantilla cambia también el original. Una lista se puede copiar con \`.copy()\`.`,
+    theory: "Si `cola = [5]` y `ensayo = cola.copy()`, ensayo empieza con el mismo cinco en otra lista. Después de `ensayo.append(8)`, ensayo contiene `[5, 8]` y cola sigue en `[5]`.",
+    starter: solve(`copia = data\ncopia.append(0)\n${both}`),
+    tests: [example([2, 1], { original: [2, 1], copia: [2, 1, 0] }), example([], { original: [], copia: [0] }), example([0], { original: [0], copia: [0, 0] }), hidden([3, 2, 3], { original: [3, 2, 3], copia: [3, 2, 3, 0] }), hidden([0, 1], { original: [0, 1], copia: [0, 1, 0] })],
+    hints: [
+      "¿En cuál de los dos campos sobra un cero al ejecutar la plantilla?",
+      "¿En qué momento deben dejar de compartir los cambios las dos listas?",
+      "Prueba con una ronda de cero puntos. Una lista debe conservar un cero y la otra debe tener dos.",
+    ],
+    solution: solve(`copia = data.copy()\ncopia.append(0)\n${both}`),
+    alternative: solve(`copia = data + [0]\n${both}`),
+    mistake: solve(`copia = []\ncopia.append(0)\n${both}`),
+    commonError: "Empezar la prueba con una lista vacía conserva el original, pero pierde todas las rondas anteriores en la copia.",
+    explanation: "Primero se conservan el dos y el uno en dos listas separadas. Después se añade el cero a la de prueba. El original sigue teniendo dos rondas y la copia tiene tres.",
+    exitQuestion: "¿Qué pasaría si separaras las listas después de añadir el cero?",
+  },
+  {
+    id: "C08.3", title: "Un precio provisional", minutes: 6, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["C04.2", "C06.2", "C08.2"], skill: "preservar-original", family: "copias", variant: "ficha-plana", grade: 2, trainable: true,
+    objective: "Cambiar un campo de una ficha independiente sin perder los demás.",
+    task: `${receipt} Simula una subida de un euro en el precio, sin pagar nada. ${versions} La plantilla ya separa las fichas con \`.copy()\`, pero escribe el nuevo precio en la versión equivocada.`,
+    theory: 'Tras `borrador = horario.copy()`, escribir `borrador["hora"] = 9` sustituye la hora en el borrador. Si el horario decía ocho, sigue diciendo ocho. Los dos conservan el lugar de la cita.',
+    starter: solve(`copia = data.copy()\ndata["precio"] = data["precio"] + 1\n${both}`),
+    tests: [example({ saldo: 3, precio: 2 }, { original: { saldo: 3, precio: 2 }, copia: { saldo: 3, precio: 3 } }), example({ saldo: 0, precio: 1 }, { original: { saldo: 0, precio: 1 }, copia: { saldo: 0, precio: 2 } }), hidden({ saldo: 1, precio: 3 }, { original: { saldo: 1, precio: 3 }, copia: { saldo: 1, precio: 4 } }), hidden({ precio: 2, saldo: 2 }, { original: { saldo: 2, precio: 2 }, copia: { saldo: 2, precio: 3 } })],
+    hints: [
+      "En el primer ejemplo, ¿qué valor debe seguir siendo dos?",
+      "¿Qué nombre a la izquierda del signo igual indica dónde se guarda el nuevo precio?",
+      "Prueba sin saldo. La nueva etiqueta de precio debe aparecer aunque nadie pueda pagarla.",
+    ],
+    solution: solve(`copia = data.copy()\ncopia["precio"] = copia["precio"] + 1\n${both}`),
+    alternative: solve(`copia = {"precio": data["precio"] + 1, "saldo": data["saldo"]}\n${both}`),
+    mistake: solve(`copia = {"precio": data["precio"] + 1}\n${both}`),
+    commonError: "Crear una ficha solo con el precio actualizado hace desaparecer el saldo de la copia.",
+    explanation: "La ficha original indica tres euros de saldo y dos de precio. La segunda empieza igual. Solo se sustituye su precio por tres. No se descuenta dinero de ninguna de las dos.",
+    exitQuestion: "Si el nuevo precio supera el saldo, ¿hay algún motivo para cambiar el saldo en esta simulación?",
+  },
+  {
+    id: "C08.4", title: "La compra antes de confirmarla", minutes: 7, activityType: "PRACTICE", runtimeMode: "FUNCTION",
+    requires: ["B11.1", "C04.2", "C08.3"], skill: "preservar-original", family: "copias", variant: "simular-pago", grade: 3, trainable: true,
+    objective: "Mostrar el efecto de una compra sin cobrarla al monedero real.",
+    task: `${receipt} Simula el pago completo solo si alcanza el saldo. Si no alcanza, el saldo simulado tampoco cambia. ${versions}`,
+    theory: "Antes de reservar tres asientos puedes mostrar cómo quedarían las plazas. Con cuatro libres se vería una disponible. Hasta confirmar, las cuatro siguen libres. Con solo dos plazas, ni siquiera la propuesta descuenta asientos.",
+    starter: solve("return {}"),
+    tests: [example({ saldo: 3, precio: 2 }, { original: { saldo: 3, precio: 2 }, copia: { saldo: 1, precio: 2 } }), example({ saldo: 2, precio: 2 }, { original: { saldo: 2, precio: 2 }, copia: { saldo: 0, precio: 2 } }), example({ saldo: 1, precio: 2 }, { original: { saldo: 1, precio: 2 }, copia: { saldo: 1, precio: 2 } }), hidden({ saldo: 0, precio: 3 }, { original: { saldo: 0, precio: 3 }, copia: { saldo: 0, precio: 3 } }), hidden({ saldo: 3, precio: 1 }, { original: { saldo: 3, precio: 1 }, copia: { saldo: 2, precio: 1 } })],
+    hints: [
+      "¿Qué campo distingue las dos versiones en el primer ejemplo?",
+      "¿Cuándo se puede descontar el precio entero, incluso si no sobra dinero?",
+      "Contrasta el pago exacto y el rechazo. Solo uno de esos saldos simulados debe acabar en cero.",
+    ],
+    solution: solve(`copia = data.copy()\nif copia["precio"] <= copia["saldo"]:\n    copia["saldo"] = copia["saldo"] - copia["precio"]\n${both}`),
+    alternative: solve(`s = data["saldo"]\np = data["precio"]\ncopia = {"saldo": s - p if s >= p else s, "precio": p}\n${both}`),
+    mistake: solve(`copia = data\nif copia["precio"] <= copia["saldo"]:\n    copia["saldo"] -= copia["precio"]\n${both}`),
+    commonError: "Usar dos nombres para el mismo monedero pasa el rechazo, pero también descuenta dinero del original cuando se acepta la compra.",
+    explanation: "Con saldo tres y precio dos, solo la propuesta baja a uno. Con saldo dos puede pagarse todo y la propuesta queda a cero. Con saldo uno no alcanza y ambas fichas conservan ese euro.",
+    exitQuestion: "¿Por qué una prueba con una compra rechazada no bastaría para detectar un cobro real?",
+  },
+  {
+    id: "C08.5", title: "La lista dentro de la ficha", minutes: 7, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["C07.4", "C08.2", "C08.3"], skill: "separar-interior", family: "copias", variant: "rondas-en-ficha", grade: 2, trainable: true,
+    objective: "Detectar qué lista siguen compartiendo dos fichas después de separar el exterior.",
+    task: "`data` es una ficha con `grupo` (Sol o Mar) y `rondas` (de cero a tres puntuaciones enteras de 0 a 3). Añade un cero al final de las rondas solo en la copia. La plantilla ya separa las fichas, pero ambas siguen mostrando la misma lista de rondas. " + versions,
+    theory: 'Dos agendas pueden guardar la misma lista de teléfonos. `otra = agenda.copy()` separa las agendas, no la lista. Para separar también los teléfonos puedes escribir `otra["telefonos"] = agenda["telefonos"].copy()` antes de añadir uno.',
+    starter: solve(`copia = data.copy()\ncopia["rondas"].append(0)\n${both}`),
+    tests: [example({ grupo: "Sol", rondas: [2, 1] }, { original: { grupo: "Sol", rondas: [2, 1] }, copia: { grupo: "Sol", rondas: [2, 1, 0] } }), example({ grupo: "Mar", rondas: [] }, { original: { grupo: "Mar", rondas: [] }, copia: { grupo: "Mar", rondas: [0] } }), hidden({ grupo: "Sol", rondas: [0] }, { original: { grupo: "Sol", rondas: [0] }, copia: { grupo: "Sol", rondas: [0, 0] } }), hidden({ grupo: "Mar", rondas: [3, 1, 3] }, { original: { grupo: "Mar", rondas: [3, 1, 3] }, copia: { grupo: "Mar", rondas: [3, 1, 3, 0] } })],
+    hints: [
+      "¿Qué cambia de verdad al añadir el cero: el nombre del grupo o una lista?",
+      "Sigue el campo rondas de cada ficha justo antes de añadir la puntuación. ¿Cuántas listas distintas hay?",
+      "Comprueba que Mar conserva su lista vacía y que la segunda ficha de Sol no pierde las rondas anteriores.",
+    ],
+    solution: solve(`copia = data.copy()\ncopia["rondas"] = data["rondas"].copy()\ncopia["rondas"].append(0)\n${both}`),
+    alternative: solve(`copia = {"grupo": data["grupo"], "rondas": data["rondas"] + [0]}\n${both}`),
+    mistake: solve(`copia = data.copy()\ncopia["rondas"] = [0]\n${both}`),
+    commonError: "Sustituir las rondas por una lista con un solo cero evita tocar el original, pero borra los puntos de la prueba anterior en la copia.",
+    explanation: "Al separar solo la ficha, las dos consultas de rondas llevan a la misma lista con dos y uno. Se coloca otra lista con esos puntos en la copia antes de añadir el cero. Sol conserva sus dos rondas originales.",
+    exitQuestion: "Si solo cambiaras el nombre del grupo en la copia, ¿necesitarías separar la lista de rondas?",
+  },
+  {
+    id: "C08.6", title: "Una caja más en la propuesta", minutes: 9, activityType: "INTEGRATION", runtimeMode: "FUNCTION",
+    requires: ["C06.2", "C07.4", "C08.4", "C08.5"], skill: "separar-interior", family: "copias", variant: "reparto-provisional", grade: 3, trainable: true,
+    objective: "Proponer un cambio en una cuenta interior sin alterar ni el reparto inicial ni la otra cuenta.",
+    task: "La ficha `data` trae `grupo` (Azul o Verde) y `cajas`, un diccionario con las cantidades de Azul y Verde (enteros de 0 a 3). Prepara una propuesta con una caja más para el grupo indicado. " + versions,
+    theory: "Un plano original y un plano de prueba muestran los asientos de dos salas. Si propones un asiento más en la sala pequeña, al comparar los planos debe verse una sola diferencia. La otra sala conserva su capacidad.",
+    starter: solve("return {}"),
+    tests: [example({ grupo: "Azul", cajas: { Azul: 2, Verde: 0 } }, { original: { grupo: "Azul", cajas: { Azul: 2, Verde: 0 } }, copia: { grupo: "Azul", cajas: { Azul: 3, Verde: 0 } } }), example({ grupo: "Verde", cajas: { Azul: 2, Verde: 0 } }, { original: { grupo: "Verde", cajas: { Azul: 2, Verde: 0 } }, copia: { grupo: "Verde", cajas: { Azul: 2, Verde: 1 } } }), hidden({ grupo: "Verde", cajas: { Azul: 1, Verde: 3 } }, { original: { grupo: "Verde", cajas: { Azul: 1, Verde: 3 } }, copia: { grupo: "Verde", cajas: { Azul: 1, Verde: 4 } } }), hidden({ grupo: "Azul", cajas: { Azul: 0, Verde: 3 } }, { original: { grupo: "Azul", cajas: { Azul: 0, Verde: 3 } }, copia: { grupo: "Azul", cajas: { Azul: 1, Verde: 3 } } })],
+    hints: [
+      "Los dos ejemplos empiezan con las mismas cantidades. ¿Cómo sabes cuál cambia?",
+      "¿Dónde vive el número que se va a sustituir: en la ficha exterior o dentro de cajas?",
+      "En el segundo ejemplo, comprueba que Verde pasa a uno solo en la propuesta y que Azul sigue en dos en ambas versiones.",
+    ],
+    solution: solve(`copia = data.copy()\ncajas = data["cajas"].copy()\ngrupo = data["grupo"]\ncajas[grupo] = cajas[grupo] + 1\ncopia["cajas"] = cajas\n${both}`),
+    alternative: solve(`grupo = data["grupo"]\ncopia = {"grupo": grupo, "cajas": {g: n + (g == grupo) for g, n in data["cajas"].items()}}\n${both}`),
+    mistake: solve(`copia = data.copy()\ncopia["cajas"][data["grupo"]] += 1\n${both}`),
+    commonError: "Separar solo la ficha exterior cambia el reparto original cuando se actualiza la cuenta interior compartida.",
+    explanation: "El reparto inicial tiene dos cajas de Azul y ninguna de Verde. Se prepara otro reparto para la propuesta. Si se eligió Verde, su cero pasa a uno allí. El dos de Azul no se toca y el reparto inicial sigue en dos y cero.",
+    exitQuestion: "Si después se preparara otra propuesta a partir del original, ¿de cuántas cajas de Verde debería partir?",
+  },
+  {
+    id: "C09.1", title: "El indicador de una taquilla", minutes: 5, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["C06.2", "C08.6"], skill: "actualizar-por-clave", family: "transiciones-por-identificador", variant: "indicador-elegido", grade: 2, trainable: true,
+    objective: "Elegir qué estado sustituir y cuál conservar.",
+    task: "Al empezar, la taquilla A está libre y la B ocupada. La ficha `data` trae un identificador `id` (A o B) y una `orden` (`ocupar` o `liberar`). El identificador es el nombre de la taquilla. Ajusta solo su indicador: ocupar lo deja en `ocupada` y liberar en `libre`, incluso si ya estaba así. Devuelve el diccionario de ambas taquillas. La plantilla siempre cambia A.",
+    theory: 'En un edificio con dos luces, la orden de encender el pasillo no dice nada sobre la cocina. Si `zona` contiene `"pasillo"`, la instrucción `luces[zona] = "encendida"` elige la luz correcta.',
+    starter: solve(`${start}\nclave = data["id"]\ndestino = "ocupada"\nif data["orden"] == "liberar":\n    destino = "libre"\nestado["A"] = destino\nreturn estado`),
+    tests: [example(takeA, { A: "ocupada", B: "ocupada" }), example(freeB, { A: "libre", B: "libre" }), example(freeA, { A: "libre", B: "ocupada" }), hidden(locker("B", "ocupar"), { A: "libre", B: "ocupada" })],
+    hints: [
+      "¿Qué indicador queda mal al pedir que se libere B?",
+      "Distingue el dato que indica dónde escribir del que indica qué valor escribir.",
+      "Prueba liberar A. ¿Sigue B ocupada?",
+    ],
+    solution: solve(`${start}\nclave = data["id"]\ndestino = "ocupada"\nif data["orden"] == "liberar":\n    destino = "libre"\nestado[clave] = destino\nreturn estado`),
+    alternative: solve(`${start}\nestado[data["id"]] = "libre" if data["orden"] == "liberar" else "ocupada"\nreturn estado`),
+    mistake: solve('destino = "libre" if data["orden"] == "liberar" else "ocupada"\nreturn {"A": destino, "B": destino}'),
+    commonError: "Dar a ambas taquillas el mismo estado parece funcionar al ocupar A, pero liberar A deja libre también B.",
+    explanation: "El identificador selecciona una sola entrada del diccionario. Liberar B sustituye ocupada por libre allí y deja A libre. Liberar A no cambia el valor que ya tenía y B sigue ocupada.",
+    exitQuestion: "Si al final A está libre, ¿puedes saber solo por el indicador si alguien intentó liberarla?",
+  },
+  {
+    id: "C09.2", title: "¿Se puede atender la orden?", minutes: 6, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["A10.1", "B11.1", "C09.1"], skill: "validar-transicion", family: "transiciones-por-identificador", variant: "estado-anterior", grade: 2, trainable: true,
+    objective: "Decidir si el estado anterior permite la orden en lugar de mirar solo el resultado deseado.",
+    task: "La ficha `data` trae el estado `actual` de una taquilla (`libre` u `ocupada`) y una `orden` (`ocupar` o `liberar`). Solo se acepta ocupar si está libre y liberar si está ocupada. Devuelve True si se acepta y False si se rechaza. La plantilla ya comprueba ocupar. Revisa la otra orden.",
+    theory: "Para subir una barrera debe estar bajada. Si ya está arriba, pedir que suba de nuevo no es otra subida. La posición previa permite distinguir los dos intentos.",
+    starter: solve('actual = data["actual"]\nif data["orden"] == "ocupar":\n    return actual == "libre"\nreturn actual == "libre"'),
+    tests: [example({ actual: "libre", orden: "ocupar" }, true), example({ actual: "libre", orden: "liberar" }, false), example({ actual: "ocupada", orden: "liberar" }, true), hidden({ actual: "ocupada", orden: "ocupar" }, false)],
+    hints: [
+      "¿Qué cambia entre las dos peticiones de liberar?",
+      "Imagina que acabas de aceptar la primera orden. ¿Qué petición tendría sentido ahora?",
+      "Con la misma taquilla libre, comprueba que las dos órdenes no reciben la misma respuesta.",
+    ],
+    solution: solve('actual = data["actual"]\nif data["orden"] == "ocupar":\n    return actual == "libre"\nreturn actual == "ocupada"'),
+    alternative: solve('destino = "ocupada" if data["orden"] == "ocupar" else "libre"\nreturn data["actual"] != destino'),
+    mistake: solve('return data["orden"] == "ocupar"'),
+    commonError: "Aceptar solo las peticiones de ocupar deja sin atender una liberación válida de una taquilla ocupada.",
+    explanation: "Con la taquilla libre, ocupar es posible y liberar no. Si se encuentra ocupada, liberar sí produce un cambio. La respuesta depende de la situación anterior y de la orden juntas.",
+    exitQuestion: "Si se acepta liberar y enseguida se vuelve a pedir lo mismo, ¿qué respuesta corresponde la segunda vez?",
+  },
+  {
+    id: "C09.3", title: "Una orden para una taquilla desconocida", minutes: 7, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["B10.1", "C04.4", "C06.3", "C09.1", "C09.2"], skill: "validar-transicion", family: "transiciones-por-identificador", variant: "sin-alta-implicita", grade: 2, trainable: true,
+    objective: "Distinguir una clave que se debe crear de una que no se puede atender.",
+    task: `En \`data\` llega una sola orden. ${lockers} Devuelve una ficha con \`estado\` (el diccionario de A y B después del intento) y \`aceptada\` (True o False). La plantilla compara el estado actual con el que se pide: si son distintos, el cambio es posible. Corrige el caso en que una orden crea una taquilla.`,
+    theory: "En una lista de invitados, que un nombre no aparezca no significa que tenga una plaza libre. Primero se comprueba si el nombre figura en la lista y solo entonces se consulta su plaza.",
+    starter: solve(`${start}\nclave = data["id"]\ndestino = "ocupada"\nif data["orden"] == "liberar":\n    destino = "libre"\nvale = True\nif clave in estado:\n    vale = estado[clave] != destino\nif vale:\n    estado[clave] = destino\nreturn {"estado": estado, "aceptada": vale}`),
+    tests: [example(takeA, { estado: { A: "ocupada", B: "ocupada" }, aceptada: true }), example(freeA, { estado: { A: "libre", B: "ocupada" }, aceptada: false }), example(locker("X", "ocupar"), { estado: { A: "libre", B: "ocupada" }, aceptada: false }), hidden(freeB, { estado: { A: "libre", B: "libre" }, aceptada: true }), hidden(locker("X", "liberar"), { estado: { A: "libre", B: "ocupada" }, aceptada: false }), hidden(locker("B", "ocupar"), { estado: { A: "libre", B: "ocupada" }, aceptada: false })],
+    hints: [
+      "¿Cuántas taquillas hay antes y después de la petición para X?",
+      "Si el nombre no está, ¿qué valor conserva vale al saltarse la primera comprobación de la clave?",
+      "Compara liberar A y ocupar X. Las razones son distintas. ¿Qué dos cosas coinciden en la respuesta?",
+    ],
+    solution: solve(`${start}\nclave = data["id"]\ndestino = "ocupada"\nif data["orden"] == "liberar":\n    destino = "libre"\nvale = False\nif clave in estado:\n    vale = estado[clave] != destino\nif vale:\n    estado[clave] = destino\nreturn {"estado": estado, "aceptada": vale}`),
+    alternative: solve(`${start}\nk = data["id"]\nantes = "libre" if data["orden"] == "ocupar" else "ocupada"\nok = estado.get(k) == antes\nif ok:\n    estado[k] = "ocupada" if antes == "libre" else "libre"\nreturn {"estado": estado, "aceptada": ok}`),
+    mistake: solve(`${start}\nk = data["id"]\nif k in estado:\n    estado[k] = "libre" if data["orden"] == "liberar" else "ocupada"\nreturn {"estado": estado, "aceptada": k in estado}`),
+    commonError: "Aceptar cualquier orden conocida marca como válida la liberación de A aunque ya estuviera libre. Los indicadores por sí solos no revelan el error.",
+    explanation: "A existe y está libre, así que se puede ocupar. Liberarla desde la situación inicial no está permitido. X ni siquiera tiene indicador: no se consulta ni se crea. En ambos rechazos se conserva el estado y se devuelve False.",
+    exitQuestion: "¿Por qué se abría una cuenta nueva para un grupo en las entregas y no se crea una taquilla aquí?",
+  },
+  {
+    id: "C09.4", title: "La segunda orden no empieza de cero", minutes: 8, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["B11.2", "B11.4", "C04.5", "C09.3"], skill: "coordinar-estados", family: "transiciones-por-identificador", variant: "reparar-reinicio", grade: 3, trainable: true,
+    objective: "Localizar dónde se pierde el estado anterior cuando se rechaza una orden.",
+    task: `${sequence} En la plantilla, \`if not vale:\` significa «si la orden no se acepta». En ese caso se pierde el estado anterior. Corrige esa pérdida sin borrar el aviso de rechazo.`,
+    theory: "Tras pagar dos euros con cinco quedan tres. Si una compra de cuatro se rechaza, no se vuelve al saldo inicial de cinco. Se conserva la situación justo anterior al intento.",
+    starter: solve(`${start}\naceptadas = []\nfor ficha in data:\n${transition}\n    if not vale:\n        ${start}\n${result}`),
+    tests: [example([takeA], { estado: { A: "ocupada", B: "ocupada" }, aceptadas: [true] }), example([takeA, takeA], { estado: { A: "ocupada", B: "ocupada" }, aceptadas: [true, false] }), example([takeA, takeA, freeA], { estado: { A: "libre", B: "ocupada" }, aceptadas: [true, false, true] }), example([], { estado: { A: "libre", B: "ocupada" }, aceptadas: [] }), hidden([freeB, locker("X", "liberar"), takeA], { estado: { A: "ocupada", B: "libre" }, aceptadas: [true, false, true] }), hidden([takeA, freeB, freeB, freeA], { estado: { A: "libre", B: "libre" }, aceptadas: [true, true, false, true] }), hidden([locker("B", "ocupar"), freeB], { estado: { A: "libre", B: "libre" }, aceptadas: [false, true] })],
+    hints: [
+      "¿En qué se diferencian las dos primeras listas de respuestas aunque los indicadores finales coincidan?",
+      "¿Qué líneas escriben en el estado después de decidir que la orden no vale?",
+      "Prueba a liberar A tras los dos intentos de ocuparla. ¿Desde qué estado se decide la tercera respuesta?",
+    ],
+    solution: solve(`${start}\naceptadas = []\nfor ficha in data:\n${transition}\n${result}`),
+    alternative: alternativeSequence,
+    mistake: solve(`${start}\naceptadas = []\nfor ficha in data:\n${transition}\n    if not vale:\n        return {"estado": estado, "aceptadas": aceptadas}\n${result}`),
+    commonError: "Terminar en el primer rechazo conserva el estado de ese instante, pero deja sin respuesta la orden de liberar A que viene después.",
+    explanation: "La primera petición ocupa A. La segunda se rechaza: se anota False y A sigue ocupada. Por eso se puede liberar en el tercer intento. Solo se preparan las dos taquillas al principio.",
+    exitQuestion: "¿Qué fallo podría esconderse si solo miraras las taquillas al terminar el tercer ejemplo?",
+  },
+  {
+    id: "C09.5", title: "Turnos cruzados en el vestuario", minutes: 10, activityType: "PRACTICE", runtimeMode: "FUNCTION",
+    requires: ["B11.4", "C06.4", "C07.5", "C09.2", "C09.3", "C09.4"], skill: "coordinar-estados", family: "transiciones-por-identificador", variant: "ordenes-intercaladas", grade: 3, trainable: true,
+    objective: "Resolver intentos intercalados atendiendo al último estado válido de cada taquilla.",
+    task: sequence,
+    theory: "Dos personas tienen billetes de ida y vuelta. Cuando una usa su vuelta, la otra no pierde la suya. El último viaje de la fila no siempre es el último viaje de la persona que estás atendiendo.",
+    starter: solve("return {}"),
+    tests: [
+      example([takeA, freeB, takeA], { estado: { A: "ocupada", B: "libre" }, aceptadas: [true, true, false] }),
+      example([takeA, freeB, takeA, freeA], { estado: { A: "libre", B: "libre" }, aceptadas: [true, true, false, true] }),
+      example([freeB, locker("X", "ocupar"), takeA], { estado: { A: "ocupada", B: "libre" }, aceptadas: [true, false, true] }),
+      example([], { estado: { A: "libre", B: "ocupada" }, aceptadas: [] }),
+      hidden([freeA, locker("B", "ocupar"), freeB, locker("B", "ocupar")], { estado: { A: "libre", B: "ocupada" }, aceptadas: [false, false, true, true] }),
+      hidden([takeA, freeB, locker("X", "liberar"), freeB], { estado: { A: "ocupada", B: "libre" }, aceptadas: [true, true, false, false] }),
+      hidden([freeB, takeA, locker("B", "ocupar"), takeA], { estado: { A: "ocupada", B: "ocupada" }, aceptadas: [true, true, true, false] }),
+    ],
+    hints: [
+      "En el primer ejemplo, ¿cuál fue la orden anterior para A y cuál fue la última orden de toda la fila?",
+      "Antes de decidir, ¿cómo averiguas si la taquilla existe y en qué situación quedó?",
+      "En el segundo ejemplo, comprueba que la última orden libera A, que B sigue libre y que hay cuatro respuestas.",
+    ],
+    solution: solve(`${start}\naceptadas = []\nfor ficha in data:\n${transition}\n${result}`),
+    alternative: alternativeSequence,
+    mistake: solve(`${start}\naceptadas = []\nfor ficha in data:\n${transition}\n    if not vale and clave in estado:\n        estado[clave] = "libre" if destino == "ocupada" else "ocupada"\n${result}`),
+    commonError: "Deshacer la última ocupación al rechazar una repetición deja libre A sin haber aceptado ninguna orden de liberarla.",
+    explanation: "Se ocupa A y se libera B. Al volver a pedir A sigue ocupada: se anota un rechazo sin tocar ninguna de las dos. Si después llega la petición de liberar A, se acepta. B continúa libre.",
+    exitQuestion: "¿Qué se conserva al intentar ocupar dos veces la misma taquilla y qué cambia en el registro de respuestas?",
+  },
+  {
+    id: "C09.6", title: "Pagos entre dos puestos", minutes: 10, activityType: "INTEGRATION", runtimeMode: "FUNCTION",
+    requires: ["B11.2", "C04.2", "C07.6", "C08.4", "C09.3", "C09.5"], skill: "coordinar-estados", family: "transiciones-por-identificador", variant: "saldos-intercalados", grade: 3, trainable: true,
+    objective: "Decidir cada pago según el saldo disponible en ese puesto, incluso tras rechazos o pagos repetidos.",
+    task: "Sol empieza con 3 euros y Mar con 2. En `data` llegan de cero a cuatro pagos en orden. Cada ficha indica un `id` (Sol, Mar o X) y un `precio` entero de 1 a 3 euros. Si el puesto existe y le alcanza el dinero, descuenta el precio completo solo allí. Si no alcanza o llega X, rechaza sin cambiar ningún saldo. Sigue con el siguiente pago. Devuelve una ficha con `saldos` (Sol y Mar al final) y `aceptadas` (lista con True por cada pago aceptado y False por cada rechazo, en orden). Sin pagos devuelve los saldos iniciales y la lista vacía.",
+    theory: "Que una máquina pueda servir dos vasos de agua seguidos depende de cuánta agua le quede, no de que la segunda petición sea idéntica a la primera. La reserva de la máquina de al lado no está disponible.",
+    starter: solve("return {}"),
+    tests: [
+      example([{ id: "Sol", precio: 2 }, { id: "Mar", precio: 3 }, { id: "Sol", precio: 1 }, { id: "Mar", precio: 2 }], { saldos: { Sol: 0, Mar: 0 }, aceptadas: [true, false, true, true] }),
+      example([{ id: "Mar", precio: 1 }, { id: "Mar", precio: 1 }, { id: "Mar", precio: 1 }], { saldos: { Sol: 3, Mar: 0 }, aceptadas: [true, true, false] }),
+      example([{ id: "Sol", precio: 2 }, { id: "X", precio: 1 }], { saldos: { Sol: 1, Mar: 2 }, aceptadas: [true, false] }),
+      example([], { saldos: { Sol: 3, Mar: 2 }, aceptadas: [] }),
+      hidden([{ id: "Mar", precio: 1 }, { id: "Sol", precio: 3 }, { id: "Mar", precio: 2 }], { saldos: { Sol: 0, Mar: 1 }, aceptadas: [true, true, false] }),
+      hidden([{ id: "Sol", precio: 1 }, { id: "Mar", precio: 2 }, { id: "X", precio: 3 }, { id: "Sol", precio: 3 }], { saldos: { Sol: 2, Mar: 0 }, aceptadas: [true, true, false, false] }),
+      hidden([{ id: "Sol", precio: 2 }, { id: "Sol", precio: 2 }, { id: "Mar", precio: 1 }, { id: "Sol", precio: 1 }], { saldos: { Sol: 0, Mar: 1 }, aceptadas: [true, false, true, true] }),
+    ],
+    hints: [
+      "¿Por qué Mar puede pagar dos veces un euro, pero no tres?",
+      "Tras el rechazo del primer ejemplo, ¿cuánto le queda a cada puesto para el siguiente pago?",
+      "Revisa el intento de X. Debe tener respuesta sin que aparezca un tercer saldo.",
+    ],
+    solution: solve('saldos = {"Sol": 3, "Mar": 2}\naceptadas = []\nfor ficha in data:\n    clave = ficha["id"]\n    precio = ficha["precio"]\n    vale = False\n    if clave in saldos:\n        vale = precio <= saldos[clave]\n    if vale:\n        saldos[clave] = saldos[clave] - precio\n    aceptadas.append(vale)\nreturn {"saldos": saldos, "aceptadas": aceptadas}'),
+    alternative: solve('s = {"Sol": 3, "Mar": 2}\nrespuestas = []\nfor pago in data:\n    k = pago["id"]\n    resto = s.get(k, 0) - pago["precio"]\n    respuestas.append(resto >= 0)\n    if resto >= 0:\n        s[k] = resto\nreturn {"aceptadas": respuestas, "saldos": s}'),
+    mistake: solve('s = {"Sol": 3, "Mar": 2}\nrespuestas = []\nfor pago in data:\n    k = pago["id"]\n    resto = s.get(k, 0) - pago["precio"]\n    respuestas.append(resto >= 0)\n    if k in s:\n        s[k] = max(0, resto)\nreturn {"aceptadas": respuestas, "saldos": s}'),
+    commonError: "Dejar a Mar en cero cuando no puede pagar tres impide el pago posterior de dos, aunque ese dinero nunca debió salir.",
+    explanation: "Sol paga dos y conserva uno. Mar no puede pagar tres y se queda con sus dos euros. Sol paga su último euro y Mar todavía puede gastar sus dos. Los dos saldos llegan a cero con un solo rechazo.",
+    exitQuestion: "¿Por qué dos peticiones idénticas pueden aceptarse aquí y no al ocupar dos veces seguidas una taquilla?",
+  },
+];
