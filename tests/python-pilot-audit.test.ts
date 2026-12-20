@@ -8,6 +8,7 @@ import { logicFunctions } from "../prisma/python-logic-functions";
 import { logicLists } from "../prisma/python-logic-lists";
 import { logicPilot, pilotSamples } from "../prisma/python-logic-pilot";
 import { logicReadingRoom } from "../prisma/python-logic-reading-room";
+import { logicRecords } from "../prisma/python-logic-records";
 import { logicRepetition } from "../prisma/python-logic-repetition";
 import { logicSequences } from "../prisma/python-logic-sequences";
 import { logicState } from "../prisma/python-logic-state";
@@ -17,7 +18,7 @@ import { executionSummary } from "../src/lib/execution-feedback";
 import { pythonConceptParser } from "../src/server/execution/concept-parsers";
 import { judge, judgeProgram } from "../src/server/execution/judge";
 
-const route = [...logicPilot, ...logicCalculations, ...logicDecisions, ...logicReadingRoom, ...logicRepetition, ...logicLists, ...logicSequences, ...logicState, ...logicFunctions];
+const route = [...logicPilot, ...logicCalculations, ...logicDecisions, ...logicReadingRoom, ...logicRepetition, ...logicLists, ...logicSequences, ...logicState, ...logicFunctions, ...logicRecords];
 type Exercise = (typeof route)[number];
 const entries = [...route, ...pilotSamples];
 
@@ -43,17 +44,19 @@ test("Las fichas cumplen su contrato de programa o función y solo recuperan dec
   );
   assert.deepEqual([...previous.keys()], [
     ...steps("A", [3, 3, 4, 5, 5, 6, 6, 6, 5, 7, 5]), ...steps("B", [5, 6, 6, 6, 5, 6, 6, 5, 7, 7, 5, 4]),
-    ...steps("C", [6, 6, 6]),
+    ...steps("C", [6, 6, 6, 6, 6, 6]),
   ]);
   assert.equal(new Set(entries.map(entry => entry.id)).size, entries.length);
 });
 
 test("Cada reto con entrada ofrece un contraste público y no repite casos", () => {
   for (const { id, tests } of route) {
-    assert.equal(new Set(tests.map(item => JSON.stringify(item.input))).size, tests.length, id);
+    for (const [i, item] of tests.entries()) {
+      assert.ok(!tests.slice(0, i).some(previous => isDeepStrictEqual(previous.input, item.input)), id);
+    }
     if (tests.some(item => item.input !== "")) {
       const examples = tests.filter(item => item.visible);
-      assert.ok(new Set(examples.map(item => JSON.stringify(item.expected))).size >= 2, id);
+      assert.ok(examples.some(item => !isDeepStrictEqual(item.expected, examples[0].expected)), id);
     }
   }
 });
@@ -75,7 +78,7 @@ test("Saltar una práctica excluye solo los repasos que la necesitan", () => {
     .filter(entry => entry.trainable && completed.includes(entry.id) && entry.requires.every(id => completed.includes(id)))
     .map(entry => entry.id);
   const order = route.map(entry => entry.id);
-  assert.deepEqual(reviewAfter(order), order.filter(id => !["A01.1", "A05.1", "A11.4", "B01.1", "B04.1", "B07.1", "B12.3", "C01.2", "C03.1"].includes(id)));
+  assert.deepEqual(reviewAfter(order), order.filter(id => !["A01.1", "A05.1", "A11.4", "B01.1", "B04.1", "B07.1", "B12.3", "C01.2", "C03.1", "C04.1"].includes(id)));
   assert.ok(reviewAfter(order.filter(id => id !== "A11.4")).includes("A11.5"), "La carga no exige los tres avisos de la sala");
   for (const [missing, blocked, available] of [
     ["A04.4", "A04.5", "A04.3"], ["A05.2", "A05.4", "A04.5"],
@@ -99,6 +102,11 @@ test("Saltar una práctica excluye solo los repasos que la necesitan", () => {
     ["C02.3", "C02.4", "C02.2"], ["C02.4", "C02.5", "C02.6"],
     ["C03.1", "C03.2", "C02.6"], ["C03.3", "C03.4", "C03.2"],
     ["B10.3", "C03.5", "C03.4"], ["B10.7", "C03.6", "C03.5"],
+    ["C04.1", "C04.2", "C03.6"], ["C04.4", "C04.6", "C04.5"],
+    ["C05.1", "C05.2", "C04.6"], ["C05.2", "C05.3", "C05.1"],
+    ["C05.4", "C05.5", "C05.3"], ["C05.5", "C05.6", "C04.6"],
+    ["C04.3", "C06.2", "C06.1"], ["C06.2", "C06.3", "C06.1"],
+    ["C06.3", "C06.4", "C06.2"], ["C06.5", "C06.6", "C06.4"],
   ]) {
     const reviews = reviewAfter(order.filter(id => id !== missing));
     assert.ok(!reviews.includes(blocked), `${blocked} sin ${missing}`);
@@ -154,7 +162,7 @@ type ProgramKind = "solution" | "alternative" | "starter" | "mistake";
 
 // Solo programas fijos del repositorio. Cada ejecución recibe una entrada y un ámbito nuevos.
 function runPrograms(exercises: Exercise[], kinds: readonly ProgramKind[]): [string[], unknown][] {
-  const runner = `import contextlib, io, json, sys
+  const runner = `import contextlib, copy, io, json, sys
 entries, kinds = json.load(sys.stdin)
 results = []
 for entry in entries:
@@ -169,8 +177,7 @@ for entry in entries:
                 scope = {}
                 exec(code, scope)
                 if function:
-                    data = case["input"]
-                    answer = scope["solve"](data.copy() if isinstance(data, list) else data)
+                    answer = scope["solve"](copy.deepcopy(case["input"]))
                     print(json.dumps(answer, allow_nan=False))
             outputs.append(output.getvalue())
         program = None
@@ -320,7 +327,7 @@ test("B04–B06: ambas soluciones cubren todas las listas del dominio de cada fi
   checkSolutions(exhaustive);
 });
 
-function example(id: string, input: number | number[] | string) {
+function example(id: string, input: Exercise["tests"][number]["input"]) {
   const entry = route.find(item => item.id === id)!;
   return entry.tests.find(item => item.visible && isDeepStrictEqual(item.input, input))?.expected;
 }
@@ -582,6 +589,93 @@ test("C02.5: las dos compras de control detectan errores distintos al corregir l
     // La caja original permite gastar de más; la corrección estricta impide pagar el importe exacto.
     assert.equal(passes([2, 1]), index === 0);
     assert.equal(passes([2, 2]), index === 1);
+  }
+});
+
+test("C04–C06: ambas soluciones distinguen ausencia, identidad, orden y cuentas intercaladas", () => {
+  type RecordTest = (typeof logicRecords)[number]["tests"][number];
+  function cases<T extends RecordTest["input"]>(domain: T[], expected: (input: T) => RecordTest["expected"]): RecordTest[] {
+    return domain.map(input => ({ input, expected: expected(input), visible: false }));
+  }
+  function sequences<T>(items: T[]) {
+    return lists(0, items.length - 1, 0, 3).map(indices => indices.map(i => items[i]));
+  }
+  const balances = [0, 1, 2, 3].map(saldo => ({ saldo }));
+  const purchases = balances.flatMap(({ saldo }) => [1, 2, 3, 4].map(precio => ({ precio, saldo })));
+  const paid = ({ saldo, precio }: { saldo: number; precio: number }) => precio > saldo ? 0 : precio;
+  const cards = (groups: string[]) => groups.flatMap(grupo => [0, 1, 2, 3, 4].map(cantidad => ({ grupo, cantidad })));
+  const pair = ["Azul", "Verde"];
+  const optional: { grupo: string; cantidad?: number }[] = [...cards(pair), ...pair.map(grupo => ({ grupo }))];
+  const two = sequences(cards(pair));
+  const three = sequences(cards([...pair, "Rojo"]));
+  const texts = (letters: string) => lists(0, letters.length - 1, 0, 5).map(indices => indices.map(i => letters[i]).join(""));
+  const marks = texts("abc");
+  const names = (rows: { grupo: string }[]) => rows.map(row => row.grupo);
+  const count = (values: string[], key: string) => values.filter(value => value === key).length;
+  const frequencies = (values: string[], offset = 0) => Object.fromEntries(
+    [...new Set(values)].map(key => [key, count(values, key) - offset]),
+  );
+  const domains = new Map([
+    ["C04.1", cases(balances, ({ saldo }) => saldo < 2 ? saldo : saldo - 2)],
+    ["C04.2", cases(purchases, purchase => purchase.saldo - paid(purchase))],
+    ["C04.3", cases(purchases, purchase => ({ pagado: paid(purchase), saldo: purchase.saldo - paid(purchase) }))],
+    ["C04.4", cases(optional, row => row.cantidad ?? -1)],
+    ["C04.5", cases(two, rows => rows.map(row => row.cantidad))],
+    ["C04.6", cases(sequences(optional), rows => names(rows.filter(row => "cantidad" in row)))],
+    ["C05.1", cases(marks.filter(text => text.length === 3), text => new Set(text).size < 3)],
+    ["C05.2", cases(marks, text => [...text].findIndex((letter, i) => text.indexOf(letter) < i))],
+    ["C05.3", cases(marks, text => text.length - new Set(text).size)],
+    ["C05.4", cases(marks, text => [...new Set(text)].join(""))],
+    ["C05.5", cases(three, rows => [...new Set(names(rows))])],
+    ["C05.6", cases(three, rows => rows.filter((row, i) => names(rows).indexOf(row.grupo) === i).map(row => row.cantidad))],
+    ["C06.1", cases(two, rows => pair.map(key => count(names(rows), key)))],
+    ["C06.2", cases(two, rows => ({ Azul: 0, Verde: 0, ...frequencies(names(rows)) }))],
+    ["C06.3", cases(three, rows => frequencies(names(rows)))],
+    ["C06.4", cases(three, rows => frequencies(names(rows), 1))],
+    ["C06.5", cases(texts("ab -"), text => frequencies([...text].filter(c => c === "a" || c === "b")))],
+    // No se enumeran todos los nombres posibles. Se repiten los patrones con nombres nuevos y mayúsculas distintas.
+    ["C06.6", cases([...three, ...sequences(cards(["Sol", "sol", "MontesClaros"])).slice(1)], rows => frequencies(names(rows)))],
+  ]);
+  for (const entry of logicRecords) {
+    const tests = domains.get(entry.id);
+    assert.ok(tests, entry.id);
+    for (const item of entry.tests) {
+      if (entry.id === "C06.6") {
+        assert.ok(Array.isArray(item.input) && item.input.length <= 3);
+        const groups = item.input.map(({ grupo, cantidad }) => {
+          assert.ok(typeof grupo === "string" && /^[a-zA-Z]{1,12}$/.test(grupo));
+          assert.ok(typeof cantidad === "number" && Number.isInteger(cantidad) && cantidad >= 0 && cantidad <= 4);
+          return grupo;
+        });
+        assert.deepEqual(item.expected, frequencies(groups));
+      } else {
+        const match = tests.find(test => isDeepStrictEqual(test.input, item.input));
+        assert.ok(match && isDeepStrictEqual(match.expected, item.expected), entry.id);
+      }
+    }
+    checkSolutions([{ ...entry, tests }]);
+  }
+});
+
+test("C04–C06: los ejemplos separan cero y ausencia, primera visita, vuelta, ficha e importe", () => {
+  assert.equal(example("C04.4", { grupo: "Azul" }), -1);
+  assert.equal(example("C04.4", { cantidad: 0, grupo: "Azul" }), 0);
+  assert.equal(example("C05.1", "aba"), true);
+  assert.equal(example("C05.2", "aba"), 2);
+  assert.equal(example("C05.3", "aba"), 1);
+  assert.equal(example("C05.4", "aba"), "ab");
+  const data = [{ grupo: "Azul", cantidad: 4 }, { grupo: "Verde", cantidad: 0 }, { grupo: "Azul", cantidad: 3 }];
+  assert.deepEqual(example("C04.5", data), [4, 0, 3]);
+  assert.deepEqual(example("C04.6", data), ["Azul", "Verde", "Azul"]);
+  assert.deepEqual(example("C05.5", data), ["Azul", "Verde"]);
+  assert.deepEqual(example("C05.6", data), [4, 0]);
+  assert.deepEqual(example("C06.1", data), [2, 1]);
+  assert.deepEqual(example("C06.2", []), { Azul: 0, Verde: 0 });
+  assert.deepEqual(example("C06.3", []), {});
+  assert.deepEqual(example("C06.4", data), { Azul: 1, Verde: 0 });
+  assert.deepEqual(example("C06.4", [data[0], data[2], data[1]]), { Azul: 1, Verde: 0 });
+  for (const id of ["C06.2", "C06.3", "C06.6"]) {
+    assert.deepEqual(example(id, data), { Azul: 2, Verde: 1 });
   }
 });
 

@@ -1,10 +1,10 @@
 # Itera · Plan de lógica de programación y práctica continua
 
-**Plan unificado · 19 de diciembre de 2026 · Revisión 17**
+**Plan unificado · 19 de diciembre de 2026 · Revisión 18**
 
 **Itera enseña lógica de programación.** Las cuatro rutas usan Python para resolver problemas paso a paso. Con «Un reto más» se podrá seguir practicando lo aprendido durante el recorrido y después de terminarlo.
 
-**Siguiente entrega · L5.2. Conecta las ideas.** Pasar de [llamar a una función con dos cantidades](#l51--funciones-pruebas-y-textos) a leerlas en una ficha. Distinguir un dato ausente de un cero, recordar qué grupos aparecieron y contar por grupo (C04–C06). El [ensayo de transición](#ensayo-l2-con-datos-ficticios) mantiene vigente el [recorrido publicado de 224 actividades y 57 módulos](recorrido-python.md).
+**Siguiente entrega · L5.3. Conecta las ideas.** Pasar de [contar fichas por grupo](#l52--fichas-presencia-y-conteos) a sumar sus cantidades, distinguir una copia del original y coordinar cambios independientes por identificador (C07–C09). El [ensayo de transición](#ensayo-l2-con-datos-ficticios) mantiene vigente el [recorrido publicado de 224 actividades y 57 módulos](recorrido-python.md).
 
 **Guía de lectura**
 
@@ -19,7 +19,6 @@ Las filas indican el orden de trabajo. Los números identifican mejoras del tall
 
 | Fase | Entrega pendiente | Qué debe poder comprobarse al cerrarla |
 | --- | --- | --- |
-| L5.2 | **Conecta las ideas · C04–C06.** Fichas, presencia y conteos. | Reconocer campos ausentes, conservar el orden de primera aparición y recuperar el contador de un grupo intercalado. |
 | L5.3 | **Conecta las ideas · C07–C09.** Subtotales, copias y estados. | Acumular importes por clave, conservar originales y rechazar un cambio sin alterar los demás estados. |
 | L5.4 | **Conecta las ideas · C10–C12.** Archivos y ludoteca. | Separar reglas, recuperar el estado tras reabrir, resolver el proyecto y transferirlo a reservas. Revisar las prácticas breves aptas para entrenamiento. |
 | L6 | **Ve un paso más allá.** Estrategias opcionales y expedición de rescate. | Para cada estrategia hay un problema pequeño, una alternativa comprensible y un contraejemplo. Ningún reto de esta ruta se supone practicado por haber completado C. |
@@ -511,6 +510,39 @@ Las [18 fichas de C01–C03](../prisma/python-logic-functions.ts) conservan `sol
 
 **Límites.** El juez comprueba los valores devueltos. Una solución equivalente sin auxiliar o sin `assert` también puede pasar. Para valorar cómo se dividió el problema y por qué se eligieron esas pruebas hace falta revisar el código y la explicación de la persona. C02.4 pide un comienzo de lista concreto, no el menor contraejemplo entre todas las entradas posibles. Las prácticas aptas requieren el paso y sus antecedentes resueltos. No hay selección automática ni publicación de estas fuentes.
 
+### L5.2 · Fichas, presencia y conteos
+
+Las [18 fichas de C04–C06](../prisma/python-logic-records.ts) mantienen `solve(data)`, identificadores locales, familias en versión 1 y tiempos estimados. Se recupera el pago de C01.2 antes de pedir que se elijan campos. La misma secuencia del [ensayo de cantidades](#63-ensayo-l1--de-contar-fichas-a-repartir-cantidades) permite cambiar la pregunta sin cambiar los datos: Azul entrega cuatro cajas, Verde cero y Azul tres.
+
+| Paso | Decisión y apoyo | Contraste a mano | Repaso o transferencia |
+| --- | --- | --- | --- |
+| C04.1 | Con el saldo ya leído por nombre, decidir qué queda tras pagar dos. | Con tres y con uno queda uno, pero solo se paga en el primer caso. | Estreno del diccionario, fuera del sorteo. La lectura preparada no acredita elegir una clave. |
+| C04.2 | Elegir la clave que contiene el precio para la llamada de C01.2. | Con tres se pagan dos. Con dos no se pagan tres aunque el precio aparezca primero. | Cambiar el orden de los campos, no su significado. |
+| C04.3 | Reparar el recibo con los cálculos dados. | Al pagar justo, el saldo es cero. Al rechazar, el pago es cero. | Distinguir el nombre de salida del valor calculado. |
+| C04.4 | Comprobar si se confirmó una cantidad antes de leerla. | Para Azul, cero cajas da 0 y la falta de confirmación da −1. | Recuperar la ausencia de B09.3 con otra representación. |
+| C04.5 | En un recorrido preparado, guardar un valor por ficha. | Las tres entregas dan `[4, 0, 3]`. | Cambiar de campo sin perder posiciones. |
+| C04.6 | Sin recorrido, seleccionar por un campo y devolver otro. | Con el cero, Azul, Verde y Azul. Si falta la cantidad de Verde, solo Azul y Azul. | La repetición todavía se conserva. C05 cambiará esa regla. |
+| C05.1 | Reparar una comparación que solo mira parejas vecinas. | En `aba` se repite la primera letra. En `abc` no hay repetición. | Contrastar con B10.2: la lectura anterior ya no basta. |
+| C05.2 | Consultar el registro antes de añadir la marca actual. | En `aba` la primera repetición llega en el índice 2, no en el 0. | Recuperar la parada de B09.3. |
+| C05.3 | Sin recorrido, contar todas las apariciones sobrantes. | En `aaa` sobra la segunda a y también la tercera. | No detenerse en la primera repetición. |
+| C05.4 | Construir un texto con la primera aparición de cada letra. | `babc` da `bac`, no `abc`. | Recuperar la construcción de C03.3 sin ordenar la respuesta. |
+| C05.5 | Corregir qué identifica una visita anterior. | Las tres entregas dan Azul y Verde. Cambiar las cajas no cambia el nombre. | Dos grupos pueden entregar la misma cantidad. |
+| C05.6 | Recordar un nombre y entregar otra información sin plantilla de recorrido. | Quedan `[4, 0]`, no `[3, 0]`. Dos grupos con una caja dan `[1, 1]`. | La lista de resultados ya no basta para recordar a quién se vio. |
+| C06.1 | Con dos contadores preparados, decidir cuánto añade una entrega. | Las tres fichas dan `[2, 1]`, no `[7, 0]`. | Recuperar la distinción entre contar y sumar de B06. |
+| C06.2 | Leer y escribir en la cuenta que indica el nombre actual. | Con una entrega de Verde, Azul conserva su cero y Verde pasa a uno. | Antes del recorrido ya se conocen las dos claves. |
+| C06.3 | Crear una cuenta solo cuando llega el grupo. | Sin fichas se devuelve `{}`. Una entrega de cero cajas de Verde da `{"Verde": 1}`. | Contrastar con C06.2, donde se entregan siempre ambas claves. |
+| C06.4 | Reparar un reinicio cuando se intercalan visitas. | Azul vuelve una vez y Verde ninguna, tanto si las visitas de Azul van juntas como si no. | Esta vez la primera visita deja un cero que sí debe conservarse. |
+| C06.5 | Construir las cuentas a partir de un texto sin guardar separadores. | `a- ba` da dos apariciones de a y una de b. | Volver a C03.2 con una cuenta por letra. |
+| C06.6 | Sin nombres ni recorrido preparados, contar fichas de cualquier grupo. | Azul: 2, Verde: 1. Sol y sol deben tener cuentas independientes. | C07 mantendrá primero el recorrido y cambiará la unidad que se suma. |
+
+| Decisión | Explicación y apoyo | Construcción propia | Recuperación |
+| --- | --- | --- | --- |
+| Elegir qué consultar y qué devolver | C04.1–3 separan lectura, selección y salida. C04.4–5 introducen ausencia y recorrido por separado. | C04.6 combina presencia, selección y orden. | C05.6 recuerda el nombre pero devuelve la primera cantidad. |
+| Saber si un dato ya apareció | C05.1–2 distinguen igualdad, vecindad y aparición anterior. | C05.3–4 cuentan o conservan según la pregunta. | C05.5–6 trasladan la identidad a un campo de la ficha. |
+| Recuperar la cuenta adecuada | C06.1–4 pasan de dos cuentas dadas a crear y recuperar claves. | C06.5–6 retiran los contadores y el recorrido. | C07 sumará importes; C09 tendrá que preservar estados ajenos. |
+
+**Límites.** El juez distingue el orden de las listas, no el de las claves de un diccionario. La [auditoría](../tests/python-pilot-audit.test.ts) contrasta los dominios pequeños completos. Para C06.6 recorre todas las combinaciones de cantidades y posiciones de dos conjuntos de tres nombres, no todos los nombres admitidos. Las fichas aptas requieren haber resuelto el paso y sus antecedentes. No se certifica una estructura interna concreta, la complejidad del recorrido ni la comprensión sin ayudas.
+
 ## 6. Ejemplos de progresión
 
 ### 6.1 Cómo se corrige el salto de la cuenta atrás
@@ -914,6 +946,7 @@ Registro histórico de la experiencia de práctica y del recorrido. Las cifras s
 | [L4.3 · Construye tus bases: B07–B09](https://github.com/nshh1dev/itera/pull/48) | 18 funciones, 64 ejemplos y 54 casos ocultos. Ambas soluciones se contrastaron en las 12.544 combinaciones de ficha y entrada. Piston ejecutó los 118 casos con cuatro programas por ficha. Pasaron 12 pruebas del adaptador y 14 recorridos del taller existente, tres con Piston. Sin activación ni observación con principiantes. | [Matriz de secuencias y elección](#l43--construir-secuencias-y-elegir) y [auditoría](../tests/python-pilot-audit.test.ts) |
 | [L4.4 · Construye tus bases: B10–B12](https://github.com/nshh1dev/itera/pull/49) | 16 funciones, 66 ejemplos y 54 casos ocultos. Se contrastaron ambas soluciones en 63.416 combinaciones de ficha y entrada. En los 12 bloques de B, Piston ejecutó los 467 casos de las 68 fichas con cuatro programas por ficha. Pasaron las 12 pruebas del adaptador al repetir la suite por separado y 17 recorridos del taller existente, seis con Piston. Sin activación ni observación con principiantes. | [Matriz de estado y revisión de la ruta](#l44--estado-y-cierre-de-construye-tus-bases) y [auditoría](../tests/python-pilot-audit.test.ts) |
 | [L5.1 · Conecta las ideas: C01–C03](https://github.com/nshh1dev/itera/pull/50) | 18 funciones, 74 ejemplos y 56 casos ocultos. Se contrastaron ambas soluciones en las 9.763 combinaciones de ficha y entrada. Piston ejecutó los 130 casos con cuatro programas por ficha. Pasaron 12 pruebas del adaptador y 17 recorridos del taller existente, seis con Piston. Sin activación ni observación con principiantes. | [Matriz de funciones, pruebas y textos](#l51--funciones-pruebas-y-textos) y [auditoría](../tests/python-pilot-audit.test.ts) |
+| [L5.2 · Conecta las ideas: C04–C06](https://github.com/nshh1dev/itera/pull/51) | 18 funciones, 65 ejemplos y 50 casos ocultos. Se contrastaron ambas soluciones en 29.445 combinaciones de ficha y entrada. Piston ejecutó los 115 casos con cuatro programas por ficha. Pasaron 12 pruebas del adaptador y 17 recorridos del taller existente, seis con Piston. Sin activación ni observación con principiantes. | [Matriz de fichas, presencia y conteos](#l52--fichas-presencia-y-conteos) y [auditoría](../tests/python-pilot-audit.test.ts) |
 
 ### Guías de apoyo
 
