@@ -4,7 +4,7 @@
 
 **Itera enseña lógica de programación.** Las cuatro rutas usan Python para resolver problemas paso a paso. Con «Un reto más» se podrá seguir practicando lo aprendido durante el recorrido y después de terminarlo.
 
-**Siguiente entrega · E1. Un reto más.** El [recorrido de lógica](recorrido-python.md) ya está activo en las dos instalaciones. Antes de implementar el selector, acordar cómo guardar y recuperar un reto sin sobrescribir el borrador de ruta ni alterar su avance. Ver [compatibilidad](#99-compatibilidad-con-itera).
+**Siguiente entrega · E1. Un reto más.** Preparar un [piloto de 20 retos exclusivos](#banco-de-entrenamiento) para los cuatro niveles. El [recorrido de lógica](recorrido-python.md) ya está activo en las dos instalaciones. Antes de implementar el selector, acordar cómo [guardar y recuperar un reto](#99-compatibilidad-con-itera) sin sobrescribir el borrador de ruta ni alterar su avance.
 
 **Guía de lectura**
 
@@ -19,8 +19,8 @@ Las filas indican el orden de trabajo. Los números identifican mejoras del tall
 
 | Fase | Entrega pendiente | Qué debe poder comprobarse al cerrarla |
 | --- | --- | --- |
-| E1 | **[Un reto más](#9-un-reto-más).** Abrir con un clic un reto elegido al azar entre ejercicios ya resueltos y aptos. | Selección automática y ajuste «Más fácil» o «Más difícil» para un solo reto. Alternancia, reanudación, salida y comprobación independientes del avance de ruta. Mostrar claramente cuando sea un repaso. |
-| E2 | **Variantes locales verificadas.** Añadir familias de problemas y contratos reproducibles. | Una misma decisión se practica con reglas y contextos diferentes. Enunciado, plantilla, ayudas, ejemplos, referencia y evaluación corresponden siempre a la misma variante. |
+| E1 | **[Un reto más](#9-un-reto-más).** Abrir con un clic un reto del piloto compatible con las habilidades practicadas. | Selección automática y ajuste «Más fácil» o «Más difícil» para un solo reto. Alternancia, reanudación, salida y comprobación independientes del avance de ruta. Identificar las repeticiones como repaso. |
+| E2 | **Ampliación del banco y variantes locales verificadas.** Elegir cada lote según las habilidades que aún necesitan práctica. | Revisar la variedad y la calidad tras cada entrega. Cada variante cambia una decisión y mantiene coherentes el enunciado, la plantilla, las ayudas, los ejemplos, la referencia y la evaluación. |
 | E3 | **Ajuste por práctica reciente.** Afinar la elección del siguiente reto según resultados útiles y variedad. | Refuerzo, consolidación, combinación y desafío respetan los requisitos. La adaptación es gradual y no convierte una pista o una incidencia en un descenso de nivel. |
 | E4 | **Formas de razonar.** Introducir modalidades en lotes pequeños según su evaluación. | Resolver, completar, depurar y, cuando exista una comprobación válida, predecir y buscar contraejemplos. Explicar los límites al comparar soluciones o descomponer problemas. |
 | E5 | **Continuidad a largo plazo.** Integrar historial, reintentos, favoritos y resumen por habilidades. | Una persona puede terminar las cuatro rutas, volver cuando quiera y seguir practicando. Las estadísticas de entrenamiento se distinguen de los porcentajes de ruta y no certifican dominio. |
@@ -236,7 +236,7 @@ La [auditoría del piloto](../tests/python-pilot-audit.test.ts) contrasta el con
 
 ### Ensayo de selección que acompaña a L1
 
-Ensayo sobre fichas, sin selector. En E1 se repiten pasos aptos ya resueltos. Para las muestras de E2 se exige evidencia de cada antecedente de `requires`, incluida la propia decisión que se recupera. No cuentan las operaciones que ya daba la plantilla.
+Ensayo sobre fichas, sin selector. Distingue el repaso de pasos resueltos de las muestras de entrenamiento. Desde E1, cada reto del banco exige evidencia de cada antecedente de `requires`, incluida la propia decisión que se recupera. No cuentan las operaciones que ya daba la plantilla.
 
 | Práctica ya realizada | Qué se puede pedir | Qué sería prematuro | Ejemplo de transferencia para E2 |
 | --- | --- | --- | --- |
@@ -951,12 +951,37 @@ Si falta una columna importante, insertar un puente, volver a preparar la parte 
 
 La práctica es continua porque siempre se puede volver a entrenar. Las familias y variantes revisadas son finitas. Si se agotan, se vuelve a practicar una decisión anterior y se identifica como repaso. La variedad útil consiste en que cambie algo que obligue a pensar.
 
+### Banco de entrenamiento
+
+«Un reto más» tendrá problemas propios. Las 295 actividades de las rutas sirven para aprender y acreditar qué se ha practicado. Las 272 aptas para repaso siguen disponibles en su contexto de ruta y quedan fuera del sorteo. Cada reto exclusivo cuenta una vez, aunque tenga varias versiones, variantes o reintentos.
+
+El piloto cubrirá los cuatro niveles. La referencia para el banco completo es de **120 retos**, con este reparto orientativo.
+
+| Iniciación | Principiante | Intermedio | Avanzado | Total |
+| ---: | ---: | ---: | ---: | ---: |
+| 20 | 35 | 40 | 25 | 120 |
+
+| Entrega prevista | Retos nuevos | Acumulado |
+| --- | ---: | ---: |
+| E1 · Piloto | 20 | 20 |
+| E2 · Primera ampliación | 30 | 50 |
+| E2 · Segunda ampliación | 30 | 80 |
+| E2 · Tercera ampliación | 40 | 120 |
+
+**Antes de incorporar un reto**, aplicar el [contrato de autoría y evaluación](#8-contrato-de-autoría-y-evaluación) y dejar evidencia de estas comprobaciones en su ficha.
+
+1. **Propósito y variedad.** Explicar qué decisión debe tomar la persona, dónde la practicó y qué cambia frente al problema más parecido de las rutas o del banco. Cambiar solo nombres o cifras se considera repaso.
+2. **Claridad y ayudas.** Revisar que se entienda el enunciado con la teoría cerrada. Comprobar que las tres pistas ayuden de forma progresiva sin revelar la respuesta y que la solución explique el razonamiento paso a paso.
+3. **Evaluación.** Derivar a mano los resultados y cubrir los casos límite pertinentes. Validar con Piston real la plantilla, la referencia y las alternativas válidas. Comprobar que las pruebas detectan al menos un error habitual. Aplicar estos controles a cada [variante](#97-cómo-producir-variantes-fiables).
+
+**Después de cada entrega**, revisar por nivel las decisiones cubiertas, las repeticiones y las habilidades sin práctica suficiente. Corregir los problemas de calidad antes de ampliar. Documentar qué carencias justifican el siguiente lote y ajustar su tamaño o cerrar el banco antes de llegar a 120 si la cobertura ya es suficiente.
+
 ### 9.1 Qué ocurre antes y después de terminar las rutas
 
 | Situación | Respuesta de Itera |
 | --- | --- |
 | Aún no hay una práctica compatible | Ofrecer el primer paso disponible o el siguiente de la ruta. No presentar un botón que abra un entrenamiento vacío. |
-| Hay una única práctica apta | Ofrecer «Volver a practicar» con claridad. En cuanto haya variedad, permitir «Un reto más». |
+| Hay un único reto compatible | Ofrecer «Un reto más» la primera vez y «Volver a practicar» si ya se completó. |
 | Hay un ejercicio de ruta pendiente | Mantener «Continuar» como acción principal. «Un reto más» es una alternativa que no desplaza el pendiente. |
 | Se termina un bloque | Mostrar la siguiente parte de la ruta y, como opción, un reto que recupere una idea ya practicada. |
 | Se completan A, B y C | Reconocer el final del recorrido principal. Ofrecer entrenamiento y la ruta D como profundización opcional. No introducir temas de D automáticamente. |
@@ -988,7 +1013,7 @@ Mantener visibles el enunciado, el código y el resultado. En móvil y teclado d
 
 **Tres preguntas distintas:** ¿ha tenido ocasión de practicar esta idea?, ¿qué esfuerzo pide esta variante?, ¿cuándo vio algo parecido por última vez? Resolver un ejercicio es evidencia de práctica, no una certificación de dominio.
 
-1. **Reunir candidatos.** Solo de la edición activa, validados, disponibles para Python y marcados como aptos. En E1 se sortea entre ejercicios ya resueltos. En E2 se suman variantes aprobadas de las familias cubiertas, aunque la variante concreta sea nueva.
+1. **Reunir candidatos.** Sortear únicamente retos del banco de entrenamiento validados para Python y compatibles con la edición activa. En E1 se usa el piloto. En E2 se incorporan los lotes y variantes aprobados. El reto puede ser nuevo para la persona aunque ya haya practicado las habilidades necesarias.
 2. **Comprobar requisitos uno a uno.** Para cada decisión y representación que el reto exige, buscar una actividad de referencia superada donde el alumno realmente la practicó. Una plantilla que trae el bucle escrito no acredita que ya se haya construido uno. Ver teoría, abrir una pista, ejecutar ejemplos, el nivel declarado o el diagnóstico no sustituyen esa evidencia.
 3. **Respetar los saltos voluntarios.** Si alguien ha resuelto una tarea avanzada suelta, no suponer realizadas todas las anteriores. La elegibilidad se calcula por habilidad, no por el índice del último ejercicio. El filtro limita las sugerencias automáticas; las rutas y el catálogo siguen siendo libres.
 4. **Elegir un esfuerzo.** Partir de variantes cercanas a las prácticas recientes de esa familia. Con poca información, empezar con una tarea breve y conocida. Evitar saltar dos grados de dificultad en una propuesta. El ajuste manual tiene prioridad para la siguiente elección.
@@ -1118,7 +1143,7 @@ La [edición de lógica](../prisma/python-logic-edition.ts) fija la huella de 29
 - `npm run content:python -- --logic` valida las fuentes sin conectar a PostgreSQL. En L7, sin `--logic` se mantenía la selección histórica. Desde L8, se selecciona con `--legacy`. El [instalador](../prisma/python-logic-install.ts) prepara borradores con `--logic --prepare`. La opción `--logic --apply` prepara, valida las referencias y plantillas de la instantánea con Piston y vuelve a leerla bajo bloqueo en una transacción serializable antes de archivar y publicar. **Ambas opciones con escritura se ensayaron solo con datos ficticios.**
 - En PostgreSQL 18 temporal, la instalación limpia superó los 1.870 casos en Piston con referencia y plantilla. En otra base, la [prueba de actualización](../tests/logic-edition.spec.ts) parte de 224 ejercicios, repite la preparación, rechaza una instantánea alterada y repite la activación. Una pestaña conserva la edición local. Un envío aceptado antes del cambio termina después y se atribuye al ejercicio original. La segunda cuenta recibe 404 al pedir el borrador o intento archivado. La prueba también revisa el contenido inicial de C12.6 y resuelve A01.1.
 - Para repetir la actualización, usar una base temporal nueva `itera_l7_*` en `127.0.0.1:55434`. Con `DATABASE_URL` apuntando solo a esa base, ejecutar `npx prisma migrate deploy` y `npx playwright test -c tests/playwright.logic.config.ts` desde la raíz con Piston disponible. La prueba exige una base sin ejercicios ni cuentas, crea ambas ediciones y deja los datos para inspección. Simula la validación previa al intercambio. La comprobación íntegra en Piston se hace por separado en la instalación limpia.
-- La [prueba en memoria](../tests/python-install.test.ts) contrasta también las 176 revisiones compartidas y las 48 propias. Las [simulaciones de repaso](../tests/python-logic-edition.test.ts) comparan una cuenta nueva, una con historial retirado, saltos de nivel, requisitos repartidos entre cuentas y el recorrido completo. Hay 272 candidatas al completar las cuatro rutas. La selección interactiva empieza en E1.
+- La [prueba en memoria](../tests/python-install.test.ts) contrasta también las 176 revisiones compartidas y las 48 propias. Las [simulaciones de repaso](../tests/python-logic-edition.test.ts) comparan una cuenta nueva, una con historial retirado, saltos de nivel, requisitos repartidos entre cuentas y el recorrido completo. Al completar las cuatro rutas hay 272 actividades aptas para repaso. El selector de E1 usará el [banco de entrenamiento](#banco-de-entrenamiento).
 
 En la fase 10 se ensayó el regreso desde un repaso al borrador de ruta y la transición de A01 a A02. Se simularon aprobados previos para cerrar C12.6 y D14.7 con Piston. Al completar A–C, Inicio ofrece repasar o profundizar en D. Al completar las cuatro rutas, permite volver a practicar sin reiniciar el avance.
 
@@ -1174,6 +1199,7 @@ Este inventario recoge el punto de partida anterior a los ensayos L2 y L7.
 | Escenario | Resultado esperado |
 | --- | --- |
 | Persona nueva, un único candidato, varios candidatos o catálogo vacío | Siempre hay una salida útil. No presentar una repetición exacta como contenido nuevo. |
+| Cuenta con las cuatro rutas completas | El sorteo solo ofrece retos exclusivos verificados. Las 272 actividades aptas para repaso no entran en el sorteo aunque se agote el banco. |
 | Persona que ha practicado hasta B06 | Puede contar y sumar según condiciones. Aunque pida más dificultad, no aparecen episodios de B10, fichas de C ni grafos de D sin evidencia previa. |
 | Alguien salta a un reto de C | No adquiere automáticamente todas las habilidades anteriores. Los controles de práctica libre siguen disponibles. |
 | Ajuste puntual | El siguiente reto se mueve en la dirección pedida si existe. Si no existe, se explica el límite. La próxima elección vuelve a ser automática. |
