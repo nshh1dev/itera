@@ -49,12 +49,14 @@ datos, activar catálogos ni ejecutar las sondas optativas de seguridad.
 
 ### Edición de lógica
 
-Las suites generales de navegador aún contienen referencias al catálogo anterior. Para comprobar una instalación limpia usa una base **temporal** nueva `itera_l7_*` en `127.0.0.1:55434`. Con `DATABASE_URL` apuntando exclusivamente a ella y Piston real activo, ejecuta desde la raíz:
+Las cuatro pruebas de `npm run test:acceptance` usan las 295 actividades de lógica. Las suites generales aún contienen recorridos históricos, como la copia de un hito anterior del inventario. Para comprobar una instalación limpia usa una base **temporal** nueva `itera_l7_*` en `127.0.0.1:55434`. Con `DATABASE_URL` apuntando exclusivamente a ella y Piston real activo, ejecuta desde la raíz:
 
 ```sh
 npm run db:migrate
 npm run db:seed
+node --import tsx --test tests/logic-install.integration.ts
 npm run content:python -- --apply
+npm run test:acceptance
 npx playwright test -c tests/playwright.logic.config.ts --grep "Fase 10"
 ```
 

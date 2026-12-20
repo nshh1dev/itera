@@ -3,9 +3,8 @@ import { randomUUID } from "node:crypto";
 import { test, expect, type Page } from "@playwright/test";
 import { PrismaClient } from "../../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { exerciseHref, learningPaths } from "../../src/lib/learning-paths";
-import { modulesForPath } from "../../src/lib/learning-modules";
-import { logicExercises } from "../../prisma/logic-content";
+import { exerciseHref, pathOptions } from "../../src/lib/path-navigation";
+import { logicSources } from "../../prisma/python-logic-edition";
 
 import { openLearningHelp, openSimpleEditor } from "../workspace";
 import { postAuth } from "./auth-request";
@@ -21,9 +20,10 @@ async function registerInBrowser(page: Page, email: string) {
 }
 
 // Requiere el catálogo nuevo activado. No publica contenido usando el doble HTTP.
-for (const path of learningPaths) {
+for (const path of pathOptions) {
   const language = "python" as const;
-  const slugs = modulesForPath(path.slug, language).flatMap(module => module.slugs);
+  const exercises = logicSources.filter(entry => entry.content.level === path.level);
+  const slugs = exercises.map(entry => entry.slug);
   test(`${path.title} mantiene todos sus pasos en orden en Python`, async ({ page }) => {
     await page.goto(`/rutas/${path.slug}?lenguaje=${language}`);
     await expect(page.getByRole("heading", { name: path.title, exact: true })).toBeVisible();
@@ -36,26 +36,28 @@ for (const path of learningPaths) {
       .toHaveAttribute("href", exerciseHref(slugs[0], language, path.slug));
     // Acceso libre: el último reto se puede abrir sin resolver ninguno.
     await steps.last().click();
-    await expect(page.getByRole("heading", { level: 1, name: logicExercises.find(e => e.slug === slugs.at(-1))!.title, exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: exercises.at(-1)!.content.title, exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Volver a la ruta" })).toHaveAttribute("href", `/rutas/${path.slug}?lenguaje=${language}`);
   });
 }
 
 test("Desde cero es Iniciación y comienza con un programa completo", async ({ page }) => {
   await page.goto("/rutas/desde-cero");
-  await expect(page.getByText("Iniciación · Fundamentos de programación y algoritmos", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Desde cero", level: 1 })).toBeVisible();
+  await expect(page.locator(".trail-cover").getByText("Iniciación", { exact: true })).toBeVisible();
   await page.locator(".route-module").getByRole("link").first().click();
-  await expect(page.getByRole("heading", { level: 1, name: "Muestra un saludo", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: logicSources[0].content.title, exact: true })).toBeVisible();
   await openLearningHelp(page);
-  await expect(page.getByRole("region", { name: "Teoría y ejemplo" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Condiciones del ejercicio", exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Teoría y ejemplo" })).toContainText('print("sol")');
+  // A01.1 explica el orden en el enunciado; no tiene restricciones adicionales.
+  await expect(page.locator("#exercise-statement")).toContainText("de arriba abajo");
+  await expect(page.getByRole("region", { name: "Condiciones del ejercicio", exact: true })).toHaveCount(0);
   await openSimpleEditor(page);
-  await expect(page.getByRole("textbox", { name: "Editor sencillo de Python" })).toHaveValue(logicExercises[0].starters!.python);
+  await expect(page.getByRole("textbox", { name: "Editor sencillo de Python" })).toHaveValue(logicSources[0].content.variants[0].starter);
 });
 
 test("el lenguaje permanece fijo en Python y no se ofrecen otros lenguajes", async ({ page }) => {
-  const slug = "logica-dos-parametros";
-  const exercise = logicExercises.find(e => e.slug === slug)!;
+  const { slug, content: exercise } = logicSources[1];
   await page.goto("/rutas/desde-cero?lenguaje=python");
   await expect(page.getByRole("navigation", { name: "Lenguaje de la ruta", exact: true })).toHaveCount(0);
   await expect(page.getByText(/Próximamente/)).toHaveCount(0);
@@ -67,12 +69,12 @@ test("el lenguaje permanece fijo en Python y no se ofrecen otros lenguajes", asy
   await expect(page.getByRole("combobox", { name: "Lenguaje del ejercicio", exact: true })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: exercise.title, exact: true })).toBeVisible();
   await openSimpleEditor(page);
-  await expect(page.getByRole("textbox", { name: "Editor sencillo de Python" })).toHaveValue(exercise.starters!.python!);
-  await expect(page.getByRole("link", { name: "Ejercicio siguiente", exact: true })).toHaveAttribute("href", exerciseHref("logica-imprimir-devolver", "python", "desde-cero"));
+  await expect(page.getByRole("textbox", { name: "Editor sencillo de Python" })).toHaveValue(exercise.variants[0].starter);
+  await expect(page.getByRole("link", { name: "Ejercicio siguiente", exact: true })).toHaveAttribute("href", exerciseHref(logicSources[2].slug, "python", "desde-cero"));
 });
 
 test("comprobar como invitado conserva el ejercicio y lenguaje al pedir iniciar sesión", async ({ page }) => {
-  const href = exerciseHref("logica-elige-mensaje", "python", "primeros-pasos");
+  const href = exerciseHref("python-logica-b01-1", "python", "primeros-pasos");
   await page.goto(href);
   await page.getByRole("button", { name: "Comprobar solución", exact: true }).click();
   await expect(page).toHaveURL(/iniciar-sesion/);
@@ -82,16 +84,16 @@ test("comprobar como invitado conserva el ejercicio y lenguaje al pedir iniciar 
 test("desde la portada se puede escribir en un clic, registrarse y continuar con la misma ruta y código", { tag: "@aceptacion" }, async ({ page }) => {
   await page.goto("/");
   const start = page.getByRole("link", { name: "Empezar a aprender", exact: true });
-  await expect(start).toHaveAttribute("href", exerciseHref("logica-saludo", "python", "desde-cero"));
+  await expect(start).toHaveAttribute("href", exerciseHref(logicSources[0].slug, "python", "desde-cero"));
   await expect(page.getByRole("link", { name: "Explorar ejercicios", exact: true })).toHaveAttribute("href", "/ejercicios");
   await expect(page.getByText(/Puedes escribir sin cuenta/)).toBeVisible();
   await start.press("Enter");
-  await checkGuestReturn(page, "logica-saludo", "# Copia escrita antes de crear la cuenta\nprint('Hola')\n");
+  await checkGuestReturn(page, logicSources[0].slug, "# Copia escrita antes de crear la cuenta\nprint('Hola')\n");
 });
 
 test("registrarse desde un enlace directo conserva el paso elegido aunque no sea el primero", async ({ page }) => {
-  await page.goto(exerciseHref("logica-dos-parametros", "python", "desde-cero"));
-  await checkGuestReturn(page, "logica-dos-parametros", "# Copia escrita antes de crear la cuenta\ndef solve(data):\n    return data['a'] + data['b']\n");
+  await page.goto(exerciseHref(logicSources[1].slug, "python", "desde-cero"));
+  await checkGuestReturn(page, logicSources[1].slug, "# Copia escrita antes de crear la cuenta\nprint('abrir')\n");
 });
 
 async function checkGuestReturn(page: Page, slug: string, code: string) {

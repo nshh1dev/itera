@@ -33,9 +33,9 @@ bases nativa y Docker son independientes; cambiar de modo no transfiere el progr
 
 ## Actualizar el catálogo
 
-El currículo común se activa con `npm run content:replace -- --apply`; el recorrido
-Python usa `content:python -- --apply` y tiene su propio procedimiento en
-[recorrido-python.md](recorrido-python.md). Preparar una revisión nunca la publica ni
+El recorrido de lógica se activa con `npm run content:python -- --apply` según el
+[procedimiento de Python](recorrido-python.md). El alias `content:replace` también usa
+el instalador de Python; no reinstala el antiguo currículo común. Preparar una revisión nunca la publica ni
 cambia el progreso, los borradores de estudiantes o los intentos históricos. No hace
 falta resetear la base. Detalles en [curriculum.md](curriculum.md).
 

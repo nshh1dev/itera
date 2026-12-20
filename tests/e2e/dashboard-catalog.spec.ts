@@ -67,7 +67,7 @@ test("el cuaderno, el mapa y la comparación conservan el contenido al volver a 
   try {
     expect((await postAuth(page.request, "/api/auth/sign-up/email", { name: "Cuaderno temporal", email, password: randomUUID() })).ok()).toBe(true);
     const { id: userId } = await db.user.findUniqueOrThrow({ where: { email } });
-    const slug = "logica-dos-parametros";
+    const slug = "python-logica-b01-1";
     const variant = await db.exerciseVariant.findFirstOrThrow({
       where: { language: "python", version: { published: true, exercise: { slug } } },
       orderBy: { version: { number: "desc" } }, select: { id: true },
@@ -129,8 +129,8 @@ test("Inicio conserva la recomendación y el progreso de Python al cambiar de cu
     });
     const [route] = languagePaths([path], catalog, "python");
     const exercises = route.items.flatMap(item => catalog.filter(entry => entry.id === item.exerciseId));
-    expect(exercises.length).toBeGreaterThanOrEqual(3);
-    expect(exercises.slice(0, 2).map(entry => entry.slug)).toEqual(["logica-saludo", "logica-dos-lineas"]);
+    expect(exercises.length).toBeGreaterThanOrEqual(55);
+    expect(exercises.slice(0, 2).map(entry => entry.slug)).toEqual(["python-logica-a01-1", "python-logica-a01-2"]);
     expect((await postAuth(page.request, "/api/auth/sign-up/email", { name: "Catálogo temporal", email: emails[0], password: "Itera-catalogo-local-76342" })).ok()).toBe(true);
     const user = await db.user.findUniqueOrThrow({ where: { email: emails[0] } });
     await db.progress.create({ data: { userId: user.id, exerciseId: exercises[0].id, language: "python", firstPassedAt: new Date(), attempts: 1 } });

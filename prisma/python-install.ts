@@ -14,8 +14,8 @@ export function readPythonEditions(db: Prisma.TransactionClient) {
 
 async function historicalCatalog(db: Prisma.TransactionClient) {
   const rows = await readPythonEditions(db);
-  if (rows.some(row => row.published && logicSlugs.includes(row.slug))) throw new Error("La edición de lógica ya está activa.");
-  return rows.filter(row => !logicSlugs.includes(row.slug));
+  if (rows.some(row => logicSlugs.includes(row.slug))) throw new Error("La edición de lógica ya está preparada o activa. No se instalará el catálogo anterior.");
+  return rows;
 }
 const json = (value: unknown) => value === null ? Prisma.JsonNull : value as Exclude<Json, null>;
 function data(entry: { content: VersionContent }, number: number) {

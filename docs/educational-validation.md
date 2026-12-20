@@ -85,21 +85,18 @@ Si el analizador no puede ejecutarse, el intento es ERROR, no un fallo del alumn
 - Solo un submit aprobado y no diagnóstico concede finalización. Una práctica
   antes completada no pierde su progreso cuando se publican nuevas revisiones.
 
-La publicación administrativa y `content:replace -- --apply` usan la misma
+La publicación administrativa y `content:python -- --apply` usan la misma
 comprobación conceptual que los envíos. Comprueban referencias y plantillas;
 las versiones no se publican si falla la referencia. Los errores de infraestructura
 y el filtrado de datos de casos ocultos mantienen sus reglas anteriores.
 
 ## Revisión del catálogo
 
-`npm run content:audit -- --python` revisa las 224 actividades del recorrido
-de Python. Sin `--python` se revisan las 176 fuentes comunes. Ninguna modalidad
-usa la base ni inicia servicios. La auditoría señala casos duplicados, salidas todas iguales
-en problemas variables, ausencia de ocultos, exceso de casos y algunas modalidades
-inconsistentes. En Python distingue avisos editoriales de errores de validación.
-Véanse los [criterios y resultados de la revisión de lógica](auditoria-logica-python.md).
+`npm run content:audit` y `npm run content:audit -- --python` revisan las 295 actividades de lógica, sin conectarse a PostgreSQL ni iniciar servicios. Se verifica el manifiesto y se señalan casos duplicados, salidas todas iguales en problemas variables, ausencia de ocultos, exceso de casos y algunas modalidades inconsistentes.
 
-Hallazgos resueltos:
+En lógica se exige la teoría de cada ficha. El comando avisa si hay ejemplos sin explicación individual: no presupone que la teoría los explique ni evalúa su claridad. `--legacy` reproduce la [auditoría de 224 actividades](auditoria-logica-python.md), donde cada ejemplo visible sí requiere explicación individual. `--shared` revisa las 176 fuentes comunes.
+
+Hallazgos resueltos en el catálogo histórico:
 
 - Catorce programas sin entrada repetían tres veces un único caso. Ahora tienen
   un ejemplo; no se fabrica una prueba oculta indistinguible. La regla editorial

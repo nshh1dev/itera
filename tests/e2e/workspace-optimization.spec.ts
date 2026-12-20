@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { openSimpleEditor } from "../workspace";
 
-const exerciseUrl = "/ejercicios/logica-dos-parametros?lenguaje=python";
+const exerciseUrl = "/ejercicios/python-logica-b01-1?lenguaje=python";
 
 test("la teoría y las herramientas se montan al abrir y conservan el estado al volver", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
@@ -11,14 +11,14 @@ test("la teoría y las herramientas se montan al abrir y conservan el estado al 
   await editor.fill("# mi borrador");
   const toggle = (name: string) => page.getByRole("button", { name, exact: true });
   const theory = toggle("Teoría y objetivos");
-  const example = page.locator('[aria-label="Teoría y ejemplo"] pre');
+  const example = page.getByRole("region", { name: "Teoría y ejemplo", includeHidden: true });
   const search = page.locator('input[aria-label="Buscar en el glosario"]');
   await expect(theory).toHaveAttribute("aria-expanded", "false");
   await expect(example).toHaveCount(0);
   await expect(search).toHaveCount(0);
   await theory.press("Enter");
   await expect(example).toBeVisible();
-  await expect(example).not.toBeEmpty();
+  await expect(example).toContainText("return data + 1");
   await theory.press("Enter");
   await expect(theory).toBeFocused();
   await expect(example).toBeAttached();

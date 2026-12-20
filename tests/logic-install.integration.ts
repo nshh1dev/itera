@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { prepareLogicCatalog, logicSnapshot, activateLogicCatalog } from "../prisma/logic-install";
+import { prepareLogicEdition, logicSnapshot, activateLogicEdition } from "../prisma/python-logic-install";
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 async function protectedState() {
@@ -21,17 +21,17 @@ async function protectedState() {
   ]);
   return createHash("sha256").update(JSON.stringify(data)).digest("hex");
 }
-test("preparar 176 borradores es idempotente y conserva íntegro el estado activo y de estudiantes", async () => {
+test("preparar las 295 fichas es idempotente y conserva íntegro el estado activo y de estudiantes", async () => {
   try {
     const before = await protectedState();
-    await prepareLogicCatalog(db);
+    await prepareLogicEdition(db);
     assert.equal(await protectedState(), before, "La preparación no debe modificar datos de estudiantes ni el catálogo activo.");
-    assert.equal((await logicSnapshot(db)).length, 176);
-    assert.equal(await prepareLogicCatalog(db), 0);
+    const { checked } = await logicSnapshot(db);
+    assert.equal(checked.target.length, 295);
+    assert.equal(await prepareLogicEdition(db), 0);
     assert.equal(await protectedState(), before);
-    const stale = await logicSnapshot(db);
-    for (const exercise of stale) exercise.versions[0].id = "revision-que-no-fue-validada";
-    await assert.rejects(() => activateLogicCatalog(db, stale), /cambió durante la validación/);
+    checked.target[0].versionId = "revision-que-no-fue-validada";
+    await assert.rejects(() => activateLogicEdition(db, checked), /cambió durante la validación/);
     assert.equal(await protectedState(), before, "Una instantánea obsoleta no debe activar ningún cambio parcial.");
   } finally { await db.$disconnect(); }
 });

@@ -1,10 +1,10 @@
 # Itera · Plan de lógica de programación y práctica continua
 
-**Plan unificado · 20 de diciembre de 2026 · Revisión 27**
+**Plan unificado · 20 de diciembre de 2026 · Revisión 28**
 
 **Itera enseña lógica de programación.** Las cuatro rutas usan Python para resolver problemas paso a paso. Con «Un reto más» se podrá seguir practicando lo aprendido durante el recorrido y después de terminarlo.
 
-**En curso · L8. Instalación limpia.** El [recorrido de 295 actividades y 49 módulos](recorrido-python.md) es el predeterminado en instalaciones nuevas. Para empezar de cero en una instalación existente, falta confirmar la base de destino, respaldarla y verificar la recuperación antes de sustituirla. La preparación habitual no reinicia datos.
+**Siguiente entrega · E1. Un reto más.** El [recorrido de lógica](recorrido-python.md) ya está activo en las dos instalaciones. Antes de implementar el selector, acordar cómo guardar y recuperar un reto sin sobrescribir el borrador de ruta ni alterar su avance. Ver [compatibilidad](#99-compatibilidad-con-itera).
 
 **Guía de lectura**
 
@@ -19,8 +19,6 @@ Las filas indican el orden de trabajo. Los números identifican mejoras del tall
 
 | Fase | Entrega pendiente | Qué debe poder comprobarse al cerrarla |
 | --- | --- | --- |
-| L8 | **Activación limpia.** Confirmar destino, respaldo y recuperación. | Validar en Piston, publicar solo las 295 actividades y comprobar el inicio de una cuenta nueva. Conservar la opción de [archivo](#10-sustitución-y-archivo-sin-pérdida-de-trabajo) para instalaciones que necesiten mantener su historial. |
-| L9 | **Revisión del catálogo anterior.** Identificar dependencias y pruebas antes de retirar compatibilidad obsoleta. | Separar los usos históricos de los actuales sin perder el versionado, la cobertura de la edición nueva ni el acceso a datos conservados. |
 | E1 | **[Un reto más](#9-un-reto-más).** Abrir con un clic un reto elegido al azar entre ejercicios ya resueltos y aptos. | Selección automática y ajuste «Más fácil» o «Más difícil» para un solo reto. Alternancia, reanudación, salida y comprobación independientes del avance de ruta. Mostrar claramente cuando sea un repaso. |
 | E2 | **Variantes locales verificadas.** Añadir familias de problemas y contratos reproducibles. | Una misma decisión se practica con reglas y contextos diferentes. Enunciado, plantilla, ayudas, ejemplos, referencia y evaluación corresponden siempre a la misma variante. |
 | E3 | **Ajuste por práctica reciente.** Afinar la elección del siguiente reto según resultados útiles y variedad. | Refuerzo, consolidación, combinación y desafío respetan los requisitos. La adaptación es gradual y no convierte una pista o una incidencia en un descenso de nivel. |
@@ -1124,7 +1122,13 @@ La [edición de lógica](../prisma/python-logic-edition.ts) fija la huella de 29
 
 En la fase 10 se ensayó el regreso desde un repaso al borrador de ruta y la transición de A01 a A02. Se simularon aprobados previos para cerrar C12.6 y D14.7 con Piston. Al completar A–C, Inicio ofrece repasar o profundizar en D. Al completar las cuatro rutas, permite volver a practicar sin reiniciar el avance.
 
-Para L8 siguen pendientes la elección del destino, el respaldo, un ensayo de recuperación que preserve el trabajo posterior y una nueva validación en Piston de la instantánea de destino. Una instalación parcial o distinta se detiene para revisión.
+### L8 y L9 · Instalación y dependencias históricas
+
+En L8 se eligió empezar de cero en Docker y en modo nativo. Se restauró cada respaldo en una base temporal y se compararon los recuentos y las huellas de 22 tablas por instalación. Se prepararon bases independientes y se validaron los 1.870 casos de cada una antes del cambio. Tras un tiempo de espera se repitió la validación nativa completa. Se comprobaron la portada, A01.1 y las cuatro rutas. Las bases anteriores quedaron desconectadas. Este cambio local no forma parte de la preparación habitual.
+
+En L9 se retiró el instalador compartido de 176 actividades: solo lo invocaba una prueba de integración. La [prueba del instalador](../tests/logic-install.integration.ts) conserva las comprobaciones de idempotencia, estado protegido e instantánea obsoleta sobre la edición de lógica. La auditoría y `content:revisions` usan ahora las 295 actividades. El instalador histórico no añade las 224 si ya hay fichas de lógica, incluso en borrador.
+
+Se conservan las fuentes anteriores para verificar identidades y versiones en la transición, reproducir auditorías y consultar el archivo. Las [pruebas de aceptación](verification.md#edición-de-lógica) usan la edición actual. Los perfiles ficticios, algunas mediciones y los recorridos específicos de proyectos con copia de un hito anterior todavía necesitan el catálogo histórico. No son requisitos de instalación ni de entrenamiento.
 
 ### Conflictos reales encontrados en el repositorio
 
@@ -1134,7 +1138,7 @@ Este inventario recoge el punto de partida anterior a los ensayos L2 y L7.
 | --- | --- |
 | `src/lib/python-curriculum.ts`, `src/lib/language-curriculum.ts`, `src/lib/learning-modules.ts` | Hoy `python-constante` señala el recorrido específico. La proyección conserva elementos ajenos al conjunto y el ordenamiento no retira los sobrantes. Diseñar una selección inequívoca por edición publicada, coherente en todos los lectores. No basta con quitar entradas del arreglo. |
 | `prisma/python-content.ts`, `prisma/python-install.ts`, `prisma/python-releases.ts` | El instalador publica los elementos nuevos pero no archiva automáticamente los 224. Distinguir manifiestos y huellas de cada edición; conservar todas las huellas históricas. Validar una instantánea completa y releerla antes de activar. |
-| `prisma/logic-install.ts` y `prisma/schema.prisma` | Existe un antecedente de retirada por identidad conocida. `Exercise.published` es global. Revisar las 176 identidades compartidas y 48 propias de Python; preservar variantes JS/TS, versiones y datos. No reutilizar el reemplazo histórico ni retirar por prefijo. |
+| Instalador compartido (retirado en L9) y `prisma/schema.prisma` | Existe un antecedente de retirada por identidad conocida. `Exercise.published` es global. Revisar las 176 identidades compartidas y 48 propias de Python; preservar variantes JS/TS, versiones y datos. No reutilizar el reemplazo histórico ni retirar por prefijo. |
 | `src/server/learning.ts`, `src/server/actions.ts`, `src/lib/learning-profile.ts` | Hay consultas al marcador y diagnósticos con identificadores anteriores. Ajustar puntos de entrada, recomendaciones, validación de visitas y versión del diagnóstico. Conservar diagnósticos históricos sin reinterpretarlos como nuevas respuestas. |
 | `src/lib/python-route-copy.ts`, `src/lib/consolidation.ts`, ayudas y mapa de habilidades | Alinear objetivos, teoría, cierres, glosario, ejemplos, repasos y denominadores con la edición activa. Revisar rutas, portada, Inicio, filtros, taller, Progreso y enlaces directos antiguos. |
 | `src/app/(platform)/progreso/page.tsx`, `src/app/api/progreso/archivo/[id]/route.ts` | El archivo actual consulta ejercicios con `published: false` y comprueba titularidad. Reutilizarlo si la retirada es compatible. Ocultar solo en el índice dejaría el archivo incompleto. |
@@ -1232,6 +1236,8 @@ Registro histórico de la experiencia de práctica y del recorrido. Las cifras s
 | [L6.5 · Ve un paso más allá · D13–D14](https://github.com/nshh1dev/itera/pull/58) | 16 fichas, 63 ejemplos y 50 casos ocultos. Se contrastaron ambas soluciones en 62.036 combinaciones nuevas, 208.159 en toda D. Piston ejecutó los 640 casos de los 14 bloques con cuatro programas por ficha. Pasaron 12 pruebas del adaptador y 25 recorridos del taller vigente, nueve con Piston. Sin instalación, activación ni observación con principiantes. | [Matriz de tablas y rescate](#l65--tablas-y-expedición-de-rescate), [revisión de estrategias](#revisión-de-las-14-estrategias) y [auditoría](../tests/python-pilot-audit.test.ts) |
 | [L7 · Integración de lógica](https://github.com/nshh1dev/itera/pull/59) | 295 fichas, 49 módulos y 272 candidatas a repaso. Instalación limpia y actualización con archivo en PostgreSQL temporal. Pasaron 1.870 casos con referencia y plantilla, 12 pruebas del ejecutor y 26 recorridos de navegador, diez con Piston. Sin cambios en la instalación del usuario ni observación con principiantes. | [Ensayo de integración](#ensayo-l7-con-la-edición-completa) y [simulaciones](../tests/python-logic-edition.test.ts) |
 | [10 · Continuar o repasar](https://github.com/nshh1dev/itera/pull/60) | Resultados distingue el siguiente pendiente del repaso temporal. Se comprobaron el borrador, el salto de resueltos, el cambio de módulo y los cierres de C y D en PostgreSQL temporal. Pasaron 727 pruebas locales, 12 del ejecutor y 71 recorridos de navegador. Falló una prueba anterior de preferencias que espera un encabezado en Progreso. Sin activación en la instalación del usuario ni entrenamiento automático. | [Continuidad](learning-experience.md#repasos-práctica-y-diario) y [recorridos con Piston](../tests/logic-edition.spec.ts) |
+| [L8 · Activación limpia](https://github.com/nshh1dev/itera/pull/61) | Ambas instalaciones usan 295 actividades en 49 módulos sin cuentas ni progreso heredados. Pasaron 728 pruebas, 12 del ejecutor y cuatro recorridos de navegador. | [Activación y límites](#l8-y-l9--instalación-y-dependencias-históricas) |
+| [L9 · Dependencias históricas](https://github.com/nshh1dev/itera/pull/62) | Retirado el instalador compartido. Auditoría, preparación y aceptación sobre la edición de lógica. Pasaron 28 recorridos del catálogo nuevo, cuatro de transición y continuidad y uno del proyecto histórico. Se conservan versiones, archivo y auditorías anteriores. | [Dependencias](#l8-y-l9--instalación-y-dependencias-históricas) |
 
 ### Guías de apoyo
 
