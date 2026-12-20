@@ -184,9 +184,15 @@ test("E1 · entrenar, retomar y comprobar sin alterar la ruta ni compartir inten
   expect(await db.practiceContext.count({ where: { userId } })).toBe(0);
 });
 
-test("E2 · retomar una variante conserva su regla, su borrador y sus pruebas", async ({ page }) => {
+for (const [id, next] of [["T36-actual", "Más difícil"], ["T69-visitas", "Otro reto"]]) {
+  test(`E2 · retomar ${id} conserva su regla, su borrador y sus pruebas`, async ({ page }) => {
+    await resumeVariant(page, id, next);
+  });
+}
+
+async function resumeVariant(page: Page, id: string, next: string) {
   const userId = await account(page);
-  const variant = trainingVariants.find(item => item.id === "T36-actual")!;
+  const variant = trainingVariants.find(item => item.id === id)!;
   const base = trainingBank.find(item => item.id === variant.baseId)!;
   await markSolved(userId, variant.requires.map(logicSlug));
   await page.goto("/inicio");
@@ -210,12 +216,12 @@ test("E2 · retomar una variante conserva su regla, su borrador y sus pruebas", 
   await expect(page.getByText("Reto superado.")).toBeVisible();
   expect(await db.trainingAttempt.count({ where: { sessionId: session.id } })).toBe(2);
   await markSolved(userId, base.requires.filter(id => !variant.requires.includes(id)).map(logicSlug));
-  await page.getByRole("button", { name: "Más difícil" }).click();
+  await page.getByRole("button", { name: next }).click();
   await expect(title).toHaveText(base.title);
   await page.getByRole("button", { name: "Editor sencillo" }).click();
   await expect(code).toHaveValue(base.starter);
   expect(await db.trainingSession.count({ where: { userId } })).toBe(2);
-});
+}
 
 test("E1 · el cierre de ruta ofrece entrenamiento y conserva el punto de retorno", async ({ page }) => {
   const userId = await account(page);

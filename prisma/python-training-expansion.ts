@@ -1,5 +1,6 @@
 import { example, hidden, program, task, trainingPilot } from "./python-training";
 import { example as show, fixed, hidden as hide } from "./python-logic-pilot";
+import { secondExpansion, secondVariants } from "./python-training-second";
 
 // E2.1. El piloto conserva sus identificadores y versiones. Cada transformación
 // admitida fija también los ejemplos, la referencia y el error que debe detectar.
@@ -575,5 +576,6 @@ export const trainingVariants = [
   { ...streak("last"), baseId: "T36" },
   { ...headline("last"), baseId: "T39" },
   { ...tree("branches"), baseId: "T48" },
+  ...secondVariants,
 ];
-export const trainingBank = [...trainingPilot, ...trainingExpansion, ...trainingVariants];
+export const trainingBank = [...trainingPilot, ...trainingExpansion, ...secondExpansion, ...trainingVariants];

@@ -1,10 +1,10 @@
 # Itera · Plan de lógica de programación y práctica continua
 
-**Plan unificado · 20 de diciembre de 2026 · Revisión 30**
+**Plan unificado · 20 de diciembre de 2026 · Revisión 31**
 
 **Itera enseña lógica de programación.** Las cuatro rutas usan Python para resolver problemas paso a paso. Con «Un reto más» se puede seguir practicando lo aprendido durante el recorrido y después de terminarlo.
 
-**Siguiente entrega · E2.2.** El [banco de entrenamiento](#banco-de-entrenamiento) reúne 50 retos y cuatro variantes. Priorizar las decisiones con pocas alternativas: conservar el estado tras un rechazo, distinguir búsquedas, agrupar por clave y elegir estrategias para recorrer redes.
+**Siguiente entrega · E2.3.** El [banco de entrenamiento](#banco-de-entrenamiento) reúne 80 retos y ocho variantes. Revisar si compensa añadir hasta 40 retos. Priorizar los primeros bloques, la construcción de secuencias, la composición de funciones y el descarte de opciones.
 
 **Guía de lectura**
 
@@ -972,7 +972,16 @@ La [primera ampliación E2.1](../prisma/python-training-expansion.ts) añade 30 
 | T37–T44 · 13 de Intermedio | C01–C03: usar retornos independientes, desempatar palabras y detener un prefijo. C05–C09: descartar repetidos completos, desempatar por el momento del voto, separar dos copias y detectar la primera transición imposible. | C07: distinguir subtotales y frecuencias con claves intercaladas. |
 | T45–T50 · 11 de Avanzado | D01, D03 y D06–D08: contar inversiones, hallar el último índice válido, dividir cantidades impares, sumar según los hijos y medir lados expuestos. D11: cubrir intervalos con el mínimo de fotos. | D09–D10 y D13: distinguir alcance, distancia mínima y cantidad de caminos. |
 
-**Variantes locales, versión 1.** El servidor construye solo las cuatro combinaciones previstas, además de sus bases. La sesión guarda la edición, el identificador concreto y la versión. Cada pareja tiene al menos un ejemplo público en el que la misma entrada exige respuestas distintas.
+La [segunda ampliación E2.2](../prisma/python-training-second.ts) añade 30 retos. Recupera el rechazo de una operación en tres niveles: conservar dos cantidades en T53, decidir con la última lectura válida en T60 y mantener al titular correcto en T74. Las fichas especifican qué ejercicios resueltos permiten proponer cada reto aunque se hayan saltado otros pasos de la ruta.
+
+| Fichas nuevas · total por nivel | Práctica previa y decisión que cambia | Qué revisar antes del siguiente lote |
+| --- | --- | --- |
+| T51–T54 · 16 de Iniciación | A07–A10: reconocer un turno que cruza medianoche, cancelar solo si fallan ambas opciones, trasladar un lote y aplicar un vale antes de comprobar el saldo. | Con A01 completo sigue habiendo un solo reto. Buscar transferencias de orden y lectura que no exijan condiciones. |
+| T55–T63 · 23 de Principiante | B05–B11: localizar una ronda por saldo acumulado, recordar ambos sentidos, elegir un mínimo admisible, detectar reanudaciones y récords. Al rechazar, decidir qué ocurre con la referencia, un beneficio, las existencias o la posición. | B07–B08: producir secuencias en orden con una condición de corte. Evitar más cambios de saldo si repiten una decisión. |
+| T64–T74 · 24 de Intermedio | C04–C09: distinguir ausencia y cero, ordenar despedidas, excluir nombres ya conocidos, consumir copias y contar días distintos. Separar cantidades, frecuencias y máximos, revisar diferencias por turno, reconocer el primer subtotal suficiente y conservar precios o titulares. | C01–C03: componer funciones y comprobar resultados intermedios. C08: separar copias cuando solo una propuesta se confirma. |
+| T75–T80 · 17 de Avanzado | D09–D10: comparar zonas, distinguir solo ida y retorno, decidir a qué puertos debe llegar el aviso y sumar las esperas. D12–D13: contar secuencias según el último salto y minimizar el coste de un camino. | D04–D06 y D12: justificar un descarte, restaurar una elección y distinguir el orden de atención. |
+
+**Variantes locales, versión 1.** El servidor construye solo las ocho combinaciones previstas, además de sus bases. La sesión guarda la edición, el identificador concreto y la versión. Cada pareja tiene al menos un ejemplo público en el que la misma entrada exige respuestas distintas.
 
 | Base y variante | Decisión y requisitos |
 | --- | --- |
@@ -980,8 +989,14 @@ La [primera ampliación E2.1](../prisma/python-training-expansion.ts) añade 30 
 | T36 y T36-actual | Medir el mejor tramo o el que sigue activo. Solo el récord exige B10.7. |
 | T39 y T39-ultima | Conservar la primera o la última palabra entre las más largas. Ambas necesitan práctica de desempate en B09.7. |
 | T48 y T48-ramas | Sumar las hojas o los medidores con hijos. Ambas recuperan la distinción de D07.2 y el recorrido de D07.3. |
+| T51 y T51-relevo | Estar de guardia durante la noche o cambiar de turno en dos horas exactas. Ambas usan A10.2; el intervalo requiere A10.4 y el relevo, A07.1. |
+| T55 y T55-ultima | Localizar la primera o la última ronda que termina con la insignia. Para conservar el último índice se añade B09.7. |
+| T69 y T69-visitas | Descontar un ejemplar por entrega y sumar los prestables por sala (C07.2 y B06.6), o contar visitas con entrega (C06.6 y B06.5). Una entrega de un solo libro distingue las reglas. |
+| T77 y T77-ambas | Aceptar el primer aviso o exigir que llegue a ambos puertos. D09.6 y D10.2–D10.3, junto con D10.5, permiten distinguir dirección, distancia y ausencia. |
 
 La [auditoría](../tests/python-pilot-audit.test.ts) comprueba ambas soluciones en todas las parejas de longitudes de fila permitidas, secuencias binarias de hasta nueve horas, textos de hasta seis caracteres sobre `a`, `b` y `|`, y todas las formas de árbol admitidas con lecturas de prueba. El juez comprueba los resultados. La elección de estrategia y su justificación se trabajan con las preguntas de cierre.
+
+Para E2.2 se contrastan las 24 horas, secuencias de hasta cuatro rondas con cinco cambios posibles, hasta tres visitas con dos salas y tres cantidades posibles, y los 4.096 conjuntos de enlaces dirigidos entre cuatro islas en un orden fijo. Se comprueban además todos los valores admitidos por T52, T53, T54 y T79. Los casos de auditoría se mantienen separados de la evaluación del alumno.
 
 La referencia para el banco completo es de **120 retos**, con este reparto orientativo.
 
@@ -1293,7 +1308,8 @@ Registro histórico de la experiencia de práctica y del recorrido. Las cifras s
 | [L8 · Activación limpia](https://github.com/nshh1dev/itera/pull/61) | Ambas instalaciones usan 295 actividades en 49 módulos sin cuentas ni progreso heredados. Pasaron 728 pruebas, 12 del ejecutor y cuatro recorridos de navegador. | [Activación y límites](#l8-y-l9--instalación-y-dependencias-históricas) |
 | [L9 · Dependencias históricas](https://github.com/nshh1dev/itera/pull/62) | Retirado el instalador compartido. Auditoría, preparación y aceptación sobre la edición de lógica. Pasaron 28 recorridos del catálogo nuevo, cuatro de transición y continuidad y uno del proyecto histórico. Se conservan versiones, archivo y auditorías anteriores. | [Dependencias](#l8-y-l9--instalación-y-dependencias-históricas) |
 | [E1 · Un reto más](https://github.com/nshh1dev/itera/pull/64) | Piloto de 20 retos independientes, selección según la práctica, ajuste puntual, reanudación y comprobación. 117 casos y 468 ejecuciones con Piston. Pendiente observar la experiencia con alumnos. | [Banco y revisión](#banco-de-entrenamiento) y [pruebas](verification.md#edición-de-lógica) |
-| E2.1 · Primera ampliación | 50 retos y cuatro variantes. Piston ejecutó 330 casos con cuatro programas por ficha. Se contrastaron 6.520 combinaciones de ficha y entrada en las cuatro parejas. Pendiente la observación con alumnos. | [Cobertura por nivel](#banco-de-entrenamiento) y [selección](../tests/training.test.ts) |
+| [E2.1 · Primera ampliación](https://github.com/nshh1dev/itera/pull/65) | 50 retos y cuatro variantes. Piston ejecutó 330 casos con cuatro programas por ficha. Se contrastaron 6.520 combinaciones de ficha y entrada en las cuatro parejas. Pendiente la observación con alumnos. | [Cobertura por nivel](#banco-de-entrenamiento) y [selección](../tests/training.test.ts) |
+| E2.2 · Segunda ampliación | 80 retos y ocho variantes. Piston ejecutó 536 casos con cuatro programas por ficha. Se contrastaron 10.320 combinaciones nuevas en las cuatro parejas y 1.169 en otros cuatro retos. Pendiente la observación con alumnos. | [Cobertura por nivel](#banco-de-entrenamiento) y [auditoría](../tests/python-pilot-audit.test.ts) |
 
 ### Guías de apoyo
 
