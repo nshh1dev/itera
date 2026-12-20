@@ -328,6 +328,41 @@ test("E4 · la predicción precede a la ejecución del programa fijo y no cambia
   expect(await db.submission.count({ where: { userId } })).toBe(0);
 });
 
+test("E4 · comparar y descomponer permiten otra estrategia y dejan la reflexión fuera del acierto", async ({ page }) => {
+  const userId = await account(page);
+  for (const [id, mode] of [["T02", "Comparar soluciones"], ["T99", "Descomponer"]]) {
+    const entry = trainingBank.find(item => item.id === id)!;
+    await markSolved(userId, entry.requires.map(logicSlug));
+    if (id === "T02") await page.goto("/inicio");
+    await page.getByRole("button", { name: id === "T02" ? "Un reto más" : "Más difícil" }).press("Enter");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(entry.title);
+    await expect(page.getByText(`${mode}.`, { exact: true })).toBeVisible();
+    await expect(page.getByText(entry.approach!.prompt)).toBeVisible();
+    await expect(page.getByText(entry.explanation)).toHaveCount(0);
+    await page.getByRole("button", { name: "Editor sencillo" }).click();
+    const code = page.getByLabel("Código del reto");
+    const submit = page.getByRole("button", { name: "Comprobar solución" });
+    await code.fill(entry.mistake);
+    await submit.click();
+    await expect(page.getByText(/Primera diferencia/).first()).toBeVisible();
+    await code.fill(entry.alternative);
+    await submit.click();
+    await expect(page.getByText("Reto superado.")).toBeVisible();
+    await page.getByRole("button", { name: "Ver solución explicada" }).press("Enter");
+    await expect(page.getByText(entry.explanation)).toBeVisible();
+    await expect(page.getByText(entry.exitQuestion)).toBeVisible();
+    await expect(code).toHaveValue(entry.alternative);
+  }
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await expect(page.getByText("Descomponer.", { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.getByRole("button", { name: "Código y resultados" }).press("Enter");
+  await expect(page.getByText("Reto superado.")).toBeVisible();
+  expect(await db.trainingSession.count({ where: { userId, solvedAt: { not: null }, solutionUsed: false } })).toBe(2);
+  expect(await db.submission.count({ where: { userId } })).toBe(0);
+});
+
 test("E3 · un acierto tras ver la solución propone la misma decisión en otro contexto", async ({ page }) => {
   const userId = await account(page);
   const first = trainingPilot[0];

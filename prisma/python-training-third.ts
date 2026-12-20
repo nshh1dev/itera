@@ -374,6 +374,7 @@ const intermediate = [
   }),
   task({
     id: "T99", title: "La bandeja de piezas", level: "INTERMEDIATE", grade: 3, minutes: 8,
+    approach: { mode: "Descomponer", prompt: "¿Qué puede decidir la función sirve(peso) sobre una sola pieza? ¿Qué necesita recordar solve(data) al recorrer la bandeja? Prueba tu solución. Itera comprueba los gramos y los rechazos. Tú revisas cómo repartiste el trabajo." },
     requires: ["C01.5", "C01.6", "B07.4", "A10.1"], skill: "coordinar-resultados", family: "funciones", variant: "clasificar-sumar",
     objective: "Usar una misma decisión para separar descartes y sumar solo lo aceptado.",
     task: "`data` contiene hasta 12 pesos enteros de 0 a 9 gramos. Se aceptan las piezas de 2 a 5 gramos, incluidos ambos límites. Devuelve una lista de dos elementos: el peso total aceptado y la lista de pesos rechazados en orden, sin quitar repeticiones. Sin piezas devuelve `[0, []]`.",
@@ -384,10 +385,10 @@ const intermediate = [
     hints: ["Escribe un peso de cada lado del intervalo.", "¿Cuál de los dos resultados debe cambiar al revisar cada pieza?", "Comprueba los dos extremos por separado."],
     solution: "def sirve(peso):\n    return peso >= 2 and peso <= 5\ntotal = 0\nrechazos = []\nfor peso in data:\n    if sirve(peso):\n        total = total + peso\n    else:\n        rechazos.append(peso)\nreturn [total, rechazos]",
     alternative: "malas = [p for p in data if not 2 <= p <= 5]\nreturn [sum(data) - sum(malas), malas]",
-    explanation: "La función auxiliar acepta los dos extremos y los pesos intermedios. Cada pieza aceptada aporta sus gramos al total. Las otras conservan su peso individual en la lista de rechazos.",
+    explanation: "En esta solución, sirve(peso) indica si el peso está entre 2 y 5, incluidos los extremos. La función solve(data) lleva la suma y guarda los rechazos. Con [1, 2, 5, 6] suma 2 y 5 y guarda 1 y 6 en ese orden. Otra opción es sumar todos los pesos y restar los de las piezas rechazadas.",
     mistake: "return [sum(2 <= p <= 5 for p in data), [p for p in data if not 2 <= p <= 5]]",
     commonError: "Contar piezas aceptadas da una cantidad de piezas en el lugar de los gramos.",
-    exitQuestion: "¿Cómo puedes recuperar el peso de todas las piezas a partir del resultado?",
+    exitQuestion: "Si mañana se aceptaran también las piezas de 6 gramos, ¿qué parte cambiarías y cuál conservarías? ¿Qué devolvería tu programa para [1, 2, 5, 6]?",
   }),
   task({
     id: "T100", title: "El sentido de la visita", level: "INTERMEDIATE", grade: 3, minutes: 9,

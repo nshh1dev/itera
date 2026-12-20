@@ -46,6 +46,7 @@ export const trainingPilot = [
   }),
   program({
     id: "T02", title: "Los nudos de la cuerda", level: "INITIATION", grade: 2, minutes: 6,
+    approach: { mode: "Comparar soluciones", prompt: "Puedes sumar todos los metros y descontar lo que pierdes en las uniones. También puedes empezar con el primer rollo y sumar lo que aporta cada rollo nuevo. Prueba ambas ideas a mano con uno y con tres rollos. Elige una para programarla. Itera comprueba la longitud final." },
     requires: ["A04.3", "A06.2", "A06.5"], skill: "agrupar-por-unidad", family: "cantidades", variant: "uniones",
     objective: "Deducir cuántas uniones hacen falta y cuánto material consumen.",
     task: "Une todos los rollos en una sola cuerda recta. Cada unión consume un metro en total. La plantilla lee el número de rollos (de 1 a 10) y los metros de cada uno (de 2 a 20), en líneas separadas. Muestra la longitud final en metros.",
@@ -55,10 +56,10 @@ export const trainingPilot = [
     hints: ["Con un rollo, ¿cuántos nudos tienes que hacer?", "Separa la longitud antes de unir de lo que se pierde entre rollos.", "Dibuja tres tramos de cinco metros y marca cada unión una vez."],
     solution: rolls + "uniones = rollos - 1\nprint(rollos * metros - uniones)",
     alternative: rolls + "print(metros + (rollos - 1) * (metros - 1))",
-    explanation: "Calculamos el largo de todos los rollos. El primero queda libre por un extremo y cada rollo adicional aporta una unión. Descontamos un metro por cada una.",
+    explanation: "Con tres rollos de cinco metros, partes de quince y descuentas dos uniones. También puedes contar cinco metros del primer rollo y sumar cuatro por cada rollo nuevo. Las dos cuentas dan trece porque cada rollo que añades crea una sola unión. Con un rollo conservas los cinco metros.",
     mistake: rolls + "print(rollos * (metros - 1))",
     commonError: "Descontar un metro por rollo acorta incluso una cuerda sin uniones.",
-    exitQuestion: "¿Qué cambiaría si también unieras los dos extremos para cerrar un círculo?",
+    exitQuestion: "Si cada unión consumiera dos metros, ¿qué cambiarías en cada cuenta? ¿En cuál te resulta más fácil ver ese cambio y por qué?",
   }),
   program({
     id: "T03", title: "Cruzar la marca", level: "INITIATION", grade: 2, minutes: 6,

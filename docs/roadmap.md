@@ -1,10 +1,10 @@
 # Itera · Plan de lógica de programación y práctica continua
 
-**Plan unificado · 20 de diciembre de 2026 · Revisión 35**
+**Plan unificado · 20 de diciembre de 2026 · Revisión 36**
 
 **Itera enseña lógica de programación.** Las cuatro rutas usan Python para resolver problemas paso a paso. Con «Un reto más» se puede seguir practicando lo aprendido durante el recorrido y después de terminarlo.
 
-**Siguiente entrega · E4.4.** Estudiar cómo [comparar soluciones y descomponer problemas](#98-modalidades-y-seguimiento). Distinguir los resultados que puede comprobar el juez de la claridad, la elección de responsabilidades y la explicación que requieren revisión humana.
+**Siguiente entrega · E5.** Dar continuidad a [«Un reto más»](#98-modalidades-y-seguimiento) con historial, reintentos, favoritos y un resumen de la práctica por habilidad.
 
 **Guía de lectura**
 
@@ -19,7 +19,6 @@ Las filas indican el orden de trabajo. Los números identifican mejoras del tall
 
 | Fase | Entrega pendiente | Qué debe poder comprobarse al cerrarla |
 | --- | --- | --- |
-| E4 | **Formas de razonar.** Continuar tras la predicción explícita. | Explicar los límites al comparar soluciones o descomponer problemas. |
 | E5 | **Continuidad a largo plazo.** Integrar historial, reintentos, favoritos y resumen por habilidades. | Una persona puede terminar las cuatro rutas, volver cuando quiera y seguir practicando. Las estadísticas de entrenamiento se distinguen de los porcentajes de ruta y no certifican dominio. |
 
 **Dependencias.** El diseño del entrenamiento entra en L1 para evitar rehacer ejercicios después. El motor se implementa en E1–E5, una vez disponible el nuevo catálogo. A partir de E1 se puede entrenar desde los primeros bloques; la fecha de entrega del motor no es un requisito de nivel para el alumno. Las fases 8 y 9 utilizan el piloto sin esperar a las cuatro rutas. La 10 necesita el orden definitivo y E1 vuelve a comprobar esos recorridos con la nueva acción disponible.
@@ -1170,9 +1169,10 @@ Estos ejemplos ilustran la progresión editorial. En el entrenamiento se mezclan
 | Depurar | Reproducir un fallo, localizarlo y corregirlo. | Corrección del resultado, incluida una regresión. |
 | Predecir | Anticipar una salida o estado antes de ejecutar. | En T123 y T124, comparar la respuesta enviada antes de ejecutar con la salida del programa de la ficha. En las demás, reflexión voluntaria. |
 | Buscar contraejemplos | Encontrar una entrada válida que revele un defecto. | Comprobar dominio y diferencia entre la referencia y la versión defectuosa, sin exigir una entrada exacta ni revelar datos ocultos. |
-| Simplificar o descomponer | Comparar alternativas y dividir responsabilidades. | Probar resultados; la claridad y la calidad del diseño se trabajan con ejemplos y autoevaluación. |
+| Comparar soluciones | Contrastar dos maneras de calcular el mismo resultado y programar una. | Comprobar el resultado. La persona explica por qué coinciden y cuál le resulta más clara. |
+| Descomponer | Separar una decisión sobre un elemento del trabajo sobre el conjunto. | Comprobar los valores devueltos. El reparto de responsabilidades se revisa leyendo el código. |
 
-La variedad se ofrece automáticamente, sin menú de configuración previo. En E4.1 la modalidad y una breve consigna acompañan al enunciado de 13 fichas ya existentes. No cambian los requisitos, el sorteo de E3, la plantilla, los casos ni la versión. E4.2 añade dos fichas con una comparación propia y E4.3 dos programas de lectura. Las demás siguen sin etiqueta. No se deduce una modalidad del grado ni del código que quede en el borrador.
+La variedad se ofrece automáticamente, sin menú de configuración previo. En E4.1 la modalidad y una breve consigna acompañan al enunciado de 13 fichas ya existentes. E4.2 añade dos fichas con una comparación propia y E4.3 dos programas de lectura. E4.4 recupera dos fichas existentes. Las demás siguen sin etiqueta. No se deduce una modalidad del grado ni del código que quede en el borrador.
 
 **E4.1 · Decisiones y contrastes públicos.** En cada nivel se recuperan tres formas de trabajar. No son pasos obligatorios ni se ofrecen en un orden fijo.
 
@@ -1203,7 +1203,16 @@ Un `PROGRAM` sin entrada imprime una propuesta. Tras la normalización habitual,
 
 El [juez](../src/server/execution/judge.ts) comprueba primero que la ejecución coincide con la referencia editorial. Si falla esa comprobación no califica a la persona. Si funciona, compara la salida real con la predicción guardada, no con el borrador actual. Se permite corregir y se distingue el acierto tras ver la salida. No se demuestra que la persona haya recorrido mentalmente el programa, que sepa escribirlo ni que no haya usado otras ayudas. Antes de ampliar, pedirle que explique la primera diferencia y resuelva el contraste de la última columna.
 
-Las modalidades que necesiten otro evaluador se estudian por separado en E4. En E5, «Volver a intentar» permite retomar un reto anterior o practicar una variante cercana. Los favoritos permiten guardar problemas interesantes. El historial y la evolución por habilidad muestran hechos observables: qué se practicó, en qué contextos y cuándo, evitando etiquetas como «dominado» o puntuaciones de inteligencia.
+**E4.4 · Comparar soluciones y descomponer problemas.** En ambos retos se envía un solo programa. La consigna invita a razonar antes de escribirlo. «Ver solución explicada» permite contrastar el resultado y plantea un cambio de regla. La respuesta a esa pregunta es voluntaria y queda fuera de la calificación. Como en E4.1, se conservan los requisitos, el sorteo de E3, las plantillas, las pruebas y la versión.
+
+| Reto y apoyo | Qué distingue el juez | Qué revisar con la persona |
+| --- | --- | --- |
+| [T02 · Los nudos de la cuerda](../prisma/python-training.ts) · A04.3, A06.2 y A06.5, grado 2. Se dan las lecturas y dos ideas de cálculo. | Un rollo de cinco metros conserva los cinco. Con tres, descontar dos uniones del total o sumar dos tramos de cuatro al primero da trece. Descontar por cada rollo falla incluso con uno. | Pedir que señale dónde cuenta cada unión en las dos cuentas. Si una unión consume dos metros, los tres rollos dejan once. ¿En qué cuenta se ve mejor el cambio y por qué? |
+| [T99 · La bandeja de piezas](../prisma/python-training-third.ts) · C01.5–6, B07.4 y A10.1, grado 3. Se dan las firmas y quedan por escribir la decisión y el recorrido. | Para `[1, 2, 5, 6]` se esperan siete gramos y los rechazos `[1, 6]` en orden. Contar piezas daría dos. También sirve restar los gramos rechazados del peso total. | Pedir que explique qué recibe y devuelve cada parte. Si se acepta también el seis, el resultado pasa a `[13, [1]]`. ¿Dónde cambia el límite? ¿Qué trabajo sigue igual? |
+
+La [auditoría](../tests/python-pilot-audit.test.ts) contrasta dos programas por ficha con cálculos independientes. Cubre las 190 combinaciones de T02. En T99 cubre todas las listas de hasta tres pesos y una de doce, 1.112 entradas en total. En T99 se acepta también una solución sin auxiliar. Exigir el nombre `sirve` descartaría alternativas válidas y tampoco demostraría que esa función toma la decisión. Antes de ampliar el lote, observar si la persona anticipa el cambio, lo justifica y conserva el comportamiento que sigue vigente.
+
+**E5 · Continuidad.** Se prevé que «Volver a intentar» permita retomar un reto anterior o practicar una variante cercana. Los favoritos permitirán guardar problemas interesantes. El historial y la evolución por habilidad mostrarán qué se practicó, en qué contextos y cuándo, sin atribuir dominio ni puntuar la calidad de una explicación.
 
 ### 9.9 Compatibilidad con Itera
 
@@ -1364,7 +1373,8 @@ Registro histórico de la experiencia de práctica y del recorrido. Las cifras s
 | [E3 · Ajuste por práctica reciente](https://github.com/nshh1dev/itera/pull/68) | Selección por resultados, transferencia tras consultar la solución y ajuste puntual. Se simularon 12.000 elecciones en dos escenarios y se probó T01 → T83 en navegador. Pendiente contrastar los pesos con alumnos. | [Criterios](#94-dificultad-automática-y-ajuste-puntual) y [simulaciones](../tests/training.test.ts) |
 | [E4.1 · Resolver, completar y depurar](https://github.com/nshh1dev/itera/pull/69) | 12 retos y una variante con consigna propia. Se conserva el contrato de resultados. Pendiente observar el razonamiento con alumnos. | [Matriz y límites](#98-modalidades-y-seguimiento) y [recorrido](../tests/logic-edition.spec.ts) |
 | [E4.2 · Buscar un contraejemplo](https://github.com/nshh1dev/itera/pull/70) | Dos retos de Intermedio. De 849 propuestas válidas, 336 revelan el defecto. No se mide la explicación. | [Matriz y límites](#98-modalidades-y-seguimiento) y [verificación](verification.md#edición-de-lógica) |
-| E4.3 · Predicción explícita | Dos programas de Iniciación. Se contrasta la respuesta previa con la salida de la misma propuesta, sin certificar cómo se obtuvo. | [Matriz y límites](#98-modalidades-y-seguimiento) y [recorrido](../tests/logic-edition.spec.ts) |
+| [E4.3 · Predicción explícita](https://github.com/nshh1dev/itera/pull/71) | Dos programas de Iniciación. Se contrasta la respuesta previa con la salida de la misma propuesta, sin certificar cómo se obtuvo. | [Matriz y límites](#98-modalidades-y-seguimiento) y [recorrido](../tests/logic-edition.spec.ts) |
+| E4.4 · Comparar y descomponer | Dos estrategias válidas por reto en 1.302 entradas de T02 y T99. La claridad y la elección de responsabilidades requieren revisión humana. | [Matriz y límites](#98-modalidades-y-seguimiento) y [verificación](verification.md#edición-de-lógica) |
 
 ### Guías de apoyo
 

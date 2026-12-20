@@ -1852,6 +1852,33 @@ test("E4.3 · se compara la predicción con la ejecución fija y no se califica 
   }
 });
 
+test("E4.4 · dos cálculos de la cuerda y dos repartos del trabajo en la bandeja dan el mismo resultado", () => {
+  const rope = trainingBank.find(item => item.id === "T02");
+  const tray = trainingBank.find(item => item.id === "T99");
+  assert.ok(rope && tray);
+  assert.equal(rope.approach?.mode, "Comparar soluciones");
+  assert.equal(tray.approach?.mode, "Descomponer");
+
+  const lengths = [];
+  for (let metres = 2; metres <= 20; metres++) {
+    let length = 0;
+    for (let rolls = 1; rolls <= 10; rolls++) {
+      length += metres;
+      if (rolls > 1) length--;
+      lengths.push({ input: `${rolls}\n${metres}`, expected: String(length), visible: false });
+    }
+  }
+  const trays = [...lists(0, 9, 0, 3), [6, 5, 1, 2, 6, 5, 1, 2, 0, 9, 8, 7]];
+  checkSolutions([
+    { ...rope, tests: lengths },
+    { ...tray, tests: trays.map(input => {
+      const accepts = (weight: number) => [2, 3, 4, 5].includes(weight);
+      const grams = input.filter(accepts).reduce((sum, weight) => sum + weight, 0);
+      return { input, expected: [grams, input.filter(weight => !accepts(weight))], visible: false };
+    }) },
+  ]);
+});
+
 test("Las dos soluciones pasan, la plantilla se ejecuta y un error plausible falla por salida o concepto", () => {
   const kinds = ["solution", "alternative", "starter", "mistake"] as const;
   // Los proyectos necesitan el conductor de archivos y el segundo proceso, no exec de main.py aislado.
