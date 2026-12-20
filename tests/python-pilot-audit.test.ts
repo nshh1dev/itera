@@ -1754,6 +1754,32 @@ test("E2.3 · contrastar las demás fichas con entrada frente a cálculos indepe
   t.diagnostic(`${checks.reduce((n, item) => n + item.tests.length, 0)} combinaciones de ficha y entrada`);
 });
 
+test("E4 · las dos correcciones conservan los aciertos en los cuatro retos de depuración", t => {
+  const checks: TrainingChallenge[] = [];
+  function verify<T extends Json>(id: string, inputs: T[], expected: (input: T) => Json) {
+    const entry = trainingBank.find(item => item.id === id);
+    assert.equal(entry?.approach?.mode, "Depurar", id);
+    assert.ok(entry);
+    checks.push({ ...entry, tests: inputs.map(input => ({ input, expected: expected(input), visible: false })) });
+  }
+  const range = (size: number) => Array.from({ length: size }, (_, i) => i);
+  verify("T24", [0, 4, 99].flatMap(n => range(1000).map(code => `${n}\n${String(code).padStart(3, "0")}`)), input => {
+    const [packages, door] = input.split("\n");
+    return `${door}\n${Number(packages) + 1}`;
+  });
+  verify("T28", range(11), height => height < 7 ? height + 3 : 10);
+  // Cada cambio entre tierra y vacío cruza una valla, también en los extremos.
+  const crossings = (line: number[]) => [0, ...line, 0].filter((v, i, row) => i && v !== row[i - 1]).length;
+  verify("T49", smallMaps().maps, map => {
+    const columns = map[0].map((_, j) => map.map(row => row[j]));
+    return [...map, ...columns].reduce((total, line) => total + crossings(line), 0);
+  });
+  verify("T64", range(51).flatMap(normal => [{ normal }, ...range(51).map(oferta => ({ normal, oferta }))]),
+    item => "oferta" in item ? { precio: item.oferta, especial: true } : { precio: item.normal, especial: false });
+  checkSolutions(checks);
+  t.diagnostic(`${checks.reduce((n, entry) => n + entry.tests.length, 0)} combinaciones de ficha y entrada`);
+});
+
 test("Las dos soluciones pasan, la plantilla se ejecuta y un error plausible falla por salida o concepto", () => {
   const kinds = ["solution", "alternative", "starter", "mistake"] as const;
   // Los proyectos necesitan el conductor de archivos y el segundo proceso, no exec de main.py aislado.
@@ -1771,7 +1797,12 @@ test("Las dos soluciones pasan, la plantilla se ejecuta y un error plausible fal
       const concept = !("conceptRule" in entry && entry.conceptRule) || satisfiesConcept(program, entry.conceptRule);
       assert.equal(passes && concept, kind === "solution" || kind === "alternative", `${entry.id}: ${kind}`);
 
-      if (kind === "starter") assert.ok(cases.some(item => item.visible && !item.passed), entry.id);
+      if (kind === "starter") {
+        assert.ok(cases.some(item => item.visible && !item.passed), entry.id);
+        if ("approach" in entry && entry.approach?.mode === "Depurar") {
+          assert.ok(cases.some(item => item.visible && item.passed), `${entry.id}: falta un acierto visible que conservar`);
+        }
+      }
       if ("runtimeMode" in entry) {
         if (entry.id === "B01.2" && (kind === "starter" || kind === "alternative")) {
           const first = cases[0];

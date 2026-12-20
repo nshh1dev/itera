@@ -269,6 +269,9 @@ function donations(rule: "books" | "visits") {
     level: "INTERMEDIATE", grade: 3, minutes: 9, family: "agrupacion", variant: books ? "ejemplares" : "visitas-utiles",
     requires: books ? ["C04.5", "C07.2", "C06.3", "B06.6"] : ["C04.5", "C06.6", "B06.5"],
     skill: books ? "sumar-por-clave" : "contar-por-clave",
+    approach: { mode: "Resolver", prompt: books
+      ? "Construye el resumen por sala. Si llega un solo libro, ¿cuántos se pueden prestar?"
+      : "Construye el resumen por sala. Si llega un solo libro, ¿cuenta la visita?" },
     objective: books ? "Descontar un ejemplar por visita con entrega antes de acumular por sala." : "Contar entregas positivas por sala, conservando las salas sin entregas.",
     task: deliveries + " Cada ficha representa una visita. De cada entrega con libros se reserva uno para consulta y el resto se presta. Devuelve un diccionario que asocie a cada sala visitada " +
       (books ? "el total de libros disponibles para préstamo." : "cuántas visitas le dejaron al menos un libro, aunque fuera solo para consulta.") + " Incluye las salas cuyo resultado sea cero. Sin visitas devuelve un diccionario vacío.",
@@ -292,6 +295,7 @@ const intermediate = [
   task({
     id: "T64", title: "El precio de la vitrina", level: "INTERMEDIATE", grade: 2, minutes: 6,
     requires: ["C04.2", "C04.3", "C04.6"], skill: "construir-ficha", family: "registros", variant: "origen-precio",
+    approach: { mode: "Depurar", prompt: "Ejecuta los ejemplos. Localiza qué cambia entre las dos fichas y corrige la respuesta sin romper el caso que ya funciona." },
     objective: "Devolver el precio y su procedencia aunque coincidan las cantidades.",
     task: "`data` trae el precio `normal` y puede incluir `oferta`. Ambos son enteros de 0 a 50. Si existe oferta se usa siempre, incluso si vale cero o coincide con el precio normal. Devuelve una ficha con `precio` (el elegido) y `especial` (True si se usó la oferta, False en otro caso).",
     theory: "Una casilla para el número de acompañantes puede indicar cero. Dejarla vacía expresa algo distinto.",

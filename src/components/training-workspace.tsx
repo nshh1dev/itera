@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { levelNames, type ExecutionResult, type Level, type RuntimeMode } from "@/lib/types";
-import type { Adjustment } from "@/lib/training";
+import type { Adjustment, TrainingApproach } from "@/lib/training";
 import { nextTraining, saveTraining, trainingSolution } from "@/server/training-actions";
 import { Button } from "./ui/button";
 import { Statement } from "./practice/statement";
@@ -19,6 +19,7 @@ const subscribe = () => () => {};
 type Item = {
   id: string; userId: string; code: string; revision: number; review: boolean; backHref: string;
   title: string; level: Level; task: string; theory: string; runtimeMode: RuntimeMode;
+  approach?: TrainingApproach;
   hints: string[]; commonError: string; examples: PublicExample[]; result: ExecutionResult | null;
 };
 
@@ -126,6 +127,9 @@ function Workshop({ item }: { item: Item }) {
       <section className={`min-w-0 border-r border-border px-5 py-5 lg:px-7 ${panel === "task" ? "" : "max-[1199px]:hidden"}`}>
         <h1 className="section-title">{item.title}</h1>
         <Statement text={item.task} inlineCode />
+        {item.approach && <p className="mt-3 text-sm leading-6">
+          <strong>{item.approach.mode}.</strong> {item.approach.prompt}
+        </p>}
         <Examples examples={item.examples} runtimeMode={item.runtimeMode} readableJson />
         <div className="mt-5 space-y-4 border-t border-border pt-4 text-sm leading-6">
           <details><summary className="cursor-pointer font-bold">Antes de resolver</summary><p>{item.theory}</p></details>

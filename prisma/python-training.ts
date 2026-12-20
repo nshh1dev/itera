@@ -1,3 +1,4 @@
+import type { TrainingApproach } from "../src/lib/training";
 import type { Json, Level } from "../src/lib/types";
 import { example as show, hidden as hide, type Pilot } from "./python-logic-pilot";
 import { solve } from "./python-logic-repetition";
@@ -5,6 +6,7 @@ import { solve } from "./python-logic-repetition";
 // E1. Fuentes privadas de entrenamiento, fuera de la instalación de las rutas.
 type Challenge = Omit<Pilot, "grade" | "trainable" | "tests" | "conceptRule" | "activityType"> & {
   level: Level;
+  approach?: TrainingApproach;
   grade: 1 | 2 | 3 | 4;
   tests: { input: Json; expected: Json; visible: boolean }[];
 };
