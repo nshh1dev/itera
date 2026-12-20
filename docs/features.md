@@ -6,12 +6,12 @@ Este documento conserva el detalle de las capacidades de la aplicación. El
 ## Aprendizaje
 
 - Landing, espacio personal, catálogo con filtros y cuatro rutas de aprendizaje.
-- El recorrido de Python incluye **224 actividades** en español. Se distribuyen entre
-  Iniciación (32), Principiante (74), Intermedio (82) y Avanzado (36).
-- Ruta **Desde cero**: instrucciones, valores, variables, entrada y operaciones antes de
-  introducir funciones, con plantillas de Python.
-- Ruta **Construye tus bases**: condiciones, listas, cadenas, bucles, alcance,
-  referencias, excepciones y pruebas antes de combinarlos en retos.
+- El [recorrido de lógica en Python](recorrido-python.md) incluye **295 actividades** en español:
+  Iniciación (55), Principiante (68), Intermedio (72) y Avanzado (100).
+- **Desde cero**: instrucciones, variables, cálculos y toma de decisiones.
+- **Construye tus bases**: funciones, bucles, listas y seguimiento de cambios.
+- **Conecta las ideas**: coordinación de reglas, datos y archivos.
+- **Ve un paso más allá**: profundización opcional en estrategias y algoritmos.
 - Módulos con teoría breve, ejemplos adaptados y retos de integración. Autoevaluación al
   terminar cada ruta, sin bloqueos.
 - Pistas progresivas, coste orientativo, errores comunes y soluciones explicadas a

@@ -227,8 +227,9 @@ La imagen no incorpora secretos ni la base local. Las migraciones son explícita
 
 ### Publicar revisiones Python
 
-Para actualizar solo el recorrido Python, con la imagen ya reconstruida, Piston
-activo y un respaldo reciente:
+Si todavía tienes las 224 actividades publicadas, consulta antes la
+[transición de edición](recorrido-python.md#instalaciones-anteriores).
+Para la edición de lógica, con la imagen ya reconstruida y Piston activo:
 
 ```powershell
 npm.cmd run docker:backup

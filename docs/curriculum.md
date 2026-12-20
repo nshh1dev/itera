@@ -1,7 +1,7 @@
 # Currículo común
 
 Esta guía describe las fuentes históricas de los 176 ejercicios compartidos. El
-[recorrido activo de Python](recorrido-python.md) usa 224 actividades.
+[recorrido de Python para instalaciones nuevas](recorrido-python.md) usa 295 actividades.
 
 El currículo enseña programación y resolución de problemas, no desarrollo web,
 frameworks ni todas las bibliotecas de cada lenguaje. `src/lib/curriculum-v2.ts`
@@ -10,9 +10,8 @@ los bloques añadidos; `learning-modules.ts` y `learning-paths.ts` derivan las
 cuatro secuencias. Las identidades comunes tienen tres variantes con los mismos
 casos; el progreso es independiente por persona, ejercicio y lenguaje.
 
-**Excepción Python:** [recorrido específico](recorrido-python.md), con 48
-identidades adicionales y orden propio. Se activa con `content:python` y no
-modifica las rutas persistidas ni las variantes de JavaScript/TypeScript.
+La edición histórica de Python sumó 48 identidades a las 176 compartidas. La
+edición de lógica tiene identidades propias y no requiere instalar las anteriores.
 
 ## Etapas
 

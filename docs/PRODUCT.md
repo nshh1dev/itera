@@ -57,7 +57,7 @@ sin bloquear ni conceder progreso.
 
 ## Capabilities and Constraints
 
-- Python en cuatro niveles, desde Iniciación hasta Avanzado. La activación explícita valida el recorrido completo de 224 actividades.
+- Python en cuatro niveles, desde Iniciación hasta Avanzado. La activación explícita valida las 295 actividades de la edición de lógica.
 - Dos contratos de ejercicio. **Función:** se implementa `solve(data)` y se
   devuelve un valor JSON. **Programa:** se escribe el archivo completo y su salida
   estándar se compara con el texto esperado.
@@ -88,9 +88,7 @@ el espacio para programar tienen prioridad sobre la ilustración.
 
 ## Evidence on Hand
 
-- Contenido fuente de Python en cuatro rutas. La ampliación
-  se activó y validó con Piston real en una instalación Docker. Las referencias y plantillas se comprueban en la suite
-  editorial; el catálogo de 63 ejercicios pertenece a una etapa histórica.
+- Contenido fuente de Python en cuatro rutas. La edición de lógica se ha validado con Piston real en una base temporal. La activación anterior en Docker corresponde al catálogo histórico.
 - Documentación: `README.md`, `docs/roadmap.md` con los criterios pedagógicos,
   `docs/curriculum.md`, `docs/ui-redesign.md` y `docs/motion.md`.
 - Sistema visual implementado y verificable en `src/app/globals.css` y en
