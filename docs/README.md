@@ -5,8 +5,10 @@ agrupa los contratos y procedimientos vigentes.
 
 El [plan de Itera](roadmap.md) reúne el [orden de entrega](roadmap.md#orden-de-entrega),
 las [cuatro rutas de lógica de programación](roadmap.md#4-mapa-de-aprendizaje),
-los [diez retos piloto](roadmap.md#5-primer-lote-piloto-los-primeros-diez-retos)
-y el entrenamiento [«Un reto más»](roadmap.md#9-un-reto-más).
+los [diez retos piloto de las rutas](roadmap.md#5-primer-lote-piloto-los-primeros-diez-retos)
+y el futuro entrenamiento [«Un reto más»](roadmap.md#9-un-reto-más).
+El [banco de entrenamiento](roadmap.md#banco-de-entrenamiento) comenzará con
+20 retos exclusivos y crecerá según la revisión pedagógica de cada lote.
 El [enlace anterior al recorrido propuesto](plan-logica-programacion.md) remite al mismo plan.
 
 ## Instalación y operación
