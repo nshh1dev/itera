@@ -227,6 +227,48 @@ test("E4 · completar, depurar sin perder un acierto y resolver en el mismo tall
   expect(await db.progress.count({ where: { userId } })).toBe(solved.size);
 });
 
+test("E4 · distinguir dominio, coincidencia y contraejemplo sin exigir la solución de la ficha", async ({ page }) => {
+  const userId = await account(page);
+  const words = trainingBank.find(item => item.id === "T121")!;
+  const visits = trainingBank.find(item => item.id === "T122")!;
+  await markSolved(userId, words.requires.map(logicSlug));
+  await page.goto("/inicio");
+  await page.getByRole("button", { name: "Un reto más" }).press("Enter");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(words.title);
+  await expect(page.getByText("Buscar un contraejemplo.")).toBeVisible();
+  await expect(page.getByText("Salida esperada")).toHaveCount(0);
+  await page.getByRole("button", { name: "Probar propuesta" }).click();
+  await expect(page.getByText("Las dos cuentas coinciden.")).toBeVisible();
+  await page.getByRole("button", { name: "Editor sencillo" }).click();
+  const code = page.getByLabel("Código del reto");
+  await code.fill('print("-a--b")');
+  await code.press("Control+Shift+Enter");
+  await expect(page.getByText("La propuesta no cumple las condiciones.")).toBeVisible();
+  await code.fill('print("b--ab")');
+  await code.press("Control+Enter");
+  await expect(page.getByText("Encontraste un contraejemplo.")).toBeVisible();
+  await expect(page.getByText(/La regla correcta da 2 y la defectuosa da 3/)).toBeVisible();
+  expect(await db.trainingSession.count({ where: { userId, solvedAt: { not: null } } })).toBe(0);
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await page.reload();
+  await page.getByRole("button", { name: "Código y resultados" }).press("Enter");
+  await expect(page.getByText("Encontraste un contraejemplo.")).toBeVisible();
+  await page.getByRole("button", { name: "Comprobar solución" }).press("Enter");
+  await expect(page.getByText("Reto superado.")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await markSolved(userId, visits.requires.filter(step => !words.requires.includes(step)).map(logicSlug));
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.getByRole("button", { name: "Más difícil" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(visits.title);
+  await page.getByRole("button", { name: "Editor sencillo" }).click();
+  await code.fill('print("cbc")');
+  await code.press("Control+Shift+Enter");
+  await expect(page.getByText(/La regla correcta da 1 y la defectuosa da 0/)).toBeVisible();
+  expect(await db.trainingSession.count({ where: { userId, solvedAt: { not: null }, solutionUsed: false } })).toBe(2);
+  expect(await db.submission.count({ where: { userId } })).toBe(0);
+});
+
 test("E3 · un acierto tras ver la solución propone la misma decisión en otro contexto", async ({ page }) => {
   const userId = await account(page);
   const first = trainingPilot[0];

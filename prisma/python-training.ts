@@ -1,4 +1,5 @@
 import type { TrainingApproach } from "../src/lib/training";
+import type { Counterexample } from "../src/server/execution/judge";
 import type { Json, Level } from "../src/lib/types";
 import { example as show, hidden as hide, type Pilot } from "./python-logic-pilot";
 import { solve } from "./python-logic-repetition";
@@ -8,7 +9,7 @@ type Challenge = Omit<Pilot, "grade" | "trainable" | "tests" | "conceptRule" | "
   level: Level;
   approach?: TrainingApproach;
   grade: 1 | 2 | 3 | 4;
-  tests: { input: Json; expected: Json; visible: boolean }[];
+  tests: { input: Json; expected: Json; visible: boolean; counterexample?: Counterexample }[];
 };
 
 export const example = (input: Json, expected: Json) => ({ input, expected, visible: true });

@@ -40,9 +40,11 @@ export function judge(output: RunOutput, test: JudgeTest): TestResult {
   return result;
 }
 
-// Modo PROGRAM: se ejecuta el archivo como programa completo y se compara lo que
-// imprime por la salida estándar con el texto esperado del caso.
-export function judgeProgram(output: RunOutput, test: JudgeTest): TestResult {
+// En entrenamiento, una regla privada puede evaluar la propuesta impresa en
+// lugar de exigir una salida única. null significa que está fuera del dominio.
+export type Counterexample = (candidate: string) => { reference: number; defective: number } | null;
+
+export function judgeProgram(output: RunOutput, test: JudgeTest & { counterexample?: Counterexample }): TestResult {
   const result: TestResult = { index: test.order + 1, visible: test.visible, passed: false, status: "wrong" };
   if (test.visible) { result.input = test.input; result.expected = test.expected; }
   if (output.status === "TO") {
@@ -53,7 +55,13 @@ export function judgeProgram(output: RunOutput, test: JudgeTest): TestResult {
     if (test.visible) result.error = output.stderr.slice(0, 2500) || "El programa terminó con un error.";
   } else {
     const actual = canonical(output.stdout);
-    result.passed = actual === canonical(String(test.expected ?? ""));
+    if (test.counterexample) {
+      const comparison = test.counterexample(actual);
+      result.passed = comparison !== null && comparison.reference !== comparison.defective;
+      if (test.visible) result.counterexample = comparison;
+    } else {
+      result.passed = actual === canonical(String(test.expected ?? ""));
+    }
     result.status = result.passed ? "passed" : "wrong";
     if (test.visible) { result.actual = actual; result.output = normalize(output.stdout); }
   }

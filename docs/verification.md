@@ -62,13 +62,17 @@ node --conditions=react-server --import tsx --test tests/training-runner.integra
 npx playwright test -c tests/playwright.logic.config.ts --grep "E[1234] ·"
 ```
 
-El banco de entrenamiento se comprueba contra Piston real con las dos soluciones, la plantilla y un error previsto por ficha, incluidas las variantes. Los recorridos E1–E4 necesitan las rutas activas en la base temporal. Comprueban selección, reanudación, aislamiento por cuenta y conservación de la práctica de ruta. En E2 se entrega la solución del reto base a una variante que pide otro resultado y después se corrige. Se ensayan «Más difícil» con T36-actual y T84-total y «Otro reto» con T69-visitas, T86-cierre y T113-todos. La [auditoría local](../tests/python-pilot-audit.test.ts) contrasta las doce parejas y el resto de fichas con entrada de E2.3 mediante cálculos independientes en dominios pequeños.
+El banco de entrenamiento se comprueba contra Piston real con las dos soluciones, la plantilla y un error previsto por ficha, incluidas las variantes. Los recorridos E1–E4 comprueban selección, reanudación, aislamiento por cuenta y conservación de la práctica de ruta. Para probar solo entrenamiento sin instalar el catálogo basta un índice ficticio en la base temporal con las 295 identidades de lógica, versiones y variantes vacías de Python y sus cuatro `LearningPath` con los elementos en orden. Esto no comprueba la instalación ni el contenido de ruta.
+
+En E1 se comprueba que la ruta conserva su borrador y avance. En E2 se entrega la solución del reto base a una variante que pide otro resultado y después se corrige. Se ensayan «Más difícil» con T36-actual y T84-total y «Otro reto» con T69-visitas, T86-cierre y T113-todos. La [auditoría local](../tests/python-pilot-audit.test.ts) contrasta las doce parejas y el resto de fichas con entrada de E2.3 mediante cálculos independientes en dominios pequeños.
 
 La activación valida las 295 referencias y plantillas. El navegador comprueba la portada, una cuenta nueva, el repaso y el cierre de las rutas. Para ensayar la transición con archivo usa otra base temporal vacía con las migraciones aplicadas y el filtro `--grep "L7"`. No reutilices estas bases para datos personales.
 
 En E3 se consulta la solución de T01 antes del primer acierto, se recarga y se comprueba que «Otro reto» propone T83 para aplicar la misma decisión. Las [pruebas del selector](../tests/training.test.ts) simulan 6.000 elecciones con las cuatro finalidades y otras 6.000 sin refuerzo. Comprueban también los límites de grado, las versiones retiradas y las repeticiones de un mismo contexto.
 
 En E4.1 se habilitan sucesivamente T22, T24 y T23 con los antecedentes de cada ficha. En T24 se ejecutan los ejemplos de la plantilla, se prueba una corrección que arregla el primer caso pero rompe el segundo y se recarga antes de enviar una alternativa válida. El [contraste local](../tests/python-pilot-audit.test.ts) cubre todos los códigos de puerta con tres cantidades de paquetes, todas las alturas de T28, todos los planos de hasta 3 × 3 de T49 y todos los precios con y sin oferta de T64.
+
+En E4.2, `node --import tsx --test --test-name-pattern="E4.2" tests/python-pilot-audit.test.ts` contrasta las 849 entradas válidas de T121 y T122 con cálculos independientes. También prueba salidas fuera del dominio, varias líneas, interrupciones y privacidad. El recorrido de navegador prueba una coincidencia, una propuesta no permitida y contraejemplos distintos a los de las fichas. Comprueba que «Probar propuesta» no resuelve el reto, que el resultado se recupera en móvil y que solo el envío completo guarda el acierto.
 
 ### Selección y medición
 

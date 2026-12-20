@@ -1,10 +1,10 @@
 # Itera · Plan de lógica de programación y práctica continua
 
-**Plan unificado · 20 de diciembre de 2026 · Revisión 33**
+**Plan unificado · 20 de diciembre de 2026 · Revisión 34**
 
 **Itera enseña lógica de programación.** Las cuatro rutas usan Python para resolver problemas paso a paso. Con «Un reto más» se puede seguir practicando lo aprendido durante el recorrido y después de terminarlo.
 
-**Siguiente entrega · E4.2.** Estudiar la [búsqueda de contraejemplos](#98-modalidades-y-seguimiento) en un lote pequeño. Antes de ofrecerla, demostrar que se admite cualquier entrada válida que revele el fallo y se rechazan las que no lo hacen.
+**Siguiente entrega · E4.3.** Estudiar la [predicción explícita](#98-modalidades-y-seguimiento). Antes de evaluarla, comprobar que se recoge una respuesta antes de ejecutar y se compara con el resultado de la misma propuesta. Mientras tanto sigue siendo una reflexión voluntaria.
 
 **Guía de lectura**
 
@@ -19,7 +19,7 @@ Las filas indican el orden de trabajo. Los números identifican mejoras del tall
 
 | Fase | Entrega pendiente | Qué debe poder comprobarse al cerrarla |
 | --- | --- | --- |
-| E4 | **Formas de razonar.** Continuar tras el primer lote de resolver, completar y depurar. | Comprobar contraejemplos y, solo con una respuesta explícita, predicciones. Explicar los límites al comparar soluciones o descomponer problemas. |
+| E4 | **Formas de razonar.** Continuar tras la búsqueda de contraejemplos. | Comprobar predicciones solo con una respuesta explícita. Explicar los límites al comparar soluciones o descomponer problemas. |
 | E5 | **Continuidad a largo plazo.** Integrar historial, reintentos, favoritos y resumen por habilidades. | Una persona puede terminar las cuatro rutas, volver cuando quiera y seguir practicando. Las estadísticas de entrenamiento se distinguen de los porcentajes de ruta y no certifican dominio. |
 
 **Dependencias.** El diseño del entrenamiento entra en L1 para evitar rehacer ejercicios después. El motor se implementa en E1–E5, una vez disponible el nuevo catálogo. A partir de E1 se puede entrenar desde los primeros bloques; la fecha de entrega del motor no es un requisito de nivel para el alumno. Las fases 8 y 9 utilizan el piloto sin esperar a las cuatro rutas. La 10 necesita el orden definitivo y E1 vuelve a comprobar esos recorridos con la nueva acción disponible.
@@ -1011,11 +1011,11 @@ Para E2.2 se contrastan las 24 horas, secuencias de hasta cuatro rondas con cinc
 
 Para E2.3 se verifican las dos soluciones de las 42 fichas con entrada en 37.816 combinaciones de ficha y entrada. Entre ellas están las 1.000 distribuciones posibles del museo para cada regla, las 2.047 filas de bancos de T118 y las 8.184 secuencias de respuestas de T119. Para los dominios mayores se ensayan subconjuntos: por ejemplo, T120 contrasta todas las listas de hasta cuatro paquetes y añade ejemplos más largos en su evaluación.
 
-El banco completo contiene **120 retos** y tres variantes adicionales por nivel.
+El banco completo contiene **122 retos** y tres variantes adicionales por nivel.
 
 | Iniciación | Principiante | Intermedio | Avanzado | Total |
 | ---: | ---: | ---: | ---: | ---: |
-| 20 | 35 | 40 | 25 | 120 |
+| 20 | 35 | 42 | 25 | 122 |
 
 | Entrega | Retos nuevos | Acumulado |
 | --- | ---: | ---: |
@@ -1023,6 +1023,7 @@ El banco completo contiene **120 retos** y tres variantes adicionales por nivel.
 | E2 · Primera ampliación | 30 | 50 |
 | E2 · Segunda ampliación | 30 | 80 |
 | E2 · Tercera ampliación | 40 | 120 |
+| [E4.2 · Contraejemplos en Intermedio](#98-modalidades-y-seguimiento) | 2 | 122 |
 
 **Antes de incorporar un reto**, aplicar el [contrato de autoría y evaluación](#8-contrato-de-autoría-y-evaluación) y dejar evidencia de estas comprobaciones en su ficha.
 
@@ -1030,7 +1031,7 @@ El banco completo contiene **120 retos** y tres variantes adicionales por nivel.
 2. **Claridad y ayudas.** Revisar que se entienda el enunciado con la teoría cerrada. Comprobar que las tres pistas ayuden de forma progresiva sin revelar la respuesta y que la solución explique el razonamiento paso a paso.
 3. **Evaluación.** Derivar a mano los resultados y cubrir los casos límite pertinentes. Validar con Piston real la plantilla, la referencia y las alternativas válidas. Comprobar que las pruebas detectan al menos un error habitual. Aplicar estos controles a cada [variante](#97-cómo-producir-variantes-fiables).
 
-**Después de cada entrega**, revisar por nivel las decisiones cubiertas, las repeticiones y las habilidades sin práctica suficiente. Corregir los problemas de calidad antes de ampliar. Documentar qué carencias justifican el siguiente lote y ajustar su tamaño o cerrar el banco antes de llegar a 120 si la cobertura ya es suficiente.
+**Después de cada entrega**, revisar por nivel las decisiones cubiertas, las repeticiones y las habilidades sin práctica suficiente. Corregir los problemas de calidad antes de ampliar. Documentar qué carencias justifican el siguiente lote y ajustar su tamaño o cerrar el banco si la cobertura ya es suficiente.
 
 ### 9.1 Qué ocurre antes y después de terminar las rutas
 
@@ -1170,7 +1171,7 @@ Estos ejemplos ilustran la progresión editorial. En el entrenamiento se mezclan
 | Buscar contraejemplos | Encontrar una entrada válida que revele un defecto. | Comprobar dominio y diferencia entre la referencia y la versión defectuosa, sin exigir una entrada exacta ni revelar datos ocultos. |
 | Simplificar o descomponer | Comparar alternativas y dividir responsabilidades. | Probar resultados; la claridad y la calidad del diseño se trabajan con ejemplos y autoevaluación. |
 
-La variedad se ofrece automáticamente, sin menú de configuración previo. En E4.1 la modalidad y una breve consigna acompañan al enunciado de 13 fichas ya existentes. No cambian los requisitos, el sorteo de E3, la plantilla, los casos ni la versión. Las demás fichas siguen sin etiqueta. No se deduce una modalidad del grado ni del código que quede en el borrador.
+La variedad se ofrece automáticamente, sin menú de configuración previo. En E4.1 la modalidad y una breve consigna acompañan al enunciado de 13 fichas ya existentes. No cambian los requisitos, el sorteo de E3, la plantilla, los casos ni la versión. E4.2 añade dos fichas con una comparación propia. Las demás siguen sin etiqueta. No se deduce una modalidad del grado ni del código que quede en el borrador.
 
 **E4.1 · Decisiones y contrastes públicos.** En cada nivel se recuperan tres formas de trabajar. No son pasos obligatorios ni se ofrecen en un orden fijo.
 
@@ -1182,6 +1183,15 @@ La variedad se ofrece automáticamente, sin menú de configuración previo. En E
 | Avanzado | T114 · D04.2–3: comparar ambos lados sin incluir el punto examinado. | T49 · D08.2–3 y D08.5: dos parcelas contiguas necesitan 6 metros; en diagonal siguen necesitando 8. | T118 · D12.2–4: formar las parejas permitidas una sola vez y en orden. |
 
 La matriz resume los antecedentes; se exige cada `requires` de la ficha. La [auditoría](../tests/python-pilot-audit.test.ts) exige un fallo visible en toda plantilla y también un acierto visible en las de depuración. Contrasta dos soluciones en 6.345 combinaciones de esos cuatro retos. El juez comprueba el resultado, no si la persona localizó la causa, conservó el código inicial o razonó sin ayuda. Las predicciones y las explicaciones siguen siendo voluntarias.
+
+**E4.2 · Buscar un contraejemplo.** En C02.4 se acorta una compra ya dada hasta reproducir un error. En [T121 y T122](../prisma/python-training-counterexamples.ts) se inventa el caso. Ambas recuperan la escritura de un mensaje de A01.2 y el contraste de C02.4. La plantilla prepara `print` con un ejemplo donde las reglas coinciden. No hay que reparar el algoritmo ni encontrar el caso más corto.
+
+| Ficha · antecedente específico | Decisión y contraste | Dominio completo · versión 1 |
+| --- | --- | --- |
+| T121 · C03.5, grado 2 | Reconocer qué empieza una palabra. Un guion entre letras separa palabras; otro guion junto al primero no crea una nueva. | De 1 a 6 caracteres `a`, `b` o `-`, con letras en los extremos. 108 propuestas distinguen las cuentas y 378 no. |
+| T122 · B10.2 y C05.3, grado 3 | Combinar la comparación entre vecinos con el recuerdo de visitas anteriores. Una repetición inmediata cuenta para ambas reglas; una vuelta tras otra sala, solo para la correcta. | De 1 a 5 visitas con `a`, `b` o `c`. 228 propuestas distinguen las cuentas y 135 no. |
+
+Un `PROGRAM` sin entrada imprime una propuesta. Tras la normalización habitual, el [juez](../src/server/execution/judge.ts) descarta las que incumplen el dominio y compara las dos cuentas sobre el mismo texto. El criterio visible sustituye a la salida única. Solo se muestran resultados de la propia propuesta, no una respuesta modelo. «Probar propuesta» no resuelve el reto. «Comprobar solución» acepta cualquier diferencia válida. La [auditoría independiente](../tests/python-pilot-audit.test.ts) enumera ambos dominios y comprueba también longitudes y símbolos inválidos. No se acredita que la persona sepa explicar el fallo o corregirlo. Antes de ampliar a otros niveles, observar si puede quitar un carácter y anticipar cómo cambia cada cuenta.
 
 Las modalidades que necesiten otro evaluador se estudian por separado en E4. En E5, «Volver a intentar» permite retomar un reto anterior o practicar una variante cercana. Los favoritos permiten guardar problemas interesantes. El historial y la evolución por habilidad muestran hechos observables: qué se practicó, en qué contextos y cuándo, evitando etiquetas como «dominado» o puntuaciones de inteligencia.
 
@@ -1342,7 +1352,8 @@ Registro histórico de la experiencia de práctica y del recorrido. Las cifras s
 | [E2.2 · Segunda ampliación](https://github.com/nshh1dev/itera/pull/66) | 80 retos y ocho variantes. Piston ejecutó 536 casos con cuatro programas por ficha. Se contrastaron 10.320 combinaciones nuevas en las cuatro parejas y 1.169 en otros cuatro retos. Pendiente la observación con alumnos. | [Cobertura por nivel](#banco-de-entrenamiento) y [auditoría](../tests/python-pilot-audit.test.ts) |
 | [E2.3 · Tercera ampliación](https://github.com/nshh1dev/itera/pull/67) | 120 retos y doce variantes. Piston ejecutó 794 casos con cuatro programas por ficha. Se contrastaron 12.906 combinaciones nuevas en las cuatro parejas y 24.910 en los otros 34 retos con entrada. Pendiente la observación con alumnos. | [Cobertura por nivel](#banco-de-entrenamiento) y [auditoría](../tests/python-pilot-audit.test.ts) |
 | [E3 · Ajuste por práctica reciente](https://github.com/nshh1dev/itera/pull/68) | Selección por resultados, transferencia tras consultar la solución y ajuste puntual. Se simularon 12.000 elecciones en dos escenarios y se probó T01 → T83 en navegador. Pendiente contrastar los pesos con alumnos. | [Criterios](#94-dificultad-automática-y-ajuste-puntual) y [simulaciones](../tests/training.test.ts) |
-| E4.1 · Resolver, completar y depurar | 12 retos y una variante con consigna propia. Se conserva el contrato de resultados. Pendiente observar el razonamiento con alumnos. | [Matriz y límites](#98-modalidades-y-seguimiento) y [recorrido](../tests/logic-edition.spec.ts) |
+| [E4.1 · Resolver, completar y depurar](https://github.com/nshh1dev/itera/pull/69) | 12 retos y una variante con consigna propia. Se conserva el contrato de resultados. Pendiente observar el razonamiento con alumnos. | [Matriz y límites](#98-modalidades-y-seguimiento) y [recorrido](../tests/logic-edition.spec.ts) |
+| E4.2 · Buscar un contraejemplo | Dos retos de Intermedio. De 849 propuestas válidas, 336 revelan el defecto. No se mide la explicación. | [Matriz y límites](#98-modalidades-y-seguimiento) y [verificación](verification.md#edición-de-lógica) |
 
 ### Guías de apoyo
 

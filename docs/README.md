@@ -8,7 +8,7 @@ las [cuatro rutas de lógica de programación](roadmap.md#4-mapa-de-aprendizaje)
 los [diez retos piloto de las rutas](roadmap.md#5-primer-lote-piloto-los-primeros-diez-retos)
 y el entrenamiento [«Un reto más»](roadmap.md#9-un-reto-más).
 El [banco de entrenamiento](roadmap.md#banco-de-entrenamiento) contiene
-120 retos exclusivos y doce variantes. La revisión por nivel recoge las decisiones que se practican en cada lote.
+122 retos exclusivos y doce variantes. La revisión por nivel recoge las decisiones que se practican en cada lote.
 El [enlace anterior al recorrido propuesto](plan-logica-programacion.md) remite al mismo plan.
 
 ## Instalación y operación

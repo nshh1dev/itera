@@ -43,6 +43,24 @@ export function executionSummary(result: ExecutionResult, mode: RuntimeMode, dia
     title: "La evaluación se interrumpió.",
     detail: "Este intento no cuenta como incorrecto. Puedes volver a intentarlo.",
   };
+  const [proposal] = result.results;
+  if (result.results.length === 1 && proposal.visible && proposal.counterexample !== undefined) {
+    const comparison = proposal.counterexample;
+    if (!comparison) return {
+      title: "La propuesta no cumple las condiciones.",
+      detail: "Revisa la longitud, los caracteres permitidos y que solo muestres una línea.",
+    };
+    if (!proposal.passed) return {
+      title: "Las dos cuentas coinciden.",
+      detail: `Tu propuesta es válida, pero ambas reglas dan ${comparison.reference}. Prueba con otro caso.`,
+    };
+    const preview = result.mode === "examples";
+    return {
+      title: preview ? "Encontraste un contraejemplo." : "Reto superado.",
+      detail: `La regla correcta da ${comparison.reference} y la defectuosa da ${comparison.defective}. ` +
+        (preview ? "Usa «Comprobar solución» para guardar el acierto." : "Tu resultado se guardó en Entrenamiento."),
+    };
+  }
   const failure = result.results.find(test => test.visible && !test.passed);
   if (result.status === "PASSED") {
     if (result.mode === "tests") return { title: "Tus pruebas terminaron correctamente.", detail: "Esto no comprueba la cobertura ni guarda progreso." };
