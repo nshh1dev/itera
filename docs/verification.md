@@ -59,10 +59,10 @@ npm run content:python -- --apply
 npm run test:acceptance
 npx playwright test -c tests/playwright.logic.config.ts --grep "Fase 10"
 node --conditions=react-server --import tsx --test tests/training-runner.integration.ts
-npx playwright test -c tests/playwright.logic.config.ts --grep "E1 ·"
+npx playwright test -c tests/playwright.logic.config.ts --grep "E[12] ·"
 ```
 
-El piloto de entrenamiento se comprueba contra Piston real con las dos soluciones, la plantilla y un error previsto por reto. La prueba E1 necesita las rutas activas en la base temporal. Comprueba selección, reanudación, aislamiento por cuenta y conservación de la práctica de ruta.
+El banco de entrenamiento se comprueba contra Piston real con las dos soluciones, la plantilla y un error previsto por ficha, incluidas las variantes. Los recorridos E1 y E2 necesitan las rutas activas en la base temporal. Comprueban selección, reanudación, aislamiento por cuenta y conservación de la práctica de ruta. En E2 se entrega la solución del reto base a una variante que pide otro resultado y después se corrige. La [auditoría local](../tests/python-pilot-audit.test.ts) contrasta las cuatro parejas con cálculos independientes.
 
 La activación valida las 295 referencias y plantillas. El navegador comprueba la portada, una cuenta nueva, el repaso y el cierre de las rutas. Para ensayar la transición con archivo usa otra base temporal vacía con las migraciones aplicadas y el filtro `--grep "L7"`. No reutilices estas bases para datos personales.
 

@@ -1,14 +1,14 @@
 import "dotenv/config";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { trainingPilot } from "../prisma/python-training";
+import { trainingBank } from "../prisma/python-training-expansion";
 import { availableRuntime, runCode } from "../src/server/execution/piston";
 import { judge, judgeProgram } from "../src/server/execution/judge";
 
-test("E1 · Piston evalúa las dos soluciones, la plantilla y el error previsto de cada reto", async t => {
+test("E2 · Piston evalúa las dos soluciones, la plantilla y el error previsto de cada reto", async t => {
   const runtime = await availableRuntime("python");
   let executions = 0;
-  for (const entry of trainingPilot) {
+  for (const entry of trainingBank) {
     const evaluate = entry.runtimeMode === "PROGRAM" ? judgeProgram : judge;
     for (const kind of ["starter", "solution", "alternative", "mistake"] as const) {
       const valid = kind === "solution" || kind === "alternative";
@@ -23,5 +23,5 @@ test("E1 · Piston evalúa las dos soluciones, la plantilla y el error previsto 
       assert.equal(visibleFailure, !valid, entry.id);
     }
   }
-  t.diagnostic(`${trainingPilot.length} retos, ${executions} ejecuciones`);
+  t.diagnostic(`${trainingBank.length} fichas, ${executions} ejecuciones`);
 });

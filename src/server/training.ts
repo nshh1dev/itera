@@ -1,5 +1,5 @@
 import "server-only";
-import { trainingPilot } from "../../prisma/python-training";
+import { trainingBank } from "../../prisma/python-training-expansion";
 import { eligibleChallenges } from "@/lib/training";
 import { getExerciseIndex } from "./catalog";
 import { db } from "./db";
@@ -8,12 +8,12 @@ export const trainingEdition = "logica-python-v1";
 export const currentTraining = (userId: string) => ({ userId, current: true, edition: trainingEdition });
 
 export async function trainingOptions(userId: string, catalog?: { slug: string; solved: boolean }[]) {
-  return eligibleChallenges(trainingPilot, catalog ?? await getExerciseIndex("python", userId));
+  return eligibleChallenges(trainingBank, catalog ?? await getExerciseIndex("python", userId));
 }
 
 export function trainingContent(session: { challengeId: string; version: number; edition: string }) {
   if (session.edition !== trainingEdition) return;
-  return trainingPilot.find(item => item.id === session.challengeId && item.version === session.version);
+  return trainingBank.find(item => item.id === session.challengeId && item.version === session.version);
 }
 
 export async function trainingLabel(userId: string, catalog: { slug: string; solved: boolean }[]) {

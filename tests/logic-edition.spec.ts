@@ -8,6 +8,7 @@ import { preparePythonCatalog, pythonSnapshot, activatePythonCatalog } from "../
 import { prepareLogicEdition, logicSnapshot, activateLogicEdition } from "../prisma/python-logic-install";
 import { logicSources } from "../prisma/python-logic-edition";
 import { trainingPilot } from "../prisma/python-training";
+import { trainingBank, trainingVariants } from "../prisma/python-training-expansion";
 import { logicSlug } from "../src/lib/python-logic-curriculum";
 import { validateProjectDefinition, validateProjectSolution } from "../src/lib/project";
 import { postAuth } from "./e2e/auth-request";
@@ -183,6 +184,39 @@ test("E1 · entrenar, retomar y comprobar sin alterar la ruta ni compartir inten
   expect(await db.practiceContext.count({ where: { userId } })).toBe(0);
 });
 
+test("E2 · retomar una variante conserva su regla, su borrador y sus pruebas", async ({ page }) => {
+  const userId = await account(page);
+  const variant = trainingVariants.find(item => item.id === "T36-actual")!;
+  const base = trainingBank.find(item => item.id === variant.baseId)!;
+  await markSolved(userId, variant.requires.map(logicSlug));
+  await page.goto("/inicio");
+  await page.getByRole("button", { name: "Un reto más" }).click();
+  const title = page.getByRole("heading", { level: 1 });
+  await expect(title).toHaveText(variant.title);
+  const session = await db.trainingSession.findFirstOrThrow({ where: { userId, current: true } });
+  expect(session).toMatchObject({ challengeId: variant.id, version: variant.version, code: variant.starter });
+  await page.getByRole("button", { name: "Editor sencillo" }).click();
+  const code = page.getByLabel("Código del reto");
+  await code.fill(base.solution);
+  await page.getByRole("button", { name: "Terminar" }).click();
+  await page.getByRole("button", { name: "Retomar reto" }).click();
+  await expect(title).toHaveText(variant.title);
+  await page.getByRole("button", { name: "Editor sencillo" }).click();
+  await expect(code).toHaveValue(base.solution);
+  await page.getByRole("button", { name: "Comprobar solución" }).click();
+  await expect(page.getByText(/Primera diferencia/).first()).toBeVisible();
+  await code.fill(variant.solution);
+  await page.getByRole("button", { name: "Comprobar solución" }).click();
+  await expect(page.getByText("Reto superado.")).toBeVisible();
+  expect(await db.trainingAttempt.count({ where: { sessionId: session.id } })).toBe(2);
+  await markSolved(userId, base.requires.filter(id => !variant.requires.includes(id)).map(logicSlug));
+  await page.getByRole("button", { name: "Más difícil" }).click();
+  await expect(title).toHaveText(base.title);
+  await page.getByRole("button", { name: "Editor sencillo" }).click();
+  await expect(code).toHaveValue(base.starter);
+  expect(await db.trainingSession.count({ where: { userId } })).toBe(2);
+});
+
 test("E1 · el cierre de ruta ofrece entrenamiento y conserva el punto de retorno", async ({ page }) => {
   const userId = await account(page);
   await markSolved(userId, logicSources.map(row => row.slug));
@@ -190,7 +224,7 @@ test("E1 · el cierre de ruta ofrece entrenamiento y conserva el punto de retorn
   await page.getByRole("button", { name: "Un reto más" }).press("Enter");
   await expect(page).toHaveURL(/\/entrenamiento\?origen=un-paso-mas/);
   const session = await db.trainingSession.findFirstOrThrow({ where: { userId, current: true } });
-  const challenge = trainingPilot.find(item => item.id === session.challengeId)!;
+  const challenge = trainingBank.find(item => item.id === session.challengeId)!;
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(challenge.title);
   await page.getByRole("button", { name: "Terminar" }).click();
   await expect(page).toHaveURL(/\/rutas\/un-paso-mas\?lenguaje=python/);
