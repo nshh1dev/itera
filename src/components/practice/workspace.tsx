@@ -56,7 +56,7 @@ function readLayout() {
     return { simple: saved?.simple === true, autocomplete: saved?.autocomplete !== false, fontSize: number(saved?.fontSize, 12, 22, fallback.fontSize), width: number(saved?.width, 28, 55, 35), resultsHeight: number(saved?.resultsHeight, 140, 400, fallback.resultsHeight) };
   } catch { return fallback; }
 }
-type Props = { catalogSuffix?: string; challenge?: string; review: boolean; solved: boolean; userId?: string; user: ShellUser | null; slug: string; title: string; category: string; level: Level; minutes: number; statement: string; objective: string; prerequisites: string[]; practiceGoals: string[]; previousExercises: PreviousExercise[]; activityType: ActivityType; constraints: string[]; hints: string[]; complexity: string; commonErrors: string[]; recentSubmissions: Activity[]; language: Language; lesson?: Lesson; runtimeMode: RuntimeMode; variantId: string; starter: string; initialCode: string; project?: ProjectDefinition; initialFiles?: ProjectFile[]; previousFiles?: ProjectFile[]; previousProject?: ProjectDefinition; previousStorageKey?: string; revision: number; examples: PublicExample[]; nextHref?: string; previousHref?: string; position: number; total: number; pathSlug?: string };
+type Props = { continuation?: { href: string; label: string }; catalogSuffix?: string; challenge?: string; review: boolean; solved: boolean; userId?: string; user: ShellUser | null; slug: string; title: string; category: string; level: Level; minutes: number; statement: string; objective: string; prerequisites: string[]; practiceGoals: string[]; previousExercises: PreviousExercise[]; activityType: ActivityType; constraints: string[]; hints: string[]; complexity: string; commonErrors: string[]; recentSubmissions: Activity[]; language: Language; lesson?: Lesson; runtimeMode: RuntimeMode; variantId: string; starter: string; initialCode: string; project?: ProjectDefinition; initialFiles?: ProjectFile[]; previousFiles?: ProjectFile[]; previousProject?: ProjectDefinition; previousStorageKey?: string; revision: number; examples: PublicExample[]; nextHref?: string; previousHref?: string; position: number; total: number; pathSlug?: string };
 
 export function Workspace(props: Props) {
   const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
@@ -325,7 +325,9 @@ function WorkspaceReady(props: Props) {
           {!props.userId && <p className="mt-4 text-sm leading-6 text-muted-foreground">Puedes explorar y escribir un borrador aquí. Para ejecutar código y guardar tu progreso necesitas una cuenta. Tu borrador se conserva en este navegador.</p>}
           <Button variant="outline" className="mt-6 w-full min-[1200px]:hidden" onClick={returnToCode}>Ir al código<ArrowRight /></Button>
           {props.solved && <p className="my-4 text-sm leading-6">
-            {props.review && "Repaso temporal. Al salir se descartan los cambios y se conservan los envíos. "}
+            {props.review && <>Repaso temporal. Al salir se descartan los cambios y se conservan los envíos.
+              {props.continuation && <Link className="text-link my-2 flex w-fit" href={props.continuation.href}>{props.continuation.label}</Link>}
+            </>}
             <Link className="text-link" href={currentHref + (props.review ? "" : "&repaso=1")}>
               {props.review ? "Volver a mi borrador" : "Reintentar desde cero"}
             </Link>
@@ -453,7 +455,8 @@ function WorkspaceReady(props: Props) {
           {!resultsCollapsed && <div role="separator" aria-label="Ajustar altura de resultados" aria-orientation="horizontal" aria-valuenow={resultsHeight} aria-valuemin={140} aria-valuemax={400} aria-valuetext={`${resultsHeight} píxeles`} tabIndex={0} className="panel-resizer hidden h-[7px] shrink-0 cursor-row-resize items-center justify-center min-[1200px]:flex" onKeyDown={event=>{if(event.key==="ArrowUp"||event.key==="ArrowDown"){event.preventDefault();resultSize.step(event.key==="ArrowUp"?20:-20);}}} onPointerDown={event=>event.currentTarget.setPointerCapture(event.pointerId)} onPointerMove={event=>{if(event.currentTarget.hasPointerCapture(event.pointerId)&&editorColumn.current){const rect=editorColumn.current.getBoundingClientRect();resultSize.move(rect.bottom-event.clientY);}}} onPointerUp={event=>{resultSize.finish();event.currentTarget.releasePointerCapture(event.pointerId);}} onLostPointerCapture={resultSize.finish} onPointerCancel={resultSize.finish}><GripHorizontal className="size-3 text-muted-foreground" /></div>}
            <div ref={resultsPanel} id="workspace-results" tabIndex={-1} onKeyDown={handleReturn} data-collapsed={resultsCollapsed} className={cn("workspace-results min-[1200px]:block",mobileTab !== "results" && "hidden")}>
              <Results result={result} request={request} codeChanged={codeChanged} busy={busy} error={error} notice={executionNotice}
-               nextHref={props.nextHref ?? backHref} nextLabel={props.nextHref ? "Siguiente ejercicio" : props.pathSlug ? "Volver a la ruta" : "Volver a ejercicios"}
+               nextHref={props.continuation?.href ?? backHref} nextLabel={props.continuation?.label ?? (props.pathSlug ? "Volver a la ruta" : "Volver a ejercicios")}
+               reviewHref={props.review ? undefined : `${currentHref}&repaso=1`}
                collapsed={resultsCollapsed} onToggle={toggleResults} onReturnToCode={returnToCode} runtimeMode={props.runtimeMode} />
            </div>
         </div>

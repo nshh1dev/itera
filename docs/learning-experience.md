@@ -118,7 +118,17 @@ o al cabo de siete días en los demás casos. Se prioriza la antigüedad desde e
 último envío de práctica, incluidos ejemplos, pruebas propias y casos personales.
 Solo las comprobaciones completas cuentan para el umbral de tres intentos.
 La prioridad suma siete puntos por ayuda y tres por alcanzar ese umbral.
-«Reintentar desde cero» abre la plantilla en una sesión temporal. Al salir se
+
+Tras aprobar una solución, Resultados ofrece el siguiente pendiente y «Repasar
+desde cero». La continuación omite los ejercicios resueltos y recupera los
+huecos anteriores si no quedan pendientes más adelante. Al cambiar de módulo
+indica cuál viene después. Las flechas del taller siguen recorriendo todos los
+ejercicios, incluidos los resueltos.
+
+«Reintentar desde cero» y los enlaces de repaso de ejercicios resueltos abren
+la plantilla en una sesión temporal. «Volver a mi borrador» recupera el editor
+habitual de ese ejercicio. «Volver al pendiente» lleva a la recomendación de
+Inicio, con su ruta cuando corresponde. Al salir se
 descartan las ediciones del repaso. El borrador original y los envíos se conservan.
 Si queda un envío en curso, se puede recuperar también desde el editor habitual.
 En ejercicios resueltos, la primera resolución, las visitas al editor habitual y
@@ -138,6 +148,12 @@ El resumen distingue las comprobaciones completas superadas de otras ejecuciones
 El objetivo semanal opcional y las notas del cuaderno se guardan en este navegador
 por cuenta y lenguaje. Las notas también se separan por ejercicio. Al borrar los
 datos del sitio se pierden las notas y el objetivo.
+
+En la edición de lógica, completar las tres primeras rutas permite elegir en
+Inicio entre repasar por módulo y profundizar en la cuarta ruta. Esta última
+es opcional: no se abre automáticamente al terminar la tercera. Si ya hay
+trabajo pendiente, se puede retomar. Tras completar las cuatro rutas siguen
+disponibles los repasos, el catálogo y el historial sin reiniciar el progreso.
 
 ## Orientación y recuperación
 

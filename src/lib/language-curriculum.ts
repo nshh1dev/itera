@@ -3,6 +3,22 @@ import { logicModules, logicSlugs, logicPathCopy } from "./python-logic-curricul
 import type { Language } from "./types";
 import { pythonPathCopy } from "./python-route-copy";
 
+const optionalSlugs = new Set(logicModules.filter(unit => unit.path === "un-paso-mas").flatMap(unit => unit.slugs));
+
+export function isOptionalStep(slug: string) {
+  return optionalSlugs.has(slug);
+}
+
+// Solo cuentan las fichas de la edición, no las actividades propias ni el archivo.
+export function logicMilestone(catalog: readonly { slug: string; solved: boolean }[], justPassed?: string) {
+  if (!activeEdition(catalog) || (justPassed && !logicSlugs.includes(justPassed))) return;
+  const solved = new Set(catalog.filter(item => item.solved).map(item => item.slug));
+  if (justPassed) solved.add(justPassed);
+  const pending = logicSlugs.filter(slug => !solved.has(slug));
+  if (!pending.length) return "all";
+  if (pending.every(isOptionalStep)) return "main";
+}
+
 // No proyectar borradores: el catálogo recibido debe contener solo variantes publicadas.
 export function orderLanguageCatalog<T extends { slug: string }>(catalog: T[], language: Language): T[] {
   if (language !== "python") return catalog;
