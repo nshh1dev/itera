@@ -6,6 +6,9 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { db } from "@/server/db";
 import { currentUser } from "@/server/auth";
+import { trainingLabel } from "@/server/training";
+import { openTraining } from "@/server/training-actions";
+import { Button } from "@/components/ui/button";
 import { getCatalog } from "@/server/catalog";
 import { ExerciseRow } from "@/components/exercise-row";
 import { modulesForPath } from "@/lib/learning-modules";
@@ -35,6 +38,7 @@ export default async function PathPage({ params, searchParams }: { params: Promi
   const activeModule = nextExercise && modules.find(module => module.slugs.includes(nextExercise.slug));
   const completed = Boolean(user) && modules.length > 0 && exercises.length > 0 && exercises.every(exercise => exercise.solved);
   const done = exercises.filter(e => e.solved).length;
+  const training = completed && user && await trainingLabel(user.id, catalog);
   return <div className="trail-page">
     <header className="trail-cover">
       <Link href={`/rutas?lenguaje=${language}`}><ArrowLeft aria-hidden="true" />Todas las rutas</Link>
@@ -51,6 +55,9 @@ export default async function PathPage({ params, searchParams }: { params: Promi
     </header>
     <div className="trail-syllabus">
     {completed && <PathCompletion language={language} count={exercises.length} />}
+    {training && <form className="mt-3" action={openTraining.bind(null, slug)}>
+      <Button variant="outline" type="submit">{training}</Button>
+    </form>}
     <div className="route-content">
     {modules.map((module, index) => {
       const entries = module.slugs.flatMap(slug => exercises.filter(exercise => exercise.slug === slug));

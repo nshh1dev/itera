@@ -15,6 +15,7 @@ import { logicRepetition, solve } from "../prisma/python-logic-repetition";
 import { logicSequences } from "../prisma/python-logic-sequences";
 import { logicState } from "../prisma/python-logic-state";
 import { logicStrategies } from "../prisma/python-logic-strategies";
+import { trainingPilot, type TrainingChallenge } from "../prisma/python-training";
 import { conceptMessages, satisfiesConcept } from "../src/lib/concept-validation";
 import { editorialSchema } from "../src/lib/editorial";
 import { executionSummary } from "../src/lib/execution-feedback";
@@ -24,7 +25,7 @@ import { judge, judgeProgram } from "../src/server/execution/judge";
 
 const route = [...logicPilot, ...logicCalculations, ...logicDecisions, ...logicReadingRoom, ...logicRepetition, ...logicLists, ...logicSequences, ...logicState, ...logicFunctions, ...logicRecords, ...logicCoordination, ...logicProjects, ...logicStrategies];
 type Exercise = (typeof route)[number];
-const entries = [...route, ...pilotSamples];
+const entries = [...route, ...pilotSamples, ...trainingPilot];
 
 test("Las fichas cumplen su contrato de programa o función y solo recuperan decisiones anteriores de la ruta", () => {
   const previous = new Map<string, string>();
@@ -34,7 +35,7 @@ test("Las fichas cumplen su contrato de programa o función y solo recuperan dec
     // Proyección solo para validar, sin asignar identidades de publicación.
     editorialSchema.parse({
       ...entry, slug: slug(entry.id), category: "Fundamentos",
-      level: entry.id.startsWith("D") ? "ADVANCED" : entry.id.startsWith("C") ? "INTERMEDIATE" : "runtimeMode" in entry ? "BEGINNER" : "INITIATION",
+      level: "level" in entry ? entry.level : entry.id.startsWith("D") ? "ADVANCED" : entry.id.startsWith("C") ? "INTERMEDIATE" : "runtimeMode" in entry ? "BEGINNER" : "INITIATION",
       runtimeMode: "runtimeMode" in entry ? entry.runtimeMode : "PROGRAM",
       description: entry.objective, statement: `${entry.task}\n\nAntes de resolver:\n${entry.theory}`,
       practiceGoals: [entry.exitQuestion], prerequisites: entry.requires.map(id => previous.get(id)),
@@ -44,7 +45,7 @@ test("Las fichas cumplen su contrato de programa o función y solo recuperan dec
         projects: { python: entry.project }, projectSolutions: { python: entry.solutionFiles },
       } : {}),
     });
-    if (route.includes(entry)) previous.set(entry.id, entry.title);
+    if ("trainable" in entry && route.includes(entry)) previous.set(entry.id, entry.title);
   }
   const steps = (prefix: string, counts: number[]) => counts.flatMap((count, block) =>
     Array.from({ length: count }, (_, step) => `${prefix}${String(block + 1).padStart(2, "0")}.${step + 1}`),
@@ -57,7 +58,7 @@ test("Las fichas cumplen su contrato de programa o función y solo recuperan dec
 });
 
 test("Cada reto con entrada ofrece un contraste público y no repite casos", () => {
-  for (const { id, tests } of route) {
+  for (const { id, tests } of [...route, ...trainingPilot]) {
     for (const [i, item] of tests.entries()) {
       assert.ok(!tests.slice(0, i).some(previous => isDeepStrictEqual(previous.input, item.input)), id);
     }
@@ -237,7 +238,7 @@ test("L3.2: ambas meriendas y el reparto prueban las cuatro combinaciones de req
 type ProgramKind = "solution" | "alternative" | "starter" | "mistake";
 
 // Solo programas fijos del repositorio. Cada ejecución recibe una entrada y un ámbito nuevos.
-function runPrograms(exercises: Exercise[], kinds: readonly ProgramKind[]): [string[], unknown][] {
+function runPrograms(exercises: (Exercise | TrainingChallenge)[], kinds: readonly ProgramKind[]): [string[], unknown][] {
   const runner = `import contextlib, copy, io, json, sys
 entries, kinds = json.load(sys.stdin)
 results = []
@@ -1523,7 +1524,7 @@ test("Las dos soluciones pasan, la plantilla se ejecuta y un error plausible fal
   for (const [i, entry] of singleFile.entries()) {
     for (const [j, kind] of kinds.entries()) {
       const [outputs, program] = results[i * kinds.length + j];
-      const evaluate = "runtimeMode" in entry ? judge : judgeProgram;
+      const evaluate = "runtimeMode" in entry && entry.runtimeMode === "FUNCTION" ? judge : judgeProgram;
       const cases = entry.tests.map((item, order) => evaluate(
         { stdout: outputs[order], stderr: "", signal: null, code: 0 }, { ...item, order },
       ));

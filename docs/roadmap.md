@@ -1,10 +1,10 @@
 # Itera · Plan de lógica de programación y práctica continua
 
-**Plan unificado · 20 de diciembre de 2026 · Revisión 28**
+**Plan unificado · 20 de diciembre de 2026 · Revisión 29**
 
-**Itera enseña lógica de programación.** Las cuatro rutas usan Python para resolver problemas paso a paso. Con «Un reto más» se podrá seguir practicando lo aprendido durante el recorrido y después de terminarlo.
+**Itera enseña lógica de programación.** Las cuatro rutas usan Python para resolver problemas paso a paso. Con «Un reto más» se puede seguir practicando lo aprendido durante el recorrido y después de terminarlo.
 
-**Siguiente entrega · E1. Un reto más.** Preparar un [piloto de 20 retos exclusivos](#banco-de-entrenamiento) para los cuatro niveles. El [recorrido de lógica](recorrido-python.md) ya está activo en las dos instalaciones. Antes de implementar el selector, acordar cómo [guardar y recuperar un reto](#99-compatibilidad-con-itera) sin sobrescribir el borrador de ruta ni alterar su avance.
+**Siguiente entrega · E2.** Revisar la cobertura del [piloto de 20 retos exclusivos](#banco-de-entrenamiento) antes de ampliar. Priorizar las habilidades con pocas alternativas compatibles y comprobar cada variante local con su propia evaluación.
 
 **Guía de lectura**
 
@@ -19,7 +19,6 @@ Las filas indican el orden de trabajo. Los números identifican mejoras del tall
 
 | Fase | Entrega pendiente | Qué debe poder comprobarse al cerrarla |
 | --- | --- | --- |
-| E1 | **[Un reto más](#9-un-reto-más).** Abrir con un clic un reto del piloto compatible con las habilidades practicadas. | Selección automática y ajuste «Más fácil» o «Más difícil» para un solo reto. Alternancia, reanudación, salida y comprobación independientes del avance de ruta. Identificar las repeticiones como repaso. |
 | E2 | **Ampliación del banco y variantes locales verificadas.** Elegir cada lote según las habilidades que aún necesitan práctica. | Revisar la variedad y la calidad tras cada entrega. Cada variante cambia una decisión y mantiene coherentes el enunciado, la plantilla, las ayudas, los ejemplos, la referencia y la evaluación. |
 | E3 | **Ajuste por práctica reciente.** Afinar la elección del siguiente reto según resultados útiles y variedad. | Refuerzo, consolidación, combinación y desafío respetan los requisitos. La adaptación es gradual y no convierte una pista o una incidencia en un descenso de nivel. |
 | E4 | **Formas de razonar.** Introducir modalidades en lotes pequeños según su evaluación. | Resolver, completar, depurar y, cuando exista una comprobación válida, predecir y buscar contraejemplos. Explicar los límites al comparar soluciones o descomponer problemas. |
@@ -953,9 +952,18 @@ La práctica es continua porque siempre se puede volver a entrenar. Las familias
 
 ### Banco de entrenamiento
 
-«Un reto más» tendrá problemas propios. Las 295 actividades de las rutas sirven para aprender y acreditar qué se ha practicado. Las 272 aptas para repaso siguen disponibles en su contexto de ruta y quedan fuera del sorteo. Cada reto exclusivo cuenta una vez, aunque tenga varias versiones, variantes o reintentos.
+«Un reto más» tiene problemas propios. Las 295 actividades de las rutas sirven para aprender y acreditar qué se ha practicado. Las 272 aptas para repaso siguen disponibles en su contexto de ruta y quedan fuera del sorteo. Cada reto exclusivo cuenta una vez, aunque tenga varias versiones, variantes o reintentos.
 
-El piloto cubrirá los cuatro niveles. La referencia para el banco completo es de **120 retos**, con este reparto orientativo.
+El [piloto E1](../prisma/python-training.ts) tiene cinco retos por nivel. Cada ficha identifica las actividades de ruta que aportan evidencia, el apoyo inicial, la decisión que cambia y el error que deben descubrir las pruebas.
+
+| Fichas | Decisiones practicadas | Qué revisar antes de ampliar |
+| --- | --- | --- |
+| T01–T05 · Iniciación | Regresar al origen, contar uniones, detectar un cruce, priorizar una tarifa y repartir una reserva. | Hasta completar A03.3 hay pocas oportunidades de selección. Buscar otra decisión breve sin exigir lectura autónoma. |
+| T06–T10 · Principiante | Comparar extremos, cobrar excesos, recordar descensos, desempatar y contar personas rechazadas. | Añadir alternativas para quienes saben repetir pero aún no manejan listas. |
+| T11–T15 · Intermedio | Separar palabras, reconocer ausencias, ordenar segundas visitas, acumular máximos y aislar saldos. | Revisar la cobertura de funciones auxiliares y copias independientes. |
+| T16–T20 · Avanzado | Intersecar secuencias, acortar un tramo, comprobar anidación, limitar el alcance y comparar planes. | Explorar árboles y selección de estrategias sin repetir los problemas de ruta. |
+
+La referencia para el banco completo es de **120 retos**, con este reparto orientativo.
 
 | Iniciación | Principiante | Intermedio | Avanzado | Total |
 | ---: | ---: | ---: | ---: | ---: |
@@ -987,7 +995,7 @@ El piloto cubrirá los cuatro niveles. La referencia para el banco completo es d
 | Se completan A, B y C | Reconocer el final del recorrido principal. Ofrecer entrenamiento y la ruta D como profundización opcional. No introducir temas de D automáticamente. |
 | Se completan las cuatro rutas | Inicio destaca «Un reto más». Permanecen accesibles las rutas completadas, el catálogo, el repaso y el historial. La práctica sigue disponible sin reiniciar porcentajes. |
 | La persona se fue a mitad de un reto | Al volver al entrenamiento, ofrecer «Retomar reto» con el mismo enunciado, versión, código y ejemplos. La ruta conserva su propio «Continuar». |
-| Antes de E1 o si no hay candidatos vigentes | Usar los repasos y el catálogo disponibles. Distinguir una edición sin publicar de haber resuelto todo. |
+| Sin candidatos vigentes | Usar los repasos y el catálogo disponibles. Distinguir una edición sin publicar de haber resuelto todo. |
 
 **Ejemplo al terminar las cuatro rutas:**
 
@@ -1123,7 +1131,7 @@ La variedad se ofrece automáticamente, sin menú de configuración previo. Las 
 | La evaluación actual toma los casos de la variante asociada al envío. | Vincular cada intento al contrato exacto de la instancia emitida para esa cuenta. Rechazar instancias ajenas o alteradas. Mantener idempotencia, límites y comparación privada de casos. |
 | El registro y los diagnósticos tienen reglas propias de continuidad. | Para la selección basada en historial se usa la cuenta local. Respetar la exploración como invitado. Aislar datos por cuenta, lenguaje, edición y finalidad. No simular un diagnóstico para ejecutar entrenamiento. |
 
-Antes de E1, confirmar cómo guardar el contexto independiente y cómo recuperar una instancia interrumpida. Si el modelo actual no lo permite, especificar el cambio mínimo, compatibilidad y recuperación y acordarlo antes de modificar el esquema. El requisito funcional es que entrenar no pueda sobrescribir el trabajo ordinario.
+La [migración de E1](../prisma/migrations/20261220130000_training/migration.sql) añade dos tablas sin convertir datos de ruta. Aplicar las migraciones antes de usar esta versión. `TrainingSession` conserva por cuenta la edición, reto, versión y borrador con revisión. Solo hay una instancia actual. «Otro reto» conserva la anterior, pero la interfaz de historial corresponde a E5. `TrainingAttempt` fija el código evaluado y el resultado de cada envío. Al recargar se recupera el último intento, incluso en curso. Las referencias y pruebas privadas se resuelven en el servidor. Al revisar una ficha publicada, conservar su versión anterior para los intentos existentes.
 
 ## 10. Sustitución y archivo sin pérdida de trabajo
 
@@ -1264,6 +1272,7 @@ Registro histórico de la experiencia de práctica y del recorrido. Las cifras s
 | [10 · Continuar o repasar](https://github.com/nshh1dev/itera/pull/60) | Resultados distingue el siguiente pendiente del repaso temporal. Se comprobaron el borrador, el salto de resueltos, el cambio de módulo y los cierres de C y D en PostgreSQL temporal. Pasaron 727 pruebas locales, 12 del ejecutor y 71 recorridos de navegador. Falló una prueba anterior de preferencias que espera un encabezado en Progreso. Sin activación en la instalación del usuario ni entrenamiento automático. | [Continuidad](learning-experience.md#repasos-práctica-y-diario) y [recorridos con Piston](../tests/logic-edition.spec.ts) |
 | [L8 · Activación limpia](https://github.com/nshh1dev/itera/pull/61) | Ambas instalaciones usan 295 actividades en 49 módulos sin cuentas ni progreso heredados. Pasaron 728 pruebas, 12 del ejecutor y cuatro recorridos de navegador. | [Activación y límites](#l8-y-l9--instalación-y-dependencias-históricas) |
 | [L9 · Dependencias históricas](https://github.com/nshh1dev/itera/pull/62) | Retirado el instalador compartido. Auditoría, preparación y aceptación sobre la edición de lógica. Pasaron 28 recorridos del catálogo nuevo, cuatro de transición y continuidad y uno del proyecto histórico. Se conservan versiones, archivo y auditorías anteriores. | [Dependencias](#l8-y-l9--instalación-y-dependencias-históricas) |
+| E1 · Un reto más | Piloto de 20 retos independientes, selección según la práctica, ajuste puntual, reanudación y comprobación. 117 casos y 468 ejecuciones con Piston. Pendiente observar la experiencia con alumnos. | [Banco y revisión](#banco-de-entrenamiento) y [pruebas](verification.md#edición-de-lógica) |
 
 ### Guías de apoyo
 

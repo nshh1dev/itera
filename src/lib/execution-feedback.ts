@@ -48,6 +48,7 @@ export function executionSummary(result: ExecutionResult, mode: RuntimeMode, dia
     if (result.mode === "tests") return { title: "Tus pruebas terminaron correctamente.", detail: "Esto no comprueba la cobertura ni guarda progreso." };
     if (result.mode === "custom") return { title: "Coincide con tu predicción.", detail: "El caso personal no guarda progreso." };
     if (result.mode === "examples") return { title: "Los ejemplos funcionan.", detail: "Usa «Comprobar solución» para evaluar todos los casos y completar el ejercicio." };
+    if (result.id.startsWith("training-")) return { title: "Reto superado.", detail: "Tu resultado se guardó en Entrenamiento. La ruta conserva su avance." };
     return diagnostic
       ? { title: "Reto de diagnóstico superado.", detail: "Este resultado orienta tu recomendación; no completa el ejercicio de práctica." }
       : { title: "Un paso más. Ejercicio resuelto.", detail: "Tu progreso está guardado." };

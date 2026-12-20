@@ -2,6 +2,8 @@ import { Panorama } from "@/components/panorama";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { currentUser } from "@/server/auth";
+import { trainingLabel } from "@/server/training";
+import { openTraining } from "@/server/training-actions";
 import { getPracticeNavigation } from "@/server/practice-navigation";
 import { getReviewActivity, getReviews } from "@/server/reviews";
 import { levelNames, languageNames, publicLanguage } from "@/lib/types";
@@ -20,6 +22,10 @@ export default async function DashboardPage() {
     user ? getReviewActivity(user.id, language) : null,
   ]);
   const review = activity ? getReviews(catalog, activity).reviews[0] : undefined;
+  const label = user && await trainingLabel(user.id, catalog);
+  const training = label && <form action={openTraining.bind(null, null)}>
+    <Button variant={milestone === "all" ? "default" : "outline"} type="submit">{label}</Button>
+  </form>;
   const progressHref = `/progreso?lenguaje=${language}`;
   const complete = catalog.length > 0 && catalog.every(exercise => exercise.solved);
   const solved = catalog.filter(exercise => exercise.solved).length;
@@ -44,6 +50,7 @@ export default async function DashboardPage() {
         <p className="home-lead"><span className="block text-sm font-bold text-primary-text">Objetivo de esta sesión</span>{exerciseSkillSummary(recommendation.exercise) || recommendation.exercise.description}</p>
         <div className="home-actions">
           <Button asChild size="lg" className="home-cta"><Link href={exerciseHref(recommendation.exercise.slug, language, recommendation.pathSlug)}>{continuing ? "Continuar" : "Empezar"}<ArrowRight aria-hidden="true" /></Link></Button>
+          {training}
           {recommendation.pathSlug && <Link href={`/rutas/${recommendation.pathSlug}?lenguaje=${language}`} className="home-text-link">Ver la ruta completa</Link>}
         </div>
         <p className="home-meta">{recommendation.resume && <strong className="text-primary-text">En progreso · </strong>}{levelNames[recommendation.exercise.level]} · {recommendation.exercise.minutes} min</p>
@@ -51,7 +58,8 @@ export default async function DashboardPage() {
         <h1 className="home-title">{milestone === "main" ? "Recorrido principal completado" : "Cuatro rutas completadas"}</h1>
         <p className="home-lead">{milestone === "main" ? "Ya completaste las tres primeras rutas. Puedes repasar o profundizar en estrategias y algoritmos." : "Elige un módulo para volver a practicar. Tu progreso se conserva."}</p>
         <div className="home-actions">
-          <Button asChild size="lg" className="home-cta"><Link href={`/rutas/${milestone === "main" ? "pensar-en-soluciones" : "un-paso-mas"}?lenguaje=python#path-readiness`}>Repasar por módulo<ArrowRight aria-hidden="true" /></Link></Button>
+          {training}
+          <Button asChild size="lg" variant={training ? "outline" : "default"} className="home-cta"><Link href={`/rutas/${milestone === "main" ? "pensar-en-soluciones" : "un-paso-mas"}?lenguaje=python#path-readiness`}>Repasar por módulo<ArrowRight aria-hidden="true" /></Link></Button>
           {milestone === "main" && <Link href="/rutas/un-paso-mas?lenguaje=python" className="home-text-link">Profundización opcional: Ve un paso más allá</Link>}
           <Link href="/rutas" className="home-text-link">Explorar rutas</Link>
         </div>

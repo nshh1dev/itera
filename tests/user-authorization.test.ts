@@ -98,6 +98,7 @@ test("intentos y borradores usan la identidad de sesión, nunca la enviada por e
         const replacements: Record<string, string> = {
           "./auth": "auth", "@/server/auth": "auth", "./db": "db", "@/server/db": "db",
           "@/server/execution/service": "service", "next/cache": "cache",
+          "@/server/execution/training": "training",
         };
         if (replacements[specifier]) return { url: `itera-test:${replacements[specifier]}`, shortCircuit: true };
       }
@@ -110,6 +111,7 @@ test("intentos y borradores usan la identidad de sesión, nunca la enviada por e
         "itera-test:auth": "export const {currentUser, requireUser} = state;",
         "itera-test:db": "export const {db} = state;",
         "itera-test:service": "export const {expireInterruptedSubmissions} = state; export const interrupted = { message: 'Evaluación interrumpida' };",
+        "itera-test:training": "export function trainingResult() { throw new Error('La práctica no debe consultar un entrenamiento'); }",
         "itera-test:cache": "export function revalidatePath() { throw new Error('revalidación inesperada'); }",
       };
       return { format: "module", source: prelude + sources[url], shortCircuit: true };
