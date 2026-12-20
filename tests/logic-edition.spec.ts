@@ -186,6 +186,47 @@ test("E1 · entrenar, retomar y comprobar sin alterar la ruta ni compartir inten
   expect(await db.practiceContext.count({ where: { userId } })).toBe(0);
 });
 
+test("E4 · completar, depurar sin perder un acierto y resolver en el mismo taller", async ({ page }) => {
+  const userId = await account(page);
+  const solved = new Set<string>();
+  for (const [id, mode] of [["T22", "Completar"], ["T24", "Depurar"], ["T23", "Resolver"]]) {
+    const entry = trainingBank.find(item => item.id === id)!;
+    await markSolved(userId, entry.requires.filter(step => !solved.has(step)).map(logicSlug));
+    entry.requires.forEach(step => solved.add(step));
+    if (id === "T22") await page.goto("/inicio");
+    await page.getByRole("button", { name: id === "T22" ? "Un reto más" : "Otro reto" }).press("Enter");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(entry.title);
+    await expect(page.getByText(`${mode}.`, { exact: true })).toBeVisible();
+    await expect(page.getByText(entry.approach!.prompt)).toBeVisible();
+    await page.getByRole("button", { name: "Editor sencillo" }).click();
+    const code = page.getByLabel("Código del reto");
+    await expect(code).toHaveValue(entry.starter);
+    if (id === "T24") {
+      await code.press("Control+Enter");
+      await expect(page.getByText(/Primera diferencia · Comprobación 1/).first()).toBeVisible();
+      // Un parche para la primera puerta estropea la segunda.
+      const patch = entry.starter.replace("print(puerta)", 'print("004")');
+      await code.fill(patch);
+      await page.getByRole("button", { name: "Comprobar solución" }).click();
+      await expect(page.getByText(/Primera diferencia · Comprobación 2/).first()).toBeVisible();
+      await page.setViewportSize({ width: 320, height: 720 });
+      await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+      await page.reload();
+      await expect(page.getByText(entry.approach!.prompt)).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+      await page.getByRole("button", { name: "Código y resultados" }).press("Enter");
+      await page.getByRole("button", { name: "Editor sencillo" }).click();
+      await expect(code).toHaveValue(patch);
+      await page.setViewportSize({ width: 1440, height: 1000 });
+    }
+    await code.fill(entry.alternative);
+    await page.getByRole("button", { name: "Comprobar solución" }).click();
+    await expect(page.getByText("Reto superado.")).toBeVisible();
+  }
+  expect(await db.trainingSession.count({ where: { userId, solvedAt: { not: null } } })).toBe(3);
+  expect(await db.progress.count({ where: { userId } })).toBe(solved.size);
+});
+
 test("E3 · un acierto tras ver la solución propone la misma decisión en otro contexto", async ({ page }) => {
   const userId = await account(page);
   const first = trainingPilot[0];

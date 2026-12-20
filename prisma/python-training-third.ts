@@ -631,6 +631,7 @@ const advanced = [
   peak("first"),
   task({
     id: "T114", title: "Puntos de equilibrio", level: "ADVANCED", grade: 3, minutes: 9,
+    approach: { mode: "Completar", prompt: "Ya tienes el total y el valor inicial de la izquierda. Completa la comparación en cada posición y recoge las coincidencias." },
     requires: ["D04.2", "D04.3", "B07.4", "B09.4"], skill: "restar-prefijos", family: "tramos", variant: "excluir-apoyo",
     objective: "Comparar los dos lados de una posición excluyendo el propio valor.",
     task: "`data` contiene hasta 20 cambios de carga, enteros de -5 a 5. Devuelve en orden los índices desde 0 donde la suma de los valores anteriores coincide con la de los posteriores. Excluye el valor del índice examinado de ambas sumas. Un lado vacío suma cero. Si no hay coincidencias devuelve una lista vacía.",
@@ -699,6 +700,7 @@ const advanced = [
   }),
   task({
     id: "T118", title: "Dos bancos separados", level: "ADVANCED", grade: 3, minutes: 11,
+    approach: { mode: "Resolver", prompt: "Elige cómo formar las parejas para que no falte ninguna ni se repita la misma en orden inverso." },
     requires: ["D12.2", "D12.3", "D12.4", "B09.4"], skill: "restaurar-seleccion", family: "elecciones", variant: "sin-vecinos",
     objective: "Deshacer una elección y recordar qué posición queda temporalmente excluida.",
     task: "`data` indica qué bancos de una fila están libres, hasta diez valores: 1 libre y 0 ocupado. Devuelve todas las parejas de bancos libres que tengan al menos un banco entre ellos, esté libre u ocupado. Usa índices desde 0, el menor primero. Ordena las parejas por primer índice creciente y después por segundo creciente. Sin parejas devuelve una lista vacía.",

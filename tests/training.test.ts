@@ -42,6 +42,19 @@ test("E2 · 120 retos exclusivos y doce variantes con antecedentes en la edició
   assert.deepEqual(eligibleChallenges(trainingBank, all.map(row => ({ ...row, solved: false }))), []);
 });
 
+test("E4 · cada nivel ofrece tres formas de razonar y cada variante conserva su propia consigna", () => {
+  const batch = trainingBank.filter(item => item.approach);
+  for (const level of levels) {
+    const modes = batch.filter(item => item.level === level).map(item => item.approach?.mode);
+    assert.deepEqual(new Set(modes), new Set(["Completar", "Depurar", "Resolver"]), level);
+  }
+  assert.equal(new Set(batch.map(item => item.approach?.prompt.trim())).size, batch.length);
+  const [books, visits] = bank("T69", "T69-visitas");
+  assert.equal(books.approach?.mode, "Resolver");
+  assert.equal(visits.approach?.mode, "Resolver");
+  assert.notEqual(books.approach.prompt, visits.approach.prompt);
+});
+
 test("E2 · cada variante cambia una decisión observable con el mismo ejemplo público", () => {
   for (const variant of trainingVariants) {
     const base = trainingBank.find(item => item.id === variant.baseId);

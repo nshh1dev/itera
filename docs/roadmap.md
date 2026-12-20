@@ -1,10 +1,10 @@
 # Itera · Plan de lógica de programación y práctica continua
 
-**Plan unificado · 20 de diciembre de 2026 · Revisión 32**
+**Plan unificado · 20 de diciembre de 2026 · Revisión 33**
 
 **Itera enseña lógica de programación.** Las cuatro rutas usan Python para resolver problemas paso a paso. Con «Un reto más» se puede seguir practicando lo aprendido durante el recorrido y después de terminarlo.
 
-**Siguiente entrega · E4.** Revisar las [formas de razonar](#98-modalidades-y-seguimiento) del banco e introducir modalidades en lotes pequeños. Empezar por las que admiten una comprobación fiable.
+**Siguiente entrega · E4.2.** Estudiar la [búsqueda de contraejemplos](#98-modalidades-y-seguimiento) en un lote pequeño. Antes de ofrecerla, demostrar que se admite cualquier entrada válida que revele el fallo y se rechazan las que no lo hacen.
 
 **Guía de lectura**
 
@@ -19,7 +19,7 @@ Las filas indican el orden de trabajo. Los números identifican mejoras del tall
 
 | Fase | Entrega pendiente | Qué debe poder comprobarse al cerrarla |
 | --- | --- | --- |
-| E4 | **Formas de razonar.** Introducir modalidades en lotes pequeños según su evaluación. | Resolver, completar, depurar y, cuando exista una comprobación válida, predecir y buscar contraejemplos. Explicar los límites al comparar soluciones o descomponer problemas. |
+| E4 | **Formas de razonar.** Continuar tras el primer lote de resolver, completar y depurar. | Comprobar contraejemplos y, solo con una respuesta explícita, predicciones. Explicar los límites al comparar soluciones o descomponer problemas. |
 | E5 | **Continuidad a largo plazo.** Integrar historial, reintentos, favoritos y resumen por habilidades. | Una persona puede terminar las cuatro rutas, volver cuando quiera y seguir practicando. Las estadísticas de entrenamiento se distinguen de los porcentajes de ruta y no certifican dominio. |
 
 **Dependencias.** El diseño del entrenamiento entra en L1 para evitar rehacer ejercicios después. El motor se implementa en E1–E5, una vez disponible el nuevo catálogo. A partir de E1 se puede entrenar desde los primeros bloques; la fecha de entrega del motor no es un requisito de nivel para el alumno. Las fases 8 y 9 utilizan el piloto sin esperar a las cuatro rutas. La 10 necesita el orden definitivo y E1 vuelve a comprobar esos recorridos con la nueva acción disponible.
@@ -1170,7 +1170,20 @@ Estos ejemplos ilustran la progresión editorial. En el entrenamiento se mezclan
 | Buscar contraejemplos | Encontrar una entrada válida que revele un defecto. | Comprobar dominio y diferencia entre la referencia y la versión defectuosa, sin exigir una entrada exacta ni revelar datos ocultos. |
 | Simplificar o descomponer | Comparar alternativas y dividir responsabilidades. | Probar resultados; la claridad y la calidad del diseño se trabajan con ejemplos y autoevaluación. |
 
-La variedad se ofrece automáticamente, sin menú de configuración previo. Las modalidades que necesiten otro evaluador se estudian por separado en E4. En E5, «Volver a intentar» permite retomar un reto anterior o practicar una variante cercana. Los favoritos permiten guardar problemas interesantes. El historial y la evolución por habilidad muestran hechos observables: qué se practicó, en qué contextos y cuándo, evitando etiquetas como «dominado» o puntuaciones de inteligencia.
+La variedad se ofrece automáticamente, sin menú de configuración previo. En E4.1 la modalidad y una breve consigna acompañan al enunciado de 13 fichas ya existentes. No cambian los requisitos, el sorteo de E3, la plantilla, los casos ni la versión. Las demás fichas siguen sin etiqueta. No se deduce una modalidad del grado ni del código que quede en el borrador.
+
+**E4.1 · Decisiones y contrastes públicos.** En cada nivel se recuperan tres formas de trabajar. No son pasos obligatorios ni se ofrecen en un orden fijo.
+
+| Nivel | Completar · qué falta | Depurar · qué falla y qué conservar | Resolver · qué construir |
+| --- | --- | --- | --- |
+| Iniciación | T22 · Tras A02.2–3 y A03.1, añadir la segunda foto sin cambiar la primera. | T24 · A05.3 y A05.5: la puerta `004` pierde los ceros, `400` ya se conserva. | T23 · A04.2–3 y A04.5: seguir los asientos libres, no los pasajeros. |
+| Principiante | T29 · B02.5–6: preparar la fila siguiente sin aumentar la primera. | T28 · B01.4–5 y A07.5: desde 8 la boya debe llegar a 10; desde 3 debe seguir llegando a 6. | T30 · B02.4 y B02.6: ordenar la reserva y el canje en cada ronda. |
+| Intermedio | T37 · C01.3 y C01.5: aprovechar lo que entrega cada llamada. | T64 · C04.2–3 y C04.6: una oferta de cero se aplica; sin oferta se mantiene el precio normal. | T69 y T69-visitas · C07.2 o C06.6: un único libro suma una visita, pero no se presta. |
+| Avanzado | T114 · D04.2–3: comparar ambos lados sin incluir el punto examinado. | T49 · D08.2–3 y D08.5: dos parcelas contiguas necesitan 6 metros; en diagonal siguen necesitando 8. | T118 · D12.2–4: formar las parejas permitidas una sola vez y en orden. |
+
+La matriz resume los antecedentes; se exige cada `requires` de la ficha. La [auditoría](../tests/python-pilot-audit.test.ts) exige un fallo visible en toda plantilla y también un acierto visible en las de depuración. Contrasta dos soluciones en 6.345 combinaciones de esos cuatro retos. El juez comprueba el resultado, no si la persona localizó la causa, conservó el código inicial o razonó sin ayuda. Las predicciones y las explicaciones siguen siendo voluntarias.
+
+Las modalidades que necesiten otro evaluador se estudian por separado en E4. En E5, «Volver a intentar» permite retomar un reto anterior o practicar una variante cercana. Los favoritos permiten guardar problemas interesantes. El historial y la evolución por habilidad muestran hechos observables: qué se practicó, en qué contextos y cuándo, evitando etiquetas como «dominado» o puntuaciones de inteligencia.
 
 ### 9.9 Compatibilidad con Itera
 
@@ -1328,7 +1341,8 @@ Registro histórico de la experiencia de práctica y del recorrido. Las cifras s
 | [E2.1 · Primera ampliación](https://github.com/nshh1dev/itera/pull/65) | 50 retos y cuatro variantes. Piston ejecutó 330 casos con cuatro programas por ficha. Se contrastaron 6.520 combinaciones de ficha y entrada en las cuatro parejas. Pendiente la observación con alumnos. | [Cobertura por nivel](#banco-de-entrenamiento) y [selección](../tests/training.test.ts) |
 | [E2.2 · Segunda ampliación](https://github.com/nshh1dev/itera/pull/66) | 80 retos y ocho variantes. Piston ejecutó 536 casos con cuatro programas por ficha. Se contrastaron 10.320 combinaciones nuevas en las cuatro parejas y 1.169 en otros cuatro retos. Pendiente la observación con alumnos. | [Cobertura por nivel](#banco-de-entrenamiento) y [auditoría](../tests/python-pilot-audit.test.ts) |
 | [E2.3 · Tercera ampliación](https://github.com/nshh1dev/itera/pull/67) | 120 retos y doce variantes. Piston ejecutó 794 casos con cuatro programas por ficha. Se contrastaron 12.906 combinaciones nuevas en las cuatro parejas y 24.910 en los otros 34 retos con entrada. Pendiente la observación con alumnos. | [Cobertura por nivel](#banco-de-entrenamiento) y [auditoría](../tests/python-pilot-audit.test.ts) |
-| E3 · Ajuste por práctica reciente | Selección por resultados, transferencia tras consultar la solución y ajuste puntual. Se simularon 12.000 elecciones en dos escenarios y se probó T01 → T83 en navegador. Pendiente contrastar los pesos con alumnos. | [Criterios](#94-dificultad-automática-y-ajuste-puntual) y [simulaciones](../tests/training.test.ts) |
+| [E3 · Ajuste por práctica reciente](https://github.com/nshh1dev/itera/pull/68) | Selección por resultados, transferencia tras consultar la solución y ajuste puntual. Se simularon 12.000 elecciones en dos escenarios y se probó T01 → T83 en navegador. Pendiente contrastar los pesos con alumnos. | [Criterios](#94-dificultad-automática-y-ajuste-puntual) y [simulaciones](../tests/training.test.ts) |
+| E4.1 · Resolver, completar y depurar | 12 retos y una variante con consigna propia. Se conserva el contrato de resultados. Pendiente observar el razonamiento con alumnos. | [Matriz y límites](#98-modalidades-y-seguimiento) y [recorrido](../tests/logic-edition.spec.ts) |
 
 ### Guías de apoyo
 

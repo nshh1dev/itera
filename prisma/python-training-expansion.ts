@@ -59,6 +59,7 @@ const initiation = [
   program({
     id: "T22", title: "Dos fotos del grupo", level: "INITIATION", grade: 2, minutes: 5,
     requires: ["A02.2", "A02.3", "A03.1"], skill: "combinar-mensaje-calculo", family: "representacion", variant: "foto",
+    approach: { mode: "Completar", prompt: "Ya se muestran el título y la primera cantidad. Añade la línea que falta para la segunda foto." },
     objective: "Combinar un dato recibido y un cálculo sin sustituir el dato que se vuelve a consultar.",
     task: "La plantilla lee cuántas personas posan en la primera foto, de 1 a 20. Para la segunda se une quien tomó la primera. Muestra el texto `fotos`, después la cantidad de la primera foto y por último la de la segunda. Usa tres líneas.",
     theory: "Si `puntos` vale 2, `print(puntos + 3)` muestra 5. Volver a consultar `puntos` sigue dando 2.",
@@ -75,6 +76,7 @@ const initiation = [
   program({
     id: "T23", title: "En la parada", level: "INITIATION", grade: 2, minutes: 6,
     requires: ["A04.2", "A04.3", "A04.5"], skill: "actualizar-cantidad", family: "cantidades", variant: "asientos",
+    approach: { mode: "Resolver", prompt: "Las dos líneas muestran la cantidad inicial. Decide qué debe cambiar en cada momento de la parada." },
     objective: "Traducir el movimiento de personas en el cambio contrario de asientos libres.",
     task: "La plantilla lee, en líneas distintas, los asientos libres de un bus, las personas que bajan y las que suben después. Son enteros de 0 a 40 y todos tienen asiento. Muestra los asientos libres justo después de bajar y luego los libres al partir, uno por línea.",
     theory: "Al retirar dos libros de un estante aparecen dos huecos. Contar huecos invierte el sentido de los cambios en la cantidad de libros.",
@@ -91,6 +93,7 @@ const initiation = [
   program({
     id: "T24", title: "El número de la puerta", level: "INITIATION", grade: 2, minutes: 6,
     requires: ["A05.3", "A05.5", "A04.2"], skill: "elegir-lectura", family: "representacion", variant: "puerta",
+    approach: { mode: "Depurar", prompt: "Ejecuta los ejemplos. ¿Por qué falla una puerta y la otra no? Corrige el programa y vuelve a probar ambas." },
     objective: "Leer dos veces una secuencia de cifras con significados diferentes y cambiar el orden del informe.",
     task: "Llegan dos líneas. La primera indica el número de paquetes (0 a 99) y la segunda el código de una puerta, siempre de tres cifras. Llega un paquete más. Muestra primero el código completo y luego la nueva cantidad, en líneas separadas.",
     theory: "Un dorsal como `004` conserva sus ceros cuando se lee como texto. Una distancia que va a aumentar necesita una lectura numérica.",
@@ -169,6 +172,7 @@ const beginner = [
   task({
     id: "T28", title: "El ascenso de la boya", level: "BEGINNER", grade: 1, minutes: 5,
     requires: ["B01.4", "B01.5", "A07.5"], skill: "cubrir-retornos", family: "fronteras", variant: "tope",
+    approach: { mode: "Depurar", prompt: "Ejecuta los ejemplos y localiza el ascenso que falla. Corrígelo sin cambiar el que ya funciona." },
     objective: "Entregar un resultado válido al rebasar un tope o quedar por debajo.",
     task: "Una boya sube 3 metros sin pasar de la marca 10. `data` es su altura inicial en metros, un entero de 0 a 10. Corrige la función para devolver la altura final, incluso si ya estaba en el tope.",
     theory: "El volumen de un altavoz llega hasta 8. Subir dos pasos desde 7 lo deja en 8, aunque solo haya avanzado un paso.",
@@ -185,6 +189,7 @@ const beginner = [
   task({
     id: "T29", title: "Gradas para el coro", level: "BEGINNER", grade: 2, minutes: 7,
     requires: ["B02.5", "B02.6", "A04.2"], skill: "fijar-vueltas", family: "repeticion", variant: "filas-crecientes",
+    approach: { mode: "Completar", prompt: "La plantilla ya suma una fila en cada vuelta. Añade lo que falta para preparar la siguiente." },
     objective: "Coordinar el tamaño de la próxima fila con la cantidad ya acumulada.",
     task: "`data` indica cuántas filas de asientos se montan, de 0 a 20. La primera lleva 4 asientos y cada fila siguiente tiene 2 más que la anterior. Devuelve el total de asientos. Sin filas devuelve 0.",
     theory: "Para preparar cajas de una, dos y tres piezas hay que distinguir el tamaño de la siguiente caja del total ya empaquetado.",
@@ -201,6 +206,7 @@ const beginner = [
   task({
     id: "T30", title: "El canje de semillas", level: "BEGINNER", grade: 2, minutes: 7,
     requires: ["B02.4", "B02.6", "A04.3"], skill: "repetir-cambio", family: "repeticion", variant: "reservar-antes",
+    approach: { mode: "Resolver", prompt: "Partes de la cantidad inicial. Escribe las rondas y decide qué cantidad pasa de una a otra." },
     objective: "Aplicar en cada ronda dos operaciones cuyo orden cambia el resultado.",
     task: "Empiezas con 5 semillas. En cada ronda guardas una en un sobre y cambias cada una de las restantes por dos nuevas. Las del sobre ya no participan. `data` es el número de rondas, de 0 a 8. Devuelve cuántas quedan disponibles para la siguiente ronda.",
     theory: "Una tarjeta que se retira de una pila antes de fotocopiarla tampoco aparece en las copias.",
@@ -331,6 +337,7 @@ function headline(rule: "first" | "last") {
 const intermediate = [
   task({
     id: "T37", title: "Frascos de dos tamaños", level: "INTERMEDIATE", grade: 2, minutes: 8,
+    approach: { mode: "Completar", prompt: "El recorrido ya consulta el importe de cada frasco. Completa el paso que conecta esa respuesta con el total." },
     requires: ["C01.3", "C01.5", "B06.6"], skill: "usar-retorno", family: "funciones", variant: "deposito",
     objective: "Combinar el resultado de una regla por artículo con el total de una compra.",
     task: "`data` es una lista de hasta 20 volúmenes de frascos, enteros de 1 a 1000 ml. Por cada frasco de hasta 500 ml se devuelve 1 moneda y por cada uno mayor se devuelven 3. Devuelve el total, o 0 sin frascos. La función interior ya calcula el importe de un frasco.",
@@ -536,6 +543,7 @@ const advanced = [
   task({
     id: "T49", title: "El borde de la huerta", level: "ADVANCED", grade: 3, minutes: 12,
     requires: ["D08.2", "D08.3", "D08.5"], skill: "enumerar-vecinos", family: "mapas", variant: "perimetro",
+    approach: { mode: "Depurar", prompt: "Ejecuta los ejemplos. Compara los dos planos con dos parcelas y corrige el recuento sin estropear el que ya funciona." },
     objective: "Contar lados expuestos, incluso junto a un hueco interior o fuera del plano.",
     task: "`data` es una cuadrícula rectangular de 1 a 8 filas y de 1 a 8 columnas. Un `1` marca tierra cultivada y un `0` un espacio vacío. Cada lado de una celda cultivada que toca el exterior o un espacio vacío necesita un metro de valla. Devuelve los metros necesarios para toda la huerta. Las esquinas no comparten lado.",
     theory: "Un lado queda definido por una casilla y una dirección. Dos casillas pegadas por un lado tapan una cara de cada una.",

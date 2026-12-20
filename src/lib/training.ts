@@ -6,6 +6,10 @@ type Candidate = {
   id: string; baseId?: string; version: number; family: string; skill: string;
   grade: number; level: Level; requires: string[];
 };
+export type TrainingApproach = {
+  mode: "Resolver" | "Completar" | "Depurar";
+  prompt: string;
+};
 export type Adjustment = "auto" | "easier" | "harder";
 export type Practice = {
   challengeId: string; version: number; outcome?: "passed" | "failed" | "assisted";
