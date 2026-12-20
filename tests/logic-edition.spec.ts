@@ -184,7 +184,10 @@ test("E1 · entrenar, retomar y comprobar sin alterar la ruta ni compartir inten
   expect(await db.practiceContext.count({ where: { userId } })).toBe(0);
 });
 
-for (const [id, next] of [["T36-actual", "Más difícil"], ["T69-visitas", "Otro reto"]]) {
+for (const [id, next] of [
+  ["T36-actual", "Más difícil"], ["T69-visitas", "Otro reto"],
+  ["T84-total", "Más difícil"], ["T86-cierre", "Otro reto"], ["T113-todos", "Otro reto"],
+]) {
   test(`E2 · retomar ${id} conserva su regla, su borrador y sus pruebas`, async ({ page }) => {
     await resumeVariant(page, id, next);
   });

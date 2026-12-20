@@ -17,6 +17,7 @@ import { logicState } from "../prisma/python-logic-state";
 import { logicStrategies } from "../prisma/python-logic-strategies";
 import type { TrainingChallenge } from "../prisma/python-training";
 import { trainingBank } from "../prisma/python-training-expansion";
+import { thirdExpansion, thirdVariants } from "../prisma/python-training-third";
 import { conceptMessages, satisfiesConcept } from "../src/lib/concept-validation";
 import { editorialSchema } from "../src/lib/editorial";
 import { executionSummary } from "../src/lib/execution-feedback";
@@ -1598,6 +1599,26 @@ test("E2 · las dos soluciones de cada pareja respetan sus reglas en dominios pe
     const times = ["c", "d"].flatMap(port => paths.has(port) ? [paths.get(port)!] : []);
     return [times.length ? Math.min(...times) : -1, times.length === 2 ? Math.max(...times) : -1];
   });
+  pair(["T84", "T84-total"], lists(0, 9, 3, 3).map(row => row.join("\n")), input => {
+    const [north, middle, south] = input.split("\n").map(Number);
+    const total = north + middle + south;
+    return [`${total - south}\n${total - north}`, String(total)];
+  });
+  pair(["T86", "T86-cierre"], sequences([0, 1, 5], 6), audio => {
+    const take = audio.filter((_, i) => !audio.slice(0, i).includes(0));
+    return [take.filter(Boolean), take];
+  });
+  pair(["T106", "T106-solas"], sequences(["a", "b", "c"], 6).map(row => row.join("")), text => {
+    const letters = [...text];
+    const starts = letters.flatMap((c, i) => c !== text[i-1] ? [i] : []);
+    const sounds = (echo: boolean) => starts.filter(i => (text[i] === text[i+1]) === echo).map(i => text[i]).join("");
+    return [sounds(true), sounds(false)];
+  });
+  pair(["T113", "T113-todos"], sequences([0, 1, 9], 7).filter(row => row.length >= 3), ratings => {
+    const totals = ratings.slice(2).map((x, i) => ratings[i] + ratings[i+1] + x);
+    const best = totals.flatMap((n, i) => totals.every(other => n >= other) ? [i] : []);
+    return [best[0], best];
+  });
   checkSolutions(checks);
   t.diagnostic(`${checks.reduce((n, item) => n + item.tests.length, 0)} combinaciones de ficha y entrada`);
 });
@@ -1631,6 +1652,104 @@ test("E2.2 · ambas soluciones cubren todas las entradas de las cámaras, el tra
   }
   visit(0, "");
   verify("T79", [...counts.keys()], n => counts[n]);
+  checkSolutions(checks);
+  t.diagnostic(`${checks.reduce((n, item) => n + item.tests.length, 0)} combinaciones de ficha y entrada`);
+});
+
+test("E2.3 · contrastar las demás fichas con entrada frente a cálculos independientes", t => {
+  const checks: TrainingChallenge[] = [];
+  function verify<T extends Json>(id: string, inputs: T[], answer: (input: T) => Json) {
+    const entry = thirdExpansion.find(item => item.id === id);
+    assert.ok(entry, id);
+    checks.push({ ...entry, tests: inputs.map(input => ({ input, expected: answer(input), visible: false })) });
+  }
+  const sum = (row: number[]) => row.reduce((a, b) => a + b, 0);
+  const range = (size: number) => Array.from({ length: size }, (_, i) => i);
+  const marks = sequences([0, 1, 2, 5], 4);
+  verify("T83", lists(0, 2, 3, 3).map(row => row.map(i => ["01", "A B", "Mar"][i]).join("\n")), text =>
+    text.split("\n").slice(0, 2).reverse().join("\n"));
+  verify("T85", range(21), n => ["roja", "azul"][n % 2]);
+  verify("T87", marks, row => row.filter(n => n >= 2).slice(0, 3));
+  verify("T88", marks, row => row.flatMap((n, i) => Array(n).fill(i + 1)));
+  verify("T89", range(31), n => range(n + 1).filter(i => i % 3 === 0 || i === n));
+  verify("T90", marks, row => {
+    const totals = row.map((_, i) => sum(row.slice(0, i + 1)));
+    return range(Math.floor(sum(row) / 6)).map(i => totals.findIndex(n => n >= 6 * (i + 1)) + 1);
+  });
+  verify("T91", marks, row => row.slice(1).map((n, i) => n - row[i]));
+  verify("T92", lists(0, 1, 0, 8), row => (row.join("").match(/1+/g) ?? []).map(run => run.length));
+  verify("T93", marks, row => row.filter(Boolean).filter((_, i) => i % 2 === 0));
+  verify("T94", marks, row => row.map((_, i) => row.slice(0, i + 1).filter(Boolean).at(-1) ?? 1));
+  verify("T95", marks, row => row.join("").split("0").slice(0, -1).map(box => sum([...box].map(Number))));
+  verify("T96", marks, row => row.slice(row.lastIndexOf(0) + 1));
+  verify("T97", range(10), n => [2*n, n < 3 ? 2*n : 6]);
+  verify("T98", lists(0, 9, 2, 2), row => [sum(row.map(n => Math.min(6, n))), Math.min(6, sum(row))]);
+  verify("T99", sequences([0, 1, 2, 5, 6, 9]), row => [sum(row.filter(n => n >= 2 && n <= 5)), row.filter(n => n < 2 || n > 5)]);
+  verify("T100", lists(1, 6, 0, 4), row => {
+    const visit = (rooms: number[], time = 6): number => {
+      if (!rooms.length) return 0;
+      const [first, ...rest] = rooms;
+      return first > time ? visit(rest, time) : 1 + visit(rest, time - first);
+    };
+    return ["vuelta", "igual", "ida"][1 + Math.sign(visit(row) - visit([...row].reverse()))];
+  });
+  verify("T101", sequences([1, 4, 5, 6, 9]), row => row.flatMap((n, i) => n === 5 ? [i] : []));
+  verify("T102", marks, row => row.slice(0, 1 + row.findIndex((_, i) => sum(row.slice(0, i + 1)) === 5)));
+  verify("T103", sequences([0, 2, 3, 6, 7, 8]), row => [2, 7].map(n => row.filter(x => x === n).length));
+  const texts = sequences(["a", "b", "-"], 5).map(row => row.join(""));
+  verify("T104", texts, text => text.match(/[ab]+/g)?.join("-") ?? "");
+  verify("T105", texts, text => text.match(/[ab](?=-|$)/g)?.join("") ?? "");
+  verify("T107", texts, text => text.replace(/[ab]+/g, word => [...word].reverse().join("")));
+  verify("T108", texts, text => text.split("-").map(word => [...new Set(word)].join("")).join(""));
+  verify("T109", marks, row => [row, row.map((x, i) => i === row.indexOf(0) ? 1 : x)]);
+  verify("T110", lists(0, 5, 4, 4).map(([a, b, c, d]) => ({ ocupadas: [a, b], lote: [c, d] })), ({ ocupadas, lote }) => {
+    const next = ocupadas.map((x, i) => x + lote[i]);
+    return [ocupadas, Math.max(...next) <= 5 ? next : ocupadas];
+  });
+  verify("T111", sequences([-1, 0, 1, 2], 5), row => {
+    // El borrador se compone del último guardado y las escrituras desde la última restauración.
+    const saved: number[] = [], pending: number[] = [];
+    for (const x of row) {
+      if (x === 0) saved.push(...pending);
+      if (x <= 0) pending.length = 0;
+      else pending.push(x);
+    }
+    return [saved, saved.concat(pending)];
+  });
+  verify("T112", lists(0, 9, 2, 2).flatMap(mesas => range(5).map(n => ({ mesas, grupo: n + 1 }))), ({ mesas, grupo }) =>
+    [mesas, mesas.map((n, i) => i === mesas.indexOf(Math.min(...mesas)) ? n + grupo : n)]);
+  verify("T114", sequences([-2, 0, 1, 2], 4), row =>
+    row.flatMap((_, i) => sum(row.slice(0, i)) === sum(row.slice(i + 1)) ? [i] : []));
+  verify("T115", lists(1, 4, 0, 4), row =>
+    [1, 2, 3, 4].flatMap(turn => row.flatMap((n, i) => n === turn ? [i] : [])));
+  verify("T116", sequences([-1, 0, 1, 2], 5), row => {
+    const versions: number[][] = [[]];
+    let i = 0;
+    for (const x of row) {
+      if (x > 0) versions.splice(i + 1, versions.length, [...versions[i], x]);
+      i = Math.max(0, Math.min(versions.length - 1, i + (x === 0 ? -1 : 1)));
+    }
+    return versions[i];
+  });
+  verify("T117", sequences([1, 2, 9], 4), row => row.concat(row.map((_, i) => -sum(row.slice(i))).reverse()));
+  verify("T118", lists(0, 1, 0, 10), row =>
+    row.flatMap((a, i) => row.flatMap((b, j) => a && b && j-i > 1 ? [[i, j]] : [])));
+  // Prefijos que admiten al menos una continuación válida, sin calcular cotas.
+  const teams = lists(0, 1, 3, 12);
+  const possible = new Set<string>();
+  for (const team of teams.filter(row => sum(row) === 3)) {
+    for (let i = 1; i <= team.length; i++) possible.add(`${team.length}:${team.slice(0, i).join("")}`);
+  }
+  verify("T119", teams, row => row.findIndex((_, i) => !possible.has(`${row.length}:${row.slice(0, i+1).join("")}`)));
+  verify("T120", lists(1, 6, 0, 4), row => {
+    const sizes = range(2 ** row.length).map(mask => row.filter((_, i) => mask & (1 << i)))
+      .filter(selected => sum(selected) === 6).map(selected => selected.length);
+    const best = Math.min(...sizes);
+    return sizes.length ? [best, sizes.filter(n => n === best).length] : [-1, 0];
+  });
+  const paired = new Set(thirdVariants.map(item => item.baseId));
+  assert.deepEqual(checks.map(item => item.id), thirdExpansion
+    .filter(item => !paired.has(item.id) && item.tests.some(test => test.input !== "")).map(item => item.id));
   checkSolutions(checks);
   t.diagnostic(`${checks.reduce((n, item) => n + item.tests.length, 0)} combinaciones de ficha y entrada`);
 });
