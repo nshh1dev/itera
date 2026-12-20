@@ -26,12 +26,12 @@ decidir qué cambiar en tu próximo intento.
 
 | Ruta | Qué vas a practicar |
 | --- | --- |
-| **Desde cero** | Guardar valores en variables, leer datos y escribir tus primeras funciones. |
-| **Construye tus bases** | Tomar decisiones, recorrer listas y combinar funciones en un gestor de gastos. |
-| **Conecta las ideas** | Organizar un programa en varios archivos, buscar datos y construir una agenda. |
-| **Ve un paso más allá** | Recorrer árboles y grafos, comparar algoritmos y elegir una estrategia para resolver un problema. |
+| **Desde cero** | Leer datos, calcular y tomar decisiones para organizar una sala de lectura. |
+| **Construye tus bases** | Combinar funciones, bucles y listas para controlar un ascensor. |
+| **Conecta las ideas** | Coordinar datos, funciones y archivos para gestionar una ludoteca. |
+| **Ve un paso más allá** | Comparar estrategias y recorrer grafos para planificar un rescate. |
 
-El [recorrido de Python](docs/recorrido-python.md) incluye **224 pasos** en cuatro rutas.
+El [recorrido de Python](docs/recorrido-python.md) de las instalaciones nuevas incluye **295 actividades en 49 módulos**. La cuarta ruta es opcional.
 
 ## Cómo probar Itera
 

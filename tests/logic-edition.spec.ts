@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { hashPassword } from "better-auth/crypto";
 import { test, expect, type Page } from "@playwright/test";
@@ -48,6 +49,10 @@ test("L7 · actualizar con una pestaña abierta conserva el trabajo y separa las
 
   expect(await prepareLogicEdition(db)).toBe(295);
   expect(await prepareLogicEdition(db)).toBe(0);
+  // El comando de una instalación limpia no debe retirar la edición anterior.
+  const attemptDefault = spawnSync(process.execPath, ["--conditions=react-server", "--import", "tsx", "scripts/python-catalog.ts", "--apply"], { encoding: "utf8", timeout: 30000 });
+  expect(attemptDefault.status).toBe(1);
+  expect(attemptDefault.stderr).toContain("--logic --apply");
   const { checked } = await logicSnapshot(db);
   expect(await db.exercise.count({ where: { published: true } })).toBe(224);
   // Un cambio de identidad después de la validación debe impedir todo el intercambio.
@@ -115,10 +120,28 @@ test.describe("Fase 10 · continuar o repasar", () => {
   test.beforeAll(async () => {
     // También se puede ejecutar este bloque solo en la base vacía del ensayo.
     if (await db.exercise.count() === 0) {
-      await prepareLogicEdition(db);
+      const seed = spawnSync(process.execPath, ["--import", "tsx", "prisma/seed.ts"], { encoding: "utf8", timeout: 30000 });
+      expect(seed.status, seed.stderr).toBe(0);
+      expect(await db.exercise.count()).toBe(295);
+      expect(await db.exercise.count({ where: { published: true } })).toBe(0);
       await activateLogicEdition(db, (await logicSnapshot(db)).checked);
     }
     expect(await db.exercise.count({ where: { published: true } })).toBe(295);
+  });
+
+  test("L8 · la portada y una cuenta recién registrada empiezan en el primer reto de lógica", async ({ page }) => {
+    const first = `/ejercicios/${logicSources[0].slug}`;
+    await page.goto("/");
+    const start = page.getByRole("link", { name: "Empezar a aprender", exact: true }).first();
+    await expect(start).toHaveAttribute("href", `${first}?lenguaje=python&ruta=desde-cero`);
+    await start.click();
+    await expect(page.getByRole("heading", { name: logicSources[0].content.title, exact: true }).first()).toBeVisible();
+    const email = `inicio-${randomUUID()}@example.test`;
+    const signup = await postAuth(page.request, "/api/auth/sign-up/email", { name: "Inicio", email, password: randomUUID() });
+    expect(signup.ok()).toBe(true);
+    await page.goto("/inicio");
+    await expect(page.locator(`a[href^="${first}?"]`).first()).toBeVisible();
+    expect(await db.progress.count({ where: { user: { email } } })).toBe(0);
   });
 
   test("el aprobado salta un resuelto y el repaso temporal devuelve al borrador de ruta", async ({ page }) => {

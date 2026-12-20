@@ -1,36 +1,27 @@
 # Recorrido específico de Python
 
-Las instalaciones nuevas publican 224 pasos de Python (32/74/82/36). Las 176 identidades anteriores conservan su progreso. Las 48 nuevas tienen identificadores propios. Los datos históricos de otros lenguajes se conservan sin ofrecerlos en la práctica.
+Las instalaciones nuevas usan `logica-python-v1`: 295 actividades, 49 módulos y cuatro rutas. No hace falta instalar primero las 224 actividades de la edición anterior.
 
-- La secuencia vive en `src/lib/python-curriculum.ts`; el contenido en
-  `prisma/python-content.ts`, `prisma/python-lessons.ts` y `prisma/python-help.ts`.
-- La activación crea las rutas que falten y conserva las existentes. Se usa la última versión publicada que contenga Python.
-- La proyección se activa solo cuando el catálogo publicado contiene
-  `python-constante`. Preparar borradores no cambia la experiencia; la activación
-  es atómica y conserva datos de estudiantes y contenido personalizado.
-- Rutas, módulos, navegación, reanudación, recomendaciones y denominadores usan
-  la misma proyección. Las categorías visibles se proyectan sin escribir
-  `Exercise.category`.
-- Se conservan versiones, variantes, borradores, envíos y progreso. Las versiones
-  exclusivas no se guardan desde el formulario de tres lenguajes.
-- Las soluciones siguen privadas; el espacio de trabajo solo recibe casos
-  visibles. Las reglas conceptuales se limitan a doce prácticas guiadas sin
-  entrada, incluida la multiplicación con una equivalencia constante.
-- [Auditoría de lógica](auditoria-logica-python.md): criterios de revisión, casos
-  de contraste y fichas de los 224 ejercicios, de Iniciación a Avanzado.
-- La [revisión de la progresión](progresion-python.md) recorre los 57 módulos,
-  sus requisitos de entrada y las decisiones que conviene practicar sin pistas.
-- La revisión editorial y las mediciones históricas están en el historial de Git,
-  no en documentos duplicados.
+| Ruta | Actividades | Módulos | Proyecto |
+| --- | ---: | ---: | --- |
+| Desde cero | 55 | 11 | Sala de lectura |
+| Construye tus bases | 68 | 12 | Ascensor |
+| Conecta las ideas | 72 | 12 | Ludoteca |
+| Ve un paso más allá (opcional) | 100 | 14 | Expedición de rescate |
+
+El [orden de los módulos](../src/lib/python-logic-curriculum.ts) y el [manifiesto de la edición](../prisma/python-logic-edition.ts) determinan el recorrido. No se incluyen muestras de entrenamiento. Las rutas, la navegación y el progreso usan la edición publicada, no los borradores.
 
 ## Preparación y activación
 
-Sin opciones, `npm run content:python` valida las fuentes sin conectarse a la base.
-`npm run content:python -- --prepare` crea o reutiliza borradores. `--apply`
-requiere Piston con Python, valida las referencias y plantillas y publica el lote
-de forma atómica; un fallo conserva la publicación anterior. Ningún código de
-estudiantes se ejecuta en el host.
+1. `npm run content:python` comprueba las fuentes sin conectarse a PostgreSQL.
+2. En una base nueva, `npm run setup` o `npm run docker:prepare` aplica las migraciones y prepara los borradores. Repetir `npm run content:python -- --prepare` reutiliza los que coinciden. No publica ni reinicia datos.
+3. `npm run content:python -- --apply` prepara lo que falte, valida las referencias y plantillas con Piston y vuelve a comprobar la instantánea bajo bloqueo antes de publicar en una transacción. Un fallo conserva la publicación anterior. En Docker se ejecuta dentro del contenedor; consulta la [instalación paso a paso](local-setup.md).
+4. Con una cuenta nueva, comprueba que la portada y el Inicio conducen a A01.1 y que las cuatro rutas tienen los recuentos de la tabla.
 
-En Docker, seguir [docker.md](docker.md#publicar-revisiones-python): respaldar,
-ejecutar `--prepare` y `--apply` dentro del contenedor. No usar `content:replace`,
-seed ni reset para esta ampliación.
+## Instalaciones anteriores
+
+Las bases nativa y Docker son independientes. Los dos modos de Docker comparten datos. Antes de cambiar una instalación, identifica el destino y comprueba el [respaldo](data-and-git.md#respaldos) y la recuperación. Ningún comando de catálogo borra cuentas ni reinicia la base.
+
+- Si las 224 actividades están publicadas, `--apply` puede preparar borradores, pero no retira la edición existente. Para **archivar** el recorrido anterior tras confirmar el cambio, usa `npm run content:python -- --logic --apply`. Las actividades nuevas empiezan pendientes. Se conservan las versiones, el contenido personalizado y el historial de cada cuenta. Una edición parcial o modificada impide el cambio.
+- Para una instalación sin contenido histórico, utiliza una base nueva. No uses `content:replace` ni borres volúmenes para cambiar de edición.
+- `--legacy` selecciona explícitamente las fuentes históricas para reproducir la [auditoría de 224 ejercicios](auditoria-logica-python.md) y la [revisión de sus 57 módulos](progresion-python.md). No es un mecanismo de reversión.

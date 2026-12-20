@@ -36,10 +36,7 @@ borrado permanente en la configuración ni en el panel.
 
 ## Crear diez perfiles de prueba
 
-Requiere PostgreSQL preparado y el currículo actual publicado con sus cuatro rutas
-de Python. No publica ni sustituye ejercicios y no se ejecuta desde setup,
-el seed editorial, el arranque o el build. Si falta el catálogo, aborta sin crear
-cuentas: prepara Piston y sigue `content:python -- --apply` según `curriculum.md`.
+Estos perfiles dependen de las rutas del catálogo histórico. No son compatibles con la edición de lógica de 295 actividades. El comando no publica ni sustituye ejercicios y no se ejecuta desde setup, el seed editorial, el arranque o el build. Si falta el catálogo esperado, aborta sin crear cuentas.
 
 En PowerShell, desde la raíz:
 

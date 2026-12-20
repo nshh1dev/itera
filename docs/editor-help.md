@@ -41,7 +41,7 @@ Las fuentes de fundamentos y proyectos generan explicaciones específicas por le
 
 `tests/practice-clarity.test.ts` revisa las 176 actividades y los 36 bloques del
 [currículo compartido histórico](curriculum.md). La práctica actual ofrece
-[224 actividades de Python en 57 módulos](recorrido-python.md). Las pruebas
+[295 actividades de Python en 49 módulos](recorrido-python.md). Las pruebas
 automáticas cubren aspectos concretos del contenido. La claridad pedagógica
 requiere también la [validación con principiantes](beginner-validation.md).
 

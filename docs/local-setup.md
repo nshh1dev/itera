@@ -34,7 +34,7 @@ Abre **http://127.0.0.1:3000**. La primera activación puede tardar varios minut
 descarga la imagen de Piston, prepara sus runtimes y valida referencias y plantillas
 antes de publicar. Sin Piston no se publica el catálogo nuevo.
 
-La activación publica los 224 pasos de Python en cuatro rutas. Si ya tenías una instalación, sigue la [guía de actualización](recorrido-python.md).
+La activación publica 295 actividades de Python en 49 módulos y cuatro rutas. Si ya tenías una instalación, sigue la [guía de actualización](recorrido-python.md).
 
 `npm run docker:configure` crea `.local/docker.env` con secretos aleatorios; no usa ni
 modifica el `.env` del modo nativo. Respalda ese archivo de forma privada: contiene la
@@ -61,11 +61,13 @@ Los detalles propios de un equipo concreto, si existen, se guardan en
 
 ### Actualizar el catálogo
 
+Para una instalación que ya usa la edición de lógica, respalda los datos antes de ejecutar:
+
 ```sh
 node scripts/docker.mjs exec -T app npm run content:python -- --apply
 ```
 
-Respalda los datos antes de actualizar. El [recorrido de Python](recorrido-python.md) conserva los identificadores, intentos y borradores. Si hay revisiones locales incompatibles, la operación se detiene sin sobrescribirlas.
+Si todavía usas las 224 actividades, el comando no las retira. Consulta la [transición desde el catálogo anterior](recorrido-python.md#instalaciones-anteriores). Si hay revisiones locales incompatibles, la operación se detiene sin sobrescribirlas.
 
 ## Modo nativo
 
@@ -120,7 +122,7 @@ Con Piston preparado:
 npm run content:python -- --apply
 ```
 
-La validación publica las 224 actividades de Python. Si falla, se conserva la publicación anterior.
+En una instalación nueva se publican solo las 295 actividades de lógica. Si falla la validación, no se cambia lo publicado.
 
 ### Inicios siguientes y cierre
 
@@ -153,11 +155,11 @@ sin mostrar credenciales. Si necesitas investigar PostgreSQL, consulta
 | `npm run build` / `npm start` | Build y ejecución de producción local. |
 | `npm run db:start` / `npm run db:stop` | Controlar el clúster privado. |
 | `npm run db:migrate` / `npm run db:seed` | Migraciones y catálogo en borrador. |
-| `npm run db:seed:users -- --apply` | Crear perfiles ficticios sin sobrescribir cuentas. |
+| `npm run db:seed:users -- --apply` | Perfiles ficticios para el catálogo histórico; no usar en la edición de lógica. |
 | `npm run db:studio` | Inspección local mediante Prisma Studio. |
 | `npm run content:python` | Validar las fuentes de Python; `-- --apply` valida en Piston y activa. |
-| `npm run content:revisions` | Validar fuentes de Python. Con `-- --apply` prepara borradores sin publicar. |
-| `npm run content:paths` / `npm run content:metadata` | Actualizar navegación o metadatos de forma explícita. |
+| `npm run content:revisions` | Compatibilidad con las revisiones históricas. No usar para preparar la edición de lógica. |
+| `npm run content:paths` / `npm run content:metadata` | Navegación y metadatos del catálogo histórico. |
 | `npm run content:audit` | Auditar el catálogo y sus reglas conceptuales. |
 | `npm run doctor` | Estado de dependencias locales. |
 | `npm run lint` / `npm run typecheck` | Calidad estática. |

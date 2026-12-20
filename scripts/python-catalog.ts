@@ -14,9 +14,9 @@ import type { Json } from "../src/lib/types";
 
 async function main() {
   const args = process.argv.slice(2);
-  const logic = args[0] === "--logic";
-  if (logic) args.shift();
-  if (args.length > 1 || args.some(arg => !["--prepare", "--apply"].includes(arg))) throw new Error("Uso: npm run content:python -- [--logic] [--prepare | --apply]");
+  const editionFlag = args[0] === "--logic" || args[0] === "--legacy" ? args.shift() : undefined;
+  const logic = editionFlag !== "--legacy";
+  if (args.length > 1 || args.some(arg => !["--prepare", "--apply"].includes(arg))) throw new Error("Uso: npm run content:python -- [--logic | --legacy] [--prepare | --apply]");
   if (logic) {
     inspectPythonTransition(logicRelease, logicSources, []);
     console.log(`${logicRelease.id}: ${logicSources.length} actividades en ${logicRelease.modules.length} módulos.`);
@@ -32,6 +32,9 @@ async function main() {
     console.log(`${created} borradores creados.`);
     if (!runtime) return;
     const edition = logic ? await logicSnapshot(db) : { snapshot: await pythonSnapshot(db) };
+    if ("checked" in edition && edition.checked.legacy?.published && editionFlag !== "--logic") {
+      throw new Error("El recorrido anterior sigue publicado. Para archivarlo, revisa el respaldo y usa --logic --apply explícitamente.");
+    }
     for (const entry of edition.snapshot) {
       const version = entry.version;
       const variant = version.variants[0];

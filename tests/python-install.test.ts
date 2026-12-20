@@ -142,7 +142,24 @@ test("una edición publicada local no se sobrescribe y una revisión cambiada no
   assert.deepEqual(clean.rows(), modified);
 });
 
-test("una instalación vacía publica 224 ejercicios solo de Python y cuatro rutas sin duplicarlas", async () => {
+test("L8: una base nueva solo recibe las 295 actividades de lógica en el orden de las cuatro rutas", async () => {
+  const { db, rows, paths } = memoryDatabase();
+  rows().length = 0;
+  assert.equal(await prepareLogicEdition(db), 295);
+  assert.equal(await prepareLogicEdition(db), 0);
+  assert.equal(paths.size, 0);
+  assert.ok(rows().every(row => !row.published && !row.versions[0].published));
+  const { checked } = await logicSnapshot(db);
+  assert.equal(checked.legacy, null);
+  await activateLogicEdition(db, checked);
+  assert.equal(await prepareLogicEdition(db), 0);
+  assert.equal(rows().length, 295);
+  assert.ok(rows().every(row => row.published && row.versions[0].published));
+  assert.deepEqual([...paths.values()].map(ids => ids.length), [55, 68, 72, 100]);
+  assert.deepEqual([...paths.values()].flat(), checked.target.map(item => item.id));
+});
+
+test("el instalador histórico publica 224 ejercicios solo de Python y cuatro rutas sin duplicarlas", async () => {
   const memory = memoryDatabase();
   memory.rows().length = 0;
   assert.equal(await preparePythonCatalog(memory.db), 224);

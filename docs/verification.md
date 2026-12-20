@@ -47,6 +47,21 @@ datos, activar catálogos ni ejecutar las sondas optativas de seguridad.
 | `npm run test:runner:security` | Sondas optativas con `ITERA_RUNNER_SECURITY=1`. |
 | `npm run test:backup:real` | Restauración optativa con `ITERA_BACKUP_RESTORE=1`. |
 
+### Edición de lógica
+
+Las suites generales de navegador aún contienen referencias al catálogo anterior. Para comprobar una instalación limpia usa una base **temporal** nueva `itera_l7_*` en `127.0.0.1:55434`. Con `DATABASE_URL` apuntando exclusivamente a ella y Piston real activo, ejecuta desde la raíz:
+
+```sh
+npm run db:migrate
+npm run db:seed
+npm run content:python -- --apply
+npx playwright test -c tests/playwright.logic.config.ts --grep "Fase 10"
+```
+
+La activación valida las 295 referencias y plantillas. El navegador comprueba la portada, una cuenta nueva, el repaso y el cierre de las rutas. Para ensayar la transición con archivo usa otra base temporal vacía con las migraciones aplicadas y el filtro `--grep "L7"`. No reutilices estas bases para datos personales.
+
+### Selección y medición
+
 Con `-- --list` se pueden enumerar los casos de aceptación o rendimiento sin
 arrancar el servidor ni ejecutar las pruebas. Para repetir la medición con
 servicios autorizados, usar `npm run test:performance -- --repeat-each=20`.
