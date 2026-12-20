@@ -1571,6 +1571,66 @@ test("E2 · las dos soluciones de cada pareja respetan sus reglas en dominios pe
     }
     return [leaves, branches];
   });
+  pair(["T51", "T51-relevo"], Array.from({ length: 24 }, (_, h) => String(h)), hour => [
+    (Number(hour) + 2) % 24 < 8 ? "True" : "False",
+    ["6", "22"].includes(hour) ? "True" : "False",
+  ]);
+  pair(["T55", "T55-ultima"], sequences([-5, 0, 2, 3, 5], 4), moves => {
+    const awarded = moves.map((_, i) => moves.slice(0, i + 1).reduce((n, x) => n + x, 0) >= 5);
+    return [awarded.indexOf(true), awarded.lastIndexOf(true)];
+  });
+  const visits = ["a", "A"].flatMap(sala => [0, 1, 3].map(libros => ({ sala, libros })));
+  pair(["T69", "T69-visitas"], sequences(visits), rows => {
+    const loans: Record<string, number> = {}, deliveries: Record<string, number> = {};
+    for (const room of new Set(rows.map(row => row.sala))) {
+      const amounts = rows.filter(row => row.sala === room).map(row => row.libros);
+      deliveries[room] = amounts.filter(Boolean).length;
+      loans[room] = amounts.reduce((sum, n) => sum + n, 0) - deliveries[room];
+    }
+    return [loans, deliveries];
+  });
+  // Cada subconjunto de los doce enlaces dirigidos, con los caminos simples como referencia.
+  const { names, distances } = stationNetworks();
+  const edges = names.flatMap(a => names.filter(b => b !== a).map(b => a + b));
+  const networks = Array.from({ length: 2 ** edges.length }, (_, mask) => edges.filter((_, i) => mask & (1 << i)));
+  pair(["T77", "T77-ambas"], networks, edges => {
+    const paths = distances(edges, "a", true);
+    const times = ["c", "d"].flatMap(port => paths.has(port) ? [paths.get(port)!] : []);
+    return [times.length ? Math.min(...times) : -1, times.length === 2 ? Math.max(...times) : -1];
+  });
+  checkSolutions(checks);
+  t.diagnostic(`${checks.reduce((n, item) => n + item.tests.length, 0)} combinaciones de ficha y entrada`);
+});
+
+test("E2.2 · ambas soluciones cubren todas las entradas de las cámaras, el traslado, el vale y los saltos", t => {
+  const checks: TrainingChallenge[] = [];
+  function verify<T extends Json>(id: string, inputs: T[], answer: (input: T) => Json) {
+    const entry = trainingBank.find(item => item.id === id);
+    assert.ok(entry, id);
+    checks.push({ ...entry, tests: inputs.map(input => ({ input, expected: answer(input), visible: false })) });
+  }
+  verify("T52", ["lista", "apagada"].flatMap(a => ["lista", "apagada"].map(b => `${a}\n${b}`)),
+    input => input.includes("lista") ? "False" : "True");
+  verify("T53", lists(0, 8, 3, 3).map(row => row.join("\n")), input => {
+    const [top, bottom, boxes] = input.split("\n").map(Number);
+    const moved = boxes <= Math.min(top, 8 - bottom) ? boxes : 0;
+    return `${top - moved}\n${bottom + moved}`;
+  });
+  verify("T54", lists(0, 20, 2, 2).filter(([, price]) => price > 0).map(row => row.join("\n")), input => {
+    const [balance, price] = input.split("\n").map(Number);
+    const change = balance - price + (price < 8 ? 0 : 3);
+    return String(change < 0 ? balance : change);
+  });
+  // Enumerar secuencias completas sin usar la tabla de estados de la solución.
+  const counts = Array<number>(16).fill(0);
+  function visit(position: number, steps: string) {
+    if (position >= counts.length || steps.includes("22")) return;
+    counts[position]++;
+    visit(position + 1, steps + "1");
+    visit(position + 2, steps + "2");
+  }
+  visit(0, "");
+  verify("T79", [...counts.keys()], n => counts[n]);
   checkSolutions(checks);
   t.diagnostic(`${checks.reduce((n, item) => n + item.tests.length, 0)} combinaciones de ficha y entrada`);
 });
