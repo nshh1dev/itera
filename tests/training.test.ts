@@ -8,7 +8,11 @@ import { secondExpansion } from "../prisma/python-training-second";
 import { thirdExpansion } from "../prisma/python-training-third";
 import { logicSlug, logicSlugs } from "../src/lib/python-logic-curriculum";
 import { levels } from "../src/lib/types";
-import { chooseChallenge, eligibleChallenges } from "../src/lib/training";
+import { chooseChallenge, eligibleChallenges, type Practice } from "../src/lib/training";
+
+function visit(challengeId: string, outcome?: Practice["outcome"]): Practice {
+  return { challengeId, version: 1, outcome };
+}
 
 const all = logicSlugs.map(slug => ({ slug, solved: true }));
 
@@ -64,22 +68,22 @@ test("E2 · la selección respeta los pasos omitidos incluso al pedir más dific
   assert.deepEqual(after("A07.2", "A07.5", "A08.4").map(item => item.id), ["T26"]);
   const current = after("B10.5", "B06.5");
   assert.deepEqual(current.map(item => item.id), ["T36-actual"]);
-  assert.equal(chooseChallenge(current, ["T36-actual"], "harder"), null);
+  assert.equal(chooseChallenge(current, [visit("T36-actual")], "harder"), null);
   const both = after("B10.5", "B06.5", "B10.7");
-  assert.equal(chooseChallenge(both, ["T36-actual"], "harder")?.id, "T36");
-  assert.equal(chooseChallenge(both, ["T36"], "easier")?.id, "T36-actual");
+  assert.equal(chooseChallenge(both, [visit("T36-actual")], "harder")?.id, "T36");
+  assert.equal(chooseChallenge(both, [visit("T36")], "easier")?.id, "T36-actual");
   assert.deepEqual(after("A07.1", "A10.2").map(item => item.id), ["T51-relevo"]);
   assert.deepEqual(after("B05.5", "B09.4", "A07.5").map(item => item.id), ["T55"]);
   assert.deepEqual(after("C04.5", "C06.6", "B06.5").map(item => item.id), ["T69-visitas"]);
   assert.deepEqual(after("C04.5", "C07.2", "C06.3", "B06.6").map(item => item.id), ["T69"]);
   const ports = after("D09.6", "D10.2", "D10.3", "D10.5");
   assert.deepEqual(ports.map(item => item.id), ["T77", "T77-ambas"]);
-  assert.equal(chooseChallenge(ports, ["T77"], "auto")?.id, "T77-ambas");
+  assert.equal(chooseChallenge(ports, [visit("T77")], "auto")?.id, "T77-ambas");
   assert.deepEqual(after("A01.1", "A01.2", "A01.3").map(item => item.id), ["T21", "T81"]);
   assert.deepEqual(after("A03.1", "A03.4").map(item => item.id), ["T84-total"]);
   const recording = after("B07.2", "B08.4", "B09.4", "A07.1");
   assert.deepEqual(recording.map(item => item.id), ["T86-cierre"]);
-  assert.equal(chooseChallenge(recording, ["T86-cierre"], "harder"), null);
+  assert.equal(chooseChallenge(recording, [visit("T86-cierre")], "harder"), null);
   assert.deepEqual(after("C03.3", "C03.6", "B10.2", "B10.5").map(item => item.id), ["T106", "T106-solas"]);
   assert.deepEqual(after("D04.5", "B09.5", "B07.4").map(item => item.id), ["T113-todos"]);
   assert.deepEqual(after("D04.5", "B09.6", "B04.1").map(item => item.id), ["T113"]);
@@ -88,14 +92,88 @@ test("E2 · la selección respeta los pasos omitidos incluso al pedir más dific
 test("E1 · la elección termina sin candidatos y distingue ajuste puntual, variedad y repaso", () => {
   const [first, second, third] = trainingPilot;
   assert.equal(chooseChallenge([], [], "auto"), null);
-  assert.equal(chooseChallenge([first], [first.id], "easier"), null);
-  assert.equal(chooseChallenge([first], [first.id], "auto"), first);
-  assert.equal(chooseChallenge([first, second], [first.id], "harder"), second);
-  assert.equal(chooseChallenge([first, second], [second.id], "easier"), first);
-  assert.equal(chooseChallenge([first, second, third], [first.id, second.id], "auto"), third);
-  assert.equal(chooseChallenge([first, second, third], [third.id, first.id], "auto"), second);
-  const family = [first, { ...first, id: "otra" }, second];
+  assert.equal(chooseChallenge([first], [visit(first.id)], "easier"), null);
+  assert.equal(chooseChallenge([first], [visit(first.id)], "auto"), first);
+  assert.equal(chooseChallenge([first, second], [visit(first.id)], "harder"), second);
+  assert.equal(chooseChallenge([first, second], [visit(second.id)], "easier"), first);
+  assert.equal(chooseChallenge([first, second, third], [visit(first.id), visit(second.id)], "auto"), third);
+  assert.equal(chooseChallenge([first, second, third], [visit(third.id), visit(first.id)], "auto"), second);
+  const family = [first, { ...first, id: "otra" }, { ...second, grade: first.grade }];
   assert.equal(chooseChallenge(family, [], "auto", () => 0.5)?.id, second.id);
   const boundary = trainingPilot.slice(3, 6);
-  assert.equal(chooseChallenge(boundary, ["T05", "T04"], "auto")?.id, "T06");
+  // E3 no salta de grado 3 a 1 por cambiar de ruta. T04 es el único vecino.
+  assert.equal(chooseChallenge(boundary, [visit("T05"), visit("T04")], "auto")?.id, "T04");
+});
+
+function bank(...ids: string[]) {
+  return ids.map(id => trainingBank.find(item => item.id === id)!);
+}
+
+test("E3 · redistribuye los pesos solo entre finalidades posibles y con un puente real", () => {
+  const options = bank("T26", "T24", "T03", "T51", "T51-relevo", "T23", "T04", "T05");
+  // T04 recupera A08.4 de T26 y A05.5 de T24. T05 solo coincide con T26.
+  const wins = [visit("T26", "passed"), visit("T24", "passed")];
+  const mistakes = [visit("T03", "failed"), visit("T51", "failed")];
+  function counts(history: Practice[]) {
+    const totals: Record<string, number> = {};
+    for (let i = 0; i < 6000; i++) {
+      const id = chooseChallenge(options, history, "auto", () => (i + 0.5) / 6000)!.id;
+      totals[id] = (totals[id] ?? 0) + 1;
+    }
+    return totals;
+  }
+  assert.deepEqual(counts([...wins, ...mistakes]), { "T51-relevo": 2400, T23: 1800, T04: 1200, T05: 600 });
+  assert.deepEqual(counts([...wins, visit("T03")]), { T23: 3000, T04: 2000, T05: 1000 });
+});
+
+test("E3 · una sola oportunidad, una ayuda o una versión retirada no acreditan dos aciertos", () => {
+  const options = bank("T26", "T26-salida", "T24", "T23", "T04");
+  const pass = visit("T26", "passed");
+  for (const previous of [pass, visit("T26-salida", "passed"), visit("T24"), visit("T24", "assisted"),
+    { ...visit("T24", "passed"), version: 2 }, visit("retirado", "passed")]) {
+    assert.equal(chooseChallenge(options, [pass, previous], "auto", () => 0.99)?.grade, 2);
+  }
+  assert.equal(chooseChallenge(options, [], "auto", () => 0.99)?.grade, 2);
+  assert.equal(chooseChallenge(options, [pass], "harder")?.id, "T04");
+});
+
+test("E3 · refuerza solo fallos independientes y recientes en la misma decisión aislada", () => {
+  const options = bank("T03", "T51", "T51-relevo", "T23", "T04", "T54");
+  const fail = visit("T03", "failed");
+  const another = visit("T51", "failed");
+  const pick = (...history: Practice[]) => chooseChallenge(options, history, "auto", () => 0)?.id;
+  assert.equal(pick(fail, another), "T51-relevo");
+  assert.equal(pick(fail, fail), "T23");
+  assert.equal(pick(fail, visit("T51", "assisted")), "T23");
+  assert.equal(pick(fail, visit("T51-relevo", "passed"), another), "T23");
+  assert.equal(pick(another, visit("T51-relevo", "failed")), "T23");
+  // T04 y T54 comparten habilidad, pero ambos combinan decisiones.
+  const compound = bank("T04", "T54", "T05");
+  assert.equal(chooseChallenge(compound, [visit("T04", "failed"), visit("T54", "failed")], "auto", () => 0)?.id, "T05");
+});
+
+test("E3 · el apoyo baja un solo grado y no confunde una incidencia con un segundo fallo", () => {
+  const options = bank("T92", "T96", "T36-actual", "T88");
+  const history = [visit("T92"), visit("T96", "failed")];
+  assert.equal(chooseChallenge(options, [...history, visit("T36-actual")], "auto", () => 0)?.id, "T88");
+  const support = chooseChallenge(options, [...history, visit("T36-actual", "failed")], "auto", () => 0);
+  assert.equal(support?.grade, 2);
+  assert.equal(support?.skill, "reiniciar-racha");
+});
+
+test("E3 · agotado el grado superior, recupera otra idea en vez de repetir en bucle", () => {
+  const options = bank("T17", "T19", "T16", "T45");
+  for (const result of ["passed", "failed", "assisted", undefined] as const) {
+    assert.equal(chooseChallenge(options, [visit("T17", result), visit("T19")], "auto")?.id, "T16");
+  }
+});
+
+test("E3 · tras consultar la solución propone transferencia, salvo ajuste manual", () => {
+  const options = bank("T01", "T21", "T83", "T02", "T05");
+  const history = [visit("T01", "assisted")];
+  assert.equal(chooseChallenge(options, history, "auto")?.id, "T83");
+  assert.equal(chooseChallenge(options, history, "harder")?.id, "T02");
+  assert.equal(chooseChallenge(options, [visit("T01")], "auto")?.id, "T21");
+  assert.equal(chooseChallenge(bank("T01", "T05"), history, "harder"), null);
+  assert.equal(chooseChallenge(bank("T01", "T05"), history, "auto")?.id, "T01");
 });

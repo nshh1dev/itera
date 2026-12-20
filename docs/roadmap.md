@@ -4,7 +4,7 @@
 
 **Itera enseña lógica de programación.** Las cuatro rutas usan Python para resolver problemas paso a paso. Con «Un reto más» se puede seguir practicando lo aprendido durante el recorrido y después de terminarlo.
 
-**Siguiente entrega · E3.** El [banco de entrenamiento](#banco-de-entrenamiento) reúne 120 retos y doce variantes. Ajustar la [elección del siguiente reto](#94-dificultad-automática-y-ajuste-puntual) según la práctica reciente, respetando los requisitos y el ajuste manual.
+**Siguiente entrega · E4.** Revisar las [formas de razonar](#98-modalidades-y-seguimiento) del banco e introducir modalidades en lotes pequeños. Empezar por las que admiten una comprobación fiable.
 
 **Guía de lectura**
 
@@ -19,7 +19,6 @@ Las filas indican el orden de trabajo. Los números identifican mejoras del tall
 
 | Fase | Entrega pendiente | Qué debe poder comprobarse al cerrarla |
 | --- | --- | --- |
-| E3 | **Ajuste por práctica reciente.** Afinar la elección del siguiente reto según resultados útiles y variedad. | Refuerzo, consolidación, combinación y desafío respetan los requisitos. La adaptación es gradual y no convierte una pista o una incidencia en un descenso de nivel. |
 | E4 | **Formas de razonar.** Introducir modalidades en lotes pequeños según su evaluación. | Resolver, completar, depurar y, cuando exista una comprobación válida, predecir y buscar contraejemplos. Explicar los límites al comparar soluciones o descomponer problemas. |
 | E5 | **Continuidad a largo plazo.** Integrar historial, reintentos, favoritos y resumen por habilidades. | Una persona puede terminar las cuatro rutas, volver cuando quiera y seguir practicando. Las estadísticas de entrenamiento se distinguen de los porcentajes de ruta y no certifican dominio. |
 
@@ -1091,9 +1090,13 @@ La dificultad se mide por las decisiones que hacen falta y el apoyo disponible, 
 
 **Ajuste manual.** Intentar subir o bajar un grado respecto del reto mostrado, dentro de la misma habilidad si es posible. Si no existe una opción en ese grado, ofrecer una alternativa compatible y decir qué cambia. No modificar el nivel declarado, el diagnóstico, la ruta recomendada ni una preferencia permanente. El siguiente «Otro reto» vuelve a la selección automática.
 
-**Adaptación posterior, E3.** Usar resultados de comprobaciones completas de instancias distintas. Tras aciertos en contextos diferentes, probar una combinación ligeramente más exigente. Si hay dificultades repetidas en retos distintos con la misma decisión, proponer una variante más aislada y con apoyo. Un fallo aislado, el tiempo transcurrido, un salto, una pista, consultar una solución o un error de infraestructura nunca justifican por sí solos bajar el nivel. Si se consultó la solución, ofrecer luego una transferencia para obtener mejor evidencia. Una respuesta incorrecta en un reto compuesto no identifica por sí misma qué habilidad falló.
+**Adaptación por práctica reciente, E3.** El [selector](../src/lib/training.ts) parte del menor grado disponible. Después considera las últimas 16 instancias de la cuenta y edición, siempre que sigan siendo compatibles y con la misma versión. Evita los tres contextos recientes cuando hay alternativas dentro de la finalidad elegida. Sortea primero la familia y después la ficha. El grado editorial, no el orden de las rutas, limita el cambio a un paso. Si se agota un grado, puede recuperar una idea del anterior antes de repetir. Si no hay otro reto cercano, ofrece repaso.
 
-Como hipótesis de diseño para E3, probar esta mezcla entre candidatos elegibles. Son pesos de selección que se deberán contrastar, no porcentajes de rendimiento de una persona:
+Cada contexto (base y variantes) aporta como máximo un resultado. Solo cuentan comprobaciones completas. Corregir un fallo en la misma instancia cuenta como acierto. Los ejemplos, saltos, pistas e incidencias no son fallos. Si se abrió la solución antes de acertar, se busca otra aplicación de la misma habilidad y grado sin contar un acierto autónomo. Las sesiones previas a la [migración de E3](../prisma/migrations/20261220140000_training_solution/migration.sql) sirven para rotar, no para inferir resultados sin ayuda.
+
+Dos fallos en contextos distintos de grado 1 o 2 permiten reforzar la misma habilidad, preferiblemente con más apoyo. Un acierto posterior interrumpe esa serie. Los fallos en los grados 3 y 4 no identifican una decisión concreta. Dos aciertos en contextos distintos del grado actual permiten probar el siguiente. Para combinar en grado 3 se buscan dos antecedentes distintos recuperados entre ambas prácticas.
+
+Los pesos de selección son una hipótesis de diseño, no porcentajes de rendimiento de una persona:
 
 | Finalidad | Peso inicial | Condición |
 | --- | ---: | --- |
@@ -1324,7 +1327,8 @@ Registro histórico de la experiencia de práctica y del recorrido. Las cifras s
 | [E1 · Un reto más](https://github.com/nshh1dev/itera/pull/64) | Piloto de 20 retos independientes, selección según la práctica, ajuste puntual, reanudación y comprobación. 117 casos y 468 ejecuciones con Piston. Pendiente observar la experiencia con alumnos. | [Banco y revisión](#banco-de-entrenamiento) y [pruebas](verification.md#edición-de-lógica) |
 | [E2.1 · Primera ampliación](https://github.com/nshh1dev/itera/pull/65) | 50 retos y cuatro variantes. Piston ejecutó 330 casos con cuatro programas por ficha. Se contrastaron 6.520 combinaciones de ficha y entrada en las cuatro parejas. Pendiente la observación con alumnos. | [Cobertura por nivel](#banco-de-entrenamiento) y [selección](../tests/training.test.ts) |
 | [E2.2 · Segunda ampliación](https://github.com/nshh1dev/itera/pull/66) | 80 retos y ocho variantes. Piston ejecutó 536 casos con cuatro programas por ficha. Se contrastaron 10.320 combinaciones nuevas en las cuatro parejas y 1.169 en otros cuatro retos. Pendiente la observación con alumnos. | [Cobertura por nivel](#banco-de-entrenamiento) y [auditoría](../tests/python-pilot-audit.test.ts) |
-| E2.3 · Tercera ampliación | 120 retos y doce variantes. Piston ejecutó 794 casos con cuatro programas por ficha. Se contrastaron 12.906 combinaciones nuevas en las cuatro parejas y 24.910 en los otros 34 retos con entrada. Pendiente la observación con alumnos. | [Cobertura por nivel](#banco-de-entrenamiento) y [auditoría](../tests/python-pilot-audit.test.ts) |
+| [E2.3 · Tercera ampliación](https://github.com/nshh1dev/itera/pull/67) | 120 retos y doce variantes. Piston ejecutó 794 casos con cuatro programas por ficha. Se contrastaron 12.906 combinaciones nuevas en las cuatro parejas y 24.910 en los otros 34 retos con entrada. Pendiente la observación con alumnos. | [Cobertura por nivel](#banco-de-entrenamiento) y [auditoría](../tests/python-pilot-audit.test.ts) |
+| E3 · Ajuste por práctica reciente | Selección por resultados, transferencia tras consultar la solución y ajuste puntual. Se simularon 12.000 elecciones en dos escenarios y se probó T01 → T83 en navegador. Pendiente contrastar los pesos con alumnos. | [Criterios](#94-dificultad-automática-y-ajuste-puntual) y [simulaciones](../tests/training.test.ts) |
 
 ### Guías de apoyo
 
