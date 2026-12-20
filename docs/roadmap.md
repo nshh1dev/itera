@@ -1,10 +1,10 @@
 # Itera · Plan de lógica de programación y práctica continua
 
-**Plan unificado · 19 de diciembre de 2026 · Revisión 20**
+**Plan unificado · 19 de diciembre de 2026 · Revisión 21**
 
 **Itera enseña lógica de programación.** Las cuatro rutas usan Python para resolver problemas paso a paso. Con «Un reto más» se podrá seguir practicando lo aprendido durante el recorrido y después de terminarlo.
 
-**Siguiente entrega · L6. Ve un paso más allá.** Tras el [cierre de Conecta las ideas](#l54--archivos-y-cierre-de-conecta-las-ideas), empezar la ruta opcional contando a mano cuántos datos se revisan al buscar una repetición (D01). Comparar volver a buscar con recordar lo visto en C05. El [ensayo de transición](#ensayo-l2-con-datos-ficticios) mantiene vigente el [recorrido publicado de 224 actividades y 57 módulos](recorrido-python.md).
+**Siguiente entrega · L6.2. Ve un paso más allá.** Retomar la [comparación de trabajo](#l61--trabajo-orden-y-búsqueda) al sumar tramos que comparten datos. Después, decidir qué petición atender primero y qué queda pendiente al resolver un problema más pequeño (D04–D06). El [ensayo de transición](#ensayo-l2-con-datos-ficticios) mantiene vigente el [recorrido publicado de 224 actividades y 57 módulos](recorrido-python.md).
 
 **Guía de lectura**
 
@@ -19,7 +19,10 @@ Las filas indican el orden de trabajo. Los números identifican mejoras del tall
 
 | Fase | Entrega pendiente | Qué debe poder comprobarse al cerrarla |
 | --- | --- | --- |
-| L6 | **Ve un paso más allá.** Estrategias opcionales y expedición de rescate. | Para cada estrategia hay un problema pequeño, una alternativa comprensible y un contraejemplo. Ningún reto de esta ruta se supone practicado por haber completado C. |
+| L6.2 | **Ve un paso más allá · D04–D06.** Tramos, turnos y problemas menores. | Reutilizar una suma, distinguir llegada de última acción y explicar qué cambia al reducir un problema. |
+| L6.3 | **Ve un paso más allá · D07–D09.** Jerarquías, cuadrículas y conexiones. | Delimitar vecinos, evitar visitas repetidas y distinguir conexiones con dirección. |
+| L6.4 | **Ve un paso más allá · D10–D12.** Caminos, decisiones locales y exploración. | Distinguir llegar de minimizar pasos, refutar una elección local y deshacer una decisión antes de probar otra. |
+| L6.5 | **Ve un paso más allá · D13–D14.** Subproblemas repetidos y expedición de rescate. | Distinguir alcance, distancia y número de rutas. Revisar en los 14 bloques el problema pequeño, la alternativa y el contraejemplo de cada estrategia. |
 | L7 | **Integración.** Revisar el conjunto completo, requisitos, instalación, activación, cobertura y archivo en pruebas. | Instalación limpia y actualización simulada coherentes. Sin referencias activas al lote retirado, mezcla de ediciones ni exposición de datos privados. Revisar simulaciones de selección para alumnos con recorridos distintos. |
 | 10 | **Continuar o repasar.** Validar con el nuevo orden antes de publicarlo en la instalación del usuario. | Al terminar un ejercicio o módulo, el siguiente pendiente se distingue del repaso. Volver del repaso conserva el borrador. Los cierres de C y D tienen una salida útil aunque el entrenamiento aún no esté disponible. Repetir las comprobaciones de 8–9. |
 | L8 | **Activación solicitada.** Confirmar instalación, respaldo, recuperación y validación íntegra en Piston. | Publicar la edición completa y comprobar recuentos, [archivo](#10-sustitución-y-archivo-sin-pérdida-de-trabajo), aislamiento y continuidad. La activación es independiente de la escritura de las fuentes y de las fases E. |
@@ -609,6 +612,42 @@ Las [18 fichas de C10–C12](../prisma/python-logic-projects.ts) mantienen `solv
 
 **Límites.** La [auditoría de secuencias](../tests/python-pilot-audit.test.ts) recorre todas las entradas de hasta cuatro órdenes para C12.3 y las reglas aisladas de C12.4–6. La [auditoría de proyectos](../tests/python-logic-projects-audit.test.ts) ejecuta los archivos completos en los casos de cada ficha. C11.5–6 y C12.5–6 comprueban el retorno, el archivo final y `solve([])` en otro proceso del mismo caso. Cada caso empieza de nuevo. El juez no acredita cómo se distribuyó el código, si se releyó el archivo en C11.4 ni la cobertura de las pruebas propias. Falta observar la progresión con principiantes.
 
+### L6.1 · Trabajo, orden y búsqueda
+
+Las [21 fichas de D01–D03](../prisma/python-logic-strategies.ts) abren la ruta opcional con `solve(data)`, identificadores locales, familias en versión 1 y tiempos estimados. El primer contraste recupera la búsqueda de B09. Después, al volver a C05, se pregunta cuánto se revisa y cuánto se guarda. Las fichas de grado 4 piden elegir bajo una restricción de espacio o cambiar el criterio de búsqueda.
+
+| Paso | Decisión y apoyo | Contraste a mano | Recuperación o límite |
+| --- | --- | --- | --- |
+| D01.1 | Reparar el momento de contar una revisión. | `[1, 2, 2]` y `[1, 3]` requieren dos revisiones aunque solo una búsqueda acierte. | Separar cantidad e índice de B09.3. |
+| D01.2 | En dos recorridos preparados, elegir qué parejas cuentan. | Dos pulseras con el dos y dos entradas con el dos dan cuatro parejas. Con una sola pulsera del dos quedan dos. | El recorrido interior vuelve a empezar. |
+| D01.3 | Construir todas las visitas en orden. | Con `[1, 2]` y `[3, 1]`, el uno visita al tres y al uno antes de pasar al dos. | Invertir los recorridos cambia la segunda pareja. |
+| D01.4 | Contar hasta el primer par repetido. | `[1, 2, 1]` requiere dos comparaciones y `[1, 2, 2]` requiere tres. | Una repetición en la misma posición puede costar distinto. |
+| D01.5 | Separar las consultas de las marcas que se guardan. | `[1, 2, 1]` hace tres consultas y guarda dos marcas. Con cuatro distintas hay cuatro de cada. | Recuperar C05.2. La marca repetida también se consulta. |
+| D01.6 | Elegir según puntos y páginas disponibles. | Para tres distintas hay empate a tres. Con cuatro se pasa de seis comparaciones a cuatro consultas si caben cuatro páginas. | Con tres páginas la libreta queda descartada. Los puntos son un modelo explícito. |
+| D01.7 | Resolver cada petición desde el principio. | Pedir `[1, 2, 1]` con permisos `[1, 3]` cuesta `[1, 2, 1]`. | También sirve recordar la primera posición de cada permiso. |
+| D02.1 | Detectar el primer descenso con el recorrido preparado. | En `[1, 1, 3, 2]` sirven las tres primeras alturas. En `[2, 1, 2, 3]` solo la primera. | Un empate conserva el orden. |
+| D02.2 | Localizar un hueco detrás de los iguales. | Para añadir dos en `[1, 2, 2, 3]` quedan tres personas delante. | Hacer visible el desempate antes de construir la fila. |
+| D02.3 | Incorporar una altura una sola vez. | En `[1, 3, 3]` entra un dos antes del primer tres. En la fila vacía queda solo el dos. | Se entrega una señal para recordar si sigue pendiente. |
+| D02.4 | Conservar la parte ordenada tras cada inserción. | Al llegar tres, uno y dos quedan `[1, 2, 3]`. Con otro uno quedan cuatro personas. | Recuperar el retorno de C01.3, con la inserción preparada. |
+| D02.5 | Elegir la primera fila con los vacíos resueltos. | Ante dos doses sale a. Si b empieza por uno, sale b. | Mirar solo los primeros funciona porque cada fila está ordenada. |
+| D02.6 | Completar la mezcla cuando se agota una fila. | Con `[1, 3]` y `[2]` queda el tres tras salir el dos. | Conservar los índices preparados. Ordenar todos los números juntos también sirve. |
+| D02.7 | Devolver el origen de los avisos sin recorrido preparado. | Al mismo minuto, dos avisos de a y uno de b exigen `a, a, b`. | Los minutos solos ocultarían un cambio de prioridad. |
+| D03.1 | Contar los extremos incluidos. | De dos a dos queda una posición. De tres a dos no queda ninguna. | Recuperar B08.2 y practicar la parada. |
+| D03.2 | Localizar el centro de un tramo que ya no empieza en cero. | Tanto de dos a cuatro como de dos a cinco se mira el tres. | Se introduce la división entera y se elige el central izquierdo. |
+| D03.3 | Corregir un único descarte. | Al buscar tres en `[1, 2, 4, 5]`, mirar el dos deja los índices dos y tres. | En `[3, 2, 4, 5]` ese descarte perdería la respuesta. |
+| D03.4 | Reconstruir las consultas hasta agotar el tramo. | En la fila ordenada, para tres se visitan `[1, 2]` y para cinco `[1, 2, 3]`. | La plantilla registra índices. Invertir el lado elegido cambia el rastro. |
+| D03.5 | Encontrar la etiqueta exacta sin plantilla de búsqueda. | En esa fila, uno está en el índice cero, cinco en el tres y tres está ausente. | Una lectura desde el principio acierta antes al buscar uno. |
+| D03.6 | Conservar un acierto mientras se busca otro anterior. | En `[1, 2, 2, 2, 4]` se acierta en el índice dos pero también en el uno. | Reparar la solución exacta de D03.5 al admitir empates. |
+| D03.7 | Elegir la primera sala suficiente. | En `[1, 2, 4, 5]` el grupo de tres cabe en el índice dos aunque no haya una sala de tres plazas. | Recuperar la admisión completa de A11.3. Sin orden falla el mismo descarte. |
+
+| Decisión | Explicación y apoyo | Construcción propia | Recuperación |
+| --- | --- | --- | --- |
+| Contar el trabajo y elegir qué guardar | D01.1–2 y D01.4–5 aíslan revisiones, comparaciones y consultas. | D01.3, D01.6–7 | D04 retomará el coste de revisar los datos al pedir varias sumas. |
+| Aprovechar una parte ya ordenada | D02.1–2 localizan el tramo y el hueco. D02.5–6 separan elegir y avanzar. | D02.3–4 y D02.7 | D03 usa el orden para descartar. D11 lo retomará al comparar elecciones locales. |
+| Conservar candidatos | D03.1–4 separan límites, centro, descarte y recorrido. | D03.5 recupera la búsqueda exacta; D03.6 conserva el mejor índice. | D03.7 cambia igualdad por capacidad suficiente. |
+
+**Repaso y límites.** Completar A–C deja D fuera de los repasos. De estas fichas, 19 son aptas tras resolver cada una y sus requisitos. Se reservan para la ruta las primeras prácticas de recorridos anidados y división entera (D01.2 y D03.2). Al variar el orden hay que recalcular visitas y costes; en D02 y D03 se conserva la ordenación exigida. La [auditoría](../tests/python-pilot-audit.test.ts) comprueba los dominios pequeños completos. El juez compara las respuestas, incluidos los índices cuando se piden. La técnica empleada, el tiempo real, el consumo de memoria y la justificación del descarte requieren otra evidencia. Sigue pendiente la observación con principiantes.
+
 ## 6. Ejemplos de progresión
 
 ### 6.1 Cómo se corrige el salto de la cuenta atrás
@@ -1015,6 +1054,7 @@ Registro histórico de la experiencia de práctica y del recorrido. Las cifras s
 | [L5.2 · Conecta las ideas: C04–C06](https://github.com/nshh1dev/itera/pull/51) | 18 funciones, 65 ejemplos y 50 casos ocultos. Se contrastaron ambas soluciones en 29.445 combinaciones de ficha y entrada. Piston ejecutó los 115 casos con cuatro programas por ficha. Pasaron 12 pruebas del adaptador y 17 recorridos del taller existente, seis con Piston. Sin activación ni observación con principiantes. | [Matriz de fichas, presencia y conteos](#l52--fichas-presencia-y-conteos) y [auditoría](../tests/python-pilot-audit.test.ts) |
 | [L5.3 · Conecta las ideas: C07–C09](https://github.com/nshh1dev/itera/pull/52) | 18 funciones, 59 ejemplos y 45 casos ocultos. Ambas soluciones se contrastaron en 42.676 combinaciones de ficha y entrada. Piston ejecutó 104 casos con cuatro programas por ficha y 54 comprobaciones adicionales de conservación en C08. Pasaron 12 pruebas del adaptador y 20 recorridos del taller existente, nueve con Piston. Sin activación ni observación con principiantes. | [Matriz de subtotales, copias y estados](#l53--subtotales-copias-y-estados) y [auditoría](../tests/python-pilot-audit.test.ts) |
 | [L5.4 · Conecta las ideas: C10–C12](https://github.com/nshh1dev/itera/pull/53) | 18 fichas, 61 ejemplos y 48 casos ocultos. Ambas soluciones se contrastaron en 12.046 combinaciones de ficha y secuencia de C12. En los 12 bloques de C, Piston ejecutó los 458 casos con cuatro programas por ficha, incluidas 108 reaperturas. Pasaron 12 pruebas del adaptador y 27 recorridos del taller existente, 16 con Piston. Sin activación ni observación con principiantes. | [Matriz de archivos y ludoteca](#l54--archivos-y-cierre-de-conecta-las-ideas) y [auditoría de proyectos](../tests/python-logic-projects-audit.test.ts) |
+| [L6.1 · Ve un paso más allá: D01–D03](https://github.com/nshh1dev/itera/pull/54) | 21 fichas, 78 ejemplos y 55 casos ocultos. Ambas soluciones se contrastaron en las 21.208 combinaciones de ficha y entrada. Piston ejecutó los 133 casos con cuatro programas por ficha. Pasaron 12 pruebas del adaptador y 20 recorridos del taller existente, nueve con Piston. Sin activación ni observación con principiantes. | [Matriz de trabajo, orden y búsqueda](#l61--trabajo-orden-y-búsqueda) y [auditoría](../tests/python-pilot-audit.test.ts) |
 
 ### Guías de apoyo
 

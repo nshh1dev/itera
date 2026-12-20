@@ -14,6 +14,7 @@ import { logicRecords } from "../prisma/python-logic-records";
 import { logicRepetition, solve } from "../prisma/python-logic-repetition";
 import { logicSequences } from "../prisma/python-logic-sequences";
 import { logicState } from "../prisma/python-logic-state";
+import { logicStrategies } from "../prisma/python-logic-strategies";
 import { conceptMessages, satisfiesConcept } from "../src/lib/concept-validation";
 import { editorialSchema } from "../src/lib/editorial";
 import { executionSummary } from "../src/lib/execution-feedback";
@@ -21,7 +22,7 @@ import type { Json } from "../src/lib/types";
 import { pythonConceptParser } from "../src/server/execution/concept-parsers";
 import { judge, judgeProgram } from "../src/server/execution/judge";
 
-const route = [...logicPilot, ...logicCalculations, ...logicDecisions, ...logicReadingRoom, ...logicRepetition, ...logicLists, ...logicSequences, ...logicState, ...logicFunctions, ...logicRecords, ...logicCoordination, ...logicProjects];
+const route = [...logicPilot, ...logicCalculations, ...logicDecisions, ...logicReadingRoom, ...logicRepetition, ...logicLists, ...logicSequences, ...logicState, ...logicFunctions, ...logicRecords, ...logicCoordination, ...logicProjects, ...logicStrategies];
 type Exercise = (typeof route)[number];
 const entries = [...route, ...pilotSamples];
 
@@ -33,7 +34,7 @@ test("Las fichas cumplen su contrato de programa o función y solo recuperan dec
     // Proyección solo para validar, sin asignar identidades de publicación.
     editorialSchema.parse({
       ...entry, slug: slug(entry.id), category: "Fundamentos",
-      level: entry.id.startsWith("C") ? "INTERMEDIATE" : "runtimeMode" in entry ? "BEGINNER" : "INITIATION",
+      level: entry.id.startsWith("D") ? "ADVANCED" : entry.id.startsWith("C") ? "INTERMEDIATE" : "runtimeMode" in entry ? "BEGINNER" : "INITIATION",
       runtimeMode: "runtimeMode" in entry ? entry.runtimeMode : "PROGRAM",
       description: entry.objective, statement: `${entry.task}\n\nAntes de resolver:\n${entry.theory}`,
       practiceGoals: [entry.exitQuestion], prerequisites: entry.requires.map(id => previous.get(id)),
@@ -50,7 +51,7 @@ test("Las fichas cumplen su contrato de programa o función y solo recuperan dec
   );
   assert.deepEqual([...previous.keys()], [
     ...steps("A", [3, 3, 4, 5, 5, 6, 6, 6, 5, 7, 5]), ...steps("B", [5, 6, 6, 6, 5, 6, 6, 5, 7, 7, 5, 4]),
-    ...steps("C", [6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6]),
+    ...steps("C", [6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6]), ...steps("D", [7, 7, 7]),
   ]);
   assert.equal(new Set(entries.map(entry => entry.id)).size, entries.length);
 });
@@ -84,7 +85,9 @@ test("Saltar una práctica excluye solo los repasos que la necesitan", () => {
     .filter(entry => entry.trainable && completed.includes(entry.id) && entry.requires.every(id => completed.includes(id)))
     .map(entry => entry.id);
   const order = route.map(entry => entry.id);
-  assert.deepEqual(reviewAfter(order), order.filter(id => !["A01.1", "A05.1", "A11.4", "B01.1", "B04.1", "B07.1", "B12.3", "C01.2", "C03.1", "C04.1", "C08.1", "C10.2", "C11.2", "C12.5", "C12.6"].includes(id)));
+  assert.deepEqual(reviewAfter(order), order.filter(id => !["A01.1", "A05.1", "A11.4", "B01.1", "B04.1", "B07.1", "B12.3", "C01.2", "C03.1", "C04.1", "C08.1", "C10.2", "C11.2", "C12.5", "C12.6", "D01.2", "D03.2"].includes(id)));
+  const throughC = order.filter(id => !id.startsWith("D"));
+  assert.deepEqual(reviewAfter(throughC), reviewAfter(order).filter(id => !id.startsWith("D")));
   assert.ok(reviewAfter(order.filter(id => id !== "A11.4")).includes("A11.5"), "La carga no exige los tres avisos de la sala");
   for (const [missing, blocked, available] of [
     ["A04.4", "A04.5", "A04.3"], ["A05.2", "A05.4", "A04.5"],
@@ -128,6 +131,16 @@ test("Saltar una práctica excluye solo los repasos que la necesitan", () => {
     ["C11.4", "C11.5", "C11.3"], ["C11.5", "C11.6", "C11.4"],
     ["C09.3", "C12.1", "C11.6"], ["C12.1", "C12.2", "C11.6"],
     ["C12.2", "C12.3", "C12.1"], ["C12.3", "C12.4", "C12.2"],
+    ["B09.3", "D01.1", "C12.4"], ["D01.2", "D01.3", "D01.1"],
+    ["C05.2", "D01.4", "D01.3"], ["D01.4", "D01.5", "D01.3"],
+    ["D01.5", "D01.6", "D01.4"], ["D01.3", "D01.7", "D02.1"],
+    ["D01.1", "D02.1", "C12.4"], ["D02.1", "D02.2", "D01.7"],
+    ["D02.2", "D02.3", "D02.5"], ["D02.3", "D02.4", "D02.5"],
+    ["B04.5", "D02.5", "D02.4"], ["D02.5", "D02.6", "D02.4"],
+    ["D02.6", "D02.7", "D02.5"], ["D02.1", "D03.1", "D01.6"],
+    ["D03.2", "D03.3", "D03.1"], ["D03.3", "D03.4", "D03.1"],
+    ["D03.4", "D03.5", "D03.3"], ["D03.5", "D03.6", "D03.4"],
+    ["D03.6", "D03.7", "D03.5"],
   ]) {
     const reviews = reviewAfter(order.filter(id => id !== missing));
     assert.ok(!reviews.includes(blocked), `${blocked} sin ${missing}`);
@@ -887,6 +900,114 @@ test("C12: el turno en memoria y las reglas aisladas conservan los demás juegos
     count += domain.length;
   }
   t.diagnostic(`${count} combinaciones de ficha y secuencia`);
+});
+
+test("D01–D03: ambas estrategias respetan el trabajo pedido, los empates y los descartes en todo el dominio", t => {
+  const covered = new Set<string>();
+  let count = 0;
+  function check<T extends Json>(id: string, inputs: T[], expected: (data: T) => Json) {
+    const entry = logicStrategies.find(e => e.id === id)!;
+    const tests = inputs.map(input => ({ input, expected: expected(input), visible: false }));
+    for (const item of entry.tests) {
+      const match = tests.find(c => isDeepStrictEqual(c.input, item.input));
+      assert.ok(match && isDeepStrictEqual(match.expected, item.expected), id);
+    }
+    for (let i = 0; i < tests.length; i += 1500) checkSolutions([{ ...entry, tests: tests.slice(i, i + 1500) }]);
+    covered.add(id);
+    count += tests.length;
+  }
+
+  const marks = lists(1, 4, 0, 4);
+  const groups = lists(1, 3, 0, 3);
+  const pairs = groups.flatMap(a => groups.map(b => ({ a, b })));
+  const cost = (row: number[], value: number) => row.includes(value) ? row.indexOf(value) + 1 : row.length;
+  const repeat = (row: number[]) => row.findIndex((x, i) => row.indexOf(x) < i);
+  const distinct = (row: number[]) => new Set(row).size === row.length;
+  const comparisons = (n: number) => n < 2 ? 0 : n * (n - 1) / 2;
+  check("D01.1", marks, row => cost(row, 2));
+  check("D01.2", pairs, ({ a, b }) => [1, 2, 3].reduce((n, x) =>
+    n + a.filter(y => y === x).length * b.filter(y => y === x).length, 0));
+  check("D01.3", pairs, ({ a, b }) => a.flatMap(x => b.map(y => [x, y])));
+  check("D01.4", marks, row => {
+    // Antes de la primera repetición se ha revisado cada pareja de posiciones una vez.
+    const i = repeat(row);
+    return i < 0 ? comparisons(row.length) : comparisons(i) + row.indexOf(row[i]) + 1;
+  });
+  check("D01.5", marks, row => {
+    const i = repeat(row);
+    return i < 0 ? [row.length, row.length] : [i + 1, i];
+  });
+  const plans = marks.filter(distinct).flatMap(marcas => [0, 1, 2, 3, 4].map(espacio => ({ marcas, espacio })));
+  check("D01.6", plans, ({ marcas, espacio }) =>
+    marcas.length <= espacio && comparisons(marcas.length) > marcas.length ? "libreta" : "lista");
+  check("D01.7", pairs, ({ a, b }) => a.map(x => cost(b, x)));
+
+  const sorted = (row: number[]) => row.every((x, i) => !i || x >= row[i - 1]);
+  const heights = lists(1, 3, 0, 5);
+  const arrivals = heights.filter(sorted).flatMap(fila => [1, 2, 3].map(nueva => ({ fila, nueva })));
+  const ordered = pairs.filter(({ a, b }) => sorted(a) && sorted(b));
+  // Al ordenar de forma estable, los avisos de a ya preceden a los de b en los empates.
+  const timeline = ({ a, b }: { a: number[]; b: number[] }) =>
+    [...a.map(value => ({ value, source: "a" })), ...b.map(value => ({ value, source: "b" }))]
+      .sort((x, y) => x.value - y.value);
+  check("D02.1", heights, row => {
+    const end = row.findIndex((x, i) => i > 0 && x < row[i - 1]);
+    return end < 0 ? row.length : end;
+  });
+  check("D02.2", arrivals, ({ fila, nueva }) => fila.filter(x => x <= nueva).length);
+  check("D02.3", arrivals, ({ fila, nueva }) => [...fila, nueva].sort((x, y) => x - y));
+  check("D02.4", heights, row => [...row].sort((x, y) => x - y));
+  check("D02.5", ordered, input => timeline(input)[0]?.source ?? "fin");
+  check("D02.6", ordered, input => timeline(input).map(x => x.value));
+  check("D02.7", ordered, input => timeline(input).map(x => x.source));
+
+  const indices = [0, 1, 2, 3, 4, 5, 6];
+  const intervals = indices.flatMap(inicio => indices.map(fin => ({ inicio, fin })));
+  const span = ({ inicio, fin }: { inicio: number; fin: number }) => indices.filter(i => i >= inicio && i <= fin);
+  const center = (positions: number[]) => positions[Math.ceil(positions.length / 2) - 1] ?? -1;
+  check("D03.1", intervals, input => span(input).length);
+  check("D03.2", intervals, input => center(span(input)));
+  const queries = lists(1, 5, 0, 6).filter(sorted).flatMap(fila => indices.map(meta => ({ fila, meta })));
+  // Mantener índices explícitos permite contrastar el rastro sin actualizar dos extremos.
+  function remaining(positions: number[], fila: number[], meta: number) {
+    const i = center(positions);
+    return positions.filter(p => fila[i] === meta ? p === i : fila[i] < meta ? p > i : p < i);
+  }
+  check("D03.3", queries, ({ fila, meta }) => remaining([...fila.keys()], fila, meta));
+  check("D03.4", queries, ({ fila, meta }) => {
+    let positions = [...fila.keys()];
+    const trace: number[] = [];
+    while (positions.length) {
+      const i = center(positions);
+      trace.push(i);
+      if (fila[i] === meta) break;
+      positions = remaining(positions, fila, meta);
+    }
+    return trace;
+  });
+  check("D03.5", queries.filter(({ fila }) => distinct(fila)), ({ fila, meta }) => fila.indexOf(meta));
+  check("D03.6", queries, ({ fila, meta }) => fila.indexOf(meta));
+  check("D03.7", queries.filter(({ meta }) => meta > 0), ({ fila, meta }) => fila.findIndex(x => x >= meta));
+  assert.deepEqual([...covered], logicStrategies.map(entry => entry.id));
+  t.diagnostic(`${count} combinaciones de ficha y entrada`);
+});
+
+test("D01–D03: los ejemplos públicos distinguen límites de memoria, empates y distintas metas de búsqueda", () => {
+  const marcas = [1, 2, 3, 4];
+  assert.equal(example("D01.4", marcas), 6);
+  assert.deepEqual(example("D01.5", marcas), [4, 4]);
+  assert.equal(example("D01.6", { marcas, espacio: 3 }), "lista");
+  assert.equal(example("D01.6", { marcas, espacio: 4 }), "libreta");
+  assert.equal(example("D01.6", { marcas: [1, 2, 3], espacio: 3 }), "lista");
+  assert.deepEqual(example("D02.6", { a: [2], b: [2, 2] }), [2, 2, 2]);
+  assert.deepEqual(example("D02.7", { a: [2, 2], b: [2] }), ["a", "a", "b"]);
+  const between = { fila: [1, 2, 4, 5], meta: 3 };
+  assert.deepEqual(example("D03.3", between), [2, 3]);
+  assert.deepEqual(example("D03.4", between), [1, 2]);
+  assert.equal(example("D03.5", between), -1);
+  assert.equal(example("D03.6", between), -1);
+  assert.equal(example("D03.7", between), 2);
+  assert.equal(example("D03.6", { fila: [1, 2, 2, 2, 4], meta: 2 }), 1);
 });
 
 test("Las dos soluciones pasan, la plantilla se ejecuta y un error plausible falla por salida o concepto", () => {
