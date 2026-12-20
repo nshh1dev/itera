@@ -7,13 +7,26 @@ type Candidate = {
   grade: number; level: Level; requires: string[];
 };
 export type TrainingApproach = {
-  mode: "Resolver" | "Completar" | "Depurar" | "Buscar un contraejemplo";
+  mode: "Resolver" | "Completar" | "Depurar" | "Buscar un contraejemplo" | "Predecir";
   prompt: string;
 };
 export type Adjustment = "auto" | "easier" | "harder";
 export type Practice = {
   challengeId: string; version: number; outcome?: "passed" | "failed" | "assisted";
 };
+
+// Una corrección ordinaria sí cuenta como acierto. En una predicción fija,
+// después del primer fallo ya se conoce la salida que había que anticipar.
+export function practiceOutcome(session: {
+  solutionUsed: boolean | null; solvedAt: Date | null; review: boolean;
+  attempts: { status: string }[];
+}, predicting: boolean): Practice["outcome"] {
+  if (session.solutionUsed === null) return;
+  const firstFailed = session.attempts[0]?.status === "FAILED";
+  if (session.solutionUsed || (predicting && session.solvedAt && (session.review || firstFailed))) return "assisted";
+  if (session.solvedAt) return "passed";
+  if (firstFailed) return "failed";
+}
 
 // El catálogo se proyecta en servidor para una única cuenta y lenguaje.
 export function eligibleChallenges<T extends Candidate>(bank: T[], catalog: { slug: string; solved: boolean }[]) {

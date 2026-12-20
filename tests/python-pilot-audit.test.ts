@@ -17,6 +17,7 @@ import { logicState } from "../prisma/python-logic-state";
 import { logicStrategies } from "../prisma/python-logic-strategies";
 import type { TrainingChallenge } from "../prisma/python-training";
 import { counterexamples } from "../prisma/python-training-counterexamples";
+import { predictions } from "../prisma/python-training-predictions";
 import { trainingBank } from "../prisma/python-training-expansion";
 import { thirdExpansion, thirdVariants } from "../prisma/python-training-third";
 import { conceptMessages, satisfiesConcept } from "../src/lib/concept-validation";
@@ -24,7 +25,7 @@ import { editorialSchema } from "../src/lib/editorial";
 import { executionSummary } from "../src/lib/execution-feedback";
 import type { Json } from "../src/lib/types";
 import { pythonConceptParser } from "../src/server/execution/concept-parsers";
-import { judge, judgeProgram } from "../src/server/execution/judge";
+import { judge, judgePrediction, judgeProgram } from "../src/server/execution/judge";
 
 const route = [...logicPilot, ...logicCalculations, ...logicDecisions, ...logicReadingRoom, ...logicRepetition, ...logicLists, ...logicSequences, ...logicState, ...logicFunctions, ...logicRecords, ...logicCoordination, ...logicProjects, ...logicStrategies];
 type Exercise = (typeof route)[number];
@@ -1828,6 +1829,29 @@ test("E4.2 · solo se acepta una propuesta del dominio que separe las dos reglas
   }
 });
 
+test("E4.3 · se compara la predicción con la ejecución fija y no se califica un programa defectuoso", () => {
+  const programs = runPrograms(predictions, ["starter", "mistake"]);
+  const answers = ["8\n5", "10"];
+  for (const [index, entry] of predictions.entries()) {
+    const answer = answers[index];
+    assert.equal(entry.approach?.mode, "Predecir");
+    assert.deepEqual(entry.tests, [{ input: "", expected: answer, visible: true }]);
+    const test = { ...entry.tests[0], order: 0 };
+    const output = { stdout: programs[index * 2][0][0], code: 0, stderr: "" };
+    const wrong = programs[index * 2 + 1][0][0].trimEnd();
+    const result = judgePrediction(output, test, wrong);
+    assert.equal(result.passed, false);
+    assert.equal(result.expected, wrong);
+    assert.equal(result.actual, answer);
+    assert.equal(judgePrediction(output, test, answer.replace("\n", "\r\n") + "  \n").passed, true);
+    assert.equal(judgePrediction(output, test, answers[1 - index]).passed, false);
+    for (const patch of [{ code: 1 }, { status: "TO" }, { stdout: wrong }]) {
+      assert.throws(() => judgePrediction({ ...output, ...patch }, test, wrong));
+    }
+    assert.throws(() => judgePrediction(output, { ...test, visible: false }, answer));
+  }
+});
+
 test("Las dos soluciones pasan, la plantilla se ejecuta y un error plausible falla por salida o concepto", () => {
   const kinds = ["solution", "alternative", "starter", "mistake"] as const;
   // Los proyectos necesitan el conductor de archivos y el segundo proceso, no exec de main.py aislado.
@@ -1843,9 +1867,11 @@ test("Las dos soluciones pasan, la plantilla se ejecuta y un error plausible fal
       const passedCount = cases.filter(item => item.passed).length;
       const passes = passedCount === cases.length;
       const concept = !("conceptRule" in entry && entry.conceptRule) || satisfiesConcept(program, entry.conceptRule);
-      assert.equal(passes && concept, kind === "solution" || kind === "alternative", `${entry.id}: ${kind}`);
+      // Solo en la observación explícita se entrega el programa completo y de solo lectura.
+      const observation = kind === "starter" && "approach" in entry && entry.approach?.mode === "Predecir";
+      assert.equal(passes && concept, observation || kind === "solution" || kind === "alternative", `${entry.id}: ${kind}`);
 
-      if (kind === "starter") {
+      if (kind === "starter" && !observation) {
         assert.ok(cases.some(item => item.visible && !item.passed), entry.id);
         if ("approach" in entry && entry.approach?.mode === "Depurar") {
           assert.ok(cases.some(item => item.visible && item.passed), `${entry.id}: falta un acierto visible que conservar`);

@@ -2,6 +2,11 @@ import type { Json, RuntimeMode } from "./types";
 
 export type PracticeCase = { input: Json; expected: Json };
 
+// Las fichas de predicción muestran uno o dos enteros, uno por línea.
+export function isTrainingPrediction(value: unknown): value is string {
+  return typeof value === "string" && value.length <= 80 && /^-?\d+[ \t]*(?:\r?\n-?\d+)?$/.test(value.trimEnd());
+}
+
 function valid(value: unknown, depth = 0): boolean {
   if (depth > 16) return false;
   if (typeof value === "number") return Number.isFinite(value) && Math.abs(value) <= Number.MAX_SAFE_INTEGER;

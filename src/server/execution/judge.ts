@@ -68,6 +68,15 @@ export function judgeProgram(output: RunOutput, test: JudgeTest & { counterexamp
   return result;
 }
 
+// Primero verificamos el programa editorial. Un fallo suyo nunca es un fallo
+// del alumno. Después comparamos la misma salida real con la respuesta enviada.
+export function judgePrediction(output: RunOutput, test: JudgeTest, prediction: string): TestResult {
+  if (!test.visible || test.input !== "" || !judgeProgram(output, test).passed) {
+    throw new Error("La ejecución no corresponde al programa de la predicción.");
+  }
+  return judgeProgram(output, { ...test, expected: prediction });
+}
+
 /** Solo describe el cierre del archivo público de pruebas del alumno; no concede progreso. */
 export function judgeOwnTests(output: RunOutput): TestResult {
   if (output.status === "TO") return { index: 1, visible: true, passed: false, status: "timeout", input: "", expected: "El archivo de pruebas termina correctamente", output: output.stdout.slice(0, 4000), error: "Las pruebas propias superaron el límite de ejecución." };

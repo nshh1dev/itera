@@ -1,9 +1,12 @@
 import type { ExecutionResult } from "./types";
-import { isPracticeCase, type PracticeCase } from "./practice-case";
+import { isPracticeCase, isTrainingPrediction, type PracticeCase } from "./practice-case";
 import { isValidProjectFileList, type ProjectFile } from "./project";
 
 type Context = { variantId: string; diagnosticItemId?: string };
-export type ExecutionRequest = Context & ({ code: string; files?: never } | { files: ProjectFile[]; code?: never }) & { mode: "examples" | "submit" | "tests" | "custom"; custom?: PracticeCase; idempotencyKey: string };
+type Answer = { code: string; files?: never; prediction?: never }
+  | { files: ProjectFile[]; code?: never; prediction?: never }
+  | { prediction: string; code?: never; files?: never };
+export type ExecutionRequest = Context & Answer & { mode: "examples" | "submit" | "tests" | "custom"; custom?: PracticeCase; idempotencyKey: string };
 type PendingExecution = { version: 1; request?: ExecutionRequest; id?: string; uncertain?: boolean };
 type Storage = Pick<globalThis.Storage, "getItem" | "setItem" | "removeItem">;
 type State = { pending: PendingExecution | null; result: ExecutionResult | null; completedRequest?: ExecutionRequest; error: string; storageError: string; completed: number };
@@ -18,7 +21,10 @@ export function readPendingExecution(raw: string | null, context: Context): Pend
     const request = value.request;
     const validFiles = request?.code === undefined && isValidProjectFileList(request?.files);
     const validCode = request?.files === undefined && typeof request?.code === "string" && request.code.length > 0 && request.code.length <= 30000;
-    if (request && (request.variantId !== context.variantId || request.diagnosticItemId !== context.diagnosticItemId || validCode === validFiles || (request.mode === "tests" && !validFiles) || !["examples", "submit", "tests", "custom"].includes(request.mode) || (request.mode === "custom" ? !isPracticeCase(request.custom) || validFiles || !!request.diagnosticItemId : !!request.custom) || typeof request.idempotencyKey !== "string" || !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(request.idempotencyKey))) return null;
+    const validAnswer = request?.prediction === undefined ? validCode !== validFiles
+      : isTrainingPrediction(request.prediction) && request.code === undefined && request.files === undefined &&
+        request.mode === "submit" && !request.diagnosticItemId && context.variantId.startsWith("training-");
+    if (request && (request.variantId !== context.variantId || request.diagnosticItemId !== context.diagnosticItemId || !validAnswer || (request.mode === "tests" && !validFiles) || !["examples", "submit", "tests", "custom"].includes(request.mode) || (request.mode === "custom" ? !isPracticeCase(request.custom) || validFiles || !!request.diagnosticItemId : !!request.custom) || typeof request.idempotencyKey !== "string" || !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(request.idempotencyKey))) return null;
     return request || value.id ? { version: 1, request, id: value.id, uncertain: !!request && !value.id } : null;
   } catch { return null; }
 }
@@ -59,7 +65,7 @@ export function createExecutionTracker(options: Context & { key: string; storage
     subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
     getSnapshot: () => state,
     getDelay: () => failures ? Math.min(1000 * 2 ** Math.min(failures - 1, 5), 30000) : 1000,
-    start(code: string, mode: ExecutionRequest["mode"], files?: ProjectFile[], custom?: PracticeCase) {
+    start(response: string | { prediction: string }, mode: ExecutionRequest["mode"], files?: ProjectFile[], custom?: PracticeCase) {
       if (mode === "custom" ? !isPracticeCase(custom) || !!files || !!options.diagnosticItemId : !!custom) return false;
       if (state.pending || inFlight) return false;
       // Releer antes de reservar evita ignorar un intento abierto en otra pestaña.
@@ -69,8 +75,15 @@ export function createExecutionTracker(options: Context & { key: string; storage
         if (existing) { update({ pending: existing, result: null, completedRequest: undefined, error: "Recuperando el intento pendiente, sin enviar el código actual." }); return false; }
         if (raw) { update({ error: "El seguimiento anterior no es válido. Revisa los intentos recientes antes de iniciar otro." }); return false; }
       } catch { update({ error: "No se ha enviado el programa: habilita el almacenamiento del navegador y vuelve a intentarlo." }); return false; }
-      if (files ? code.length > 0 || !isValidProjectFileList(files) : !code.trim() || mode === "tests") { update({ error: "La instantánea del intento no es válida." }); return false; }
-      const pending: PendingExecution = { version: 1, request: { variantId: options.variantId, ...(options.diagnosticItemId ? { diagnosticItemId: options.diagnosticItemId } : {}), ...(files ? { files: files.map(file => ({ ...file })) } : { code }), mode, ...(custom ? { custom } : {}), idempotencyKey: crypto.randomUUID() } };
+      let answer: Answer;
+      if (typeof response !== "string") {
+        if (mode !== "submit" || files || options.diagnosticItemId || !options.variantId.startsWith("training-") || !isTrainingPrediction(response.prediction)) return false;
+        answer = { prediction: response.prediction };
+      } else {
+        if (files ? response.length > 0 || !isValidProjectFileList(files) : !response.trim() || mode === "tests") { update({ error: "La instantánea del intento no es válida." }); return false; }
+        answer = files ? { files: files.map(file => ({ ...file })) } : { code: response };
+      }
+      const pending: PendingExecution = { version: 1, request: { variantId: options.variantId, ...(options.diagnosticItemId ? { diagnosticItemId: options.diagnosticItemId } : {}), ...answer, mode, ...(custom ? { custom } : {}), idempotencyKey: crypto.randomUUID() } };
       // Si no podemos persistir ANTES del POST, no creamos un intento irrecuperable.
       if (!persist(pending)) { update({ error: "No se ha enviado el programa. Habilita el almacenamiento y vuelve a intentarlo." }); return false; }
       failures = 0; update({ pending, result: null, completedRequest: undefined, error: "" }); return true;
