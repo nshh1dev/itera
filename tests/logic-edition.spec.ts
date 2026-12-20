@@ -269,6 +269,65 @@ test("E4 · distinguir dominio, coincidencia y contraejemplo sin exigir la soluc
   expect(await db.submission.count({ where: { userId } })).toBe(0);
 });
 
+test("E4 · la predicción precede a la ejecución del programa fijo y no cambia con el borrador", async ({ page }) => {
+  const userId = await account(page);
+  const photo = trainingBank.find(item => item.id === "T123")!;
+  const prizes = trainingBank.find(item => item.id === "T124")!;
+  await markSolved(userId, photo.requires.map(logicSlug));
+  await page.goto("/inicio");
+  await page.getByRole("button", { name: "Un reto más" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(photo.title);
+  const answer = page.getByLabel("Mi predicción");
+  const submit = page.getByRole("button", { name: "Comprobar predicción" });
+  const result = page.getByRole("region", { name: "Resultado de la predicción" });
+  await expect(page.getByText(photo.starter)).toBeVisible();
+  await expect(page.getByText("Salida esperada")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Ejecutar ejemplos" })).toHaveCount(0);
+  await expect(answer).toHaveValue("");
+  await expect(submit).toBeDisabled();
+  const session = await db.trainingSession.findFirstOrThrow({ where: { userId, current: true } });
+  const send = (payload: object) => page.request.post("/api/executions", {
+    headers: { origin: "http://127.0.0.1:3000" },
+    data: { variantId: "training-" + session.id, idempotencyKey: randomUUID(), mode: "submit", ...payload },
+  });
+  for (const payload of [{ code: photo.starter }, { code: "print(0)", prediction: "0" }, { prediction: " " }, { prediction: "0", mode: "examples" }]) {
+    expect((await send(payload)).status()).toBe(400);
+  }
+  expect(await db.trainingAttempt.count({ where: { sessionId: session.id } })).toBe(0);
+  await answer.fill("5\n5");
+  await answer.press("Control+Enter");
+  await expect(result).toContainText("La salida es distinta.");
+  await expect(result.locator("pre")).toHaveText(["5\n5", "8\n5"]);
+  const first = await db.trainingAttempt.findFirstOrThrow({ where: { sessionId: session.id } });
+  expect(first).toMatchObject({ status: "FAILED", code: "5\n5" });
+  const duplicate = await send({ idempotencyKey: first.idempotencyKey, prediction: "5\n5" });
+  expect((await duplicate.json()).id).toBe("training-" + first.id);
+  expect((await send({ idempotencyKey: first.idempotencyKey, prediction: "8\n5" })).status()).toBe(409);
+  await answer.fill("8\n5");
+  await page.getByRole("button", { name: "Terminar" }).click();
+  await page.getByRole("button", { name: "Retomar reto" }).click();
+  await expect(answer).toHaveValue("8\n5");
+  await expect(result.locator("pre")).toHaveText(["5\n5", "8\n5"]);
+  await expect(result).toContainText("Tu borrador cambió");
+  await submit.click();
+  await expect(result).toContainText("Tu predicción coincide.");
+  expect(await db.trainingAttempt.count({ where: { sessionId: session.id } })).toBe(2);
+  await markSolved(userId, prizes.requires.filter(step => !photo.requires.includes(step)).map(logicSlug));
+  await page.getByRole("button", { name: "Más difícil" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(prizes.title);
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await page.getByRole("button", { name: "Código y resultados" }).press("Enter");
+  await expect(answer).toHaveValue("");
+  await expect(result).toBeEmpty();
+  await answer.fill("10");
+  await submit.press("Enter");
+  await expect(result).toContainText("Tu predicción coincide.");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  expect(await db.trainingSession.count({ where: { userId, solvedAt: { not: null } } })).toBe(2);
+  expect(await db.submission.count({ where: { userId } })).toBe(0);
+});
+
 test("E3 · un acierto tras ver la solución propone la misma decisión en otro contexto", async ({ page }) => {
   const userId = await account(page);
   const first = trainingPilot[0];

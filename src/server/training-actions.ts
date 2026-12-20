@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { draftSchema } from "@/lib/validation";
-import { chooseChallenge, type Practice } from "@/lib/training";
+import { chooseChallenge, practiceOutcome } from "@/lib/training";
 import { requireUser } from "./auth";
 import { db } from "./db";
 import { currentTraining, trainingContent, trainingEdition, trainingOptions } from "./training";
@@ -30,17 +30,17 @@ export async function nextTraining(previous: string | null, adjustment: string) 
     const history = await tx.trainingSession.findMany({
       where: { userId, edition: trainingEdition }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 16,
       select: {
-        challengeId: true, version: true, solvedAt: true, solutionUsed: true,
-        attempts: { where: { mode: "submit", status: "FAILED" }, take: 1, select: { id: true } },
+        challengeId: true, version: true, solvedAt: true, solutionUsed: true, review: true,
+        attempts: {
+          where: { mode: "submit", status: { in: ["PASSED", "FAILED"] } },
+          orderBy: { createdAt: "asc" }, take: 1, select: { status: true },
+        },
       },
     });
-    const practice = history.map(({ challengeId, version, solvedAt, solutionUsed, attempts }): Practice => {
-      // solvedAt solo se fija al superar la comprobación completa, incluso tras varios fallos.
-      const row: Practice = { challengeId, version };
-      if (solutionUsed) row.outcome = "assisted";
-      else if (solutionUsed === false && solvedAt) row.outcome = "passed";
-      else if (solutionUsed === false && attempts.length) row.outcome = "failed";
-      return row;
+    const practice = history.map(session => {
+      const { challengeId, version } = session;
+      const item = options.find(entry => entry.id === challengeId && entry.version === version);
+      return { challengeId, version, outcome: practiceOutcome(session, item?.approach?.mode === "Predecir") };
     });
     const item = chooseChallenge(options, practice, direction);
     if (!item) return { error: "No hay otro reto compatible en esa dificultad. Prueba «Otro reto» o continúa la ruta." };
@@ -50,7 +50,7 @@ export async function nextTraining(previous: string | null, adjustment: string) 
     await tx.trainingSession.updateMany({ where: { userId, current: true }, data: { current: null } });
     await tx.trainingSession.create({ data: {
       userId, challengeId: item.id, version: item.version, edition: trainingEdition,
-      code: item.starter, current: true, review: !!review,
+      code: item.approach?.mode === "Predecir" ? "" : item.starter, current: true, review: !!review,
     } });
     return { error: "" };
   });
@@ -75,5 +75,6 @@ export async function trainingSolution(id: string) {
   await db.trainingSession.updateMany({
     where: { ...currentTraining(userId), id: session.id, solvedAt: null }, data: { solutionUsed: true },
   });
-  return { code: item.solution, explanation: item.explanation, question: item.exitQuestion };
+  const code = item.approach?.mode === "Predecir" ? String(item.tests[0].expected) : item.solution;
+  return { code, explanation: item.explanation, question: item.exitQuestion };
 }

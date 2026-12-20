@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createExecutionTracker, readPendingExecution } from "../src/lib/execution-tracker";
+import { executionSchema } from "../src/lib/validation";
 
 const key = "itera:execution:cuenta:variante";
 const context = { variantId: "variante" };
@@ -27,6 +28,37 @@ test("persiste clave y contenido antes del POST y no admite otro código o modo 
   assert.equal(calls.length, 1);
   assert.equal(tracker.getSnapshot().pending?.request?.code, "código original");
   assert.equal(tracker.getSnapshot().pending?.id, "intento");
+});
+
+test("E4.3 · la predicción se fija antes del envío y se recupera sin código ni otra respuesta", async () => {
+  const bodies: string[] = [];
+  const { options, values } = fixture(async (_url, init) => {
+    bodies.push(String(init?.body));
+    if (bodies.length === 1) throw new TypeError("Respuesta perdida");
+    return json({ id: "training-intento" }, 202);
+  });
+  const training = { ...options, variantId: "training-sesion" };
+  const tracker = createExecutionTracker(training);
+  const response = { prediction: "0\n5" };
+  assert.equal(tracker.start(response, "examples"), false);
+  assert.equal(tracker.start(response, "submit"), true);
+  response.prediction = "5";
+  const pending = JSON.parse(values.get(key)!);
+  assert.equal(pending.request.prediction, "0\n5");
+  assert.equal(pending.request.code, undefined);
+  assert.deepEqual(executionSchema.parse(pending.request), pending.request);
+  assert.equal(bodies.length, 0);
+  for (const patch of [{ prediction: " " }, { prediction: "1\n2\n3" }, { prediction: "1".repeat(81) },
+    { prediction: "print(1)" }, { code: "print(1)" }, { mode: "examples" }, { diagnosticItemId: "otro" }, { variantId: "ruta" }]) {
+    const request = { ...pending.request, ...patch };
+    assert.equal(executionSchema.safeParse(request).success, false);
+    assert.equal(readPendingExecution(JSON.stringify({ ...pending, request }), training), null);
+  }
+  await tracker.step();
+  const recovered = createExecutionTracker(training);
+  assert.equal(recovered.start(response, "submit"), false);
+  await recovered.step();
+  assert.deepEqual(bodies, [JSON.stringify(pending.request), JSON.stringify(pending.request)]);
 });
 
 test("una respuesta perdida se reintenta con el mismo cuerpo tras recargar", async () => {

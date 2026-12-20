@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isPracticeCase, type PracticeCase } from "./practice-case";
+import { isPracticeCase, isTrainingPrediction, type PracticeCase } from "./practice-case";
 import { languages } from "./types";
 import { maximumExecutionCodeLength } from "./execution-limits";
 import { projectLimits } from "./project";
@@ -26,8 +26,11 @@ export const executionSchema = z.object({
   files: projectFilesSchema.optional(),
   mode: z.enum(["examples", "submit", "tests", "custom"]),
   custom: z.custom<PracticeCase>(isPracticeCase).optional(),
+  prediction: z.custom<string>(isTrainingPrediction).optional(),
   idempotencyKey: z.uuid(),
   diagnosticItemId: z.string().min(1).max(100).optional(),
 }).refine(value => value.mode === "custom" ? !!value.custom && !value.diagnosticItemId && !value.files : !value.custom)
-  .refine(value => Boolean(value.code) !== Boolean(value.files), "Envía código de un archivo o una instantánea de proyecto.");
+  .refine(value => value.prediction !== undefined
+    ? value.variantId.startsWith("training-") && value.mode === "submit" && !value.code && !value.files && !value.diagnosticItemId
+    : Boolean(value.code) !== Boolean(value.files));
 export const draftSchema = z.object({ variantId: z.string().min(1).max(100), code: codeSchema.optional(), files: projectFilesSchema.optional(), revision: z.number().int().nonnegative() }).refine(value => (value.code !== undefined) !== (value.files !== undefined), "Envía código de un archivo o una instantánea de proyecto.");

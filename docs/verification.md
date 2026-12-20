@@ -74,6 +74,8 @@ En E4.1 se habilitan sucesivamente T22, T24 y T23 con los antecedentes de cada f
 
 En E4.2, `node --import tsx --test --test-name-pattern="E4.2" tests/python-pilot-audit.test.ts` contrasta las 849 entradas válidas de T121 y T122 con cálculos independientes. También prueba salidas fuera del dominio, varias líneas, interrupciones y privacidad. El recorrido de navegador prueba una coincidencia, una propuesta no permitida y contraejemplos distintos a los de las fichas. Comprueba que «Probar propuesta» no resuelve el reto, que el resultado se recupera en móvil y que solo el envío completo guarda el acierto.
 
+En E4.3, `node --import tsx --test --test-name-pattern="E4.3" tests/execution-tracker.test.ts tests/python-pilot-audit.test.ts tests/training.test.ts` comprueba la respuesta guardada antes del envío, el reintento tras perder la conexión, el contraste con el programa fijo y el tratamiento de las correcciones. Solo en Predecir se exige que la plantilla completa de solo lectura dé la salida correcta. En navegador se rechazan los envíos sin respuesta o con código, se corrige T123 tras retomar el borrador y se anticipa T124 en móvil. La predicción no debe ejecutarse como Python ni cambiar al editar el borrador.
+
 ### Selección y medición
 
 Con `-- --list` se pueden enumerar los casos de aceptación o rendimiento sin

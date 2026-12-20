@@ -8,7 +8,7 @@ import { secondExpansion } from "../prisma/python-training-second";
 import { thirdExpansion } from "../prisma/python-training-third";
 import { logicSlug, logicSlugs } from "../src/lib/python-logic-curriculum";
 import { levels } from "../src/lib/types";
-import { chooseChallenge, eligibleChallenges, type Practice } from "../src/lib/training";
+import { chooseChallenge, eligibleChallenges, practiceOutcome, type Practice } from "../src/lib/training";
 
 function visit(challengeId: string, outcome?: Practice["outcome"]): Practice {
   return { challengeId, version: 1, outcome };
@@ -16,15 +16,15 @@ function visit(challengeId: string, outcome?: Practice["outcome"]): Practice {
 
 const all = logicSlugs.map(slug => ({ slug, solved: true }));
 
-test("E2–E4 · 122 retos exclusivos y doce variantes con antecedentes en la edición activa", () => {
+test("E2–E4 · 124 retos exclusivos y doce variantes con antecedentes en la edición activa", () => {
   assert.deepEqual(levels.map(level => trainingPilot.filter(item => item.level === level).length), [5, 5, 5, 5]);
   assert.deepEqual(levels.map(level => trainingExpansion.filter(item => item.level === level).length), [7, 9, 8, 6]);
   assert.deepEqual(levels.map(level => secondExpansion.filter(item => item.level === level).length), [4, 9, 11, 6]);
   assert.deepEqual(levels.map(level => thirdExpansion.filter(item => item.level === level).length), [4, 12, 16, 8]);
   assert.deepEqual(levels.map(level => trainingVariants.filter(item => item.level === level).length), [3, 3, 3, 3]);
   const bases = trainingBank.filter(item => !("baseId" in item));
-  assert.deepEqual(levels.map(level => bases.filter(item => item.level === level).length), [20, 35, 42, 25]);
-  assert.equal(trainingBank.length, 134);
+  assert.deepEqual(levels.map(level => bases.filter(item => item.level === level).length), [22, 35, 42, 25]);
+  assert.equal(trainingBank.length, 136);
   assert.equal(new Set(trainingBank.map(item => item.title)).size, trainingBank.length);
   assert.equal(new Set(trainingBank.map(item => item.id)).size, trainingBank.length);
   assert.equal(new Set(trainingBank.map(item => item.family + "/" + item.variant)).size, trainingBank.length);
@@ -42,13 +42,21 @@ test("E2–E4 · 122 retos exclusivos y doce variantes con antecedentes en la ed
   assert.deepEqual(eligibleChallenges(trainingBank, all.map(row => ({ ...row, solved: false }))), []);
 });
 
-test("E4 · solo las dos fichas con comparación privada ofrecen buscar un contraejemplo", () => {
+test("E4 · las modalidades de predicción y contraejemplo solo se ofrecen con su contrato propio", () => {
   const batch = trainingBank.filter(item => item.approach);
   for (const level of levels) {
     const modes = batch.filter(item => item.level === level).map(item => item.approach?.mode);
     const expected = new Set(["Completar", "Depurar", "Resolver"]);
+    if (level === "INITIATION") expected.add("Predecir");
     if (level === "INTERMEDIATE") expected.add("Buscar un contraejemplo");
     assert.deepEqual(new Set(modes), expected, level);
+  }
+  const predictions = batch.filter(item => item.approach?.mode === "Predecir");
+  assert.deepEqual(predictions.map(item => item.id), ["T123", "T124"]);
+  for (const item of predictions) {
+    assert.equal(item.runtimeMode, "PROGRAM");
+    assert.equal(item.tests.length, 1);
+    assert.equal(item.tests[0].input, "");
   }
   const searches = trainingBank.filter(item => item.tests.some(test => test.counterexample));
   assert.deepEqual(searches.map(item => item.id), ["T121", "T122"]);
@@ -58,6 +66,19 @@ test("E4 · solo las dos fichas con comparación privada ofrecen buscar un contr
   assert.equal(books.approach?.mode, "Resolver");
   assert.equal(visits.approach?.mode, "Resolver");
   assert.notEqual(books.approach.prompt, visits.approach.prompt);
+});
+
+test("E4.3 · corregir tras ver la salida no cuenta como acertar una predicción a la primera", () => {
+  const first = { solutionUsed: false, review: false, solvedAt: new Date(), attempts: [{ status: "PASSED" }] };
+  const corrected = { ...first, attempts: [{ status: "FAILED" }] };
+  assert.equal(practiceOutcome(first, true), "passed");
+  assert.equal(practiceOutcome({ ...first, review: true }, true), "assisted");
+  assert.equal(practiceOutcome({ ...first, solutionUsed: true }, true), "assisted");
+  assert.equal(practiceOutcome(corrected, true), "assisted");
+  assert.equal(practiceOutcome(corrected, false), "passed");
+  assert.equal(practiceOutcome({ ...corrected, solvedAt: null }, true), "failed");
+  assert.equal(practiceOutcome({ ...first, solvedAt: null, attempts: [] }, true), undefined);
+  assert.equal(practiceOutcome({ ...first, solutionUsed: null }, false), undefined);
 });
 
 test("E2 · cada variante cambia una decisión observable con el mismo ejemplo público", () => {

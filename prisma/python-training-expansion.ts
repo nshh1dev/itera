@@ -1,6 +1,7 @@
 import { example, hidden, program, task, trainingPilot } from "./python-training";
 import { example as show, fixed, hidden as hide } from "./python-logic-pilot";
 import { counterexamples } from "./python-training-counterexamples";
+import { predictions } from "./python-training-predictions";
 import { secondExpansion, secondVariants } from "./python-training-second";
 import { thirdExpansion, thirdVariants } from "./python-training-third";
 
@@ -589,4 +590,4 @@ export const trainingVariants = [
   ...secondVariants,
   ...thirdVariants,
 ];
-export const trainingBank = [...trainingPilot, ...trainingExpansion, ...secondExpansion, ...thirdExpansion, ...trainingVariants, ...counterexamples];
+export const trainingBank = [...trainingPilot, ...trainingExpansion, ...secondExpansion, ...thirdExpansion, ...trainingVariants, ...counterexamples, ...predictions];

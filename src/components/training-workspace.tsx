@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { levelNames, type ExecutionResult, type Level, type RuntimeMode } from "@/lib/types";
+import { isTrainingPrediction } from "@/lib/practice-case";
 import type { Adjustment, TrainingApproach } from "@/lib/training";
 import { nextTraining, saveTraining, trainingSolution } from "@/server/training-actions";
 import { Button } from "./ui/button";
@@ -19,7 +20,7 @@ const subscribe = () => () => {};
 type Item = {
   id: string; userId: string; code: string; revision: number; review: boolean; backHref: string;
   title: string; level: Level; task: string; theory: string; runtimeMode: RuntimeMode;
-  approach?: TrainingApproach;
+  approach?: TrainingApproach; predictionProgram?: string;
   hints: string[]; commonError: string; examples: PublicExample[]; result: ExecutionResult | null;
 };
 
@@ -52,6 +53,7 @@ function Workshop({ item }: { item: Item }) {
   const [panel, setPanel] = useState<"task" | "code">("task");
   const blocked = moving || execution.busy || recovery.pending;
   const counterexample = item.approach?.mode === "Buscar un contraejemplo";
+  const { predictionProgram } = item;
 
   function edit(value: string) {
     if (value.length > 30000) { setError("El código admite hasta 30 000 caracteres."); return; }
@@ -97,8 +99,13 @@ function Workshop({ item }: { item: Item }) {
       if (!await save()) return;
       if (action === "end") { router.push(item.backHref); return; }
       if (action === "examples" || action === "submit") {
-        if (!code.trim()) { setError("Escribe código antes de ejecutar."); return; }
-        execution.start(code, action);
+        if (predictionProgram) {
+          if (!isTrainingPrediction(code)) { setError("Escribe tu predicción con un número por línea."); return; }
+          execution.start({ prediction: code }, "submit");
+        } else {
+          if (!code.trim()) { setError("Escribe código antes de ejecutar."); return; }
+          execution.start(code, action);
+        }
         return;
       }
       try {
@@ -145,13 +152,15 @@ function Workshop({ item }: { item: Item }) {
       </section>
       <section className={`min-w-0 ${panel === "code" ? "" : "max-[1199px]:hidden"}`} aria-label="Código y resultados">
         <div className="flex flex-wrap items-center gap-2 bg-surface px-4 py-1 text-sm">
-          <strong>Python</strong>
+          <strong>{predictionProgram ? "Python · Solo lectura" : "Python"}</strong>
           <span className="mr-auto text-xs text-muted-foreground" role="status">{saved ? "Reto guardado" : "Pendiente de guardar"}</span>
-          <Button variant="ghost" size="sm" aria-pressed={simple} onClick={() => setSimple(!simple)}>Editor sencillo</Button>
+          {!predictionProgram && <Button variant="ghost" size="sm" aria-pressed={simple} onClick={() => setSimple(!simple)}>Editor sencillo</Button>}
         </div>
         <DraftRecovery pending={recovery.pending} copies={recovery.copies} current={{ code, revision, source: "local" }}
           onChoose={copy => { recovery.resolve(copy, { code, revision }, remote.current.code); edit(copy.code); }} />
         {recovery.error && <p role="alert">{recovery.error}</p>}
+        {predictionProgram ? <Prediction program={predictionProgram} value={code} onChange={edit} fontSize={fontSize}
+          blocked={blocked} onSubmit={() => move("submit")} execution={execution} /> : <>
         <div className="h-[48dvh] min-h-52 bg-editor-background">
           {simple ? <textarea aria-label="Código del reto" value={code} readOnly={moving || recovery.pending}
             className="h-full w-full resize-none bg-editor-background p-4 font-mono leading-7 focus-visible:-outline-offset-2"
@@ -169,7 +178,44 @@ function Workshop({ item }: { item: Item }) {
         </div>
         <Results result={execution.result} request={execution.request} codeChanged={execution.request?.code !== code}
           busy={execution.busy} error={execution.error} notice={execution.storageError} runtimeMode={item.runtimeMode} />
+        </>}
       </section>
     </div>
   </main>;
+}
+
+function Prediction({ program, value, onChange, fontSize, blocked, onSubmit, execution }: {
+  program: string; value: string; onChange: (value: string) => void; fontSize: number;
+  blocked: boolean; onSubmit: () => void; execution: ReturnType<typeof useExecution>;
+}) {
+  const { result, busy, error, storageError } = execution;
+  const comparison = result?.results[0];
+  return <>
+    <pre className="overflow-auto bg-editor-background p-4 font-mono leading-7" style={{ fontSize }}>{program}</pre>
+    <div className="space-y-3 p-4">
+      <label className="block text-sm font-bold">Mi predicción
+        <textarea className="field mt-2 block w-full font-mono" rows={2} maxLength={80} spellCheck={false}
+          readOnly={blocked} value={value} onChange={event => onChange(event.target.value)} onKeyDown={event => {
+            if ((event.ctrlKey || event.metaKey) && event.key === "Enter" && !event.nativeEvent.isComposing) {
+              event.preventDefault(); if (!event.repeat) onSubmit();
+            }
+          }} />
+      </label>
+      <p className="text-sm text-muted-foreground">Escribe la salida, un número por línea. Al comprobar se guardará tu respuesta y se ejecutará el programa.</p>
+      <Button disabled={blocked || !value.trim()} onClick={onSubmit}>Comprobar predicción</Button>
+      {storageError && <p role="alert">{storageError}</p>}
+      <section aria-label="Resultado de la predicción" aria-live="polite" className="space-y-3 text-sm">
+        {error ? <p>{error}</p> : busy ? <p>Comprobando tu predicción…</p>
+          : result?.status === "ERROR" ? <p>La ejecución se interrumpió. No cuenta como fallo. Vuelve a intentarlo.</p>
+          : comparison?.visible && <>
+            <h2 className="font-bold">{comparison.passed ? "Tu predicción coincide." : "La salida es distinta. Revisa el recorrido paso a paso."}</h2>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="min-w-0">Predicción enviada<pre className="mt-1 overflow-auto font-mono">{String(comparison.expected)}</pre></div>
+              <div className="min-w-0">Salida real<pre className="mt-1 overflow-auto font-mono">{String(comparison.actual)}</pre></div>
+            </div>
+            {comparison.expected !== value && <p>Tu borrador cambió después de enviar esta predicción.</p>}
+          </>}
+      </section>
+    </div>
+  </>;
 }

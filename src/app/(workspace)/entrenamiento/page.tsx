@@ -17,9 +17,11 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
   if (!session || !item) redirect("/inicio");
   const { id, code, revision, review } = session;
   const { title, level, task, approach, theory, runtimeMode, hints, commonError } = item;
-  const examples = item.tests.filter(test => test.visible).map(({ input, expected }) => ({ input, expected }));
+  // En observación se envía el programa, no su salida, ni siquiera en el payload de React.
+  const predictionProgram = approach?.mode === "Predecir" ? item.starter : undefined;
+  const examples = predictionProgram ? [] : item.tests.filter(test => test.visible).map(({ input, expected }) => ({ input, expected }));
   return <TrainingWorkspace key={id} item={{
-    id, userId, code, revision, review, title, level, task, approach, theory, runtimeMode, hints, commonError, examples,
+    id, userId, code, revision, review, title, level, task, approach, theory, runtimeMode, hints, commonError, examples, predictionProgram,
     backHref: origin ? "/rutas/" + origin.slug + "?lenguaje=python" : "/inicio",
     result: await trainingResult(userId, id),
   }} />;
