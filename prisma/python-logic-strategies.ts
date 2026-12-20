@@ -1,7 +1,7 @@
 import type { Json } from "../src/lib/types";
 import { solve, type ScalarExercise } from "./python-logic-repetition";
 
-// L6.1 · Ruta opcional. El grado 4 se usa al elegir entre estrategias.
+// L6 · Ruta opcional. El grado 4 se usa al elegir entre estrategias.
 type StrategyExercise = Omit<ScalarExercise, "tests" | "grade"> & {
   grade: 1 | 2 | 3 | 4;
   tests: { input: Json; expected: Json; visible: boolean }[];
@@ -132,6 +132,150 @@ for valor in data["fila"]:
         return i
     i = i + 1
 return -1`);
+
+const readings = "`datos` contiene de una a tres lecturas enteras de −1 a 2.";
+const segments = "Cada tramo es una pareja `[inicio, fin]` de índices válidos desde cero, con inicio menor o igual que fin. Se incluyen ambos extremos.";
+const requests = `En \`data\`, ${readings} \`tramos\` contiene dos tramos que pueden coincidir o compartir posiciones. ${segments}`;
+const ask = (datos: number[], ...tramos: number[][]) => ({ datos, tramos });
+const reread = (count: string) => solve(`sumas = []
+lecturas = 0
+for tramo in data["tramos"]:
+    total = 0
+    i = tramo[0]
+    while i <= tramo[1]:
+        total = total + data["datos"][i]
+        ${count}
+        i = i + 1
+    sumas.append(total)
+return [sumas, lecturas]`);
+const prefixes = (source: string) => `saldos = [0]
+total = 0
+for valor in ${source}:
+    total = total + valor
+    saldos.append(total)`;
+const oneSum = (result: string) => solve(`${prefixes('data["datos"]')}
+inicio = data["tramo"][0]
+fin = data["tramo"][1]
+return ${result}`);
+const windowSums = (update: string) => solve(`datos = data["datos"]
+ancho = data["ancho"]
+total = 0
+i = 0
+while i < ancho:
+    total = total + datos[i]
+    i = i + 1
+sumas = [total]
+while i < len(datos):
+    total = ${update}
+    sumas.append(total)
+    i = i + 1
+return sumas`);
+const longest = (condition: string, result = "mejor") => solve(`inicio = 0
+total = 0
+mejor = 0
+fin = 0
+for valor in data:
+    total = total + valor
+    while ${condition}:
+        total = total - data[inicio]
+        inicio = inicio + 1
+    largo = fin - inicio + 1
+    if largo > mejor:
+        mejor = largo
+    fin = fin + 1
+return ${result}`);
+const allLengths = solve(`mejor = 0
+inicio = 0
+while inicio < len(data):
+    total = 0
+    fin = inicio
+    while fin < len(data):
+        total = total + data[fin]
+        largo = fin - inicio + 1
+        if total <= 1 and largo > mejor:
+            mejor = largo
+        fin = fin + 1
+    inicio = inicio + 1
+return mejor`);
+
+const log = "`data` es una lista de cero a cinco órdenes. Un 1 o un 2 añade al final una ficha de ese número, aunque ya haya otra igual. Un 0 pide retirar una ficha. Empieza sin fichas e ignora las retiradas sin fichas.";
+const departures = (action: string, result = "salidas") => solve(`pendientes = []
+salidas = []
+for orden in data:
+    if orden > 0:
+        pendientes.append(orden)
+    elif len(pendientes) > 0:
+        ${action}
+return ${result}`);
+const stack = "salidas.append(pendientes.pop())";
+const queue = "salidas.append(pendientes.pop(0))";
+const front = (last: boolean, report: string) => solve(`pendientes = []
+salidas = []
+for orden in data:
+    if orden > 0:
+        pendientes.insert(0, orden)
+    elif pendientes:
+        salidas.append(pendientes.pop(${last ? "0" : ""}))
+return ${report}`);
+const compare = (condition: string) => solve(`pila = []
+cola = []
+i = 0
+for orden in data:
+    if orden > 0:
+        pila.append(orden)
+        cola.append(orden)
+    elif len(pila) > 0:
+        ultima = pila.pop()
+        primera = cola.pop(0)
+        if ${condition}:
+            return i
+    i = i + 1
+return -1`);
+const snapshots = (remove: string, record: string) => solve(`fila = []
+historial = []
+for orden in data:
+    if orden > 0:
+        fila.append(orden)
+    elif len(fila) > 0:
+        ${remove}
+    historial.append(${record})
+return historial`);
+
+const steps = "`data` es el número de filas de una grada, un entero de 0 a 6. La fila 1 tiene un asiento, la 2 tiene dos y así hasta la última.";
+const seats = (base: number, addition: string) => `def contar(n):
+    if n == 0:
+        return ${base}
+    anteriores = contar(n - 1)
+    return anteriores + ${addition}
+
+${solve("return contar(data)")}`;
+const calls = (before: string, base: string, after: string) => `def contar(n, registro):
+    if n == 0:
+        ${base}
+        return 0
+    ${before}
+    anteriores = contar(n - 1, registro)
+    total = anteriores + n
+    ${after}
+    return total
+
+${solve("registro = []\ncontar(data, registro)\nreturn registro")}`;
+const totals = (term: string, next: string) => `def coste(precios, n):
+    if n == 0:
+        return 0
+    ${next}
+    return anteriores + ${term}
+
+${solve("return coste(data, len(data))")}`;
+const prices = "`data` trae de cero a cinco paquetes en orden de llegada. Cada número es un precio entero de 1 a 3.";
+const trips = (one: number, next: string, size = "data") => `def viajes(n):
+    if n == 0:
+        return 0
+    if n == 1:
+        return ${one}
+    return 1 + viajes(${next})
+
+${solve(`return viajes(${size})`)}`;
 
 export const logicStrategies: StrategyExercise[] = [
   {
@@ -481,5 +625,341 @@ export const logicStrategies: StrategyExercise[] = [
     commonError: "Buscar solo una sala de tamaño exacto rechaza al grupo de tres aunque queden cuatro plazas.",
     explanation: "Con [1, 2, 4, 5] el grupo de tres no cabe en la segunda sala ni en la anterior. En la del índice dos sí cabe. Se conserva ese índice y ya no quedan candidatas anteriores. Recorrer desde el principio hasta la primera sala suficiente también da dos.",
     exitQuestion: "Si las plazas fueran [4, 1, 5], ¿qué descarte sería incorrecto para un grupo de tres?",
+  },
+  {
+    id: "D04.1", title: "Dos sumas sobre las mismas lecturas", minutes: 6, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["B05.4", "D01.3", "D01.7", "D03.1"], skill: "contar-revisiones", family: "trabajo", variant: "tramos-solapados", grade: 2, trainable: true,
+    objective: "Contar el trabajo de sumar cada tramo por separado.",
+    task: `${requests} Suma cada tramo de nuevo. Devuelve \`[[primera suma, segunda suma], lecturas]\`, contando una lectura por cada dato que se suma, aunque ya se haya usado. La plantilla cuenta los tramos. Corrige la cuenta.`,
+    theory: "Al copiar las páginas 1 y 2 y después las páginas 2 y 3 haces cuatro copias de tres páginas distintas. Para medir el trabajo importa cuántas veces pasas por cada página.",
+    starter: reread("if i == tramo[0]:\n            lecturas = lecturas + 1"),
+    tests: [example(ask([2, -1, 1], [0, 1], [1, 2]), [[1, 0], 4]), example(ask([2, -1, 1], [0, 0], [1, 2]), [[2, 0], 3]), example(ask([2], [0, 0], [0, 0]), [[2, 2], 2]), hidden(ask([0, 1], [1, 1], [0, 0]), [[1, 0], 2]), hidden(ask([-1, 2, 2], [0, 2], [0, 2]), [[3, 3], 6])],
+    hints: ["Marca los índices del primer tramo y después los del segundo.", "¿Cuántas veces aparece el índice uno en esos dos recorridos?", "Si solo hay una lectura y se pide dos veces, ¿cuántas sumas reciben su valor?"],
+    solution: reread("lecturas = lecturas + 1"),
+    alternative: solve('datos = data["datos"]\npartes = [datos[a:b+1] for a, b in data["tramos"]]\nreturn [[sum(p) for p in partes], sum(len(p) for p in partes)]'),
+    mistake: reread('lecturas = len(data["datos"])'),
+    commonError: "Contar las posiciones disponibles una sola vez oculta la segunda lectura del −1.",
+    explanation: "El primer tramo suma 2 y −1. El segundo vuelve a leer −1 y añade 1. Los totales son 1 y 0. Los dos recorridos de dos posiciones cuestan cuatro lecturas.",
+    exitQuestion: "¿Qué trabajo podrías ahorrar si te pidieran el mismo tramo diez veces?",
+  },
+  {
+    id: "D04.2", title: "Una marca antes de empezar", minutes: 6, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["B05.4", "B11.4", "D04.1"], skill: "guardar-sumas-parciales", family: "tramos", variant: "desde-cero", grade: 2, trainable: true,
+    objective: "Asociar cada cantidad de datos leídos a la suma que se lleva.",
+    task: "`data` trae de cero a cuatro enteros de −1 a 2. Devuelve una lista que empiece con el total antes de leer y continúe con el total después de cada lectura. Se empieza sin puntos. Incluso sin lecturas debe quedar la marca inicial. La plantilla guarda cada dato aislado.",
+    theory: "Si caminas 3 pasos y retrocedes 1, las posiciones son [0, 3, 2]. La marca dos resume los dos primeros movimientos. Una parte que empieza al principio se llama prefijo. Sus sumas guardadas permiten volver a cualquier marca.",
+    starter: solve("saldos = [0]\ntotal = 0\nfor valor in data:\n    saldos.append(valor)\nreturn saldos"),
+    tests: [example([2, -1, 1], [0, 2, 1, 2]), example([2, 0], [0, 2, 2]), example([], [0]), hidden([-1], [0, -1]), hidden([1, 2, -1, -1], [0, 1, 3, 2, 1])],
+    hints: ["¿Qué hay en la marca cero?", "Cada lectura cambia el total de la marca anterior.", "Comprueba que un cero deja dos marcas seguidas iguales."],
+    solution: solve(`${prefixes("data")}\nreturn saldos`),
+    alternative: solve("return [sum(data[:i]) for i in range(len(data)+1)]"),
+    mistake: solve("return [sum(data[:i+1]) for i in range(len(data))]"),
+    commonError: "Empezar por la primera lectura desplaza todas las marcas y deja la lista vacía si nadie puntúa.",
+    explanation: "Antes de leer hay cero puntos. Se suman 2, −1 y 1, así que se pasa por 2, 1 y 2. La marca tres ya incluye el dato del índice dos.",
+    exitQuestion: "Si hay cuatro lecturas, ¿cuántas marcas hacen falta para incluir el inicio?",
+  },
+  {
+    id: "D04.3", title: "Solo lo que cambió entre dos marcas", minutes: 7, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["D03.1", "D04.2"], skill: "restar-prefijos", family: "tramos", variant: "un-tramo", grade: 2, trainable: true,
+    objective: "Elegir la marca anterior al tramo y la posterior a su último dato.",
+    task: `En \`data\`, ${readings} \`tramo\` indica qué lecturas sumar. ${segments} Devuelve la suma de ese tramo. La plantilla ya guarda los totales desde el principio en \`saldos\`, con un cero inicial. Corrige qué marcas compara.`,
+    theory: "Un contador de agua marca 8 antes del lunes y 14 después del martes. En esos dos días se usaron 6. La lectura final incluye los dos días y todo lo anterior. Al restar la inicial desaparece la parte común.",
+    starter: oneSum("saldos[fin] - saldos[inicio]"),
+    tests: [example({ datos: [2, -1, 1], tramo: [1, 1] }, -1), example({ datos: [2, -1, 1], tramo: [1, 2] }, 0), example({ datos: [2, -1, 1], tramo: [0, 2] }, 2), hidden({ datos: [-1], tramo: [0, 0] }, -1), hidden({ datos: [0, 2], tramo: [1, 1] }, 2)],
+    hints: ["Dibuja una marca en cada separación y en los dos extremos.", "¿Cuántos datos se han leído al terminar el del índice uno?", "Aísla el −1. Las dos marcas que lo rodean deben ser distintas."],
+    solution: oneSum("saldos[fin + 1] - saldos[inicio]"),
+    alternative: solve('a, b = data["tramo"]\nreturn sum(data["datos"][a:b+1])'),
+    mistake: oneSum("saldos[fin + 1]"),
+    commonError: "Usar solo la marca final conserva el dos que precede al −1.",
+    explanation: "Las marcas son [0, 2, 1, 2]. Antes del índice uno hay 2. Al terminar ese índice queda 1. El cambio es 1 menos 2, es decir, −1. Al incluir también el siguiente dato se vuelve a 2 y el cambio es cero.",
+    exitQuestion: "¿Por qué sirve la misma resta si el tramo empieza en cero?",
+  },
+  {
+    id: "D04.4", title: "Responder dos consultas en orden", minutes: 9, activityType: "PRACTICE", runtimeMode: "FUNCTION",
+    requires: ["D04.1", "D04.2", "D04.3"], skill: "restar-prefijos", family: "tramos", variant: "consultas", grade: 3, trainable: true,
+    objective: "Reutilizar una tabla de sumas en consultas que se solapan o se repiten.",
+    task: `${requests} Devuelve solo las dos sumas en el orden pedido, incluso si son iguales. Prueba a preparar una sola vez las marcas para ambas consultas. Compara a mano cuántos datos originales lees con cada método.`,
+    theory: "Para saber cuánto duraron dos partes de una grabación puedes anotar la hora de cada corte una vez y consultar después varios pares de horas. Preparar todos los cortes también cuesta trabajo si apenas vas a preguntar.",
+    starter: solve("return []"),
+    tests: [example(ask([2, -1, 1], [0, 1], [1, 2]), [1, 0]), example(ask([2, -1, 1], [1, 2], [0, 1]), [0, 1]), example(ask([2], [0, 0], [0, 0]), [2, 2]), hidden(ask([1, -1, 0], [1, 1], [0, 2]), [-1, 0]), hidden(ask([0, 2], [1, 1], [1, 1]), [2, 2]), hidden(ask([-1, 1, 2], [0, 0], [2, 2]), [-1, 2])],
+    hints: ["Separa lo que depende de los datos de lo que depende de cada pregunta.", "¿Qué marcas podrías consultar otra vez sin cambiarlas?", "Invierte las preguntas del primer ejemplo y comprueba el orden de los resultados."],
+    solution: solve(`${prefixes('data["datos"]')}\nrespuestas = []\nfor tramo in data["tramos"]:\n    respuestas.append(saldos[tramo[1] + 1] - saldos[tramo[0]])\nreturn respuestas`),
+    alternative: solve('return [sum(data["datos"][a:b+1]) for a, b in data["tramos"]]'),
+    mistake: solve('return [sum(data["datos"][a:b+1]) for a, b in sorted(data["tramos"])]'),
+    commonError: "Ordenar los tramos por su inicio cambia qué respuesta recibe la primera consulta.",
+    explanation: "Con tres lecturas se preparan [0, 2, 1, 2]. Para el primer tramo se resta 0 de 1 y para el segundo 2 de 2. Se ahorra una lectura del −1 a cambio de guardar las marcas y hacer dos restas. Con dos tramos cortos puede convenir sumar directamente.",
+    exitQuestion: "¿Prepararías todas las marcas para dos consultas de una posición en una lista larga?",
+  },
+  {
+    id: "D04.5", title: "El mismo ancho, una posición más allá", minutes: 8, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["B10.2", "D04.4"], skill: "deslizar-tramo", family: "ventanas", variant: "ancho-fijo", grade: 2, trainable: true,
+    objective: "Actualizar la suma de un tramo fijo identificando el dato que sale y el que entra.",
+    task: "`data` trae `datos`, de uno a cuatro enteros de −1 a 2, y `ancho`, un entero entre uno y la cantidad de datos. Devuelve las sumas de todos los tramos consecutivos de ese ancho, desde el que empieza en cero hasta el último completo. La primera suma ya está hecha. Repara el avance.",
+    theory: "Una ventana es la parte que miras en un momento. Si cubre lunes y martes y pasa a cubrir martes y miércoles, el martes sigue dentro. Basta retirar el lunes e incorporar el miércoles. El signo de cada cambio se conserva.",
+    starter: windowSums("total + datos[i]"),
+    tests: [example({ datos: [2, -1, 1], ancho: 2 }, [1, 0]), example({ datos: [2, -1, 1], ancho: 1 }, [2, -1, 1]), example({ datos: [2, -1, 1], ancho: 3 }, [2]), hidden({ datos: [-1, 2, 0, 1], ancho: 2 }, [1, 2, 1]), hidden({ datos: [0], ancho: 1 }, [0]), hidden({ datos: [1, 1, 1, 1], ancho: 3 }, [3, 3])],
+    hints: ["Tacha el dato que ya no aparece en el segundo tramo.", "¿A cuántas posiciones del que entra está el que sale?", "Con ancho uno, cada suma debe coincidir con la lectura de esa posición."],
+    solution: windowSums("total - datos[i - ancho] + datos[i]"),
+    alternative: solve('a = data["ancho"]\nd = data["datos"]\nreturn [sum(d[i:i+a]) for i in range(len(d)-a+1)]'),
+    mistake: windowSums("total - datos[i - 1] + datos[i]"),
+    commonError: "Retirar siempre el vecino del que entra borra el −1 que aún pertenece a la segunda pareja.",
+    explanation: "La primera pareja suma 1. Al avanzar sale el 2, queda −1 y entra el 1. El nuevo total es cero. Si sale un valor negativo, restarlo aumenta el total. El ancho determina qué sale.",
+    exitQuestion: "¿Por qué puedes retirar el primer dato sin mirar si la suma ha subido o bajado?",
+  },
+  {
+    id: "D04.6", title: "El tramo más largo con un punto de gasto", minutes: 9, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["B03.2", "B10.7", "D04.5"], skill: "delimitar-ventana", family: "ventanas", variant: "gastos", grade: 3, trainable: true,
+    objective: "Descartar inicios al superar un límite cuando ninguna ampliación puede reducir la suma.",
+    task: "`data` contiene de cero a cinco gastos enteros de 0 a 2. Devuelve la mayor cantidad de gastos consecutivos que sumen como máximo 1. Si no cabe ninguno devuelve cero. El ancho puede cambiar. La plantilla añade cada gasto y retira gastos del principio, pero a veces retira de más. Corrige cuándo hacerlo.",
+    theory: "Si dos cajas pesan juntas 5 kilos y el límite es 4, añadir otra de peso cero o positivo nunca arregla el exceso. Para terminar más adelante dentro del límite hay que abandonar ese inicio. Con 4 kilos exactos aún se puede añadir una caja de peso cero.",
+    starter: longest("total >= 1"),
+    tests: [example([0, 1, 0], 3), example([2, 1], 1), example([0, 0, 2], 2), example([2], 0), example([], 0), hidden([1, 0, 1, 0, 0], 4), hidden([2, 2, 0], 1), hidden([0, 2, 0, 1], 2)],
+    hints: ["¿Está permitido gastar el punto entero?", "Piensa qué ocurre al retirar un cero si todavía sobra gasto.", "En [0, 0, 2] hay que recordar la mejor longitud aunque se vacíe el tramo final."],
+    solution: longest("total > 1"),
+    alternative: allLengths,
+    mistake: longest("total > 1", "fin - inicio"),
+    commonError: "Devolver el ancho final pierde el tramo de dos ceros cuando el último gasto obliga a vaciar la ventana.",
+    explanation: "En [0, 1, 0] nunca se supera el punto y caben los tres gastos. En [2, 1] el 2 ya sobra por sí solo. Ningún gasto futuro puede rebajarlo. Se retira y el 1 forma un tramo válido de longitud uno.",
+    exitQuestion: "¿Seguiría siendo definitivo ese descarte si el siguiente movimiento devolviera un punto?",
+  },
+  {
+    id: "D04.7", title: "Viajes con devoluciones", minutes: 11, activityType: "INTEGRATION", runtimeMode: "FUNCTION",
+    requires: ["D01.3", "D04.4", "D04.6"], skill: "delimitar-ventana", family: "ventanas", variant: "con-devoluciones", grade: 4, trainable: true,
+    objective: "Reconocer cuándo una devolución puede recuperar un inicio que parecía descartable.",
+    task: "`data` contiene de cero a cinco movimientos enteros de −1 a 2. Un −1 devuelve un punto. Elige un tramo consecutivo cuya suma final sea como máximo 1. Se permite superar el límite durante el tramo. Devuelve la mayor longitud posible, o cero si no hay ningún tramo válido.",
+    theory: "En una ruta puedes subir tres metros y bajar dos. El desnivel final de un metro cumple un límite de un metro aunque la primera subida lo rebase. Decidir al acabar puede cambiar qué rutas sirven.",
+    starter: solve("return 0"),
+    tests: [example([2, 1], 1), example([2, -1], 2), example([2, -1, 1], 2), example([2], 0), example([], 0), hidden([2, 2, -1, -1, -1], 5), hidden([2, 0, 1, -1, 2], 3), hidden([-1, -1], 2), hidden([1, 0, 2, 1], 2)],
+    hints: ["Compara los dos viajes que empiezan por 2.", "¿Qué sabes de un inicio si solo conoces la suma hasta la primera parada?", "Revisa todos los finales para el primer inicio de [2, −1, 1]. ¿Cuál es el último que sirve?"],
+    solution: allLengths,
+    alternative: solve(`${prefixes("data")}\nreturn max([0] + [b-a for b in range(1, len(saldos)) for a in range(b) if saldos[b]-saldos[a] <= 1])`),
+    mistake: longest("total > 1"),
+    commonError: "Descartar el 2 en cuanto se supera el límite pierde el viaje completo [2, −1].",
+    explanation: "Al empezar por el 2 de [2, −1, 1] las sumas son 2, 1 y 2. El segundo final sirve aunque el primero falló. Probamos cada inicio y ampliamos su suma sin abandonar al primer exceso. También podemos restar marcas para cada pareja de límites. Con ancho fijo sigue siendo seguro quitar el dato que sale: lo determina la posición, sea cual sea la suma.",
+    exitQuestion: "¿Por qué una devolución invalida el descarte por exceso y sigue permitiendo deslizar un tramo de ancho fijo?",
+  },
+  {
+    id: "D05.1", title: "Deshacer el último trazo", minutes: 5, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["B07.2", "B11.2"], skill: "retirar-ultimo", family: "pendientes", variant: "deshacer-una-vez", grade: 1, trainable: false,
+    objective: "Localizar el extremo que se retira al deshacer una acción.",
+    task: "`data` trae de cero a cuatro trazos en orden de dibujo, cada uno con color 1 o 2. Deshaz el último trazo y devuelve la lista de los que quedan, en orden. Sin trazos devuelve `[]`. La plantilla ya comprueba si hay trazos. `pop(0)` retira el primero y `pop()` retira el último. Elige cuál usar.",
+    theory: "Deja dos platos uno encima del otro. Al levantar el de arriba retiras el último que pusiste. Esta regla se llama pila. En Python, con `platos = [3, 4]`, la instrucción `color = platos.pop()` deja [3] y entrega 4. En una lista vacía daría un error.",
+    starter: solve("trazos = data.copy()\nif len(trazos) > 0:\n    trazos.pop(0)\nreturn trazos"),
+    tests: [example([1, 2], [1]), example([2, 1], [2]), example([], []), hidden([2], []), hidden([1, 2, 1, 2], [1, 2, 1])],
+    hints: ["¿Qué color llegó al papel en último lugar?", "Relaciona el orden del dibujo con la posición del trazo en la lista.", "Invierte los colores del ejemplo. ¿Sigue desapareciendo el trazo correcto?"],
+    solution: solve("trazos = data.copy()\nif len(trazos) > 0:\n    trazos.pop()\nreturn trazos"),
+    alternative: solve("return data[:-1]"),
+    mistake: solve("return data[1:]"),
+    commonError: "Quitar el primer trazo de [1, 2] deja el color 2, justo el que se quería deshacer.",
+    explanation: "El 1 se dibujó antes que el 2. Al retirar el último trazo queda [1]. Si no se dibujó nada se conserva la lista vacía.",
+    exitQuestion: "¿En qué caso con dos trazos el resultado ocultaría haber retirado el extremo equivocado?",
+  },
+  {
+    id: "D05.2", title: "Los trazos que se borraron", minutes: 7, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["B11.4", "D05.1"], skill: "retirar-ultimo", family: "pendientes", variant: "registro-de-deshacer", grade: 2, trainable: true,
+    objective: "Conservar el orden de las retiradas de una pila entre nuevas llegadas.",
+    task: `${log} Cada ficha representa un trazo. Cada retirada deshace el último trazo que quede. Devuelve los números de los trazos borrados, en orden de borrado, o \`[]\` si no se borró ninguno. La plantilla descarta el dato retirado.`,
+    theory: "Al retirar una maleta de encima de otras puedes apuntar su etiqueta antes de dejarla a un lado. `etiqueta = maletas.pop()` hace dos cosas: cambia la pila y te da la etiqueta retirada.",
+    starter: departures("pendientes.pop()"),
+    tests: [example([1, 2, 0, 0], [2, 1]), example([1, 0, 2, 0], [1, 2]), example([0, 1], []), example([], []), hidden([1, 2, 0, 2, 0], [2, 2]), hidden([0, 2, 0, 0], [2])],
+    hints: ["Separa los trazos del dibujo de los borrados.", "¿Qué valor entrega cada retirada que sí se pudo hacer?", "Con dos ceros seguidos después de [1, 2], comprueba que el segundo borra el 1."],
+    solution: departures(stack),
+    alternative: front(true, "salidas"),
+    mistake: departures(queue),
+    commonError: "Borrar por orden de llegada hace desaparecer antes el trazo más antiguo.",
+    explanation: "Con [1, 2, 0, 0] quedan primero dos trazos. Se retira el 2 y después queda el 1 arriba. Con [1, 0, 2, 0] el 1 ya se borró cuando llega el 2.",
+    exitQuestion: "Si llega un trazo entre dos borrados, ¿cuál se borrará en el segundo?",
+  },
+  {
+    id: "D05.3", title: "El turno de ventanilla", minutes: 6, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["D05.2"], skill: "atender-por-llegada", family: "pendientes", variant: "ventanilla", grade: 2, trainable: true,
+    objective: "Cambiar el extremo de atención para respetar la llegada.",
+    task: `${log} Ahora las fichas son solicitudes. Cada retirada atiende la que lleva más tiempo esperando. Devuelve sus números en orden de atención, o \`[]\` si no se atendió ninguna. Corrige la regla de borrado de la plantilla.`,
+    theory: "En una cola, quien llegó primero sale primero. Si esperan Ana y Leo en ese orden y llega Sol, Ana conserva su turno. En una lista con llegadas al final, `fila.pop(0)` devuelve y retira la primera. Desplaza las demás, algo a tener en cuenta en filas largas.",
+    starter: departures(stack),
+    tests: [example([1, 2, 0, 0], [1, 2]), example([1, 0, 2, 0], [1, 2]), example([0, 1], []), example([2, 1, 0], [2]), hidden([1, 2, 0, 1, 0], [1, 2]), hidden([0, 2, 0, 0], [2]), hidden([], [])],
+    hints: ["¿Quién esperaba ya cuando llegó la segunda solicitud?", "Mira dónde se incorpora cada ficha y por qué extremo sale.", "En [2, 1, 0] distingue llegar primero de tener el número menor."],
+    solution: departures(queue),
+    alternative: front(false, "salidas"),
+    mistake: departures("pendientes.sort()\n        salidas.append(pendientes.pop(0))"),
+    commonError: "Ordenar los números adelanta la solicitud 1 aunque haya llegado después de la 2.",
+    explanation: "Después de 1 y 2, el primer cero da salida al 1. El 2 pasa al frente y sale con el segundo cero. Si se atiende cada solicitud antes de que llegue otra, pila y cola coinciden.",
+    exitQuestion: "¿Qué orden de tres instrucciones distingue atender por llegada de deshacer?",
+  },
+  {
+    id: "D05.4", title: "La primera retirada que se nota", minutes: 8, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["B09.3", "D05.2", "D05.3"], skill: "comparar-turnos", family: "pendientes", variant: "primera-diferencia", grade: 3, trainable: true,
+    objective: "Distinguir una diferencia entre reglas de una diferencia observable entre salidas.",
+    task: `${log} Aplica las órdenes a dos listas independientes. De una sale la última llegada y de otra la primera. Devuelve el índice desde cero de la primera orden que retire números distintos. Si nunca ocurre devuelve −1. La plantilla avisa ante cualquier retirada.`,
+    theory: "Si dos máquinas entregan una ficha roja cada una, el color por sí solo no revela si eligieron la misma posición. Una diferencia visible exige dos colores distintos en la misma entrega.",
+    starter: compare("True"),
+    tests: [example([1, 2, 0, 0], 2), example([1, 1, 0], -1), example([1, 0, 2, 0], -1), example([0, 1, 2, 0], 3), hidden([1, 2, 1, 0, 0], -1), hidden([1, 1, 0, 2, 0], 4), hidden([2, 0, 2, 1, 0], 4), hidden([], -1)],
+    hints: ["Mira los dos números que salen en el mismo paso.", "¿Pueden salir fichas de posiciones distintas con el mismo número?", "Añade un cero al principio de [1, 2, 0]. ¿Qué cambia en el índice?"],
+    solution: compare("ultima != primera"),
+    alternative: solve('pila = []\ncola = []\nfor i, n in enumerate(data):\n    if n:\n        pila.append(n)\n        cola.insert(0, n)\n    elif pila and pila.pop() != cola.pop():\n        return i\nreturn -1'),
+    mistake: compare("len(pila) > 0"),
+    commonError: "Suponer que basta tener dos fichas señala una diferencia incluso si ambas llevan un 1.",
+    explanation: "Al llegar 1 y 2 aún no se ha retirado nada. Con el cero del índice dos la pila entrega 2 y la cola entrega 1. Si llegan dos unos, los dos resultados coinciden y hay que seguir mirando.",
+    exitQuestion: "¿Pueden quedar listas distintas aunque la primera retirada entregue el mismo número?",
+  },
+  {
+    id: "D05.5", title: "La fila después de cada orden", minutes: 8, activityType: "PRACTICE", runtimeMode: "FUNCTION",
+    requires: ["B11.4", "C08.2", "D05.3"], skill: "seguir-pendientes", family: "pendientes", variant: "historial-de-cola", grade: 3, trainable: true,
+    objective: "Guardar el estado de una cola después de cada orden sin cambiar los estados anteriores.",
+    task: `${log} Retira siempre la ficha más antigua. Devuelve una lista con la fila que queda después de cada orden, de la más antigua a la más reciente. Incluye los pasos sin efecto. Sin órdenes devuelve \`[]\`. La plantilla termina mostrando la misma fila en todas las posiciones.`,
+    theory: "Un registro de las cartas de una mano necesita una copia en cada turno. Guardar varias veces la misma lista permite que el siguiente robo cambie también lo que ves al mirar el turno anterior.",
+    starter: snapshots("fila.pop(0)", "fila"),
+    tests: [example([1, 2, 0], [[1], [1, 2], [2]]), example([0, 1], [[], [1]]), example([], []), hidden([2, 2, 0, 0, 0], [[2], [2, 2], [2], [], []]), hidden([2, 0, 1, 2], [[2], [], [1], [1, 2]])],
+    hints: ["¿Qué fila deberías ver en el primer paso después de ejecutar el último?", "Recupera cómo conservabas una versión de una lista antes de cambiarla.", "En [0, 1] comprueba que hay dos imágenes y que la primera sigue vacía."],
+    solution: snapshots("fila.pop(0)", "fila.copy()"),
+    alternative: solve("fila = []\nhistorial = []\nfor orden in data:\n    fila = fila + [orden] if orden else fila[1:]\n    historial.append(fila)\nreturn historial"),
+    mistake: snapshots("fila.pop()", "fila.copy()"),
+    commonError: "Si sale la última llegada, tras [1, 2, 0] la tercera imagen muestra [1] en vez de [2].",
+    explanation: "Primero se guarda [1]. Al añadir el 2 se guarda otra lista, [1, 2]. El 1 sale por delante y queda [2]. Cada copia conserva lo que había en ese instante.",
+    exitQuestion: "Si solo te pidieran la fila final, ¿cuántas imágenes anteriores tendrías que conservar?",
+  },
+  {
+    id: "D05.6", title: "Lo borrado y lo que sigue en el dibujo", minutes: 9, activityType: "PRACTICE", runtimeMode: "FUNCTION",
+    requires: ["D01.3", "D05.2", "D05.5"], skill: "seguir-pendientes", family: "pendientes", variant: "salidas-y-resto", grade: 3, trainable: true,
+    objective: "Separar el orden en que salen las fichas del orden de las que quedan.",
+    task: `${log} Vuelve al dibujo: cada retirada borra el último trazo que queda. Devuelve \`[borrados, pendientes]\`. La primera lista sigue el orden de borrado y la segunda conserva los trazos que quedan del más antiguo al más nuevo. Usa una lista vacía para cada parte sin trazos.`,
+    theory: "En un almacén puedes informar de los paquetes enviados por orden de salida y de los que aún están dentro por orden de entrada. Saber cuál saldría después no obliga a cambiar cómo presentas los que quedan.",
+    starter: solve("return [[], []]"),
+    tests: [example([1, 2, 0, 2], [[2], [1, 2]]), example([1, 2, 0, 0], [[2, 1], []]), example([0, 1], [[], [1]]), example([], [[], []]), hidden([2, 1, 1, 0, 2], [[1], [2, 1, 2]]), hidden([2, 0, 0, 1, 0], [[2, 1], []])],
+    hints: ["¿Qué lista cambia con la llegada de un trazo?", "Sigue el trazo que pasa del dibujo al registro de borrados.", "En [1, 2, 0, 2] distingue el 2 borrado del 2 recién dibujado."],
+    solution: departures(stack, "[salidas, pendientes]"),
+    alternative: front(true, "[salidas, pendientes[::-1]]"),
+    mistake: departures(stack, "[salidas, pendientes[::-1]]"),
+    commonError: "Presentar primero el próximo trazo que se borraría invierte la parte del dibujo que sigue intacta.",
+    explanation: "Se dibujan 1 y 2, se borra el 2 y se añade otro 2. El registro de borrados contiene [2]. En el dibujo el 1 sigue delante del nuevo 2.",
+    exitQuestion: "¿Cómo comprobarías con las dos listas que no se perdió ningún trazo?",
+  },
+  {
+    id: "D05.7", title: "Entregas y cancelaciones", minutes: 10, activityType: "INTEGRATION", runtimeMode: "FUNCTION",
+    requires: ["D05.3", "D05.4", "D05.6"], skill: "comparar-turnos", family: "pendientes", variant: "dos-extremos", grade: 4, trainable: true,
+    objective: "Elegir en cada orden cuál de los dos extremos de una misma fila se debe retirar.",
+    task: "`data` trae de cero a cinco órdenes. Se empieza sin pedidos. Un 1 o un 2 recibe un pedido de ese número, incluso repetido. Un 0 entrega el pedido pendiente más antiguo. Un −1 cancela el más reciente aún pendiente. Ignora entregas y cancelaciones sin pedidos. Devuelve `[salidas, pendientes]`: números entregados o cancelados en el orden en que salieron y pedidos que quedan por orden de llegada. Cada lista puede quedar vacía.",
+    theory: "Una caja de herramientas tiene una puerta en cada extremo. Si sacas algo por un lado, deja de estar disponible también desde el otro. Las dos puertas dan acceso al mismo contenido.",
+    starter: solve("return [[], []]"),
+    tests: [example([1, 2, 0, -1], [[1, 2], []]), example([1, 2, -1, 0], [[2, 1], []]), example([0, -1, 2, 1], [[], [2, 1]]), example([], [[], []]), hidden([1, 2, 0, 1, -1], [[1, 1], [2]]), hidden([2, -1, 0, 1, 0], [[2, 1], []]), hidden([2, 2, 1, -1, 0], [[1, 2], [2]])],
+    hints: ["Compara la primera salida de los dos primeros ejemplos.", "Después de una entrega, ¿qué pedidos siguen disponibles para cancelar?", "Con un solo pedido y dos órdenes de salida comprueba que solo aparece una vez."],
+    solution: departures("if orden == 0:\n            salidas.append(pendientes.pop(0))\n        else:\n            salidas.append(pendientes.pop())", "[salidas, pendientes]"),
+    alternative: solve("from collections import deque\nfila = deque()\nsalidas = []\nfor orden in data:\n    if orden > 0:\n        fila.append(orden)\n    elif fila:\n        salidas.append(fila.pop() if orden == -1 else fila.popleft())\nreturn [salidas, list(fila)]"),
+    mistake: departures(queue, "[salidas, pendientes]"),
+    commonError: "Atender siempre por llegada cancela el 1 cuando el 2 es el último pedido recibido.",
+    explanation: "Con 1 y 2 pendientes, una entrega saca el 1 y una cancelación posterior saca el 2. Invertir las órdenes saca primero el 2 y después el 1. Cada salida cambia la misma fila y solo se registra si hay algo que retirar.",
+    exitQuestion: "Si cada regla usara una copia independiente de los pedidos, ¿qué pasaría con [1, 0, −1]?",
+  },
+  {
+    id: "D06.1", title: "Una grada sin filas", minutes: 6, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["B03.1", "C01.3", "C02.5"], skill: "resolver-caso-base", family: "recursion", variant: "sin-filas", grade: 2, trainable: false,
+    objective: "Resolver directamente el caso que ya no necesita otra llamada.",
+    task: `${steps} Devuelve el total de asientos. Para contar n filas la función ya pide el total de las primeras \`n - 1\` filas y añade los asientos de la última. Corrige lo que devuelve cuando no queda ninguna fila. Prueba primero con cero y después con una.`,
+    theory: "Para saber cuánto pesa una pila de libros puedes apartar el de arriba y pedir el peso de los demás. Si no hay libros, sabes la respuesta sin preguntar otra vez. Ese caso directo se llama caso base. Cuando una función se llama a sí misma para resolver una versión menor hay recursividad.",
+    starter: seats(1, "n"),
+    tests: [example(0, 0), example(1, 1), example(3, 6), hidden(2, 3), hidden(5, 15), hidden(6, 21)],
+    hints: ["Dibuja la grada antes de colocar la primera fila.", "¿Qué cantidad recibe la llamada de una fila al pedir el total anterior?", "Si la de tres filas tiene un asiento de más, comprueba dónde apareció por primera vez."],
+    solution: seats(0, "n"),
+    alternative: solve("return sum(range(1, data + 1))"),
+    mistake: seats(0, "1"),
+    commonError: "Añadir uno por llamada cuenta filas y deja sin contar los asientos extra de la segunda y la tercera.",
+    explanation: "Con cero filas se devuelve cero sin pedir otro total. Con una fila se recibe ese cero y se suma uno. Con dos se recibe uno y se suma dos. Con tres se recibe tres y se suma tres. El caso base permite terminar todas las cuentas.",
+    exitQuestion: "¿Qué petición haría la función al llegar a cero si faltara la parada?",
+  },
+  {
+    id: "D06.2", title: "Las filas que esperan su turno", minutes: 7, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["C01.3", "C08.1", "D05.2", "D06.1"], skill: "seguir-llamadas", family: "recursion", variant: "al-pedir", grade: 2, trainable: true,
+    objective: "Registrar qué suma queda pendiente antes de hacer cada llamada menor.",
+    task: `${steps} En cada llamada con filas queda pendiente sumar la última fila mientras se cuenta el resto. Devuelve los números de esas filas en el orden en que empiezan a esperar. Cero no espera. Todas las llamadas comparten la lista \`registro\`. La plantilla anota las filas demasiado tarde.`,
+    theory: "Si Ana pide ayuda a Leo y Leo pide ayuda a Sol, primero espera Ana y luego Leo. Sol puede contestar directamente. Cada llamada conserva sus propios datos mientras espera. La última que quedó en espera se reanuda primero, como al sacar de una pila.",
+    starter: calls("# Se va a pedir el total anterior.", "# Aquí no hay espera.", "registro.append(n)"),
+    tests: [example(3, [3, 2, 1]), example(1, [1]), example(0, []), hidden(4, [4, 3, 2, 1]), hidden(6, [6, 5, 4, 3, 2, 1])],
+    hints: ["¿Qué fila necesita ayuda primero?", "Localiza la instrucción que hace esperar a la llamada actual.", "Con una sola fila comprueba que nadie apunta el cero."],
+    solution: calls("registro.append(n)", "# Aquí no hay espera.", "# Ya se conoce el total."),
+    alternative: solve("return list(range(data, 0, -1))"),
+    mistake: solve("return list(range(data, -1, -1))"),
+    commonError: "Anotar también el cero añade una espera en la llamada que ya tiene la respuesta.",
+    explanation: "La llamada de tres guarda su 3 y espera a la de dos. Esta guarda su 2 y espera a la de uno. La de uno guarda su 1 y pide cero. En cero no queda nada que sumar. El registro de esperas es [3, 2, 1].",
+    exitQuestion: "Al recibir la respuesta de cero, ¿qué llamada se reanuda primero y cuáles siguen esperando?",
+  },
+  {
+    id: "D06.3", title: "Las respuestas al volver", minutes: 8, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["B11.4", "D06.2"], skill: "seguir-llamadas", family: "recursion", variant: "al-devolver", grade: 3, trainable: true,
+    objective: "Relacionar el orden inverso de las respuestas con el valor que devuelve cada llamada.",
+    task: `${steps} Devuelve la lista de totales en el orden en que las llamadas terminan, desde el caso sin filas hasta la grada entera. Incluye el cero inicial. La plantilla calcula las respuestas pero solo registra la primera. Completa el registro compartido.`,
+    theory: "Una caja vacía pesa 1 kilo. Al envolverla con otra que pesa 2, el peso pasa a 3. Si la de fuera pesa 4 más, se llega a 7. Los totales al cerrar de dentro hacia fuera son [1, 3, 7]. Cada envoltorio recibe el total interior.",
+    starter: calls("# Espera el recuento anterior.", "registro.append(0)", "# Falta anotar la respuesta."),
+    tests: [example(3, [0, 1, 3, 6]), example(1, [0, 1]), example(0, [0]), hidden(2, [0, 1, 3]), hidden(5, [0, 1, 3, 6, 10, 15])],
+    hints: ["¿Qué respuesta ya está anotada cuando vuelve la llamada de una fila?", "Distingue el número de la fila del total que ya la incluye.", "Al volver de dos filas, ¿llega un 2 o un 3 a quien espera?"],
+    solution: calls("# Espera el recuento anterior.", "registro.append(0)", "registro.append(total)"),
+    alternative: solve("registro = [0]\nfor fila in range(1, data + 1):\n    registro.append(registro[-1] + fila)\nreturn registro"),
+    mistake: calls("# Espera el recuento anterior.", "registro.append(0)", "registro.append(n)"),
+    commonError: "Registrar el número de fila da 2 en la tercera posición aunque ya se hayan contado tres asientos.",
+    explanation: "La primera respuesta es 0. La llamada de uno suma 1. La de dos recibe 1 y añade 2. La de tres recibe 3 y añade 3. Se reanudan en orden inverso a la espera y devuelven [0, 1, 3, 6] entre todas.",
+    exitQuestion: "¿Qué faltaría en el registro si apuntaras siempre el total recibido antes de sumarle la fila actual?",
+  },
+  {
+    id: "D06.4", title: "La factura de los primeros paquetes", minutes: 10, activityType: "PRACTICE", runtimeMode: "FUNCTION",
+    requires: ["B05.5", "C01.5", "D04.2", "D06.1", "D06.3"], skill: "reducir-problema", family: "recursion", variant: "un-paquete-menos", grade: 3, trainable: true,
+    objective: "Construir una función recursiva que reduzca la cantidad pendiente y combine la respuesta con un precio.",
+    task: `${prices} Devuelve el precio total, cero sin paquetes. Prueba a construir \`coste(precios, n)\`, que calcula lo que cuestan los primeros n paquetes llamándose para una cantidad menor. La llamada desde \`solve\` ya está preparada.`,
+    theory: "Para conocer la duración de tres canciones basta conocer la de las dos primeras y la de la tercera. El número de canciones indica el tamaño del problema. La duración que se añade depende de la canción.",
+    starter: `def coste(precios, n):\n    return 0\n\n${solve("return coste(data, len(data))")}`,
+    tests: [example([2, 1, 3], 6), example([2, 1, 1], 4), example([3], 3), example([], 0), hidden([1, 3, 3, 2, 1], 10), hidden([2, 2], 4)],
+    hints: ["¿Qué parte de la factura coincide en los dos primeros ejemplos?", "Recuerda qué se puede contestar sin mirar ningún precio.", "Con un paquete, comprueba qué índice tiene su precio y qué cantidad queda por resolver."],
+    solution: totals("precios[n - 1]", "anteriores = coste(precios, n - 1)"),
+    alternative: solve("total = 0\nfor precio in data:\n    total += precio\nreturn total"),
+    mistake: totals("n", "anteriores = coste(precios, n - 1)"),
+    commonError: "Sumar el número de paquetes como si fuera el tamaño de una fila da lo mismo para dos facturas de igual longitud.",
+    explanation: "Para [2, 1, 1] el tamaño baja de tres a cero. Sin paquetes se deben cero puntos. Al volver se añaden los precios de los índices cero, uno y dos. Los totales sucesivos son 2, 3 y 4. En cada llamada queda un precio por añadir al resultado menor.",
+    exitQuestion: "En [2, 1, 3], ¿qué precio quedaría fuera si pidieras el coste de los dos primeros paquetes?",
+  },
+  {
+    id: "D06.5", title: "La primera llamada que deja de avanzar", minutes: 8, activityType: "PRACTICE", runtimeMode: "FUNCTION",
+    requires: ["B10.2", "C02.3", "D06.4"], skill: "comprobar-reduccion", family: "recursion", variant: "primer-paso-invalido", grade: 3, trainable: true,
+    objective: "Detectar una llamada que no reduce estrictamente una cantidad entera hasta cero.",
+    task: "`data` registra los tamaños de una cadena de llamadas, de uno a cinco enteros de 0 a 4. Cada tamaño después del primero debe ser menor que el anterior. Se permite bajar varias unidades. Desde cero no debe haber otra llamada. Devuelve el primer índice desde cero que incumple la regla, o −1 si no lo hay. El registro puede terminar antes de llegar a cero.",
+    theory: "Una cuenta atrás de minutos enteros puede pasar de 5 a 3 y a 0. Si el reloj sigue marcando 3 en el paso siguiente, ese paso ya no acerca al final. Examinar un registro permite descubrirlo sin poner en marcha una función que podría no parar.",
+    starter: solve("return -1"),
+    tests: [example([3, 2, 2, 0], 2), example([3, 1, 0], -1), example([2, 3], 1), example([0], -1), example([4, 2], -1), hidden([0, 0], 1), hidden([4, 3, 2, 1, 2], 4), hidden([1, 1, 2], 1)],
+    hints: ["¿Cuál es el primer índice que tiene un tamaño anterior?", "Compara cada petición con la que la hizo, incluso si coinciden.", "Contrasta pedir dos después de dos con pedir uno después de tres."],
+    solution: solve("i = 1\nwhile i < len(data):\n    if data[i] >= data[i - 1]:\n        return i\n    i = i + 1\nreturn -1"),
+    alternative: solve("for i, (a, b) in enumerate(zip(data, data[1:]), 1):\n    if not b < a:\n        return i\nreturn -1"),
+    mistake: solve("for i in range(1, len(data)):\n    if data[i] > data[i-1]:\n        return i\nreturn -1"),
+    commonError: "Buscar solo aumentos acepta que la llamada de tamaño dos vuelva a pedir dos.",
+    explanation: "De 3 a 2 se avanza. Del primer 2 al segundo no se reduce nada y se señala el índice dos aunque después figure un cero. Con enteros sin bajar de cero, una cadena que siempre disminuye solo puede dar un número limitado de pasos.",
+    exitQuestion: "Si una función vuelve a llamarse con los mismos datos y la misma regla, ¿qué le permitiría llegar al caso base?",
+  },
+  {
+    id: "D06.6", title: "El viaje del paquete suelto", minutes: 8, activityType: "GUIDED", runtimeMode: "FUNCTION",
+    requires: ["B03.5", "D06.1", "D06.5"], skill: "resolver-caso-base", family: "recursion", variant: "quitar-parejas", grade: 3, trainable: true,
+    objective: "Ajustar las paradas al pasar de quitar una unidad a quitar dos.",
+    task: "`data` es la cantidad de paquetes, un entero de 0 a 8. Cada viaje retira dos si puede y uno si solo queda uno. Devuelve el número de viajes necesarios. La plantilla para sin hacer ningún viaje cuando queda un paquete. Corrígela y conserva los resultados para cantidades pares.",
+    theory: "Si guardas calcetines de dos en dos, desde cuatro llegas a dos y luego a cero. Desde cinco llegas a tres y después a uno. Antes de volver a quitar dos hay que resolver qué hacer con esa unidad.",
+    starter: trips(0, "n - 2"),
+    tests: [example(0, 0), example(1, 1), example(4, 2), example(5, 3), hidden(2, 1), hidden(7, 4), hidden(8, 4)],
+    hints: ["¿Cuántos viajes necesita un paquete solo?", "Sigue por separado las llamadas desde cuatro y desde cinco.", "Revisa que una pareja siga costando un solo viaje después del cambio."],
+    solution: trips(1, "n - 2"),
+    alternative: solve("return (data + 1) // 2"),
+    mistake: trips(1, "n - 1"),
+    commonError: "Restar un solo paquete en cada llamada convierte la pareja en dos viajes.",
+    explanation: "Desde cinco se pide resolver tres y después uno. El paquete suelto necesita un viaje. Quedaban dos viajes pendientes, uno por cada pareja. Al volver se pasa de uno a dos y a tres. Desde cuatro se llega al caso de cero viajes.",
+    exitQuestion: "Si solo paras en cero y siempre restas dos, ¿qué tamaños pedirías después de uno?",
+  },
+  {
+    id: "D06.7", title: "La tarifa de cada viaje", minutes: 11, activityType: "INTEGRATION", runtimeMode: "FUNCTION",
+    requires: ["D05.1", "D06.4", "D06.5", "D06.6"], skill: "reducir-problema", family: "recursion", variant: "tarifa-por-pareja", grade: 4, trainable: true,
+    objective: "Elegir qué parte queda por resolver y qué precio conservar al retirar hasta dos paquetes.",
+    task: `${prices} Cada viaje se lleva los dos últimos paquetes que queden, o el único que quede. Solo se cobra el precio del último de la lista justo antes de cada viaje. Devuelve el coste de todos los viajes, cero si no hay paquetes.`,
+    theory: "Si lees un cuaderno desde el final de dos páginas en dos, con cinco páginas visitas primero la 5 y la 4, después la 3 y la 2 y al final la 1. Empezar por el otro extremo cambia qué página queda sola.",
+    starter: solve("return 0"),
+    tests: [example([2, 1, 3], 5), example([2, 1, 1], 3), example([2, 1], 1), example([3], 3), example([], 0), hidden([1, 3, 2, 1], 4), hidden([3, 2, 1, 1, 2], 6), hidden([1, 1, 1, 1, 1], 3)],
+    hints: ["Señala qué precio se cobra en el primer viaje y qué paquetes se van con él.", "¿Qué parte de la lista sigue teniendo el mismo problema después del viaje?", "Con tres paquetes comprueba cuál viaja solo y cuánto aporta."],
+    solution: totals("precios[n - 1]", "if n == 1:\n        return precios[0]\n    anteriores = coste(precios, n - 2)"),
+    alternative: solve("total = 0\ni = len(data) - 1\nwhile i >= 0:\n    total += data[i]\n    i -= 2\nreturn total"),
+    mistake: trips(1, "n - 2", "len(data)"),
+    commonError: "Contar viajes da dos para ambas listas de tres paquetes aunque el último precio cambie.",
+    explanation: "De [2, 1, 3] salen juntos 1 y 3. Queda sumar el 3 al coste de [2], que se resuelve directamente. Al volver se obtienen 2 más 3, cinco. También se pueden recorrer los precios desde el final saltando de dos en dos y acumularlos sin dejar llamadas pendientes.",
+    exitQuestion: "Con cuatro paquetes, ¿qué precios quedan pendientes de sumar cuando se llega al caso sin paquetes?",
   },
 ];

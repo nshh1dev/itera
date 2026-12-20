@@ -51,7 +51,7 @@ test("Las fichas cumplen su contrato de programa o función y solo recuperan dec
   );
   assert.deepEqual([...previous.keys()], [
     ...steps("A", [3, 3, 4, 5, 5, 6, 6, 6, 5, 7, 5]), ...steps("B", [5, 6, 6, 6, 5, 6, 6, 5, 7, 7, 5, 4]),
-    ...steps("C", [6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6]), ...steps("D", [7, 7, 7]),
+    ...steps("C", [6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6]), ...steps("D", [7, 7, 7, 7, 7, 7]),
   ]);
   assert.equal(new Set(entries.map(entry => entry.id)).size, entries.length);
 });
@@ -85,7 +85,7 @@ test("Saltar una práctica excluye solo los repasos que la necesitan", () => {
     .filter(entry => entry.trainable && completed.includes(entry.id) && entry.requires.every(id => completed.includes(id)))
     .map(entry => entry.id);
   const order = route.map(entry => entry.id);
-  assert.deepEqual(reviewAfter(order), order.filter(id => !["A01.1", "A05.1", "A11.4", "B01.1", "B04.1", "B07.1", "B12.3", "C01.2", "C03.1", "C04.1", "C08.1", "C10.2", "C11.2", "C12.5", "C12.6", "D01.2", "D03.2"].includes(id)));
+  assert.deepEqual(reviewAfter(order), order.filter(id => !["A01.1", "A05.1", "A11.4", "B01.1", "B04.1", "B07.1", "B12.3", "C01.2", "C03.1", "C04.1", "C08.1", "C10.2", "C11.2", "C12.5", "C12.6", "D01.2", "D03.2", "D05.1", "D06.1"].includes(id)));
   const throughC = order.filter(id => !id.startsWith("D"));
   assert.deepEqual(reviewAfter(throughC), reviewAfter(order).filter(id => !id.startsWith("D")));
   assert.ok(reviewAfter(order.filter(id => id !== "A11.4")).includes("A11.5"), "La carga no exige los tres avisos de la sala");
@@ -141,6 +141,16 @@ test("Saltar una práctica excluye solo los repasos que la necesitan", () => {
     ["D03.2", "D03.3", "D03.1"], ["D03.3", "D03.4", "D03.1"],
     ["D03.4", "D03.5", "D03.3"], ["D03.5", "D03.6", "D03.4"],
     ["D03.6", "D03.7", "D03.5"],
+    ["D01.7", "D04.1", "D03.7"], ["D04.1", "D04.2", "D03.7"],
+    ["D04.2", "D04.3", "D04.1"], ["D04.3", "D04.4", "D04.2"],
+    ["D04.4", "D04.5", "D04.3"], ["D04.5", "D04.6", "D04.4"],
+    ["D04.6", "D04.7", "D04.5"], ["D05.1", "D05.2", "D04.7"],
+    ["D05.2", "D05.3", "D04.7"], ["D05.3", "D05.4", "D05.2"],
+    ["C08.2", "D05.5", "D05.4"], ["D05.5", "D05.6", "D05.4"],
+    ["D05.6", "D05.7", "D05.5"], ["D05.2", "D06.2", "D04.7"],
+    ["D06.1", "D06.2", "D05.7"], ["D06.2", "D06.3", "D05.7"],
+    ["D06.3", "D06.4", "D06.2"], ["D06.4", "D06.5", "D06.3"],
+    ["D06.5", "D06.6", "D06.4"], ["D06.6", "D06.7", "D06.5"],
   ]) {
     const reviews = reviewAfter(order.filter(id => id !== missing));
     assert.ok(!reviews.includes(blocked), `${blocked} sin ${missing}`);
@@ -902,7 +912,7 @@ test("C12: el turno en memoria y las reglas aisladas conservan los demás juegos
   t.diagnostic(`${count} combinaciones de ficha y secuencia`);
 });
 
-test("D01–D03: ambas estrategias respetan el trabajo pedido, los empates y los descartes en todo el dominio", t => {
+function strategyAudit() {
   const covered = new Set<string>();
   let count = 0;
   function check<T extends Json>(id: string, inputs: T[], expected: (data: T) => Json) {
@@ -916,7 +926,15 @@ test("D01–D03: ambas estrategias respetan el trabajo pedido, los empates y los
     covered.add(id);
     count += tests.length;
   }
+  function finish(blocks: RegExp) {
+    assert.deepEqual([...covered], logicStrategies.map(entry => entry.id).filter(id => blocks.test(id)));
+    return `${count} combinaciones de ficha y entrada`;
+  }
+  return { check, finish };
+}
 
+test("D01–D03: ambas estrategias respetan el trabajo pedido, los empates y los descartes en todo el dominio", t => {
+  const { check, finish } = strategyAudit();
   const marks = lists(1, 4, 0, 4);
   const groups = lists(1, 3, 0, 3);
   const pairs = groups.flatMap(a => groups.map(b => ({ a, b })));
@@ -988,8 +1006,7 @@ test("D01–D03: ambas estrategias respetan el trabajo pedido, los empates y los
   check("D03.5", queries.filter(({ fila }) => distinct(fila)), ({ fila, meta }) => fila.indexOf(meta));
   check("D03.6", queries, ({ fila, meta }) => fila.indexOf(meta));
   check("D03.7", queries.filter(({ meta }) => meta > 0), ({ fila, meta }) => fila.findIndex(x => x >= meta));
-  assert.deepEqual([...covered], logicStrategies.map(entry => entry.id));
-  t.diagnostic(`${count} combinaciones de ficha y entrada`);
+  t.diagnostic(finish(/^D0[123]\./));
 });
 
 test("D01–D03: los ejemplos públicos distinguen límites de memoria, empates y distintas metas de búsqueda", () => {
@@ -1008,6 +1025,96 @@ test("D01–D03: los ejemplos públicos distinguen límites de memoria, empates 
   assert.equal(example("D03.6", between), -1);
   assert.equal(example("D03.7", between), 2);
   assert.equal(example("D03.6", { fila: [1, 2, 2, 2, 4], meta: 2 }), 1);
+});
+
+test("D04–D06: ambas soluciones cubren todos los tramos, órdenes y tamaños del dominio", t => {
+  const { check, finish } = strategyAudit();
+  const sum = (values: number[]) => values.reduce((total, x) => total + x, 0);
+  const ranges = (row: number[]) => row.flatMap((_, start) =>
+    row.slice(start).map((_, offset) => [start, start + offset]));
+  const part = (row: number[], [start, end]: number[]) => row.slice(start, end + 1);
+  const singles = lists(-1, 2, 1, 3).flatMap(datos => ranges(datos).map(tramo => ({ datos, tramo })));
+  const requests = singles.flatMap(({ datos, tramo }) =>
+    ranges(datos).map(other => ({ datos, tramos: [tramo, other] })));
+  const segments = ({ datos, tramos }: typeof requests[number]) => tramos.map(range => part(datos, range));
+  check("D04.1", requests, input => [segments(input).map(sum), segments(input).flat().length]);
+  check("D04.2", lists(-1, 2, 0, 4), row => [0, ...row.map((_, i) => sum(row.slice(0, i + 1)))]);
+  check("D04.3", singles, ({ datos, tramo }) => sum(part(datos, tramo)));
+  check("D04.4", requests, input => segments(input).map(sum));
+  const widths = lists(-1, 2, 1, 4).flatMap(datos => datos.map((_, i) => ({ datos, ancho: i + 1 })));
+  check("D04.5", widths, ({ datos, ancho }) => ranges(datos).map(range => part(datos, range))
+    .filter(values => values.length === ancho).map(sum));
+  const longest = (row: number[]) => Math.max(0, ...ranges(row).map(range => part(row, range))
+    .filter(values => sum(values) <= 1).map(values => values.length));
+  check("D04.6", lists(0, 2, 0, 5), longest);
+  check("D04.7", lists(-1, 2, 0, 5), longest);
+
+  // Los índices de llegada distinguen incluso fichas del mismo número.
+  function attend(orders: number[], undo = false) {
+    const pending = new Set<number>();
+    const exits = new Map<number, number>();
+    const history: number[][] = [];
+    const waiting = () => Array.from(pending, i => orders[i]);
+    orders.forEach((order, i) => {
+      if (order > 0) pending.add(i);
+      else if (pending.size) {
+        const arrival = undo || order === -1 ? Math.max(...pending) : Math.min(...pending);
+        pending.delete(arrival);
+        exits.set(i, orders[arrival]);
+      }
+      history.push(waiting());
+    });
+    return { exits, history, report: [[...exits.values()], waiting()] };
+  }
+  const orders = lists(0, 2, 0, 5);
+  check("D05.1", lists(1, 2, 0, 4), row => row.filter((_, i) => i + 1 < row.length));
+  check("D05.2", orders, row => attend(row, true).report[0]);
+  check("D05.3", orders, row => attend(row).report[0]);
+  check("D05.4", orders, row => {
+    const stack = attend(row, true), queue = attend(row);
+    return row.findIndex((_, i) => stack.exits.get(i) !== queue.exits.get(i));
+  });
+  check("D05.5", orders, row => attend(row).history);
+  check("D05.6", orders, row => attend(row, true).report);
+  check("D05.7", lists(-1, 2, 0, 5), row => attend(row).report);
+
+  const sizes = [0, 1, 2, 3, 4, 5, 6];
+  const seats = (n: number) => n * (n + 1) / 2;
+  const prices = lists(1, 3, 0, 5);
+  check("D06.1", sizes, seats);
+  check("D06.2", sizes, n => sizes.slice(1, n + 1).reverse());
+  check("D06.3", sizes, n => sizes.slice(0, n + 1).map(seats));
+  check("D06.4", prices, sum);
+  check("D06.5", lists(0, 4, 1, 5), row => row.findIndex((n, i) => i > 0 && n >= row[i - 1]));
+  check("D06.6", [...sizes, 7, 8], n => Math.ceil(n / 2));
+  check("D06.7", prices, row => sum(row.filter((_, i) => (row.length - i) % 2 === 1)));
+  t.diagnostic(finish(/^D0[456]\./));
+});
+
+test("D04–D06: el contraste público separa exceso provisional, prioridad, espera y retorno", () => {
+  const datos = [2, -1, 1], tramos = [[0, 1], [1, 2]];
+  assert.deepEqual(example("D04.1", { datos, tramos }), [[1, 0], 4]);
+  assert.deepEqual(example("D04.2", datos), [0, 2, 1, 2]);
+  assert.deepEqual(example("D04.4", { datos, tramos }), [1, 0]);
+  assert.deepEqual(example("D04.5", { datos, ancho: 2 }), [1, 0]);
+  assert.equal(example("D04.6", [2, 1]), 1);
+  assert.equal(example("D04.7", [2, 1]), 1);
+  assert.equal(example("D04.7", [2, -1]), 2);
+  const orders = [1, 2, 0, 0];
+  assert.deepEqual(example("D05.2", orders), [2, 1]);
+  assert.deepEqual(example("D05.3", orders), [1, 2]);
+  assert.equal(example("D05.4", orders), 2);
+  assert.equal(example("D05.4", [1, 1, 0]), -1);
+  assert.deepEqual(example("D05.7", [1, 2, 0, -1]), [[1, 2], []]);
+  assert.deepEqual(example("D05.7", [1, 2, -1, 0]), [[2, 1], []]);
+  assert.deepEqual(example("D06.2", 0), []);
+  assert.deepEqual(example("D06.3", 0), [0]);
+  assert.deepEqual(example("D06.2", 3), [3, 2, 1]);
+  assert.deepEqual(example("D06.3", 3), [0, 1, 3, 6]);
+  assert.equal(example("D06.5", [3, 2, 2, 0]), 2);
+  assert.equal(example("D06.5", [3, 1, 0]), -1);
+  assert.equal(example("D06.4", [2, 1, 3]), 6);
+  assert.equal(example("D06.7", [2, 1, 3]), 5);
 });
 
 test("Las dos soluciones pasan, la plantilla se ejecuta y un error plausible falla por salida o concepto", () => {
