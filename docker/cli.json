@@ -1,0 +1,9 @@
+{
+  "distribution": "Ubuntu-24.04",
+  "compose": [
+    "compose", "--project-directory", ".",
+    "--env-file", ".local/docker.env",
+    "-f", "docker/compose.yaml",
+    "-f", "docker/compose.app.yaml"
+  ]
+}

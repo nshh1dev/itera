@@ -5,31 +5,29 @@ RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-cert
 COPY package.json package-lock.json ./
 RUN npm ci
 
-FROM dependencies AS development
-COPY --chown=node:node . .
-ENV NODE_ENV=development NEXT_TELEMETRY_DISABLED=1
-RUN mkdir -p public/monaco .local/mail \
-    && cp -R node_modules/monaco-editor/min/vs public/monaco/vs \
-    && DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build node node_modules/prisma/build/index.js generate \
-    && chown node:node /app && chown -R node:node src/generated public/monaco .local
+# Los dos modos usan las mismas dependencias, Monaco y cliente Prisma.
+FROM dependencies AS prepared
+ENV NEXT_TELEMETRY_DISABLED=1
+RUN chown node:node /app
 USER node
+RUN mkdir -p public/monaco .local/mail \
+    && cp -R node_modules/monaco-editor/min/vs public/monaco/vs
+COPY --chown=node:node prisma.config.ts ./
+COPY --chown=node:node prisma/schema.prisma ./prisma/
+# Prisma exige una URL al generar; no se conecta a esta base.
+RUN DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build node node_modules/prisma/build/index.js generate
+COPY --chown=node:node . .
 EXPOSE 3000
+
+FROM prepared AS development
+ENV NODE_ENV=development
 # No usar npm run dev: su predev intenta iniciar el PostgreSQL nativo.
 CMD ["node", "node_modules/next/dist/bin/next", "dev", "--hostname", "0.0.0.0"]
 
-FROM dependencies AS build
-COPY . .
-ENV NEXT_TELEMETRY_DISABLED=1
-# Prisma exige una URL al generar; no se conecta a esta base durante el build.
-RUN mkdir -p public/monaco && cp -R node_modules/monaco-editor/min/vs public/monaco/vs \
-    && DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build \
-       BETTER_AUTH_URL=http://127.0.0.1:3000 \
-       BETTER_AUTH_SECRET=$(node -e "console.log(require('crypto').randomBytes(48).toString('hex'))") npm run build
-
-FROM dependencies AS runtime
-ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
-COPY --from=build --chown=node:node /app /app
-RUN mkdir -p /app/.local/mail && chown -R node:node /app/.local
-USER node
-EXPOSE 3000
+FROM prepared AS runtime
+ENV NODE_ENV=production
+RUN DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build \
+    BETTER_AUTH_URL=http://127.0.0.1:3000 \
+    BETTER_AUTH_SECRET=$(node -e "console.log(require('crypto').randomBytes(48).toString('hex'))") \
+    node node_modules/next/dist/bin/next build
 CMD ["node", "node_modules/next/dist/bin/next", "start", "--hostname", "0.0.0.0"]

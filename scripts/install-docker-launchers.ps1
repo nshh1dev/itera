@@ -1,6 +1,9 @@
-param([string]$Distribution = 'Ubuntu-24.04')
+param([string]$Distribution)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
+$cliConfig = Get-Content -LiteralPath (Join-Path $root 'docker\cli.json') -Raw | ConvertFrom-Json
+if (!$Distribution) { $Distribution = $cliConfig.distribution }
+if ($Distribution -cnotmatch '^[a-zA-Z0-9][a-zA-Z0-9._-]*\z') { throw 'Nombre de distribucion WSL no valido.' }
 $destination = Join-Path $env:LOCALAPPDATA 'DockerCLI'
 New-Item -ItemType Directory -Path $destination -Force | Out-Null
 $identity = [Security.Principal.WindowsIdentity]::GetCurrent().Name
@@ -10,7 +13,7 @@ $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoi
 $existing = Get-ScheduledTask -TaskName 'Docker-WSL' -ErrorAction SilentlyContinue
 if ($existing -and $existing.State -eq 'Running') { Stop-ScheduledTask -TaskName 'Docker-WSL' }
 Register-ScheduledTask -TaskName 'Docker-WSL' -Action $action -Principal $principal -Settings $settings -Description 'Docker WSL manual para Itera. Sin inicio automatico.' -Force | Out-Null
-$compose = 'docker compose --project-directory . --env-file .local/docker.env -f docker/compose.yaml -f docker/compose.app.yaml'
+$compose = 'docker ' + ($cliConfig.compose -join ' ')
 $start = @"
 @echo off
 if not "%~2"=="" goto usage
@@ -71,6 +74,9 @@ foreach ($item in @(@('docker-iniciar.cmd', $start), @('docker-desarrollar.cmd',
     if ((Test-Path $path) -and !(Test-Path "$path.before-full-docker")) { Copy-Item $path "$path.before-full-docker" }
     Set-Content -Path $path -Value $item[1] -Encoding ASCII
 }
+$local = Join-Path $root '.local'
+New-Item -ItemType Directory -Path $local -Force | Out-Null
+Set-Content -LiteralPath (Join-Path $local 'docker-wsl.txt') -Value $Distribution -Encoding ASCII
 $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
 if (($userPath -split ';') -notcontains $destination) { [Environment]::SetEnvironmentVariable('Path', "$destination;$userPath", 'User') }
 Write-Host 'Lanzadores instalados sin inicio automatico. Reabre la terminal si es necesario.'

@@ -4,9 +4,10 @@
 
 `docker/compose.yaml` conserva Piston y sus paquetes. `docker/compose.app.yaml` añade la aplicación Next.js/Node y PostgreSQL. Ejecutar desde la raíz con `--project-directory .`: mantiene el contexto, el nombre de proyecto y los volúmenes anteriores, sin crear otra instalación por mover los archivos. El Dockerfile reside en `docker/Dockerfile`; `.dockerignore` permanece en la raíz del contexto. El modo nativo sigue disponible, pero ambas aplicaciones no pueden ocupar 3000 a la vez. La base Docker y la base Windows son **copias independientes**: los cambios posteriores no se sincronizan.
 
-Si los lanzadores se instalaron antes de esta reorganización, actualizar sus rutas
-antes de utilizarlos. El instalador vigente es `scripts/install-docker-launchers.ps1`;
-no es necesario recrear volúmenes, migrar ni preparar de nuevo la base.
+Los lanzadores que ya usan `docker/compose.yaml` y `docker/compose.app.yaml`
+en Ubuntu-24.04 siguen funcionando. Si apuntan a rutas antiguas o usas otra
+distribución, actualízalos según [Uso diario](#uso-diario-y-lanzadores-windows).
+Conserva los volúmenes y la configuración de la instalación.
 
 Versiones fijadas: Node 24.16.0 y PostgreSQL 18.3 con digest de imagen, Piston con digest, dependencias mediante `package-lock.json`; preparación de Python 3.12.0 en Piston. Las actualizaciones son explícitas: no cambiar versiones mayores de PostgreSQL sin migrar datos. Las herramientas de mantenimiento se conservan en la imagen para ejecutar Prisma, importaciones y pruebas sin instalar dependencias en el host.
 
@@ -64,7 +65,14 @@ En Windows con WSL2 y el motor ya instalados, preparar los lanzadores una vez de
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/install-docker-launchers.ps1
 ```
 
-Este comando instala `docker`, `docker-iniciar` y `docker-apagar` para el usuario actual y registra la tarea `Docker-WSL` **sin disparadores automáticos**. También instala `docker-desarrollar` como alias de `docker-iniciar --dev`. Conserva una copia de los lanzadores previos. El motor y la distribución deben existir antes; el instalador no los descarga. Si cambia el directorio del proyecto, repetirlo. La distribución se puede indicar con `-Distribution`.
+Este comando instala `docker`, `docker-iniciar` y `docker-apagar` para el usuario actual y registra la tarea `Docker-WSL` **sin disparadores automáticos**. También instala `docker-desarrollar` como alias de `docker-iniciar --dev`. Conserva una copia de los lanzadores previos. El motor y la distribución deben existir antes; el instalador no los descarga. Si cambia el directorio del proyecto, repetirlo.
+
+Para usar otra distribución, añade por ejemplo `-Distribution Debian` al comando
+de instalación. Indícala en cada reinstalación. El instalador guarda el nombre
+en `.local/docker-wsl.txt` para que el sincronizador, los respaldos y los demás
+comandos Node de Windows usen el mismo motor. Comprueba que sea la distribución
+donde están tus volúmenes. El valor predeterminado y los argumentos de Compose
+que comparten PowerShell y Node están en [docker/cli.json](../docker/cli.json).
 
 Reabrir la terminal y usar:
 
@@ -92,7 +100,9 @@ node scripts/docker.mjs run --rm --no-deps app npm run db:migrate
 npm.cmd run docker:up
 ```
 
-El importador usa `.env` como origen y `PG_BIN`/rutas habituales para `pg_dump`. Crea un respaldo en `.local/backups`, restaura mediante `pg_restore` en una transacción **solo si el destino está vacío**, compara recuentos y hashes de las filas de todas las tablas públicas con ambas sesiones en UTC y conserva el secreto de autenticación original. No borra ni detiene la base Windows. Si el origen cambia o las huellas difieren, informa del bloqueo; no sobrescribe un destino existente para reintentar.
+Solo `import-local` y `verify-local` leen `.env` para localizar el origen nativo.
+El script de datos no exporta esas variables a Compose. El importador usa
+`PG_BIN` o las rutas habituales para `pg_dump`. Crea un respaldo en `.local/backups`, restaura mediante `pg_restore` en una transacción **solo si el destino está vacío**, compara recuentos y hashes de las filas de todas las tablas públicas con ambas sesiones en UTC y conserva el secreto de autenticación original. No borra ni detiene la base Windows. Si el origen cambia o las huellas difieren, informa del bloqueo; no sobrescribe un destino existente para reintentar.
 
 `node scripts/docker-data.mjs verify-local archivo.dump` compara de nuevo las dos bases sin restaurar ni copiar secretos. Las diferencias después de usar una de ellas son esperables: no hay sincronización automática.
 
@@ -244,13 +254,23 @@ ampliación. Un borrador ajeno o una versión local distinta bloquean el proceso
 resolver la discrepancia explícitamente. Procedimiento y límites:
 [recorrido Python](recorrido-python.md#preparación-y-activación).
 
-Para los recorridos reales de navegador, bienvenida, cuenta y configuración, con Node, dependencias y Chromium instalados en el host, y la app Docker activa en 3000:
+### Recorridos de navegador
+
+Con la app Docker activa en 3000, Node, las dependencias y Chromium instalados
+en el host, elige pruebas compatibles con el catálogo publicado. Para la edición
+de lógica de 295 actividades y `ITERA_E2E_LEGACY` sin definir, comprueba cuentas,
+recuperación, bienvenida y proyectos con Piston real:
 
 ```powershell
-npm.cmd run docker:test:e2e
+npm.cmd run docker:test:e2e -- tests/docker/http-security.spec.ts tests/docker/user-authorization.spec.ts tests/e2e/onboarding.spec.ts tests/real/projects.spec.ts --grep-invert "administración:"
 ```
 
-El script publica PostgreSQL temporalmente en **127.0.0.1:55434**, ejecuta la secuencia real completa contra la base Docker y retira el puerto en `finally`. No inicia un servidor Next nativo. La suite incluye `e2e/onboarding.spec.ts` y `docker/python-curriculum.spec.ts`: ambas requieren el catálogo activado y comprueban las rutas y el contenido instalados. Las pruebas crean y limpian cuentas y ejercicios temporales. Las suites con doble HTTP siguen siendo distintas y no acreditan aislamiento.
+El script publica PostgreSQL temporalmente en **127.0.0.1:55434**, ejecuta los
+recorridos contra la base Docker y retira el puerto en `finally`. No inicia un
+servidor Next nativo. La suite completa mezcla ediciones: `e2e/onboarding.spec.ts`
+usa lógica y `docker/python-curriculum.spec.ts` requiere la edición anterior.
+Las pruebas crean y limpian datos temporales. Evita ejecutarlas durante una
+evaluación. Las suites con doble HTTP se comprueban por separado.
 
 Para comprobar únicamente cabeceras, registro, acceso y recuperación local, con
 los mismos requisitos y el entorno ya activo:

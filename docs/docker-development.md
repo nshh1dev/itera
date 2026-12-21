@@ -16,13 +16,18 @@ El comando anterior `docker-desarrollar` sigue disponible como alias de `docker-
 
 Ambos modos usan **http://127.0.0.1:3000** y el mismo servicio `app`: cambiar de modo reemplaza ese contenedor, no levanta otra aplicación en otro puerto. La imagen de desarrollo no sobrescribe la imagen compilada. Los modos comparten la base PostgreSQL, los paquetes de Piston y los correos locales: **las acciones sobre cuentas, ejercicios y progreso afectan a la misma base Docker**. No es una base de pruebas desechable.
 
-El código permanece en la carpeta del proyecto del host. No se mueve a Linux ni se montan las dependencias del host. El contenedor conserva su propio `node_modules`, Prisma generado, Monaco y `.next`. No se ejecutan seed, migraciones ni publicación al iniciar o guardar archivos.
+El código permanece en la carpeta del proyecto del host. Las imágenes comparten
+la etapa `prepared` del [Dockerfile](../docker/Dockerfile): dependencias Linux,
+Monaco y cliente Prisma. Solo `runtime` compila Next.js. Cada contenedor mantiene
+su propia carpeta `.next`. No se ejecutan seed, migraciones ni publicación al
+iniciar o guardar archivos.
 
 ## Preparación y uso diario en Windows
 
 Requiere el entorno Docker completo ya preparado, una distribución WSL2 con Docker y **Node.js 24 LTS en el host** para el sincronizador. No necesita dependencias npm adicionales para seguir los archivos. El uso de la versión compilada sigue sin requerir Node en el host.
 
-Reinstalar los lanzadores desde la raíz del proyecto una vez:
+Si faltan los lanzadores, instálalos desde la raíz del proyecto. Para otra
+distribución, consulta la [selección de WSL](docker.md#uso-diario-y-lanzadores-windows):
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/install-docker-launchers.ps1
@@ -106,14 +111,16 @@ docker-iniciar
 
 ## Comprobaciones
 
-Con `docker-iniciar --dev` activo y las dependencias/Chromium de pruebas instalados en Windows:
+Con `docker-iniciar --dev` activo y las dependencias y Chromium de pruebas instalados en Windows, comprueba la recarga automática:
 
 ```powershell
 node tests/integration/docker-development.integration.mjs
-npm.cmd run docker:test:e2e
 ```
 
-La primera prueba crea una página temporal única, comprueba altas, cambios y restauración en un navegador abierto sin `page.reload`, y retira la página al terminar. La segunda ejecuta los ocho recorridos reales completos contra la app que esté activa; crea y limpia sus cuentas y ejercicios temporales. No ejecutarlas sobre una evaluación en curso.
+La prueba crea una página temporal única, comprueba altas, cambios y restauración
+en un navegador abierto sin `page.reload`, y retira la página al terminar.
+Para comprobar también cuentas, bienvenida y proyectos, usa la [selección de
+recorridos Docker para lógica](docker.md#recorridos-de-navegador).
 
 ### Verificación local y límites
 

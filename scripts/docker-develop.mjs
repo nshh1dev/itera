@@ -3,7 +3,7 @@ import { open, unlink } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { posix } from "node:path";
 import { setTimeout } from "node:timers/promises";
-import { composeArgs, dockerCommand } from "./docker-command.mjs";
+import { composeArgs, dockerCommand, wslRunning } from "./docker-command.mjs";
 import { sourceChanges, sourceSnapshot } from "./docker-watch.mjs";
 
 if (!existsSync(".local/docker.env")) throw new Error("Primero prepara Docker según docs/docker.md.");
@@ -45,8 +45,8 @@ try {
   // No seguir apuntando a un contenedor de producción tras cambiar de modo.
   async function developmentContainer() {
     if (process.platform === "win32") {
-      const running = (await command("wsl.exe", ["--list", "--running", "--quiet"], true)).replaceAll("\0", "");
-      if (!running.includes("Ubuntu-24.04")) return false;
+      const running = await command("wsl.exe", ["--list", "--running", "--quiet"], true);
+      if (!wslRunning(running)) return false;
     }
     const current = await compose(["ps", "-q", "app"], true);
     if (!current) return false;

@@ -1,15 +1,17 @@
-import "dotenv/config";
+import { parse } from "dotenv";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import pg from "pg";
 import { createPgBackup } from "./backup-file.mjs";
-import { composeArgs } from "./docker-command.mjs";
+import { composeArgs, dockerCommand } from "./docker-command.mjs";
 
-const args = composeArgs([]);
 function docker(command, input, outputFd) {
-  const win = process.platform === "win32";
-  const result = spawnSync(win ? "wsl.exe" : "docker", win ? ["-d", "Ubuntu-24.04", "-u", "root", "--exec", "docker", ...args, ...command] : [...args, ...command], { input, maxBuffer: 256 * 1024 * 1024, ...(outputFd === undefined ? {} : { stdio: ["pipe", outputFd, "pipe"] }) });
+  const [executable, args] = dockerCommand(composeArgs(command));
+  const result = spawnSync(executable, args, {
+    input, maxBuffer: 256 * 1024 * 1024,
+    ...(outputFd === undefined ? {} : { stdio: ["pipe", outputFd, "pipe"] }),
+  });
   if (result.status !== 0) throw new Error(result.stderr?.toString() || result.error?.message || "Falló Docker.");
   return result.stdout;
 }
@@ -30,12 +32,14 @@ if (action === "backup") {
   let client;
   try {
     if (action === "import-local" || action === "verify-local") {
-      if (!process.env.DATABASE_URL) throw new Error("Falta DATABASE_URL de la instalación original.");
-      const url = new URL(process.env.DATABASE_URL);
-      const candidates = [process.env.PG_BIN, "D:/PostgresSQL/bin", "C:/Program Files/PostgreSQL/18/bin"].filter(Boolean);
+      // Leer el origen nativo sin exportar sus variables a Docker o Compose.
+      const native = { ...(existsSync(".env") ? parse(readFileSync(".env")) : {}), ...process.env };
+      if (!native.DATABASE_URL) throw new Error("Falta DATABASE_URL de la instalación original.");
+      const url = new URL(native.DATABASE_URL);
+      const candidates = [native.PG_BIN, "D:/PostgresSQL/bin", "C:/Program Files/PostgreSQL/18/bin"].filter(Boolean);
       const bin = process.platform === "win32" ? candidates.map(p => join(p, "pg_dump.exe")).find(existsSync) : "pg_dump";
       if (!bin) throw new Error("Configura PG_BIN para encontrar pg_dump de la versión del origen o una posterior.");
-      client = new pg.Client({ connectionString: process.env.DATABASE_URL });
+      client = new pg.Client({ connectionString: native.DATABASE_URL });
       await client.connect();
       await client.query("SET timezone='UTC'");
       const tables = (await client.query("SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename")).rows.map(r => r.tablename);
@@ -56,8 +60,8 @@ if (action === "backup") {
       if (JSON.stringify(source.rows) !== JSON.stringify(restored) || JSON.stringify(source.rows) !== JSON.stringify(after)) throw new Error("Las huellas no coinciden o cambió el origen durante la copia. Conserva el original y revisa antes de usar Docker.");
       writeFileSync(`${file}.${Date.now()}.verification.json`, JSON.stringify({ tables: restored, verified: new Date().toISOString() }, null, 2), { flag: "wx", mode: 0o600 });
       // Conservar las sesiones existentes sin cambiar .env ni revelar secretos.
-      if (action === "import-local" && process.env.BETTER_AUTH_SECRET) {
-        const config = readFileSync(".local/docker.env", "utf8").replace(/^DOCKER_AUTH_SECRET=.*$/m, `DOCKER_AUTH_SECRET=${process.env.BETTER_AUTH_SECRET}`);
+      if (action === "import-local" && native.BETTER_AUTH_SECRET) {
+        const config = readFileSync(".local/docker.env", "utf8").replace(/^DOCKER_AUTH_SECRET=.*$/m, () => `DOCKER_AUTH_SECRET=${native.BETTER_AUTH_SECRET}`);
         writeFileSync(".local/docker.env", config, { mode: 0o600 });
       }
       console.log(`Copia verificada: ${restored.length} tablas, mismos recuentos y huellas. Origen intacto.`);

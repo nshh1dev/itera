@@ -23,6 +23,7 @@ services:
     build:
       context: .
       dockerfile: docker/Dockerfile
+      target: runtime
     restart: "no"
     init: true
     stop_grace_period: 45s

@@ -2,7 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtemp, mkdir, writeFile, rm, rename, utimes } from "node:fs/promises";
 import { join } from "node:path";
-import { composeArgs, dockerCommand } from "../../scripts/docker-command.mjs";
+import { tmpdir } from "node:os";
+import { pathToFileURL } from "node:url";
+import { composeArgs, dockerCommand, wslDistribution, wslRunning } from "../../scripts/docker-command.mjs";
 import { sourceChanges, sourceSnapshot, watchAction } from "../../scripts/docker-watch.mjs";
 
 test("el seguimiento separa sincronización, reinicio, reconstrucción y Prisma explícito", () => {
@@ -26,6 +28,23 @@ test("los comandos de desarrollo añaden un override sin cambiar el modo compila
   const [executable, args] = dockerCommand(["cp", "src/file with spaces.ts", "target:/app/file.ts"], "win32");
   assert.equal(executable, "wsl.exe");
   assert.ok(args.includes("src/file with spaces.ts"));
+});
+
+test("Docker y el seguimiento usan la misma distribución, incluso con otra de nombre parecido", async () => {
+  const root = await mkdtemp(join(tmpdir(), "itera-wsl-"));
+  const path = pathToFileURL(join(root, "docker-wsl.txt"));
+  try {
+    assert.equal(wslDistribution(path), "Ubuntu-24.04");
+    await writeFile(path, "Itera-WSL\r\n");
+    const name = wslDistribution(path);
+    assert.deepEqual(dockerCommand(["version"], "win32", name), [
+      "wsl.exe", ["-d", "Itera-WSL", "-u", "root", "--exec", "docker", "version"],
+    ]);
+    assert.ok(wslRunning(Buffer.from("Otra\r\nitera-wsl\r\n", "utf16le").toString(), name));
+    assert.ok(!wslRunning("Otra\r\nItera-WSL-copia\r\n", name));
+    await writeFile(path, "Itera-WSL\nOtra");
+    assert.throws(() => wslDistribution(path), /Distribución WSL no válida/);
+  } finally { await rm(root, { recursive: true, force: true }); }
 });
 
 test("el snapshot detecta ediciones, altas, renombrados y borrados sin copiar secretos ni generados", async () => {
