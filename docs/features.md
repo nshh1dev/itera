@@ -17,14 +17,14 @@ dependen de la [edición publicada](recorrido-python.md).
 
 ## Entrenamiento
 
-[Un reto más](roadmap.md#banco-de-entrenamiento) ofrece 124 problemas exclusivos
+[Un reto más](entrenamiento.md#banco-de-entrenamiento) ofrece 124 problemas exclusivos
 de Python y doce variantes. Aparece en Inicio y al cerrar una ruta si la cuenta
 ya resolvió los pasos necesarios para algún reto.
 
 - «Más fácil» y «Más difícil» ajustan la siguiente propuesta. «Terminar» vuelve
   al punto de entrada. «Retomar reto» recupera el último pendiente con su código,
   incluso desde otro navegador con la misma cuenta.
-- El [historial de entrenamiento](roadmap.md#98-modalidades-y-seguimiento)
+- El [historial de entrenamiento](entrenamiento.md#historial-y-continuidad)
   en Progreso y en el taller permite guardar favoritos, consultar la última
   respuesta correcta y el borrador, retomar el trabajo o empezar de nuevo.
   «Por habilidad» agrupa las prácticas con respuestas comprobadas. Se conservan

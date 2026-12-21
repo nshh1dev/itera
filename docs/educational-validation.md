@@ -88,6 +88,10 @@ Si el analizador no puede ejecutarse, el intento es ERROR, no un fallo del alumn
 
 ## Dos acciones distintas
 
+En Iniciación, salvo en proyectos, el [taller](../src/components/practice/workspace.tsx)
+muestra «Comprobar solución» sin el botón «Ejecutar ejemplos». Los ejemplos
+públicos siguen visibles en el enunciado.
+
 - **Ejecutar ejemplos**: solo casos visibles; no exige la regla conceptual ni
   concede progreso. Permite observar que imprimir una constante coincide con ese
   ejemplo, sin anunciar que se ha resuelto la actividad.
@@ -106,7 +110,18 @@ y el filtrado de datos de casos ocultos mantienen sus reglas anteriores.
 
 `npm run content:audit` y `npm run content:audit -- --python` revisan las 295 actividades de lógica, sin conectarse a PostgreSQL ni iniciar servicios. Se verifica el manifiesto y se señalan casos duplicados, salidas todas iguales en problemas variables, ausencia de ocultos, exceso de casos y algunas modalidades inconsistentes.
 
-En lógica se exige la teoría de cada ficha. El comando avisa si hay ejemplos sin explicación individual: no presupone que la teoría los explique ni evalúa su claridad. `--legacy` reproduce la [auditoría de 224 actividades](auditoria-logica-python.md), donde cada ejemplo visible sí requiere explicación individual. `--shared` revisa las 176 fuentes comunes.
+El [auditor](../scripts/audit-learning-content.ts) exige teoría en cada ficha
+de lógica. Cuenta una ficha una sola vez si algún ejemplo visible carece de
+`explanation`. Ese campo es la [nota junto al resultado](../src/components/practice/examples.tsx),
+no la teoría de la ficha ni la explicación de la solución. La claridad del ejemplo
+y su relación con la teoría requieren [revisión editorial](autoria-python.md#cómo-revisar-un-ejemplo-visible).
+Registra por paso qué regla se entiende, qué duda queda y si conviene conservar
+el ejemplo, precisar la consigna o añadir una nota. No uses la reducción de
+avisos como medida de calidad.
+
+`--legacy` reproduce la [auditoría de 224 actividades](auditoria-logica-python.md),
+donde cada ejemplo visible sí requiere explicación individual. `--shared`
+revisa las 176 fuentes comunes.
 
 Hallazgos resueltos en el catálogo histórico:
 

@@ -6,12 +6,8 @@ agrupa los contratos y procedimientos vigentes.
 Para organizar una tarea por fases, consulta [Planes de trabajo](data-and-git.md#planes-de-trabajo).
 Incluye una plantilla y explica cómo retomar y cerrar un plan local.
 
-La [hoja de ruta de Itera](roadmap.md) reúne el [orden de entrega](roadmap.md#orden-de-entrega),
-las [cuatro rutas de lógica de programación](roadmap.md#4-mapa-de-aprendizaje),
-los [diez retos piloto de las rutas](roadmap.md#5-primer-lote-piloto-los-primeros-diez-retos)
-y el entrenamiento [«Un reto más»](roadmap.md#9-un-reto-más).
-El [banco de entrenamiento](roadmap.md#banco-de-entrenamiento) contiene
-124 retos exclusivos y doce variantes. La revisión por nivel recoge las decisiones que se practican en cada lote.
+La [hoja de ruta](roadmap.md) recoge las prioridades, las decisiones pendientes
+y el trabajo aplazado.
 
 ## Instalación y operación
 
@@ -29,6 +25,9 @@ El [banco de entrenamiento](roadmap.md#banco-de-entrenamiento) contiene
 - [Recorrido de Python](recorrido-python.md): 295 actividades en 49 módulos.
   Consulta aquí cómo [preparar y activar la edición](recorrido-python.md#preparación-y-activación)
   o [actualizar una instalación anterior](recorrido-python.md#instalaciones-anteriores).
+- [Autoría de ejercicios](autoria-python.md): [los diez primeros retos](autoria-python.md#los-diez-primeros-retos),
+  progresión, ayudas y [revisión de ejemplos](autoria-python.md#cómo-revisar-un-ejemplo-visible).
+- [Un reto más](entrenamiento.md): banco, selección, variantes, modalidades e historial.
 - [Proyectos multarchivo](project-execution.md): archivos, pruebas propias y persistencia.
 - [Validación educativa](educational-validation.md), [continuidad de práctica](learning-experience.md),
   [personalización](learning-personalization.md) y [ayuda del editor](editor-help.md).
@@ -37,7 +36,7 @@ El [banco de entrenamiento](roadmap.md#banco-de-entrenamiento) contiene
 ### Ediciones anteriores
 
 Estas referencias ayudan a interpretar versiones, pruebas y datos antiguos.
-La [estrategia de archivo](roadmap.md#10-sustitución-y-archivo-sin-pérdida-de-trabajo)
+La [estrategia de archivo](recorrido-python.md#archivo-y-conservación-del-trabajo)
 explica cómo conservar el trabajo de cada cuenta.
 
 - **Python, 224 actividades:** [auditoría por ficha](auditoria-logica-python.md)
