@@ -2,11 +2,14 @@ import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { dockerCommand } from "./docker-command.mjs";
-import { pistonFor, realPiston, suites } from "./browser-suites.mjs";
+import { integrations, pistonFor, realPiston, suites } from "./browser-suites.mjs";
 
 const [suite = "docker", ...filters] = process.argv.slice(2);
 const real = pistonFor(suite) === realPiston;
-const legacy = suite !== "prepare" && process.env.ITERA_E2E_LEGACY === "1";
+const integration = Object.hasOwn(integrations, suite);
+const legacy = suite === "profiles" || (Object.hasOwn(suites, suite) && process.env.ITERA_E2E_LEGACY === "1");
+if (integration && filters.length) throw new Error("Las integraciones de base temporal no admiten filtros de navegador.");
+if (suite === "profiles" && process.env.ITERA_DEV_USERS !== "1") throw new Error("Los perfiles históricos requieren ITERA_DEV_USERS=1.");
 const listing = filters.includes("--list");
 if (filters.some(arg => /^(-c|--(config|output)(=|$))/.test(arg))) {
   throw new Error("El lanzador gestiona la configuración y la carpeta de resultados de Playwright.");
@@ -58,6 +61,7 @@ async function main() {
   console.log(`Proyecto itera-e2e-${id}. Resultados privados: ${directory}`);
   const variables = {
     ITERA_TEST_ID: id, ITERA_TEST_SUITE: suite, ITERA_TEST_PISTON: pistonFor(suite),
+    ITERA_TEST_TARGET: integration ? "prepared" : "browser",
     ITERA_TEST_PASSWORD: randomBytes(24).toString("hex"),
     ITERA_TEST_SECRET: randomBytes(48).toString("hex"),
     ITERA_TEST_ARGS: Buffer.from(JSON.stringify(options)).toString("base64"),

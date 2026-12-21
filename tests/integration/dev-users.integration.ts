@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { assertTestTarget } from "../../scripts/browser-suites.mjs";
 import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -9,6 +10,7 @@ import { PrismaClient } from "../../src/generated/prisma/client";
 import { devProfiles, assertDevelopmentDatabase } from "../../scripts/dev-users-data";
 
 test("seed local: idempotencia, historial coherente y cuentas ajenas intactas", async () => {
+  assertTestTarget(process.env, "profiles");
   assertDevelopmentDatabase(process.env);
   const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
   const run = () => promisify(execFile)(process.execPath, ["node_modules/tsx/dist/cli.mjs", "scripts/dev-users.ts", "--apply"], { env: process.env });

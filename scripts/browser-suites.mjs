@@ -9,9 +9,15 @@ export const suites = {
 export const simulatedPiston = "http://127.0.0.1:2001";
 export const realPiston = "http://piston:2000";
 
+export const integrations = {
+  accounts: "tests/integration/account-administration.integration.ts",
+  profiles: "tests/integration/dev-users.integration.ts",
+  install: "tests/integration/logic-install.integration.ts",
+};
+
 /** @param {string} suite */
 export function pistonFor(suite) {
-  if (suite === "simulated") return simulatedPiston;
+  if (suite === "simulated" || Object.hasOwn(integrations, suite)) return simulatedPiston;
   if (suite === "prepare" || Object.hasOwn(suites, suite)) return realPiston;
   throw new Error("Configuración de navegador desconocida.");
 }
@@ -23,11 +29,11 @@ export function requirePython(runtimes) {
   }
 }
 
-/** @param {Record<string, string | undefined>} env */
-export function assertTestTarget(env) {
+/** @param {Record<string, string | undefined>} env @param {string} [expected] */
+export function assertTestTarget(env, expected) {
   const id = env.ITERA_TEST_ID ?? "";
   const suite = env.ITERA_TEST_SUITE ?? "";
-  if (!/^[a-f0-9]{16}$/.test(id) || env.ITERA_CONTAINER !== "1" ||
+  if ((expected && suite !== expected) || !/^[a-f0-9]{16}$/.test(id) || env.ITERA_CONTAINER !== "1" ||
       !new RegExp(`^postgresql://itera_test:[a-f0-9]{48}@test-db:5432/itera_e2e_${id}$`).test(env.DATABASE_URL ?? "") ||
       env.BETTER_AUTH_URL !== "http://127.0.0.1:3000" ||
       env.PISTON_URL !== pistonFor(suite)) {

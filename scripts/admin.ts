@@ -14,5 +14,10 @@ try {
     return account;
   });
   console.log(user.disabledAt ? `${user.email} tiene rol ADMIN, pero sigue desactivada. Otro administrador debe reactivarla.` : `${user.email} ahora puede acceder a /admin. Inicia sesión de nuevo.`);
-} catch { console.error("No se encontró esa cuenta. Regístrate primero en Itera."); process.exitCode = 1; }
+} catch (error) {
+  console.error(error && typeof error === "object" && "code" in error && error.code === "P2025"
+    ? "No se encontró esa cuenta. Regístrate primero en Itera."
+    : "No se pudo asignar el rol. Revisa la conexión con npm run doctor y las migraciones.");
+  process.exitCode = 1;
+}
 finally { await db.$disconnect(); }

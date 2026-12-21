@@ -8,7 +8,7 @@ import { PrismaClient } from "../../src/generated/prisma/client";
 import { logicSources } from "../../content/python/exercises/python-logic-edition";
 import { ensurePythonPaths, pythonDraft } from "../../prisma/python-install";
 import { knownPythonReleases, pythonReleaseFingerprint } from "../../prisma/python-releases";
-import { assertTestTarget, realPiston, requirePython, suites } from "../../scripts/browser-suites.mjs";
+import { assertTestTarget, integrations, realPiston, requirePython, suites } from "../../scripts/browser-suites.mjs";
 
 function run(...args: string[]) {
   const result = spawnSync(process.execPath, args, { stdio: "inherit" });
@@ -79,8 +79,16 @@ if (suite !== "prepare") {
   if (options.label) process.env.ITERA_PERF_LABEL = options.label;
   if (options.runs) process.env.ITERA_PERF_RUNS = options.runs;
   await checkEmptyDatabase();
-  for (const name of ["performance", "screenshots"]) mkdirSync(`/results/${name}`, { recursive: true });
   run("node_modules/prisma/build/index.js", "migrate", "deploy");
+  if (Object.hasOwn(integrations, suite)) {
+    if (suite === "profiles") {
+      await fixtures(true);
+      process.env.ITERA_DEV_USERS = "1";
+    }
+    run("--conditions=react-server", "--import", "tsx", "--test", integrations[suite as keyof typeof integrations]);
+    process.exit(0);
+  }
+  for (const name of ["performance", "screenshots"]) mkdirSync(`/results/${name}`, { recursive: true });
   await fixtures(options.legacy);
   if (options.profiles) {
     process.env.ITERA_DEV_USERS = "1";

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync, statSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -87,4 +87,46 @@ test("un .env nativo no cambia el destino de Compose al respaldar", () => tempor
   `, "docker-data.mjs", "backup", file], { cwd, encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
   assert.equal(readFileSync(file, "utf8"), "PGDMPsynthetic");
+}));
+
+test("la importación conserva el secreto local solo tras verificar los datos", () => temporary(file => {
+  const cwd = dirname(file);
+  const script = new URL("../../scripts/docker-data.mjs", import.meta.url);
+  mkdirSync(join(cwd, ".local"));
+  const config = join(cwd, ".local/docker.env");
+  writeFileSync(config, "DOCKER_DB_PASSWORD=ficticia\nDOCKER_AUTH_SECRET=anterior\n");
+  writeFileSync(join(cwd, ".env"), "DATABASE_URL=postgresql://local@127.0.0.1:1/itera\nBETTER_AUTH_SECRET=ficticio\n");
+  writeFileSync(join(cwd, "pg_dump.exe"), "");
+  // Dobles de pg y de todos los procesos externos. No se abre una conexión.
+  for (const mismatch of [true, false]) {
+    const result = spawnSync(process.execPath, ["--input-type=module", "-e", `
+      import child from "node:child_process";
+      import { createRequire, syncBuiltinESMExports } from "node:module";
+      import { writeSync } from "node:fs";
+      import assert from "node:assert/strict";
+      const script = new URL(${JSON.stringify(script.href)});
+      const pg = createRequire(script)("pg");
+      delete process.env.DATABASE_URL;
+      delete process.env.BETTER_AUTH_SECRET;
+      process.env.PG_BIN = process.cwd();
+      const rows = [{name:"User", count:"0", hash:"ejemplo"}];
+      pg.Client = class {
+        async connect() {}
+        async query(sql) { return {rows: sql.startsWith("SELECT tablename") ? [{tablename:"User"}] : rows}; }
+        async end() {}
+      };
+      child.spawnSync = (cmd, args, opts) => {
+        if (args.includes("psql")) return {status:0, stdout: args.at(-1).startsWith("SELECT count") ? "0" : JSON.stringify(${mismatch} ? [] : rows)};
+        if (args.includes("pg_restore")) assert.equal(opts.input.toString(), "PGDMPsynthetic");
+        else writeSync(opts.stdio[1], "PGDMPsynthetic");
+        return {status:0};
+      };
+      syncBuiltinESMExports();
+      await import(script.href);
+    `, "docker-data.mjs", "import-local", file + mismatch], { cwd, encoding: "utf8" });
+    assert.equal(result.status, mismatch ? 1 : 0, result.stderr);
+    if (mismatch) assert.match(result.stderr, /Las huellas no coinciden/);
+    assert.doesNotMatch(result.stdout + result.stderr, /ficticio/);
+    assert.equal(readFileSync(config, "utf8"), `DOCKER_DB_PASSWORD=ficticia\nDOCKER_AUTH_SECRET=${mismatch ? "anterior" : "ficticio"}\n`);
+  }
 }));

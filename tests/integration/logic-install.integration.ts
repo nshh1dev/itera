@@ -1,6 +1,7 @@
 // Comprobación local explícita: prepara el catálogo pedido sin arrancar Next ni Piston.
 // No borra registros ni publica contenido. Requiere las migraciones aplicadas.
 import "dotenv/config";
+import { assertTestTarget } from "../../scripts/browser-suites.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -8,6 +9,7 @@ import { PrismaClient } from "../../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { prepareLogicEdition, logicSnapshot, activateLogicEdition } from "../../prisma/python-logic-install";
 
+assertTestTarget(process.env, "install");
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 async function protectedState() {
   const data = await Promise.all([

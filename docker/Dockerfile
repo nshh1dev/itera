@@ -21,6 +21,7 @@ EXPOSE 3000
 
 FROM prepared AS development
 ENV NODE_ENV=development
+RUN mkdir -m 700 .local/profiles
 # No usar npm run dev: su predev intenta iniciar el PostgreSQL nativo.
 CMD ["node", "node_modules/next/dist/bin/next", "dev", "--hostname", "0.0.0.0"]
 

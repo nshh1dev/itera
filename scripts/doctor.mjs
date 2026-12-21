@@ -1,30 +1,32 @@
 import pg from "pg";
 import { existsSync } from "node:fs";
-import { spawnSync } from "node:child_process";
+import { assertAppTarget } from "./maintenance-commands.mjs";
 
-console.log(`Node: ${process.version}`);
-console.log(`Configuración: ${existsSync(".env") ? "disponible" : "ejecuta npm run setup"}`);
-console.log(`Editor local: ${existsSync("public/monaco/vs/loader.js") ? "disponible" : "ejecuta npm run setup"}`);
-const client = new pg.Client({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 3000 });
-try { await client.connect(); await client.query("SELECT 1"); console.log("PostgreSQL: disponible"); }
-catch { console.log("PostgreSQL: no disponible; ejecuta npm run db:start"); }
-finally { await client.end(); }
-// El instalador de Docker Desktop puede no haber añadido el CLI al PATH de esta sesión.
-const dockerBin = [
-  process.env.DOCKER_BIN,
-  process.platform === "win32" ? "C:/Program Files/Docker/Docker/resources/bin/docker.exe" : null,
-  "docker",
-].filter(Boolean);
-let dockerInfo = null;
-for (const command of dockerBin) {
-  const attempt = spawnSync(command, ["info", "--format", "{{.ServerVersion}}"], { encoding: "utf8" });
-  if (attempt.status === 0) { dockerInfo = attempt.stdout.trim(); break; }
-  if (attempt.error?.code !== "ENOENT") break;
+assertAppTarget(process.env);
+console.log(`Docker · app (${process.env.NODE_ENV}) · Node ${process.version}`);
+function report(ok, success, failure) {
+  console.log(ok ? success : failure);
+  if (!ok) process.exitCode = 1;
 }
-console.log(`Docker: ${dockerInfo ?? "no disponible (necesario para Piston)"}`);
+report(existsSync("public/monaco/vs/loader.js"), "Monaco disponible.", "Falta Monaco. Reconstruye la imagen de app.");
+report(existsSync("src/generated/prisma/client.ts"), "Cliente Prisma disponible.", "Falta el cliente Prisma. Reconstruye la imagen de app.");
+
+const client = new pg.Client({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 3000, query_timeout: 3000 });
 try {
-  const response = await fetch(`${process.env.PISTON_URL || "http://127.0.0.1:2000"}/api/v2/runtimes`, { signal: AbortSignal.timeout(3000) });
+  await client.connect();
+  const { rows: [db] } = await client.query("SELECT current_database() AS name, current_user AS role, to_regclass('public._prisma_migrations') IS NOT NULL AS migrated");
+  report(db.name === "itera" && db.role === "itera", "PostgreSQL disponible en database:5432/itera.", "Base o usuario inesperados.");
+  report(db.migrated, "Historial de migraciones disponible.", "Falta el historial de migraciones. Revisa la preparación en docs/docker.md.");
+} catch {
+  report(false, "", "PostgreSQL no disponible. Comprueba database y .local/docker.env.");
+} finally { await client.end(); }
+
+try {
+  const response = await fetch(`${process.env.PISTON_URL}/api/v2/runtimes`, { signal: AbortSignal.timeout(3000) });
   if (!response.ok) throw new Error();
   const runtimes = await response.json();
-  console.log("Piston:", runtimes.map((r) => `${r.language} ${r.version}`).join(", ") || "sin lenguajes; ejecuta npm run runner:setup");
-} catch { console.log("Piston: no disponible. La interfaz funciona; la ejecución requiere iniciar el sandbox."); }
+  report(runtimes.some(r => r.language === "python" && r.version === "3.12.0"),
+    "Piston disponible con Python 3.12.0.", "Falta Python 3.12.0 en Piston. Ejecuta npm run runner:setup.");
+} catch {
+  report(false, "", "Piston no responde. Comprueba el servicio piston con npm run docker:status.");
+}

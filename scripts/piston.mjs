@@ -17,6 +17,9 @@ try {
   }
   console.log("Python está preparado.");
 } catch (error) {
-  console.error(`${error.message}\nInicia primero Docker/WSL2 y ejecuta docker compose --project-directory . -f docker/compose.yaml up -d.`);
+  const help = process.env.ITERA_TEST_SUITE === "prepare"
+    ? "Comprueba Docker y vuelve a ejecutar npm run docker:test:prepare."
+    : "Comprueba el servicio piston con npm run docker:status y repite npm run runner:setup.";
+  console.error(`${error.message}\n${help}`);
   process.exitCode = 1;
 }

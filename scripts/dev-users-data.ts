@@ -3,6 +3,7 @@ import { languagePaths } from "../src/lib/language-curriculum";
 import { pythonCurriculumSlugs } from "../src/lib/python-curriculum";
 import type { Language, Level } from "../src/lib/types";
 import { assertTestTarget } from "./browser-suites.mjs";
+import { assertAppTarget } from "./maintenance-commands.mjs";
 
 export const devProfiles: { key: string; name: string; level: Level; languages: Language[]; fractions: number[]; inactive?: boolean; disabled?: boolean; admin?: boolean; practice?: boolean }[] = [
   { key: "nuevo", name: "Nora · Nuevo", level: "INITIATION", languages: ["python"], fractions: [0, 0, 0, 0] },
@@ -45,9 +46,14 @@ export function assertDevelopmentDatabase(env: Record<string, string | undefined
   catch { throw new DevSeedError("DATABASE_URL debe ser una URL válida de PostgreSQL local."); }
   if (env.ITERA_TEST_ID || env.ITERA_TEST_SUITE) {
     assertTestTarget(env);
-    if (env.ITERA_TEST_SUITE !== "simulated" || env.ITERA_E2E_LEGACY !== "1") {
+    if (!["simulated", "profiles"].includes(env.ITERA_TEST_SUITE ?? "") || env.ITERA_E2E_LEGACY !== "1") {
       throw new DevSeedError("Los perfiles de navegador requieren la edición histórica y el doble HTTP.");
     }
+    return url.host + url.pathname;
+  }
+  if (env.ITERA_CONTAINER === "1") {
+    assertAppTarget(env);
+    if (env.NODE_ENV !== "development") throw new DevSeedError("Inicia Itera en modo de desarrollo.");
     return url.host + url.pathname;
   }
   if (!["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) || !["postgres:", "postgresql:"].includes(url.protocol)) throw new DevSeedError("El seed solo admite un PostgreSQL local. No se modificó ninguna cuenta.");

@@ -30,10 +30,12 @@ if (action === "backup") {
   if (action !== "verify-local" && count !== "0") throw new Error("La base Docker no está vacía. No se sobrescribe: restaura en un volumen nuevo.");
   let source;
   let client;
+  let authSecret;
   try {
     if (action === "import-local" || action === "verify-local") {
       // Leer el origen nativo sin exportar sus variables a Docker o Compose.
       const native = { ...(existsSync(".env") ? parse(readFileSync(".env")) : {}), ...process.env };
+      if (action === "import-local") authSecret = native.BETTER_AUTH_SECRET;
       if (!native.DATABASE_URL) throw new Error("Falta DATABASE_URL de la instalación original.");
       const url = new URL(native.DATABASE_URL);
       const candidates = [native.PG_BIN, "D:/PostgresSQL/bin", "C:/Program Files/PostgreSQL/18/bin"].filter(Boolean);
@@ -60,8 +62,8 @@ if (action === "backup") {
       if (JSON.stringify(source.rows) !== JSON.stringify(restored) || JSON.stringify(source.rows) !== JSON.stringify(after)) throw new Error("Las huellas no coinciden o cambió el origen durante la copia. Conserva el original y revisa antes de usar Docker.");
       writeFileSync(`${file}.${Date.now()}.verification.json`, JSON.stringify({ tables: restored, verified: new Date().toISOString() }, null, 2), { flag: "wx", mode: 0o600 });
       // Conservar las sesiones existentes sin cambiar .env ni revelar secretos.
-      if (action === "import-local" && native.BETTER_AUTH_SECRET) {
-        const config = readFileSync(".local/docker.env", "utf8").replace(/^DOCKER_AUTH_SECRET=.*$/m, () => `DOCKER_AUTH_SECRET=${native.BETTER_AUTH_SECRET}`);
+      if (authSecret) {
+        const config = readFileSync(".local/docker.env", "utf8").replace(/^DOCKER_AUTH_SECRET=.*$/m, () => `DOCKER_AUTH_SECRET=${authSecret}`);
         writeFileSync(".local/docker.env", config, { mode: 0o600 });
       }
       console.log(`Copia verificada: ${restored.length} tablas, mismos recuentos y huellas. Origen intacto.`);

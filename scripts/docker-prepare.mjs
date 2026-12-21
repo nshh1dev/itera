@@ -1,6 +1,8 @@
 import { spawnSync } from "node:child_process";
+import { assertAppTarget } from "./maintenance-commands.mjs";
 
 // Preparación explícita, nunca se ejecuta al arrancar la aplicación.
+assertAppTarget(process.env);
 for (const args of [
   ["node_modules/prisma/build/index.js", "migrate", "deploy"],
   ["node_modules/tsx/dist/cli.mjs", "prisma/seed.ts"],

@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { assertTestTarget } from "../../scripts/browser-suites.mjs";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -7,6 +8,7 @@ import { PrismaClient } from "../../src/generated/prisma/client";
 import { applyAccountChange } from "../../src/server/accounts/administration";
 
 test("administración transaccional: permisos, concurrencia y último administrador", async () => {
+  assertTestTarget(process.env, "accounts");
   // Esquema efímero con las mismas columnas/índices: no modifica usuarios de la aplicación.
   const schema = `test_admin_${randomUUID().replaceAll("-", "")}`;
   const root = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
