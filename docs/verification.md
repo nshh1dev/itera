@@ -6,8 +6,12 @@ cliente Prisma generados, elegir según el alcance de la entrega.
 | Comando sin servicios | Cobertura |
 | --- | --- |
 | `npm run check:docs` | Enlaces e índice de documentación, reglas del proyecto y errores de formato del diff local y preparado. Revisar también el contenido. |
-| `npm run check:quick` | Lint, tipos, `check:docs` y una selección de pruebas de autorización editorial, catálogo, navegación, recuperación de borradores y repasos. |
+| `npm run check:quick` | Lint, tipos, `check:docs` y una selección de pruebas de configuración, autorización editorial, catálogo, navegación, recuperación de borradores y repasos. |
 | `npm run check` | En orden, `npm run lint`, `npm run typecheck`, `npm test` con dos procesos de pruebas y `npm run build`. Se detiene al primer error. |
+
+`npm run typecheck` ejecuta `next typegen` antes de TypeScript. Así se generan
+`next-env.d.ts` y los tipos de rutas en `.next/` incluso si nunca se ha iniciado
+Next. Estos archivos quedan fuera de Git.
 
 `npm test` ejecuta las pruebas de `tests/*.test.ts` y requiere Python local
 (`PYTHON_BIN`). No ejecuta código de estudiantes fuera de Piston. `npm run build`

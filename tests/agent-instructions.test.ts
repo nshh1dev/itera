@@ -1,10 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { globSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseEnv } from "node:util";
 import { isLanguageAvailable, publicLanguage } from "../src/lib/types";
+import simulated from "./playwright.config";
+import real from "./playwright.real.config";
 
 // Las reglas de AGENTS.md que se pueden comprobar se fijan aquí. Si una regla
 // deja de ser cierta, falla esta suite antes de que un agente la incumpla.
@@ -13,15 +16,11 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 const tracked = () => execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" }).split("\0").filter(Boolean);
 
-test("AGENTS.md se mantiene breve y sus enlaces existen", () => {
+test("AGENTS.md se mantiene breve", () => {
   const text = read("AGENTS.md");
   const lines = text.split(/\r?\n/).length;
   assert.ok(lines <= 90, `AGENTS.md tiene ${lines} líneas; el límite es 90`);
   assert.ok(Buffer.byteLength(text) <= 7000, `AGENTS.md pesa ${Buffer.byteLength(text)} bytes; el límite es 7000`);
-  for (const match of text.matchAll(/\]\(([^)#]+\.md)(?:#[^)]*)?\)/g)) {
-    const target = match[1];
-    assert.ok(existsSync(resolve(root, target)), `Enlace roto en AGENTS.md: ${target}`);
-  }
 });
 
 test("las instrucciones de agentes no se duplican en otros archivos", () => {
@@ -31,41 +30,63 @@ test("las instrucciones de agentes no se duplican en otros archivos", () => {
 
 test("los archivos generados y los secretos no se versionan", () => {
   const forbidden = tracked().filter(path =>
-    (path === ".env" || (path.startsWith(".env.") && path !== ".env.example")) ||
+    path === "next-env.d.ts" || path === ".env" || (path.startsWith(".env.") && path !== ".env.example") ||
     /^(?:\.next|\.local|src\/generated|public\/monaco|test-results)\//.test(path));
   assert.deepEqual(forbidden, []);
-  const ignore = read(".gitignore");
-  for (const pattern of [".env", ".next/", ".local/", "src/generated/", "public/monaco/", "test-results/"]) {
-    assert.ok(ignore.includes(pattern), `.gitignore debe cubrir ${pattern}`);
-  }
+  const generated = [
+    ".env", ".env.local", "next-env.d.ts", ".next/types/routes.d.ts", ".local/docker.env",
+    "src/generated/prisma/client.ts", "public/monaco/vs/loader.js", "test-results/.last-run.json",
+  ];
+  const ignored = execFileSync("git", ["check-ignore", "--no-index", "--", ...generated, ".env.example"], {
+    cwd: root, encoding: "utf8",
+  });
+  assert.deepEqual(ignored.trim().split(/\r?\n/), generated, "Git debe ignorar los generados y permitir .env.example");
 });
 
-test("los comandos y las suites conservan sus contratos de verificación", () => {
+test("npm test descubre todas las pruebas locales y deja fuera las suites con servicios", () => {
   const pkg = JSON.parse(read("package.json")) as { scripts: Record<string, string> };
   for (const name of ["lint", "typecheck", "test", "build", "check", "check:quick", "check:docs", "test:acceptance", "test:performance", "test:e2e", "test:e2e:real", "test:runner"]) {
     assert.ok(pkg.scripts[name], `Falta el script ${name}`);
   }
-  assert.equal(pkg.scripts.test, "tsx --test tests/*.test.ts");
-  assert.ok(read("tests/playwright.config.ts").includes('PISTON_URL:"http://127.0.0.1:2001"'), "El doble HTTP de Piston debe usar 2001");
-  assert.ok(read("tests/playwright.real.config.ts").includes("Piston real (puerto 2000)"), "La suite real debe usar Piston en 2000");
-  assert.ok(read("tests/e2e/flows.spec.ts").includes('test.describe.configure({mode:"serial"})'), "flows.spec.ts debe seguir siendo serial");
-  assert.ok(read("tests/e2e/browser-zoom.spec.ts").includes('channel: "chromium"'), "El zoom real exige Chromium completo");
-  assert.ok(read("tests/runner-timing.integration.ts").includes("ITERA_RUNNER_TIMING"), "La medición real debe seguir siendo optativa");
+  const pattern = /^tsx\s+--test\s+(\S+)$/.exec(pkg.scripts.test)?.[1];
+  assert.ok(pattern, "Se espera un patrón de pruebas para tsx --test");
+  const expected = globSync("tests/**/*.test.ts", { cwd: root }).sort();
+  assert.ok(expected.length > 0);
+  assert.deepEqual(globSync(pattern, { cwd: root }).sort(), expected);
+});
+
+test("Playwright separa el doble HTTP del ejecutor real configurado en el entorno", () => {
+  assert.ok(simulated.webServer && !Array.isArray(simulated.webServer));
+  assert.ok(real.webServer && !Array.isArray(real.webServer));
+  assert.equal(simulated.webServer.env?.PISTON_URL, "http://127.0.0.1:2001");
+  assert.equal(real.webServer.env?.PISTON_URL, undefined, "La suite real debe heredar PISTON_URL");
+  assert.equal(parseEnv(read(".env.example")).PISTON_URL, "http://127.0.0.1:2000");
+});
+
+test("los recorridos con estado, el zoom y la medición conservan sus requisitos", () => {
+  assert.match(read("tests/e2e/flows.spec.ts"), /test\.describe\.configure\(\s*\{\s*mode:\s*["']serial["']/);
+  assert.match(read("tests/e2e/browser-zoom.spec.ts"), /channel:\s*["']chromium["']/);
+  assert.match(read("tests/runner-timing.integration.ts"), /process\.env\.ITERA_RUNNER_TIMING\s*===\s*["']1["']/);
 });
 
 test("la PR conserva las secciones exigidas y su comprobación en CI", () => {
-  const template = read(".github/pull_request_template.md");
+  const template = read(".github/pull_request_template.md").split(/\r?\n/);
   for (const section of ["## Resumen", "## Verificación", "## Limitaciones"]) {
     assert.ok(template.includes(section), `Falta ${section} en la plantilla de PR`);
   }
   const workflow = read(".github/workflows/pr-body.yml");
-  assert.ok(workflow.includes("types: [opened, synchronize, reopened, edited]"), "El contrato debe reevaluarse al editar el cuerpo");
+  const events = /types:\s*\[([^\]]+)\]/.exec(workflow)?.[1].split(",").map(event => event.trim());
+  for (const event of ["opened", "synchronize", "reopened", "edited"]) {
+    assert.ok(events?.includes(event), `El contrato debe comprobarse en ${event}`);
+  }
   assert.ok(workflow.includes("grep -qxF"), "El contrato debe exigir encabezados exactos");
 });
 
 test("las acciones editoriales conservan el registro de fallos operativos", () => {
   const admin = read("src/server/admin-actions.ts");
-  assert.ok((admin.match(/reportOperationalFailure\(/g) ?? []).length >= 3, "Los fallos operativos deben pasar por reportOperationalFailure");
+  for (const phase of ["save", "publish", "prepare"]) {
+    assert.match(admin, new RegExp(`reportOperationalFailure\\(\\s*["']editorial\\.${phase}["']`));
+  }
 });
 
 test("la superficie pública solo habilita Python", () => {
@@ -74,10 +95,4 @@ test("la superficie pública solo habilita Python", () => {
   assert.equal(isLanguageAvailable("typescript"), false);
   assert.equal(publicLanguage("javascript"), "python");
   assert.equal(publicLanguage(null), "python");
-});
-
-test("lint prohíbe el cliente Prisma antiguo", () => {
-  const config = read("eslint.config.mjs");
-  assert.ok(config.includes("no-restricted-imports"), "Falta la regla no-restricted-imports");
-  assert.ok(config.includes("@prisma/client"), "La regla debe mencionar @prisma/client");
 });

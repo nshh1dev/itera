@@ -52,8 +52,8 @@ regenerarse al ejecutar pruebas; no se versionan ni sustituyen una guía vigente
 
 ## Contexto para agentes
 
-Las reglas operativas viven en [`AGENTS.md`](../AGENTS.md) y se limitan a lo que
-no puede comprobarse mecánicamente. La brevedad y los enlaces del archivo, la
-higiene de archivos generados y los contratos de las suites se comprueban en
-`tests/agent-instructions.test.ts`. Los enlaces se validan en `tests/docs-links.test.ts`. Las acciones
-editoriales se prueban con sesiones simuladas en `tests/admin-authorization.test.ts`.
+Las reglas operativas viven en [`AGENTS.md`](../AGENTS.md).
+`tests/agent-instructions.test.ts` comprueba su brevedad, las exclusiones de Git,
+el descubrimiento de pruebas y la configuración de las suites.
+`tests/docs-links.test.ts` valida el índice y los enlaces, incluidos los de `AGENTS.md`.
+Las acciones editoriales se prueban con sesiones simuladas en `tests/admin-authorization.test.ts`.
