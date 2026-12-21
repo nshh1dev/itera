@@ -118,7 +118,7 @@ una instalación, consulta la [transición de edición](recorrido-python.md#inst
 
 ## Alcance y límites
 
-- [Pruebas del ejecutor](../tests/real-runner.integration.ts): módulos, recursos,
+- [Pruebas del ejecutor](../tests/integration/real-runner.integration.ts): módulos, recursos,
   reapertura, artefactos, aserciones y segundo proceso de persistencia con Piston
   real. Comprueba qué casos se omiten según los lenguajes instalados.
 - [Proyectos en navegador](../tests/real/projects.spec.ts): los recorridos de

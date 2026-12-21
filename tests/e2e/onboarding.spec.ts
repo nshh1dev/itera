@@ -6,7 +6,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { exerciseHref, pathOptions } from "../../src/lib/path-navigation";
 import { logicSources } from "../../prisma/python-logic-edition";
 
-import { openLearningHelp, openSimpleEditor } from "../workspace";
+import { openLearningHelp, openSimpleEditor } from "../support/workspace";
 import { postAuth } from "./auth-request";
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });

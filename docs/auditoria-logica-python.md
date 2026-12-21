@@ -18,7 +18,7 @@ auditoría.
 
 ```sh
 npm run content:audit -- --legacy
-node --import tsx --test tests/python-*audit.test.ts tests/concept-validation.test.ts
+node --import tsx --test tests/legacy/python-*audit.test.ts tests/execution/concept-validation.test.ts
 ```
 
 El primer comando valida el catálogo compuesto y señala dónde revisar ayudas y
@@ -114,7 +114,7 @@ solución. Permite comprobar si el alumno puede aplicar la idea fuera del ejempl
 Los pasos siguen la numeración del catálogo. La marca **+** identifica los 23
 ejercicios con un caso oculto nuevo en esta fase. Para cada uno, una respuesta
 incorrecta fija pasa todos los casos de la entrega anterior y falla en el nuevo.
-Las [pruebas del nivel](../tests/python-beginner-audit.test.ts) también ejecutan
+Las [pruebas del nivel](../tests/legacy/python-beginner-audit.test.ts) también ejecutan
 las referencias, las plantillas y un error representativo por ejercicio.
 
 ### Decisiones y bucles
@@ -215,9 +215,9 @@ las referencias, las plantillas y un error representativo por ejercicio.
 
 **+** indica un nuevo caso oculto. Se probaron 43 respuestas incorrectas de
 funciones y ocho de proyectos que pasaban todos los casos anteriores. Las suites
-de [colecciones](../tests/python-intermediate-collections-audit.test.ts),
-[proyectos y registros](../tests/python-intermediate-records-audit.test.ts) y
-[algoritmos](../tests/python-intermediate-algorithms-audit.test.ts) contrastan
+de [colecciones](../tests/legacy/python-intermediate-collections-audit.test.ts),
+[proyectos y registros](../tests/legacy/python-intermediate-records-audit.test.ts) y
+[algoritmos](../tests/legacy/python-intermediate-algorithms-audit.test.ts) contrastan
 referencias, plantillas y errores. Para proyectos se ejecutan archivos fijos
 en directorios temporales, con el conductor y el juez locales. Cuando procede,
 se comprueban también los archivos y la recuperación desde otro proceso.
@@ -324,9 +324,9 @@ se comprueban también los archivos y la recuperación desde otro proceso.
 **+** señala un caso oculto añadido en esta fase. En los pasos 207 y 208 se
 refuerzan las pistas con trazas: obtener el término correcto no muestra si se
 reutilizaron resultados ni cómo se eligieron las condiciones iniciales.
-Las pruebas de [estructuras](../tests/python-advanced-structures-audit.test.ts),
-[combinatoria y programación dinámica](../tests/python-advanced-dynamic-audit.test.ts)
-y [grafos y optimización](../tests/python-advanced-graphs-audit.test.ts)
+Las pruebas de [estructuras](../tests/legacy/python-advanced-structures-audit.test.ts),
+[combinatoria y programación dinámica](../tests/legacy/python-advanced-dynamic-audit.test.ts)
+y [grafos y optimización](../tests/legacy/python-advanced-graphs-audit.test.ts)
 ejecutan las 36 referencias y plantillas. Incluyen comprobaciones locales de
 límites que no forman parte de la evaluación de una entrega.
 
@@ -383,7 +383,7 @@ límites que no forman parte de la evaluación de una entrega.
 
 ## Casos de contraste y seguimiento
 
-Las [regresiones de lógica](../tests/python-logic-audit.test.ts) reproducen 34
+Las [regresiones de lógica](../tests/legacy/python-logic-audit.test.ts) reproducen 34
 errores de Avanzado, 43 de funciones de Intermedio, 23 de Principiante y doce
 de la primera fase. Con los ocho proyectos de Intermedio son 120 respuestas
 incorrectas que superaban todos los casos previos a su respectiva revisión.

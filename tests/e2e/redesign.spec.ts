@@ -1,6 +1,6 @@
 import { mkdir } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
-import { openLearningHelp } from "../workspace";
+import { openLearningHelp } from "../support/workspace";
 
 const screens = ["/", "/inicio", "/ejercicios", "/rutas", "/rutas/desde-cero", "/progreso", "/iniciar-sesion", "/registro", "/recuperar-cuenta"];
 

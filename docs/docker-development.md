@@ -108,7 +108,7 @@ docker-iniciar
 Con `docker-iniciar --dev` activo y las dependencias/Chromium de pruebas instalados en Windows:
 
 ```powershell
-node tests/docker-development.integration.mjs
+node tests/integration/docker-development.integration.mjs
 npm.cmd run docker:test:e2e
 ```
 

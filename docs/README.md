@@ -22,12 +22,12 @@ Si es tu primera visita, empieza por [cómo se practica en Itera](../README.md#c
 - [Organización del código](architecture.md#organización-del-código) y [recorrido de un envío](architecture.md#qué-ocurre-al-comprobar-una-solución).
 - [Planes de trabajo](data-and-git.md#planes-de-trabajo), [flujo de Git](data-and-git.md#flujo-de-git) y [revisión de cambios](code-review.md).
 - [Pruebas de interfaz](verification.md#interfaz-y-accesibilidad), [rendimiento](optimization.md) y [medición con Piston real](runner-timing.md).
-- [Instrucciones para agentes](../AGENTS.md) y comprobaciones de [instrucciones](../tests/agent-instructions.test.ts) y [enlaces](../tests/docs-links.test.ts).
+- [Instrucciones para agentes](../AGENTS.md) y comprobaciones de [instrucciones](../tests/tooling/agent-instructions.test.ts) y [enlaces](../tests/tooling/docs-links.test.ts).
 
 ## Instalación y operación
 
 - [Comandos habituales](local-setup.md#comandos), [Docker completo](docker.md) y [desarrollo en Docker](docker-development.md).
-- [Administración y permisos](administration.md) y [pruebas de autorización editorial](../tests/admin-authorization.test.ts).
+- [Administración y permisos](administration.md) y [pruebas de autorización editorial](../tests/accounts/admin-authorization.test.ts).
 - [Seguridad local](security.md) y [registro seguro de fallos](operational-logging.md).
 - [Aislamiento de la ejecución](execution-sandbox.md) y [sondas optativas de seguridad de Piston](runner-security.md).
 - [Respaldos](data-and-git.md#respaldos) y [preparación y activación del catálogo](recorrido-python.md#preparación-y-activación). Preparar borradores no publica ejercicios.

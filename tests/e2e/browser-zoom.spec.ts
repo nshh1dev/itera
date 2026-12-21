@@ -7,7 +7,7 @@ import { chromium, test, expect, type Page, type Worker } from "@playwright/test
 import { PrismaClient, Prisma } from "../../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { modulesForPath } from "../../src/lib/learning-modules";
-import { openSimpleEditor } from "../workspace";
+import { openSimpleEditor } from "../support/workspace";
 import { postAuth } from "./auth-request";
 import { pythonCatalog } from "../../prisma/python-content";
 import type { ProjectFile } from "../../src/lib/project";

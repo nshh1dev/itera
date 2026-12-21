@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { openSimpleEditor } from "../workspace";
+import { openSimpleEditor } from "../support/workspace";
 
 const exerciseUrl = "/ejercicios/python-logica-b01-1?lenguaje=python";
 

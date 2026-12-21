@@ -10,7 +10,7 @@ curricular, el contenido personalizado y la actividad de versiones anteriores.
 Se excluyen los envíos de diagnóstico.
 
 - Mantener el aislamiento entre cuentas y lenguajes. Evitar cachés compartidas
-  entre peticiones. Las [pruebas de catálogo](../tests/catalog-loading.test.ts)
+  entre peticiones. Las [pruebas de catálogo](../tests/learning/catalog-loading.test.ts)
   comprueban la lectura común y la separación de la actividad.
 - Rutas y Progreso reutilizan la proyección de rutas de la petición. Inicio y
   Progreso consultan los repasos en paralelo con la navegación.
@@ -130,5 +130,5 @@ redujo la mediana de 140,4 a 42,7 ms y el p95 de 147,3 a 45,4 ms. En 20 rondas
 alternadas coincidieron las rutas, el orden y las huellas de los 514 archivos.
 El sondeo lee el contenido completo. La [comparación](https://github.com/nshh1dev/itera/pull/35)
 excluye el intervalo de espera, Docker, la copia y la recarga de Next.
-Las [pruebas del seguimiento](../tests/docker-watch.test.ts) cubren cambios
+Las [pruebas del seguimiento](../tests/tooling/docker-watch.test.ts) cubren cambios
 con el mismo tamaño y fecha, altas, renombrados, borrados y exclusiones.

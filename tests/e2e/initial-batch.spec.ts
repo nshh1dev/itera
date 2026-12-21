@@ -7,7 +7,7 @@ import { exercises } from "../../prisma/content";
 import { initialBatchSlugs } from "../../prisma/initial-batch";
 import { seedVersionContent } from "../../prisma/editorial-revision";
 import { activityNames } from "../../src/lib/types";
-import { openLearningHelp, openSimpleEditor } from "../workspace";
+import { openLearningHelp, openSimpleEditor } from "../support/workspace";
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 const prefix = `r1-e2e-${Date.now()}`;

@@ -53,7 +53,7 @@ la variante. Falta contrastarlo con estudiantes mediante el
 ## Cinco ejercicios que admitían atajos
 
 Las notas de la auditoría son históricas. Las variantes siguientes permiten
-contrastar el razonamiento con las [referencias del catálogo](../tests/python-progression.test.ts).
+contrastar el razonamiento con las [referencias del catálogo](../tests/legacy/python-progression.test.ts).
 En 134 y 139 el alumno predice el cambio en papel. La prueba local sustituye
 el recurso en una carpeta temporal. Los originales del taller siguen siendo
 de solo lectura.

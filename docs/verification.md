@@ -13,7 +13,7 @@ cliente Prisma generados, elegir según el alcance de la entrega.
 `next-env.d.ts` y los tipos de rutas en `.next/` incluso si nunca se ha iniciado
 Next. Estos archivos quedan fuera de Git.
 
-`npm test` ejecuta las pruebas de `tests/*.test.ts` y requiere Python local
+`npm test` ejecuta las pruebas de `tests/**/*.test.ts` y requiere Python local
 (`PYTHON_BIN`). No ejecuta código de estudiantes fuera de Piston. `npm run build`
 regenera Prisma y `.next`, sin migrar ni publicar contenido.
 
@@ -24,14 +24,32 @@ En una PR, GitHub Actions ejecuta las cuatro comprobaciones en entornos
 independientes y valida la estructura de la descripción. Los controles de
 [revisión y fusión](code-review.md#antes-de-fusionar) se aplican a `main`.
 
+## Dónde están las pruebas
+
+| En `tests/` | Qué comprueba |
+| --- | --- |
+| [accounts](../tests/accounts/) | Cuentas, permisos y protección de las peticiones. |
+| [practice](../tests/practice/) | Pantallas, navegación, editor y recuperación de borradores. |
+| [learning](../tests/learning/) | Catálogo, diagnóstico, edición de lógica, entrenamiento y transición. |
+| [execution](../tests/execution/) | Envíos, juez, proyectos y límites de ejecución. |
+| [legacy](../tests/legacy/) | Catálogos anteriores. Las [referencias](../tests/legacy/baselines/) reconstruyen versiones para comparar sin publicarlas. |
+| [tooling](../tests/tooling/) | Configuración, scripts, instrucciones y documentación. |
+
+Los seis grupos se ejecutan con `npm test`. Para aislar una prueba local, usa
+por ejemplo `node --import tsx --test tests/execution/judge.test.ts`.
+Los archivos `*.integration.ts` y `*.integration.mjs` están en
+[integration](../tests/integration/); consulta sus requisitos antes de ejecutarlos.
+Playwright usa `*.spec.ts` y las configuraciones de la raíz de `tests/`.
+[Support](../tests/support/) contiene utilidades compartidas.
+
 ## Interfaz y accesibilidad
 
 Para revisar [Atlas](DESIGN.md), elige las pruebas según el cambio:
 
-- [Contraste](../tests/design-tokens.test.ts): calcula el contraste sRGB de
+- [Contraste](../tests/practice/design-tokens.test.ts): calcula el contraste sRGB de
   texto y acciones principales en ambos temas. Quedan fuera la sintaxis de
   Monaco y las combinaciones de estados que no cubren los tokens evaluados.
-- [Presentación de resultados](../tests/redesign.test.ts): comprueba la
+- [Presentación de resultados](../tests/practice/redesign.test.ts): comprueba la
   numeración de las rutas y la comparación en función y programa, incluida
   la privacidad de los casos ocultos.
 - [Reflujo e interacción](../tests/e2e/redesign.spec.ts): recorre portada,
@@ -83,31 +101,31 @@ Las cuatro pruebas de `npm run test:acceptance` usan las 295 actividades de lóg
 ```sh
 npm run db:migrate
 npm run db:seed
-node --import tsx --test tests/logic-install.integration.ts
+node --import tsx --test tests/integration/logic-install.integration.ts
 npm run content:python -- --apply
 npm run test:acceptance
 npx playwright test -c tests/playwright.logic.config.ts --grep "Fase 10"
-node --conditions=react-server --import tsx --test tests/training-runner.integration.ts
+node --conditions=react-server --import tsx --test tests/integration/training-runner.integration.ts
 npx playwright test -c tests/playwright.logic.config.ts --grep "E[12345] ·"
 ```
 
 El banco de entrenamiento se comprueba contra Piston real con las dos soluciones, la plantilla y un error previsto por ficha, incluidas las variantes. Los recorridos E1–E5 comprueban selección, reanudación, aislamiento por cuenta y conservación de la práctica de ruta. Para probar solo entrenamiento sin instalar el catálogo basta un índice ficticio en la base temporal con las 295 identidades de lógica, versiones y variantes vacías de Python y sus cuatro `LearningPath` con los elementos en orden. Esto no comprueba la instalación ni el contenido de ruta.
 
-En E1 se comprueba que la ruta conserva su borrador y avance. En E2 se entrega la solución del reto base a una variante que pide otro resultado y después se corrige. Se ensayan «Más difícil» con T36-actual y T84-total y «Otro reto» con T69-visitas, T86-cierre y T113-todos. La [auditoría local](../tests/python-pilot-audit.test.ts) contrasta las doce parejas y el resto de fichas con entrada de E2.3 mediante cálculos independientes en dominios pequeños.
+En E1 se comprueba que la ruta conserva su borrador y avance. En E2 se entrega la solución del reto base a una variante que pide otro resultado y después se corrige. Se ensayan «Más difícil» con T36-actual y T84-total y «Otro reto» con T69-visitas, T86-cierre y T113-todos. La [auditoría local](../tests/learning/python-pilot-audit.test.ts) contrasta las doce parejas y el resto de fichas con entrada de E2.3 mediante cálculos independientes en dominios pequeños.
 
 La activación valida las 295 referencias y plantillas. El navegador comprueba la portada, una cuenta nueva, el repaso y el cierre de las rutas. Para ensayar la transición con archivo usa otra base temporal vacía con las migraciones aplicadas y el filtro `--grep "L7"`. No reutilices estas bases para datos personales.
 
-En E3 se consulta la solución de T01 antes del primer acierto, se recarga y se comprueba que «Otro reto» propone T83 para aplicar la misma decisión. Las [pruebas del selector](../tests/training.test.ts) simulan 6.000 elecciones con las cuatro finalidades y otras 6.000 sin refuerzo. Comprueban también los límites de grado, las versiones retiradas y las repeticiones de un mismo contexto.
+En E3 se consulta la solución de T01 antes del primer acierto, se recarga y se comprueba que «Otro reto» propone T83 para aplicar la misma decisión. Las [pruebas del selector](../tests/learning/training.test.ts) simulan 6.000 elecciones con las cuatro finalidades y otras 6.000 sin refuerzo. Comprueban también los límites de grado, las versiones retiradas y las repeticiones de un mismo contexto.
 
-En E4.1 se habilitan sucesivamente T22, T24 y T23 con los antecedentes de cada ficha. En T24 se ejecutan los ejemplos de la plantilla, se prueba una corrección que arregla el primer caso pero rompe el segundo y se recarga antes de enviar una alternativa válida. El [contraste local](../tests/python-pilot-audit.test.ts) cubre todos los códigos de puerta con tres cantidades de paquetes, todas las alturas de T28, todos los planos de hasta 3 × 3 de T49 y todos los precios con y sin oferta de T64.
+En E4.1 se habilitan sucesivamente T22, T24 y T23 con los antecedentes de cada ficha. En T24 se ejecutan los ejemplos de la plantilla, se prueba una corrección que arregla el primer caso pero rompe el segundo y se recarga antes de enviar una alternativa válida. El [contraste local](../tests/learning/python-pilot-audit.test.ts) cubre todos los códigos de puerta con tres cantidades de paquetes, todas las alturas de T28, todos los planos de hasta 3 × 3 de T49 y todos los precios con y sin oferta de T64.
 
-En E4.2, `node --import tsx --test --test-name-pattern="E4.2" tests/python-pilot-audit.test.ts` contrasta las 849 entradas válidas de T121 y T122 con cálculos independientes. También prueba salidas fuera del dominio, varias líneas, interrupciones y privacidad. El recorrido de navegador prueba una coincidencia, una propuesta no permitida y contraejemplos distintos a los de las fichas. Comprueba que «Probar propuesta» no resuelve el reto, que el resultado se recupera en móvil y que solo el envío completo guarda el acierto.
+En E4.2, `node --import tsx --test --test-name-pattern="E4.2" tests/learning/python-pilot-audit.test.ts` contrasta las 849 entradas válidas de T121 y T122 con cálculos independientes. También prueba salidas fuera del dominio, varias líneas, interrupciones y privacidad. El recorrido de navegador prueba una coincidencia, una propuesta no permitida y contraejemplos distintos a los de las fichas. Comprueba que «Probar propuesta» no resuelve el reto, que el resultado se recupera en móvil y que solo el envío completo guarda el acierto.
 
-En E4.3, `node --import tsx --test --test-name-pattern="E4.3" tests/execution-tracker.test.ts tests/python-pilot-audit.test.ts tests/training.test.ts` comprueba la respuesta guardada antes del envío, el reintento tras perder la conexión, el contraste con el programa fijo y el tratamiento de las correcciones. Solo en Predecir se exige que la plantilla completa de solo lectura dé la salida correcta. En navegador se rechazan los envíos sin respuesta o con código, se corrige T123 tras retomar el borrador y se anticipa T124 en móvil. La predicción no debe ejecutarse como Python ni cambiar al editar el borrador.
+En E4.3, `node --import tsx --test --test-name-pattern="E4.3" tests/execution/execution-tracker.test.ts tests/learning/python-pilot-audit.test.ts tests/learning/training.test.ts` comprueba la respuesta guardada antes del envío, el reintento tras perder la conexión, el contraste con el programa fijo y el tratamiento de las correcciones. Solo en Predecir se exige que la plantilla completa de solo lectura dé la salida correcta. En navegador se rechazan los envíos sin respuesta o con código, se corrige T123 tras retomar el borrador y se anticipa T124 en móvil. La predicción no debe ejecutarse como Python ni cambiar al editar el borrador.
 
-En E4.4, `node --import tsx --test --test-name-pattern="E4.4" tests/python-pilot-audit.test.ts` contrasta dos estrategias por reto en todo el dominio de T02 y en 1.112 listas de T99. En navegador, enviar una respuesta incorrecta y luego otra válida en cada ficha. Consultar la explicación después de acertar debe conservar el código y el acierto sin ayuda. La pregunta de reflexión queda fuera del envío.
+En E4.4, `node --import tsx --test --test-name-pattern="E4.4" tests/learning/python-pilot-audit.test.ts` contrasta dos estrategias por reto en todo el dominio de T02 y en 1.112 listas de T99. En navegador, enviar una respuesta incorrecta y luego otra válida en cada ficha. Consultar la explicación después de acertar debe conservar el código y el acierto sin ayuda. La pregunta de reflexión queda fuera del envío.
 
-En E5, `node --import tsx --test --test-name-pattern="E5" tests/training.test.ts` comprueba los nombres de las habilidades y las doce parejas de variantes. En navegador, repetir T26 después de practicar su variante, verificar los favoritos en móvil y cambiar de cuenta con la página abierta. Tras resolver las cuatro rutas, repetir T123 desde dos pestañas solo debe crear una sesión nueva con la predicción vacía. Comprobar que dos respuestas en una sesión cuentan como una práctica y que los ejemplos y las interrupciones quedan fuera del resumen.
+En E5, `node --import tsx --test --test-name-pattern="E5" tests/learning/training.test.ts` comprueba los nombres de las habilidades y las doce parejas de variantes. En navegador, repetir T26 después de practicar su variante, verificar los favoritos en móvil y cambiar de cuenta con la página abierta. Tras resolver las cuatro rutas, repetir T123 desde dos pestañas solo debe crear una sesión nueva con la predicción vacía. Comprobar que dos respuestas en una sesión cuentan como una práctica y que los ejemplos y las interrupciones quedan fuera del resumen.
 
 ### Selección y medición
 
@@ -170,11 +188,11 @@ completo. Una suite con doble HTTP no acredita aislamiento; una muestra de
 referencias no valida todo el catálogo. La validación con principiantes está
 aplazada.
 
-`tests/real-runner.integration.ts` importa `server-only` mediante `piston.ts`:
+`tests/integration/real-runner.integration.ts` importa `server-only` mediante `piston.ts`:
 ejecutarlo con `tsx --conditions=react-server` y mantenerlo fuera de
-`tests/*.test.ts`. `tests/runner-timing.integration.ts` mide duración real solo con
+`tests/**/*.test.ts`. `tests/integration/runner-timing.integration.ts` mide duración real solo con
 `ITERA_RUNNER_TIMING=1` y falla si falta Piston; ejecutarlo con
-`tsx --conditions=react-server --test tests/runner-timing.integration.ts`, sin
+`tsx --conditions=react-server --test tests/integration/runner-timing.integration.ts`, sin
 otras suites del sandbox en paralelo.
 
 Las suites pueden regenerar `test-results/`, `.local/screenshots/` e informes. No

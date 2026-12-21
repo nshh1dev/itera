@@ -7,7 +7,7 @@ import { PrismaClient, Prisma } from "../../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { languageNames } from "../../src/lib/types";
 import { postAuth } from "../e2e/auth-request";
-import { openSimpleEditor } from "../workspace";
+import { openSimpleEditor } from "../support/workspace";
 import { logicExercises } from "../../prisma/logic-content";
 import { seedVersionContent } from "../../prisma/editorial-revision";
 
