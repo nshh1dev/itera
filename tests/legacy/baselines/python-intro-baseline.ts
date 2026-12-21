@@ -1,6 +1,6 @@
-import { logicExercises } from "../../../prisma/logic-content";
+import { logicExercises } from "../../../content/legacy/shared/logic-content";
 import { seedVersionContent, type VersionContent } from "../../../prisma/editorial-revision";
-import { pythonIntroExplanations } from "../../../prisma/python-intro-explanations";
+import { pythonIntroExplanations } from "../../../content/legacy/python/python-intro-explanations";
 import { beforePythonFlow } from "./python-flow-baseline";
 
 // Solo para reconstruir huellas históricas. Estas doce explicaciones procedían

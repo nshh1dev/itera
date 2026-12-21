@@ -10,7 +10,7 @@ test("la configuración conserva las cabeceras básicas y limita referencia y di
   const rules = await config.headers!();
   const global = rules.find(rule => rule.source === "/(.*)");
   assert.ok(global);
-  const headers = new Headers(global.headers.map(({ key, value }) => [key, value]));
+  const headers = new Headers(global.headers.map(({ key, value }): [string, string] => [key, value]));
   assert.equal(headers.get("X-Content-Type-Options"), "nosniff");
   assert.equal(headers.get("X-Frame-Options"), "DENY");
   assert.equal(headers.get("Referrer-Policy"), "no-referrer");

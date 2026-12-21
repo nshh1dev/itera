@@ -1,5 +1,5 @@
 import { activeEdition } from "./python-curriculum";
-import { logicSlug } from "./python-logic-curriculum";
+import { logicSlug } from "../../content/python/curriculum/python-logic-curriculum";
 import type { Level } from "./types";
 
 type Candidate = {

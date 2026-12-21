@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import type { Language, Level } from "../../src/lib/types";
 import type { ReactElement } from "react";
-import { logicMarker } from "../../src/lib/python-logic-curriculum";
+import { logicMarker } from "../../content/python/curriculum/python-logic-curriculum";
 import { pythonCurriculumMarker } from "../../src/lib/python-curriculum";
 
 test("la bienvenida guarda y finaliza sin diagnóstico ni progreso y respeta la orientación anterior", async t => {

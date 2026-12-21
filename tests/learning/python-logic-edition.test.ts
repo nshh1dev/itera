@@ -1,14 +1,14 @@
 import { test } from "node:test";
 import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
-import { logicRelease, logicRoute, logicSources } from "../../prisma/python-logic-edition";
+import { logicRelease, logicRoute, logicSources } from "../../content/python/exercises/python-logic-edition";
 import { inspectPythonTransition } from "../../prisma/python-transition";
 import { languagePaths, orderLanguageCatalog } from "../../src/lib/language-curriculum";
 import { modulesForPath } from "../../src/lib/learning-modules";
 import { diagnosticRecommendation, logicDiagnostics } from "../../src/lib/learning-profile";
 import { pathOptions } from "../../src/lib/path-navigation";
 import { hasPracticeEvidence, projectPythonEdition } from "../../src/lib/python-edition";
-import { logicSlug, logicSlugs } from "../../src/lib/python-logic-curriculum";
+import { logicSlug, logicSlugs } from "../../content/python/curriculum/python-logic-curriculum";
 
 const published = logicSlugs.map((slug, index) => ({ id: `e-${index}`, slug }));
 const personal = { id: "mio", slug: "logica-local" };

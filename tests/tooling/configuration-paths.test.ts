@@ -39,6 +39,7 @@ test("Compose conserva contexto, Dockerfile y rutas de seguimiento relativos a l
   assert.ok(existsSync(resolve(root, "docker/Dockerfile")));
   assert.ok(existsSync(resolve(root, ".dockerignore")));
   const development = readFileSync(new URL("../../docker/compose.dev.yaml", import.meta.url), "utf8");
+  assert.match(development, /action: sync\s+path: \.\/content\s+target: \/app\/content\s+initial_sync: true/);
   for (const [, path] of development.matchAll(/path: \.\/(\S+)/g)) {
     if (path !== ".npmrc") assert.ok(existsSync(resolve(root, path)), path);
   }

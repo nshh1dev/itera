@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { logicExercises } from "../../prisma/logic-content";
+import { logicExercises } from "../../content/legacy/shared/logic-content";
 import { seedVersionContent } from "../../prisma/editorial-revision";
 import { editorialSchema } from "../../src/lib/editorial";
 import { distinctExamples } from "../../src/lib/public-examples";

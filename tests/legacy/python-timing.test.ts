@@ -1,12 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { pythonCatalog, validatePythonCatalog } from "../../prisma/python-content";
-import { pythonTimingRevisions } from "../../prisma/python-timing";
+import { pythonCatalog, validatePythonCatalog } from "../../content/legacy/python/python-content";
+import { pythonTimingRevisions } from "../../content/legacy/python/python-timing";
 import { pythonStepMetadata } from "../../src/lib/python-curriculum";
 import { validateProjectDefinition } from "../../src/lib/project";
-import { pythonLessons } from "../../prisma/python-lessons";
-import { pythonFoundationExplanations } from "../../prisma/python-foundation-explanations";
+import { pythonLessons } from "../../content/legacy/python/python-lessons";
+import { pythonFoundationExplanations } from "../../content/legacy/python/python-foundation-explanations";
 import { beforePythonCollections } from "./baselines/python-collection-baseline";
 
 const minutes = (slug: string) => pythonCatalog.find(entry => entry.slug === slug)!.content.minutes;

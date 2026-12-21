@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
-import { logicSlugs } from "../../src/lib/python-logic-curriculum";
+import { logicSlugs } from "../../content/python/curriculum/python-logic-curriculum";
 
 test("intentos y borradores usan la identidad de sesión, nunca la enviada por el cliente", async t => {
   let user: { id: string } | null = { id: "cuenta-b" };

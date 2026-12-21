@@ -5,8 +5,8 @@ import { pathOptions } from "../src/lib/path-navigation";
 import { pythonCurriculumUnits } from "../src/lib/python-curriculum";
 import type { PythonEdition } from "../src/lib/python-edition";
 import { catalogRevisionFingerprint, seedVersionContent, type VersionContent } from "./editorial-revision";
-import { logicExercises } from "./logic-content";
-import { pythonCatalog } from "./python-content";
+import { logicExercises } from "../content/legacy/shared/logic-content";
+import { pythonCatalog } from "../content/legacy/python/python-content";
 import { pythonDraft } from "./python-install";
 import { knownPythonReleases, pythonReleaseFingerprint } from "./python-releases";
 

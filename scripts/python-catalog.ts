@@ -1,9 +1,9 @@
 import "dotenv/config";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { pythonCatalog, validatePythonCatalog } from "../prisma/python-content";
+import { pythonCatalog, validatePythonCatalog } from "../content/legacy/python/python-content";
 import { preparePythonCatalog, pythonSnapshot, activatePythonCatalog } from "../prisma/python-install";
-import { logicRelease, logicSources } from "../prisma/python-logic-edition";
+import { logicRelease, logicSources } from "../content/python/exercises/python-logic-edition";
 import { inspectPythonTransition } from "../prisma/python-transition";
 import { activateLogicEdition, logicSnapshot, prepareLogicEdition } from "../prisma/python-logic-install";
 import { availableRuntime, runCode } from "../src/server/execution/piston";

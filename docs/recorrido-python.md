@@ -9,7 +9,7 @@ Las instalaciones nuevas usan `logica-python-v1`: 295 actividades, 49 módulos y
 | Conecta las ideas | 72 | 12 | Ludoteca |
 | Ve un paso más allá (opcional) | 100 | 14 | Expedición de rescate |
 
-El [orden de los módulos](../src/lib/python-logic-curriculum.ts) y el [manifiesto de la edición](../prisma/python-logic-edition.ts) determinan el recorrido. No se incluyen muestras de entrenamiento. Las rutas, la navegación y el progreso usan la edición publicada, no los borradores.
+El [orden de los módulos](../content/python/curriculum/python-logic-curriculum.ts) y el [manifiesto de la edición](../content/python/exercises/python-logic-edition.ts) determinan el recorrido. No se incluyen muestras de entrenamiento. Las rutas, la navegación y el progreso usan la edición publicada, no los borradores.
 
 ## Mapa de aprendizaje
 

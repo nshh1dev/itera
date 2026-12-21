@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { mapLimit, processConcurrency, runProcess } from "../support/processes";
-import { pythonCatalog } from "../../prisma/python-content";
+import { pythonCatalog } from "../../content/legacy/python/python-content";
 import { previousFunctionCounts, previousProjectCounts } from "./baselines/python-intermediate-logic-baseline";
 import { projectExecutionFiles } from "../../src/server/execution/harness";
 import { judgeProject, judgeOwnTests, type JudgeTest } from "../../src/server/execution/judge";

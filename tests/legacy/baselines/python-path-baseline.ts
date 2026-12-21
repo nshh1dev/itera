@@ -1,6 +1,6 @@
-import { logicExercises } from "../../../prisma/logic-content";
+import { logicExercises } from "../../../content/legacy/shared/logic-content";
 import { seedVersionContent, type VersionContent } from "../../../prisma/editorial-revision";
-import { pythonPathExplanations } from "../../../prisma/python-path-explanations";
+import { pythonPathExplanations } from "../../../content/legacy/python/python-path-explanations";
 import { beforePythonLocalTheory } from "./python-local-theory-baseline";
 
 // Reconstrucción de seis textos; no cambia las fuentes ni el catálogo activo.

@@ -3,8 +3,8 @@ import { mkdir } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
 import { PrismaClient, Prisma } from "../../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { pythonCatalog } from "../../prisma/python-content";
-import { logicExercises } from "../../prisma/logic-content";
+import { pythonCatalog } from "../../content/legacy/python/python-content";
+import { logicExercises } from "../../content/legacy/shared/logic-content";
 import { seedVersionContent } from "../../prisma/editorial-revision";
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });

@@ -1,5 +1,5 @@
 import { pythonCurriculumSlugs, pythonCurriculumUnits, hasPythonCurriculum, activeEdition } from "./python-curriculum";
-import { logicModules, logicSlugs, logicPathCopy } from "./python-logic-curriculum";
+import { logicModules, logicSlugs, logicPathCopy } from "../../content/python/curriculum/python-logic-curriculum";
 import type { Language } from "./types";
 import { pythonPathCopy } from "./python-route-copy";
 

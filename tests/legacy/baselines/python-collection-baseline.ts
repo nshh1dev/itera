@@ -1,6 +1,6 @@
 import type { VersionContent } from "../../../prisma/editorial-revision";
-import { pythonLessons } from "../../../prisma/python-lessons";
-import { pythonCollectionExplanations } from "../../../prisma/python-collection-explanations";
+import { pythonLessons } from "../../../content/legacy/python/python-lessons";
+import { pythonCollectionExplanations } from "../../../content/legacy/python/python-collection-explanations";
 import { beforePythonRecords } from "./python-record-baseline";
 
 // Solo para huellas anteriores al lote de colecciones. Las lecciones originales

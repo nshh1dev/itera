@@ -4,7 +4,7 @@ import "dotenv/config";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { performance } from "node:perf_hooks";
-import { pythonCatalog } from "../../prisma/python-content";
+import { pythonCatalog } from "../../content/legacy/python/python-content";
 import type { Json } from "../../src/lib/types";
 import { executionRequestTimeoutMs } from "../../src/lib/execution-limits";
 import { availableRuntime, runCode } from "../../src/server/execution/piston";

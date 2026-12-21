@@ -4,11 +4,11 @@ import { uniqueHelp } from "../src/lib/learning-help";
 // Lectura de fuentes, sin base de datos, ejecución de código ni escrituras.
 async function pythonSources(legacy: boolean) {
   if (legacy) {
-    const { pythonCatalog, validatePythonCatalog } = await import("../prisma/python-content");
+    const { pythonCatalog, validatePythonCatalog } = await import("../content/legacy/python/python-content");
     validatePythonCatalog();
     return pythonCatalog;
   }
-  const { logicSources, logicRelease } = await import("../prisma/python-logic-edition");
+  const { logicSources, logicRelease } = await import("../content/python/exercises/python-logic-edition");
   const { inspectPythonTransition } = await import("../prisma/python-transition");
   inspectPythonTransition(logicRelease, logicSources, []);
   return logicSources;
@@ -47,7 +47,7 @@ const args = process.argv.slice(2);
 if (args.length > 1 || (args.length && !["--python", "--legacy", "--shared"].includes(args[0]))) throw new Error("Uso: npm run content:audit -- [--python | --legacy | --shared]");
 const python = args[0] !== "--shared";
 const legacy = args[0] === "--legacy";
-const exercises = python ? await pythonExercises(legacy) : (await import("../prisma/logic-content")).logicExercises;
+const exercises = python ? await pythonExercises(legacy) : (await import("../content/legacy/shared/logic-content")).logicExercises;
 let issues = 0;
 let withoutExampleNotes = 0;
 for (const exercise of exercises) {

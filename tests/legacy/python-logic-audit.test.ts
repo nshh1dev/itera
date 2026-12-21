@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { pythonCatalog } from "../../prisma/python-content";
+import { pythonCatalog } from "../../content/legacy/python/python-content";
 import { pythonReleaseFingerprint } from "../../prisma/python-releases";
 import { judge, judgeProgram } from "../../src/server/execution/judge";
 import type { Json } from "../../src/lib/types";

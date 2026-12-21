@@ -7,10 +7,10 @@ de hacerlo. «Usa `append`» solo sirve si se está enseñando esa instrucción.
 ## Localizar una ficha
 
 1. Identifica la [edición](recorrido-python.md), el módulo y el paso. El
-   [mapa de los 49 módulos](../src/lib/python-logic-curriculum.ts) recoge
+   [mapa de los 49 módulos](../content/python/curriculum/python-logic-curriculum.ts) recoge
    objetivos, secuencia y pregunta de cierre. A–C forman el recorrido principal;
    D ofrece profundización opcional. El acceso a las rutas es libre.
-2. Sigue `logicRoute` en el [manifiesto](../prisma/python-logic-edition.ts)
+2. Sigue `logicRoute` en el [manifiesto](../content/python/exercises/python-logic-edition.ts)
    hasta el lote. Revisa también `logicSources`: es la composición que recibe
    el instalador. Para una variante usa el [banco de entrenamiento](entrenamiento.md).
 3. Contrasta el paso anterior, el actual y el siguiente. Para cada requisito
@@ -62,7 +62,7 @@ Una pista que dicta el código deja sin practicar la decisión.
 
 ### Los diez primeros retos
 
-Lee las [fichas del piloto](../prisma/python-logic-pilot.ts) con la teoría
+Lee las [fichas del piloto](../content/python/exercises/python-logic-pilot.ts) con la teoría
 plegada. Predice la salida a partir de `task`, `starter` y los casos visibles.
 Estos diez pasos pertenecen a la ruta. Las muestras V01–V03 sirven para
 revisar la progresión y quedan fuera del banco de entrenamiento.

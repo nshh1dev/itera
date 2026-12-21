@@ -2,7 +2,7 @@ import { curriculumSlug, curriculumUnits } from "./curriculum-v2";
 import type { Language } from "./types";
 import { pythonCurriculumUnits, pythonStepSlug, pythonGroupForUnit } from "./python-curriculum";
 import { pythonModuleCopy } from "./python-route-copy";
-import { logicMarker, logicModules } from "./python-logic-curriculum";
+import { logicMarker, logicModules } from "../../content/python/curriculum/python-logic-curriculum";
 
 export type LearningModule = {
   slug: string; path: string; title: string; objective: string; theory: string;

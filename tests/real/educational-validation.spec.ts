@@ -8,7 +8,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { languageNames } from "../../src/lib/types";
 import { postAuth } from "../e2e/auth-request";
 import { openSimpleEditor } from "../support/workspace";
-import { logicExercises } from "../../prisma/logic-content";
+import { logicExercises } from "../../content/legacy/shared/logic-content";
 import { seedVersionContent } from "../../prisma/editorial-revision";
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });

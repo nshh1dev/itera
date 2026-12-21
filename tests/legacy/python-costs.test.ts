@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pythonCatalog } from "../../prisma/python-content";
-import { pythonCosts } from "../../prisma/python-costs";
-import { logicExercises } from "../../prisma/logic-content";
+import { pythonCatalog } from "../../content/legacy/python/python-content";
+import { pythonCosts } from "../../content/legacy/python/python-costs";
+import { logicExercises } from "../../content/legacy/shared/logic-content";
 import { seedVersionContent } from "../../prisma/editorial-revision";
 
 test("el coste Python es explícito u omitido, sin instrucciones genéricas ni cambios en otras fuentes", () => {

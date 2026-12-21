@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Prisma, type PrismaClient } from "../../src/generated/prisma/client";
-import { logicExercises } from "../../prisma/logic-content";
+import { logicExercises } from "../../content/legacy/shared/logic-content";
 import { seedVersionContent, type VersionContent } from "../../prisma/editorial-revision";
 import { preparePythonCatalog, pythonSnapshot, activatePythonCatalog } from "../../prisma/python-install";
-import { pythonCatalog } from "../../prisma/python-content";
+import { pythonCatalog } from "../../content/legacy/python/python-content";
 import { knownPythonReleases, pythonReleaseFingerprint } from "../../prisma/python-releases";
 import { inspectPythonTransition, planPythonActivation, planPythonDrafts, pythonEditionFingerprint } from "../../prisma/python-transition";
 import { hasPracticeEvidence, projectPythonEdition } from "../../src/lib/python-edition";

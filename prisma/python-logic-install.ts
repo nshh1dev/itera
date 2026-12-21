@@ -1,6 +1,6 @@
 import { Prisma, type PrismaClient } from "../src/generated/prisma/client";
 import { ensurePythonPaths, readPythonEditions } from "./python-install";
-import { logicRelease, logicSources } from "./python-logic-edition";
+import { logicRelease, logicSources } from "../content/python/exercises/python-logic-edition";
 import { inspectPythonTransition, planPythonActivation, planPythonDrafts } from "./python-transition";
 
 const transaction = { timeout: 120000, isolationLevel: Prisma.TransactionIsolationLevel.Serializable };

@@ -1,6 +1,6 @@
-import { logicExercises } from "../../../prisma/logic-content";
+import { logicExercises } from "../../../content/legacy/shared/logic-content";
 import { seedVersionContent, type VersionContent } from "../../../prisma/editorial-revision";
-import { pythonFlowExplanations } from "../../../prisma/python-flow-explanations";
+import { pythonFlowExplanations } from "../../../content/legacy/python/python-flow-explanations";
 import { beforePythonState } from "./python-state-baseline";
 
 // Reconstrucción de prosa para huellas históricas, sin cambiar fuentes comunes.

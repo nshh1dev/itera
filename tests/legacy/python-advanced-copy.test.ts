@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { pythonCatalog } from "../../prisma/python-content";
-import { pythonAdvancedCopyRevisions } from "../../prisma/python-vocabulary";
+import { pythonCatalog } from "../../content/legacy/python/python-content";
+import { pythonAdvancedCopyRevisions } from "../../content/legacy/python/python-vocabulary";
 import { pythonReleaseFingerprint } from "../../prisma/python-releases";
 import { beforePythonAdvancedCopy, previousAdvancedCopy } from "./baselines/python-advanced-copy-baseline";
 import { beforePythonDictionaryPrerequisites } from "./baselines/python-dictionary-prerequisites-baseline";

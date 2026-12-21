@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { renderToStaticMarkup } from "react-dom/server";
-import { exercises } from "../../prisma/content";
-import { learningMetadata } from "../../prisma/learning-metadata";
+import { exercises } from "../../content/legacy/shared/content";
+import { learningMetadata } from "../../content/legacy/shared/learning-metadata";
 import { learningMetadataSchema } from "../../src/lib/learning-metadata";
 import { LearningGuide } from "../../src/components/practice/learning-guide";
-import { curriculumExpansion } from "../../prisma/curriculum-expansion";
+import { curriculumExpansion } from "../../content/legacy/shared/curriculum-expansion";
 
 test("cada ejercicio del catálogo tiene objetivo y conocimientos previos editoriales válidos", () => {
   assert.deepEqual([...Object.keys(learningMetadata), ...curriculumExpansion.map(exercise => exercise.slug)].sort(), exercises.map(e => e.slug).sort());

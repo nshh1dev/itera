@@ -2,8 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
 import { spawnSync } from "node:child_process";
-import { exercises, type SeedExercise } from "../../prisma/content";
-import { maximaExercises } from "../../prisma/maxima-content";
+import { exercises, type SeedExercise } from "../../content/legacy/shared/content";
+import { maximaExercises } from "../../content/legacy/shared/maxima-content";
 import { intermediateSteps, foundationSteps, nextExerciseSlug } from "./historical-curriculum";
 
 test("máximos y ausencia se presentan antes de buscar el segundo lugar", () => {

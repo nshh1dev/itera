@@ -4,7 +4,7 @@ import "dotenv/config";
 import assert from "node:assert/strict";
 import { isDeepStrictEqual } from "node:util";
 import { test } from "node:test";
-import { pythonCatalog } from "../../prisma/python-content";
+import { pythonCatalog } from "../../content/legacy/python/python-content";
 import type { Json } from "../../src/lib/types";
 import { availableRuntime, runCode } from "../../src/server/execution/piston";
 import { judge } from "../../src/server/execution/judge";

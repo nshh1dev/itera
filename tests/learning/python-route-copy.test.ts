@@ -6,7 +6,7 @@ import { pythonCurriculumUnits, pythonCurriculumSlugs } from "../../src/lib/pyth
 import { learningModules, modulesForPath, moduleForExercise } from "../../src/lib/learning-modules";
 import { learningPaths } from "../../src/lib/learning-paths";
 import { languagePaths } from "../../src/lib/language-curriculum";
-import { pythonCatalog } from "../../prisma/python-content";
+import { pythonCatalog } from "../../content/legacy/python/python-content";
 import { pythonReleaseFingerprint } from "../../prisma/python-releases";
 
 const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");

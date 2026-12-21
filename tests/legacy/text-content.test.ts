@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { exercises } from "../../prisma/content";
-import { textExercises } from "../../prisma/text-content";
+import { exercises } from "../../content/legacy/shared/content";
+import { textExercises } from "../../content/legacy/shared/text-content";
 import { intermediateSteps, foundationSteps, nextExerciseSlug } from "./historical-curriculum";
 
 test("los filtros y comparaciones preceden a palíndromos y anagramas", () => {

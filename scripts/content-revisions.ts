@@ -2,7 +2,7 @@ import "dotenv/config";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { prepareLogicEdition } from "../prisma/python-logic-install";
-import { logicRelease, logicSources } from "../prisma/python-logic-edition";
+import { logicRelease, logicSources } from "../content/python/exercises/python-logic-edition";
 import { inspectPythonTransition } from "../prisma/python-transition";
 
 // Compatibilidad con el comando editorial anterior. --apply solo prepara borradores.

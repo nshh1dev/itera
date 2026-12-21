@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { pythonCatalog } from "../../prisma/python-content";
+import { pythonCatalog } from "../../content/legacy/python/python-content";
 import { pythonCurriculumUnits } from "../../src/lib/python-curriculum";
 import { pythonModuleCopy } from "../../src/lib/python-route-copy";
 import { PrismaClient } from "../../src/generated/prisma/client";

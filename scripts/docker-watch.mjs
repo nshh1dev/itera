@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { lstat, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-const directories = ["src", "public", "prisma", "scripts", "tests"];
+const directories = ["src", "public", "content", "prisma", "scripts", "tests"];
 const batchSize = 8;
 const rebuild = new Set(["package.json", "package-lock.json", "docker/Dockerfile", ".dockerignore", ".npmrc"]);
 const restart = new Set(["next.config.ts", "tsconfig.json", "postcss.config.mjs", "prisma.config.ts"]);

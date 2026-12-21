@@ -2,8 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
 import { spawnSync } from "node:child_process";
-import { exercises, type SeedExercise } from "../../prisma/content";
-import { searchExercises } from "../../prisma/search-content";
+import { exercises, type SeedExercise } from "../../content/legacy/shared/content";
+import { searchExercises } from "../../content/legacy/shared/search-content";
 import { intermediateSteps, foundationSteps, nextExerciseSlug } from "./historical-curriculum";
 
 test("while, índices, centro y descarte preceden a la búsqueda binaria", () => {

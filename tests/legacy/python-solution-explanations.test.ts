@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { pythonCatalog } from "../../prisma/python-content";
-import { pythonSolutionExplanations } from "../../prisma/python-vocabulary";
+import { pythonCatalog } from "../../content/legacy/python/python-content";
+import { pythonSolutionExplanations } from "../../content/legacy/python/python-vocabulary";
 import { validateProjectDefinition, validateExpectedProjectFiles } from "../../src/lib/project";
 import { beforePythonTiming } from "./baselines/python-timing-baseline";
-import { pythonFoundationExplanations } from "../../prisma/python-foundation-explanations";
+import { pythonFoundationExplanations } from "../../content/legacy/python/python-foundation-explanations";
 import { beforePythonCollections } from "./baselines/python-collection-baseline";
 
 const slugs = ["logica-dos-parametros", "python-desempaqueta", "logica-ficha-resultado", "python-recorre-pares", "logica-notas", "python-contactos-edita", "logica-prefijos", "logica-copia-anidada", "logica-suma-maxima", "logica-cuenta-nodos"];

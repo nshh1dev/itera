@@ -4,7 +4,7 @@ import { effectiveLevel } from "@/lib/learning-profile";
 import { learningPaths } from "@/lib/learning-paths";
 import type { Language } from "@/lib/types";
 import { pythonCurriculumMarker } from "@/lib/python-curriculum";
-import { logicMarker, logicModules, logicPathCopy } from "@/lib/python-logic-curriculum";
+import { logicMarker, logicModules, logicPathCopy } from "../../content/python/curriculum/python-logic-curriculum";
 import { pythonPathCopy } from "@/lib/python-route-copy";
 
 export async function getLearningSummary(userId: string, language: Language) {

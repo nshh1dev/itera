@@ -1,7 +1,7 @@
 // Las referencias archivadas siguen comprobándose con su secuencia original.
-import { stepsForPath } from "../../prisma/legacy-learning-modules";
+import { stepsForPath } from "../../content/legacy/shared/legacy-learning-modules";
 import { exercisePosition as position } from "../../src/lib/learning-paths";
-export { learningModules, modulesForPath } from "../../prisma/legacy-learning-modules";
+export { learningModules, modulesForPath } from "../../content/legacy/shared/legacy-learning-modules";
 export { exerciseHref, nextExerciseSlug, previousExerciseSlug } from "../../src/lib/learning-paths";
 export const introductorySteps = stepsForPath("desde-cero");
 export const foundationSteps = stepsForPath("primeros-pasos");

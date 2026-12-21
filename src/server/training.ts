@@ -1,5 +1,5 @@
 import "server-only";
-import { trainingBank } from "../../prisma/python-training-expansion";
+import { trainingBank } from "../../content/python/training/python-training-expansion";
 import { eligibleChallenges } from "@/lib/training";
 import { getExerciseIndex } from "./catalog";
 import { db } from "./db";

@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { pythonCatalog } from "../../prisma/python-content";
-import { pythonLessons } from "../../prisma/python-lessons";
-import { pythonFoundationExplanations } from "../../prisma/python-foundation-explanations";
-import { pythonSolutionExplanations } from "../../prisma/python-vocabulary";
+import { pythonCatalog } from "../../content/legacy/python/python-content";
+import { pythonLessons } from "../../content/legacy/python/python-lessons";
+import { pythonFoundationExplanations } from "../../content/legacy/python/python-foundation-explanations";
+import { pythonSolutionExplanations } from "../../content/legacy/python/python-vocabulary";
 import { beforePythonCollections } from "./baselines/python-collection-baseline";
 
 test("las primeras 16 actividades propias tienen explicaciones revisadas sin copiar la teoría inicial", () => {

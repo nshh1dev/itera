@@ -1,5 +1,5 @@
 import type { VersionContent } from "../../../prisma/editorial-revision";
-import { pythonTimingRevisions } from "../../../prisma/python-timing";
+import { pythonTimingRevisions } from "../../../content/legacy/python/python-timing";
 import { beforePythonLocalTheory } from "./python-local-theory-baseline";
 
 // Las huellas editoriales anteriores siguen verificando su catálogo original.

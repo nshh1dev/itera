@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
-import { pythonCatalog } from "../../prisma/python-content";
-import { pythonProgressionHelp } from "../../prisma/python-progression";
+import { pythonCatalog } from "../../content/legacy/python/python-content";
+import { pythonProgressionHelp } from "../../content/legacy/python/python-progression";
 import { pythonReleaseFingerprint } from "../../prisma/python-releases";
 import { exerciseConditions } from "../../src/lib/learning-help";
 import { pythonCurriculumUnits, pythonPrerequisiteSlugs, pythonStepSlug } from "../../src/lib/python-curriculum";

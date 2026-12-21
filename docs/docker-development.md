@@ -51,6 +51,7 @@ Nada arranca al iniciar Windows. Si ya hay un servidor nativo en 3000, cerrarlo 
 | Archivos | Acción |
 | --- | --- |
 | `src/`, `public/`, `scripts/`, `tests/` | Copiar altas/cambios al contenedor y retirar los archivos borrados; Next.js recarga lo que corresponde. |
+| `content/` | Sincronizar las fuentes educativas. El servidor lee el banco de entrenamiento desde el código. Las rutas conservan la edición publicada en la base de datos. |
 | `next.config.ts`, `tsconfig.json`, `postcss.config.mjs`, `prisma.config.ts` | Sincronizar y reiniciar la app. |
 | `package.json`, `package-lock.json`, `docker/Dockerfile`, `.dockerignore`, `.npmrc` | Reconstruir y recrear **solo la app de desarrollo**. La primera instalación puede tardar. |
 | `prisma/` | Sincronizar y avisar; no ejecutar migraciones ni regenerar el cliente automáticamente. |

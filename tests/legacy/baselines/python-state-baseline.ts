@@ -1,6 +1,6 @@
-import { logicExercises } from "../../../prisma/logic-content";
+import { logicExercises } from "../../../content/legacy/shared/logic-content";
 import { seedVersionContent, type VersionContent } from "../../../prisma/editorial-revision";
-import { pythonStateExplanations } from "../../../prisma/python-state-explanations";
+import { pythonStateExplanations } from "../../../content/legacy/python/python-state-explanations";
 import { beforePythonSearch } from "./python-search-baseline";
 
 // Solo reconstrucción de prosa para huellas anteriores al lote, sin publicación.

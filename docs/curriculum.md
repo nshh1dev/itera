@@ -38,7 +38,7 @@ concede progreso ni bloquea.
 - Las identidades de esta edición usan el prefijo `logica-`. No heredan completados,
   borradores ni intentos anteriores. Los registros históricos conservan sus
   variantes originales.
-- `prisma/logic-lessons.ts` contiene los contratos de la edición; `logic-content.ts`
+- `content/legacy/shared/logic-lessons.ts` contiene los contratos de la edición; `logic-content.ts`
   compone el catálogo. Los slugs existentes mantienen identidad y completados; los
   nuevos empiezan pendientes y pueden bajar el porcentaje sin perder progreso.
 - Las pruebas verifican valores y tipos. Las prácticas guiadas sin entrada pueden

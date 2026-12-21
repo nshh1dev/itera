@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { renderToStaticMarkup } from "react-dom/server";
-import { exercises } from "../../prisma/content";
+import { exercises } from "../../content/legacy/shared/content";
 import { seedVersionContent } from "../../prisma/editorial-revision";
 import { learningModules, modulesForPath, learningPaths, introductorySteps } from "./historical-curriculum";
 import { languages } from "../../src/lib/types";

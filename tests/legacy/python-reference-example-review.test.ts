@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pythonCatalog } from "../../prisma/python-content";
+import { pythonCatalog } from "../../content/legacy/python/python-content";
 import { pythonReleaseFingerprint } from "../../prisma/python-releases";
 import { beforePythonCollectionExamples } from "./baselines/python-collection-example-baseline";
 

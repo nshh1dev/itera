@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { logicExercises } from "../../prisma/logic-content";
+import { logicExercises } from "../../content/legacy/shared/logic-content";
 import { seedVersionContent } from "../../prisma/editorial-revision";
 import { pythonCurriculumUnits, pythonCurriculumSlugs, pythonStepSlug, hasPythonCurriculum, pythonPrerequisiteSlugs, pythonStepMetadata } from "../../src/lib/python-curriculum";
 import { languagePaths, orderLanguageCatalog } from "../../src/lib/language-curriculum";
@@ -11,7 +11,7 @@ import { categories } from "../../src/lib/types";
 
 test("Python conserva las 176 identidades y añade 48 pasos exclusivos sin cambiar las otras fuentes", async () => {
   const before = JSON.stringify(logicExercises.map(seedVersionContent));
-  const { pythonCatalog, validatePythonCatalog } = await import("../../prisma/python-content");
+  const { pythonCatalog, validatePythonCatalog } = await import("../../content/legacy/python/python-content");
   validatePythonCatalog();
   assert.equal(JSON.stringify(logicExercises.map(seedVersionContent)), before);
   assert.equal(pythonCatalog.length, 224);
@@ -39,7 +39,7 @@ test("Python conserva las 176 identidades y añade 48 pasos exclusivos sin cambi
 });
 
 test("el recorrido intermedio agrupa colecciones, proyectos y algoritmos con dependencias relevantes", async () => {
-  const { pythonCatalog } = await import("../../prisma/python-content");
+  const { pythonCatalog } = await import("../../content/legacy/python/python-content");
   const position = new Map(pythonCurriculumSlugs.map((slug, index) => [slug, index]));
   for (const entry of pythonCatalog) {
     for (const prerequisite of entry.content.prerequisiteSlugs) {
@@ -114,7 +114,7 @@ test("la proyección requiere catálogo publicado, conserva rutas ajenas y no pi
 });
 
 test("las referencias Python nuevas y revisadas superan casos; las plantillas terminan sin resolverlos todos", async () => {
-  const { pythonCatalog } = await import("../../prisma/python-content");
+  const { pythonCatalog } = await import("../../content/legacy/python/python-content");
   const entries = pythonCatalog.filter(entry => !entry.baseline || ["logica-ordena-registros", "logica-intervalos-suma", "logica-diagonales", "logica-agrupa-registros", "logica-pruebas-limites", "logica-reproduce-fallo", "logica-altura", "logica-preorden", "logica-niveles", "logica-arbol-busqueda"].includes(entry.slug));
   const runner = `import sys,json,copy,contextlib,io
 entries=json.load(sys.stdin)
@@ -153,7 +153,7 @@ print(json.dumps(results,allow_nan=False))`;
 });
 
 test("las actividades prioritarias hacen observable el contrato y no anticipan el diagnóstico", async () => {
-  const { pythonLessons } = await import("../../prisma/python-lessons");
+  const { pythonLessons } = await import("../../content/legacy/python/python-lessons");
   const identidad = pythonLessons.get("python-identidad")!;
   assert.ok(identidad.cases.length >= 3);
   for (const [, expected] of identidad.cases) {
@@ -180,7 +180,7 @@ test("las actividades prioritarias hacen observable el contrato y no anticipan e
   assert.ok(cambios.some(cambio => cambio.telefono === "2" && cambio.correo === "y"));
   assert.ok(cambios.some(cambio => typeof cambio.correo === "number"));
 
-  const { pythonCatalog } = await import("../../prisma/python-content");
+  const { pythonCatalog } = await import("../../content/legacy/python/python-content");
   const fallo = pythonCatalog.find(entry => entry.slug === "logica-reproduce-fallo")!;
   assert.doesNotMatch(fallo.content.statement, /n >= 0|incluye cero|Cambia la condici[oó]n/i);
   assert.match(fallo.content.hints[0], /cero/i);
@@ -215,8 +215,8 @@ test("las actividades prioritarias hacen observable el contrato y no anticipan e
 });
 
 test("las 224 actividades explican sus ejemplos públicos sin cambiar casos ni ayudas ocultas", async () => {
-  const { pythonCatalog } = await import("../../prisma/python-content");
-  const { pythonSharedCaseHelp } = await import("../../prisma/python-help");
+  const { pythonCatalog } = await import("../../content/legacy/python/python-content");
+  const { pythonSharedCaseHelp } = await import("../../content/legacy/python/python-help");
   const entries = pythonCatalog;
   assert.equal(entries.length, 224);
   for (const entry of entries) {

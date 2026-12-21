@@ -27,7 +27,7 @@ qué actividades aparecen. La comprensión requiere además
 `20261023170000_concept_validation` deja vacía la regla de las versiones anteriores,
 que conservan su contrato. No se infiere una regla a partir del slug del envío.
 
-En la [edición de lógica](../prisma/python-logic-edition.ts), cinco programas
+En la [edición de lógica](../content/python/exercises/python-logic-edition.ts), cinco programas
 guiados sin entrada comprueban además cómo se obtiene la salida:
 
 | Pasos | Regla |

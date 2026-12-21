@@ -1,5 +1,5 @@
 import type { VersionContent } from "../../../prisma/editorial-revision";
-import { logicExercises } from "../../../prisma/logic-content";
+import { logicExercises } from "../../../content/legacy/shared/logic-content";
 import { beforePythonBeginnerLogic } from "./python-beginner-logic-baseline";
 
 // Reconstrucción de la entrega previa para las huellas editoriales históricas.

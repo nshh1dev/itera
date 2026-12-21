@@ -9,7 +9,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { modulesForPath } from "../../src/lib/learning-modules";
 import { firstSlug, functionSlug, functionUrl, legacyWorkspace, openSimpleEditor } from "../support/workspace";
 import { postAuth } from "./auth-request";
-import { pythonCatalog } from "../../prisma/python-content";
+import { pythonCatalog } from "../../content/legacy/python/python-content";
 import type { ProjectFile } from "../../src/lib/project";
 
 const baseURL = "http://127.0.0.1:3000";
