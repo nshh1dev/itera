@@ -7,15 +7,19 @@ sin Piston, pero el botón de ejecución informa de que el sandbox está detenid
 
 ## Preparación
 
-Con Docker y Compose funcionando, desde la raíz del proyecto:
+La [primera instalación](local-setup.md#primera-instalación) prepara el
+ejecutor. Para comprobar o completar una instalación Docker existente,
+con la imagen de `app` reconstruida, desde la raíz del proyecto:
 
 ```sh
-docker compose --project-directory . -f docker/compose.yaml up -d
+npm run docker:up
 npm run runner:setup
 npm run doctor
 ```
 
-La primera preparación descarga la imagen de Piston e instala Python 3.12.0.
+El comando `runner:setup` se ejecuta en una instancia temporal de `app` y
+prepara Python 3.12.0 en el Piston habitual. El navegador de pruebas usa
+un volumen distinto, preparado mediante `npm run docker:test:prepare`.
 Después, los ejercicios se ejecutan localmente. No se llama a la API
 pública de Piston ni se necesita una clave de terceros.
 

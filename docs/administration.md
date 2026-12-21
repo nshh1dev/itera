@@ -1,6 +1,8 @@
 # Administración y perfiles locales
 
-En el modo Docker completo, los comandos de mantenimiento deben ejecutarse dentro de `app`, por ejemplo `node scripts/docker.mjs exec -T app npm run admin -- correo@example.com`. Ejecutarlos directamente en Windows usa la base nativa de `.env`, no la base Docker. Instalación y respaldo: [Docker completo](docker.md).
+Con la aplicación Docker iniciada, `npm run admin -- correo@example.com` ejecuta la
+operación dentro de `app` desde la raíz del proyecto. Comprueba el correo y la
+instalación antes de conceder permisos. Consulta [Mantenimiento en Docker](local-setup.md#mantenimiento-en-docker).
 
 ## Panel y permisos
 
@@ -38,7 +40,8 @@ borrado permanente en la configuración ni en el panel.
 
 Estos perfiles dependen de las rutas del catálogo histórico. No son compatibles con la edición de lógica de 295 actividades. El comando no publica ni sustituye ejercicios y no se ejecuta desde setup, el seed editorial, el arranque o el build. Si falta el catálogo esperado, aborta sin crear cuentas.
 
-En PowerShell, desde la raíz:
+Con la imagen de desarrollo actualizada y `docker-iniciar --dev` activo, desde
+la raíz en PowerShell:
 
 ```powershell
 $env:ITERA_DEV_USERS = "1"
@@ -46,12 +49,9 @@ npm.cmd run db:seed:users -- --apply
 Remove-Item Env:ITERA_DEV_USERS
 ```
 
-El comando exige activación explícita y rechaza `NODE_ENV=production`. Fuera del
-[entorno temporal de navegador](#verificación) solo admite
-PostgreSQL en `localhost`, `127.0.0.1` o `::1`. Es una protección contra accidentes,
-no una forma de reconocer si una base local contiene información importante.
-Solo admite `sslmode` como parámetro adicional de conexión; rechaza parámetros que
-puedan sustituir el servidor, puerto o esquema.
+El comando exige activación explícita, desarrollo y la base habitual de Docker.
+Rechaza producción y parámetros que puedan sustituir el servidor, puerto o esquema.
+Las pruebas usan credenciales y bases independientes.
 
 Perfiles: nuevo sin actividad; iniciación en «Desde cero»; principiante; intermedio
 con varias rutas parciales; avanzado; repaso; práctica con fallos y
@@ -61,11 +61,11 @@ El progreso se registra por ejercicio y lenguaje; los ejemplos no lo aumentan.
 
 ### Acceso y credenciales
 
-Abre **solo en tu equipo** `.local/dev-users.json`: contiene el correo y contraseña
-aleatoria de cada perfil. No hay contraseña compartida, valores públicos ni claves
-en la documentación. El archivo está ignorado por Git y se crea con permisos
-restrictivos donde el sistema los soporte; en Windows se aplican también las ACL
-heredadas de la carpeta. No lo compartas ni subas capturas de su contenido.
+El volumen `dev-profiles` conserva `.local/profiles/dev-users.json` dentro del
+contenedor de desarrollo. Contiene el correo y contraseña aleatoria de cada perfil.
+Para consultarlo en privado usa `node scripts/docker.mjs --dev exec -T app cat .local/profiles/dev-users.json`.
+No compartas la salida ni capturas. El archivo anterior de Windows
+`.local/dev-users.json` pertenece a la instalación nativa.
 
 Inicia Itera manualmente y entra en `http://127.0.0.1:3000/iniciar-sesion`.
 El perfil administrador accede a `/admin`. El desactivado rechazará el login hasta
@@ -76,7 +76,7 @@ local se escribe de forma exclusiva antes de insertar datos y queda vinculado a 
 identidad local de la base. No lo borres para intentar restablecer contraseñas.
 Si ya existen perfiles y falta el archivo, el comando aborta sin generar claves falsas.
 Si cambias correo/contraseña desde la aplicación, el archivo puede quedar obsoleto:
-usa el correo actualizado y la recuperación local en `.local/mail/`.
+usa el correo actualizado y la [recuperación local](docker.md#recuperación-de-contraseña).
 
 ### Repetición y conservación
 
@@ -107,18 +107,18 @@ vía de ejecución simulada a la aplicación normal.
 
 ```powershell
 npm.cmd run test:admin
+node --import tsx scripts/browser-legacy.mjs
 $env:ITERA_DEV_USERS = "1"
 npm.cmd run test:dev-users
 Remove-Item Env:ITERA_DEV_USERS
 npm.cmd run test:e2e -- tests/e2e/admin.spec.ts tests/e2e/account.spec.ts
 ```
 
-`test:admin` comprueba permisos, sesión caducada/revocada, estado obsoleto, último
-administrador y concurrencia en un esquema temporal aislado que elimina al terminar.
-Requiere permisos locales de creación de esquemas; no altera cuentas de la aplicación.
-`test:dev-users` crea los perfiles si faltan, repite el seed y contrasta huellas de
-cuentas/historial antes y después, además de intentos/progreso y confidencialidad.
-No ejecutarlo mientras se practica o cambia contenido: la huella debe permanecer estable.
+`test:admin` comprueba permisos, sesión caducada o revocada, estado obsoleto,
+último administrador y concurrencia en un esquema temporal. `test:dev-users`
+crea los perfiles sobre las 224 fichas históricas, repite la preparación y
+contrasta cuentas, historial, intentos y progreso. Cada comando inicia una base
+vacía independiente de la instalación y la retira al terminar.
 
 E2E inicia su servidor y crea cuentas en la [base temporal de Docker](verification.md#navegador-en-docker).
 El contenedor usa el doble HTTP de Piston y no monta credenciales del equipo.

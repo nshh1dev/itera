@@ -8,7 +8,7 @@ const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.
 async function seed() {
   const created = await prepareLogicEdition(db);
   console.log(`${created} borradores nuevos preparados. No se ha publicado contenido ni retirado el catálogo anterior.`);
-  console.log("Con Piston preparado, ejecuta npm run content:python -- --apply para validar Python y activar las cuatro rutas.");
+  if (process.env.ITERA_CONTAINER === "1") console.log("Para activar las cuatro rutas con autorización explícita, consulta docs/recorrido-python.md.");
 }
 
 seed().catch((error) => { console.error(error); process.exitCode = 1; }).finally(() => db.$disconnect());

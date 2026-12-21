@@ -64,10 +64,32 @@ Los detalles propios de un equipo concreto, si existen, se guardan en
 Para una instalación que ya usa la edición de lógica, respalda los datos antes de ejecutar:
 
 ```sh
-node scripts/docker.mjs exec -T app npm run content:python -- --apply
+npm run content:python -- --apply
 ```
 
 Si todavía usas las 224 actividades, el comando no las retira. Consulta la [transición desde el catálogo anterior](recorrido-python.md#instalaciones-anteriores). Si hay revisiones locales incompatibles, la operación se detiene sin sobrescribirlas.
+
+### Mantenimiento en Docker
+
+Ejecuta los comandos npm desde la raíz con Node 24. El lanzador usa
+`.local/docker.env` y comprueba el destino dentro de `app`. Los modos de uso diario
+y desarrollo comparten `database:5432/itera`. Un `.env` de Windows no selecciona
+la base de mantenimiento. Antes de cambiar datos o permisos confirma la instalación,
+el efecto solicitado y el [respaldo](#respaldos).
+
+| Operación | Requisito |
+| --- | --- |
+| `npm run doctor` | Con la aplicación iniciada, comprueba Monaco, Prisma, conexión e historial de migraciones y Python 3.12.0 en Piston. Devuelve un error si falta algún componente. |
+| `npm run admin -- correo@example.com` | Usa la aplicación activa. Concede el rol y revoca las sesiones de la cuenta. Consulta [Administración](administration.md). |
+| `npm run db:seed` y `npm run content:python -- --prepare` | Usan las fuentes de la aplicación activa y preparan borradores. |
+| `npm run db:migrate` | Aplica las migraciones de la imagen compilada en una instancia temporal de `app`. Reconstrúyela primero. Para cambios sincronizados sigue [la guía de desarrollo](docker-development.md#prisma-y-base-de-datos). |
+| `npm run runner:setup` | Requiere la imagen compilada y el servicio `piston` activo. Prepara Python en el volumen habitual. |
+| `npm run db:studio` | Requiere la imagen compilada y la base iniciada. Abre manualmente http://127.0.0.1:5555 y termina con Ctrl+C. Studio permite editar los datos. |
+
+Las instancias temporales de mantenimiento comparten la base habitual. Las
+[pruebas con servicios](verification.md#suites-con-servicios) crean su propia base.
+La vista previa `npm run content:python` y `content:audit` siguen leyendo las
+fuentes del equipo con las dependencias instaladas y el cliente Prisma generado.
 
 ## Modo nativo
 
@@ -114,15 +136,9 @@ autenticación aleatorio de al menos 32 caracteres, y ejecuta `npm run setup`. U
 distinta de `127.0.0.1:5434` se trata como un servidor administrado por ti; el script
 no lo inicia ni lo detiene.
 
-### Activar el catálogo
-
-Con Piston preparado:
-
-```sh
-npm run content:python -- --apply
-```
-
-En una instalación nueva se publican solo las 295 actividades de lógica. Si falla la validación, no se cambia lo publicado.
+Los atajos npm de mantenimiento ya apuntan a Docker. Para trasladar una instalación
+anterior, sigue el [procedimiento de importación](docker.md). La preparación
+nativa mantiene su base separada.
 
 ### Inicios siguientes y cierre
 
@@ -142,9 +158,7 @@ Para terminar:
 - `npm run db:stop` detiene solo el clúster privado del proyecto; no una base externa ni
   la base Docker.
 
-`npm run doctor` comprueba configuración, base, editor, Docker y el entorno de ejecución
-sin mostrar credenciales. Si necesitas investigar PostgreSQL, consulta
-`.local/postgres.log`.
+Para investigar el PostgreSQL nativo consulta `.local/postgres.log`.
 
 ## Comandos
 
@@ -160,7 +174,7 @@ sin mostrar credenciales. Si necesitas investigar PostgreSQL, consulta
 | `npm run content:python` | Validar las fuentes de Python; `-- --apply` valida en Piston y activa. |
 | `npm run content:revisions` | Vista previa de lógica. Por compatibilidad, `-- --apply` en este comando solo prepara borradores; no publica. |
 | `npm run content:audit` | Auditar las 295 actividades de lógica, sin conexión a la base. |
-| `npm run doctor` | Estado de dependencias locales. |
+| `npm run doctor` | Estado de la instalación Docker. |
 | `npm run lint` / `npm run typecheck` | Calidad estática. |
 | `npm test` | Evaluador, validación y referencias editoriales. |
 | `npm run test:e2e` | [Navegador en Docker](verification.md#navegador-en-docker) con base temporal y doble HTTP de Piston. |

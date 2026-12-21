@@ -56,7 +56,9 @@ test("los modos de app comparten la preparación y mantienen PostgreSQL interno"
   assert.match(app, /database-data:\/var\/lib\/postgresql/);
   assert.doesNotMatch(app.split("\n  app:")[0], /ports:/);
   assert.match(development, /image: itera-local:development\b[\s\S]+target: development\b/);
-  assert.doesNotMatch(development, /^\s*(database|piston|ports|volumes|environment):/m);
+  assert.doesNotMatch(development, /^\s*(database|piston|ports|environment):/m);
+  assert.match(development, /dev-profiles:\/app\/\.local\/profiles/);
+  assert.doesNotMatch(development, /database-data|local-mail|piston-packages/);
   const dockerfile = read("Dockerfile");
   for (const mode of ["development", "runtime"]) assert.ok(dockerfile.includes(`FROM prepared AS ${mode}`));
   assert.doesNotMatch(dockerfile, /migrate|db:seed|docker-prepare|content:python/);

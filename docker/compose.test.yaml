@@ -20,11 +20,12 @@ services:
       retries: 45
 
   browser:
-    image: itera-local:browser
+    image: itera-local:${ITERA_TEST_TARGET:?}
     build:
       context: .
       dockerfile: docker/Dockerfile
-      target: browser
+      target: ${ITERA_TEST_TARGET:?}
+    command: ["node", "--import", "tsx", "tests/support/run-browser.ts"]
     init: true
     shm_size: 1gb
     depends_on:

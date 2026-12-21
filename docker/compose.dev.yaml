@@ -7,6 +7,8 @@ services:
       target: development
     labels:
       itera.mode: development
+    volumes:
+      - dev-profiles:/app/.local/profiles
     healthcheck:
       start_period: 90s
     develop:
@@ -59,3 +61,6 @@ services:
           path: ./.dockerignore
         - action: rebuild
           path: ./.npmrc
+
+volumes:
+  dev-profiles:

@@ -200,20 +200,19 @@ se verifica por separado.
 
 ### Ensayo de instalación y transición
 
-Este ensayo de instalación es independiente de Playwright. Usa una base
-**temporal** nueva `itera_l7_*` en `127.0.0.1:55434`. Con `DATABASE_URL` apuntando
-exclusivamente a ella, Piston real activo y autorización explícita para la
-activación, ejecuta desde la raíz:
+Las integraciones de base de datos usan la etapa `prepared` de Docker.
+Cada ejecución crea su propio PostgreSQL en memoria, valida el destino y
+aplica migraciones sin publicar puertos ni instalar Chromium. Para comprobar
+la instalación de las 295 actividades en borrador, ejecuta desde la raíz:
 
 ```sh
-npm run db:migrate
-npm run db:seed
-node --import tsx --test tests/integration/logic-install.integration.ts
-npm run content:python -- --apply
-node --conditions=react-server --import tsx --test tests/integration/training-runner.integration.ts
+npm run test:logic-install
 ```
 
-La activación valida las 295 referencias y plantillas. Por separado, sobre
+El ensayo verifica que repetir la preparación conserva el estado y que una
+instantánea obsoleta se rechaza. La [validación de referencias y plantillas](#probar-el-catálogo-en-piston-sin-publicarlo)
+y las [pruebas de administración y perfiles](administration.md#verificación)
+son independientes. Por separado, sobre
 datos efímeros de navegador, `npm run test:e2e:logic -- --grep "Fase 10"`
 comprueba la portada, una cuenta nueva, el repaso y el cierre de las rutas.
 

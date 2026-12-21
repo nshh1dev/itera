@@ -8,7 +8,8 @@ import { PrismaClient, type Prisma } from "../src/generated/prisma/client";
 import { learningPaths as commonPaths } from "../src/lib/learning-paths";
 import { devProfiles, historicalProfilePaths, profileSlugs, assertDevelopmentDatabase, DevSeedError } from "./dev-users-data";
 
-const manifestPath = ".local/dev-users.json";
+const inApp = process.env.ITERA_CONTAINER === "1" && !process.env.ITERA_TEST_ID;
+const manifestPath = inApp ? ".local/profiles/dev-users.json" : ".local/dev-users.json";
 const manifestSchema = z.strictObject({
   version: z.literal(1), database: z.string(), createdAt: z.iso.datetime(),
   accounts: z.array(z.strictObject({ key: z.string(), id: z.string(), email: z.email(), password: z.string().min(24).max(128) })).length(devProfiles.length),
@@ -16,7 +17,7 @@ const manifestSchema = z.strictObject({
 
 async function main() {
   const identity = assertDevelopmentDatabase(process.env);
-  const learningPaths = process.env.ITERA_TEST_ID ? historicalProfilePaths() : commonPaths;
+  const learningPaths = process.env.ITERA_CONTAINER === "1" ? historicalProfilePaths() : commonPaths;
   if (!process.argv.includes("--apply")) throw new DevSeedError("Uso: npm run db:seed:users -- --apply. Requiere ITERA_DEV_USERS=1; no modifica el catálogo.");
   const database = createHash("sha256").update(identity).digest("hex");
   await mkdir(".local", { recursive: true });
@@ -49,7 +50,7 @@ async function main() {
       const paths = await tx.learningPath.findMany({ select: { slug: true, items: { select: { exerciseId: true } } } });
       for (const path of learningPaths) {
         const stored = paths.find(item => item.slug === path.slug);
-        if (!stored || path.slugs?.some(slug => !catalog.has(slug) || !stored.items.some(item => item.exerciseId === catalog.get(slug)?.id))) throw new DevSeedError("Falta el currículo publicado y sus rutas. Prepara Piston y ejecuta content:python -- --apply antes del seed de usuarios.");
+        if (!stored || path.slugs?.some(slug => !catalog.has(slug) || !stored.items.some(item => item.exerciseId === catalog.get(slug)?.id))) throw new DevSeedError("Faltan las rutas del catálogo histórico. Los perfiles de prueba no son compatibles con la edición de lógica.");
       }
       // Escritura exclusiva antes de insertar: un fallo permite repetir sin perder las claves.
       if (freshManifest) await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + "\n", { flag: "wx", mode: 0o600 });

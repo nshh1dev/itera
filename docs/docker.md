@@ -222,12 +222,18 @@ incluyen las mismas instrucciones para ambos modos.
 
 ## Actualización y verificación
 
+Los [atajos de mantenimiento](local-setup.md#mantenimiento-en-docker) ejecutan
+Prisma, administración y cambios del catálogo en `app`. Tras actualizar el
+repositorio, reconstruye la imagen antes de usarlos. `npm run doctor` comprueba
+la instalación en ejecución sin modificar datos.
+
 Con el entorno activo y un respaldo reciente:
 
 ```powershell
 npm.cmd run docker:build
-node scripts/docker.mjs run --rm --no-deps app npm run db:migrate
+npm.cmd run db:migrate
 npm.cmd run docker:up
+npm.cmd run doctor
 node scripts/docker.mjs exec -T app npm run test:runner
 ```
 
@@ -243,8 +249,8 @@ Para la edición de lógica, con la imagen ya reconstruida y Piston activo:
 
 ```powershell
 npm.cmd run docker:backup
-node scripts/docker.mjs exec -T app npm run content:python -- --prepare
-node scripts/docker.mjs exec -T app npm run content:python -- --apply
+npm.cmd run content:python -- --prepare
+npm.cmd run content:python -- --apply
 ```
 
 `--prepare` crea o reutiliza borradores; `--apply` valida las referencias y
