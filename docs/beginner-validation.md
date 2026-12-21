@@ -23,17 +23,19 @@ también si distingue completar práctica de comprenderla y sabe elegir un repas
   No resetear bases, modificar progreso real ni reutilizar la cuenta administrativa.
 - Explicar: «Estamos probando la aplicación, no examinándote. Puedes decir lo que
   piensas, pedir ayuda y parar». No grabar pantalla, voz o cámara por defecto.
-- Anotar lenguaje, experiencia declarada, dispositivo, tamaño de ventana, tema y
-  ampliación usada. No imponer otro lenguaje o quitar las ayudas de accesibilidad.
+- Anotar edición publicada, experiencia declarada, dispositivo, tamaño de ventana,
+  tema y ampliación usada. Mantener las ayudas de accesibilidad.
 
 ## Recorrido A: empezar y recuperarse
 
 Dar la intención de cada tarea sin indicar qué botón o enlace debe pulsar.
 
-1. **Encontrar dónde empezar.** Desde Inicio, abrir Desde cero en el lenguaje elegido.
+1. **Encontrar dónde empezar.** Desde Inicio, abrir Desde cero en el
+   [recorrido de Python](recorrido-python.md).
    Preguntar qué cree que hará y qué se guardará. Observar dudas de navegación.
-2. **Predecir y observar.** Abrir «Muestra un saludo» o «Escribe dos líneas», según
-   lo que ya haya practicado. Pedir que prediga la salida antes de ejecutarla y
+2. **Predecir y observar.** Abrir «Señales en el muelle» (A01.1) o
+   «Primero abre la puerta» (A01.2), según lo que ya haya practicado.
+   Pedir que prediga la salida antes de ejecutarla y
    explique si coincide. No exigir que invente sintaxis que aún no se le enseñó.
 3. **Entender una diferencia.** Invitar a cambiar un texto o un número y observar
    un resultado diferente. Preguntar qué parte cambiaría ahora y por qué. Comprobar
@@ -41,13 +43,17 @@ Dar la intención de cada tarea sin indicar qué botón o enlace debe pulsar.
 4. **Guardar y retomar.** Dejar una edición pendiente, navegar o recargar y volver.
    Preguntar qué espera recuperar. Si aparece comparación de copias, observar si
    entiende su procedencia antes de elegir; no inducir un conflicto con datos reales.
-5. **Distinguir ejemplos y solución.** Pedir que explique si ejecutar ejemplos ya
-   completó el ejercicio y cómo lo comprobaría. No marcar éxito por pulsar un botón:
-   escuchar qué entiende del resultado y del progreso por lenguaje.
+5. **Reconocer el avance.** Preguntar si el ejercicio quedó completado y cómo
+   lo sabe. En estos primeros retos solo se ofrece «Comprobar solución».
+   Observar si distingue guardar un borrador de superar la comprobación.
 
-No saltar a funciones o integradores sin los conocimientos previos. En otra sesión,
-cuando corresponda por su recorrido, observar «Guarda una cantidad», «Devuelve un
-valor» y un integrador: pedir una explicación propia y un ejemplo que podría fallar.
+No saltar a funciones o proyectos sin los conocimientos previos. En otra sesión,
+cuando corresponda por su recorrido, observar la elección del dato en A03.3
+o el paso de mostrar a devolver un resultado en B01.1. Pedir una explicación
+propia y un ejemplo que podría fallar. Anotar si el ejemplo visible, la teoría
+o una pista ayudaron a explicar la primera diferencia. En B01.1, donde ya se
+ofrecen [las dos acciones](educational-validation.md#dos-acciones-distintas),
+preguntar qué cambia en la ruta si solo ejecuta los ejemplos.
 
 ## Recorrido B: cierre y retirada de ayuda
 
@@ -62,7 +68,11 @@ declarando que su progreso es sintético y no corresponde a la persona observada
    cuál consulta y qué puede explicar después. Si ve la solución, distinguir copiar
    de poder resolver una variante o justificarla con un ejemplo.
 4. Pedir que encuentre la siguiente ruta y explique si puede abrirla sin aprobar
-   una autoevaluación. Cambiar de lenguaje y preguntar qué progreso espera ver.
+   una autoevaluación. Al cerrar C, observar si distingue practicar de elegir D.
+5. Si tiene una propuesta de [entrenamiento](entrenamiento.md), pedir que
+   pruebe un reto y vuelva a su ruta. Preguntar qué esperaba recuperar y si su
+   avance debería haber cambiado. En una variante, pedir que explique la nueva
+   decisión. Registrar qué ayuda necesitó.
 
 ## Registro mínimo por tarea
 
@@ -73,7 +83,7 @@ No publicar notas brutas en GitHub. Usar esta plantilla vacía:
 | Campo | Anotación |
 | --- | --- |
 | Código, fecha y versión de Itera | |
-| Tarea, lenguaje y contexto | |
+| Tarea, edición y contexto | |
 | Predicción o explicación de la persona | |
 | Duda o acción observada, sin interpretación | |
 | Ayuda solicitada o intervención del observador | |
