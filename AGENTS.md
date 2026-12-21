@@ -11,7 +11,6 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Cómo trabajar
 
 - Trabajar siempre desde la carpeta principal `itera`, cambiando de rama según corresponda. No crear worktrees, clones ni carpetas adicionales del proyecto sin autorización explícita del usuario.
-- Resolver con el menor cambio necesario. Acordar antes renombrados, reestructuraciones, dependencias nuevas o arreglos independientes que no sean necesarios para la tarea.
 - Preservar el trabajo ajeno, incluidos archivos sin seguimiento. Investigar cambios desconocidos antes de sobrescribirlos o eliminarlos.
 - Itera es una aplicación local y en español. No añadir IA, nube, telemetría ni servicios externos sin una decisión explícita.
 - Ejecutar comandos desde la raíz. En PowerShell usar `npm.cmd` / `npx.cmd` si los envoltorios `.ps1` están bloqueados.
