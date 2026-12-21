@@ -80,11 +80,12 @@ bases nativa y Docker son independientes; cambiar de modo no transfiere el progr
 
 ## Actualizar el catálogo
 
-El recorrido de lógica se activa con `npm run content:python -- --apply` según el
-[procedimiento de Python](recorrido-python.md). El alias `content:replace` también usa
-el instalador de Python; no reinstala el antiguo currículo común. Preparar una revisión nunca la publica ni
-cambia el progreso, los borradores de estudiantes o los intentos históricos. No hace
-falta resetear la base. Detalles en [curriculum.md](curriculum.md).
+Identifica el destino y comprueba el respaldo antes de seguir el
+[procedimiento de Python](recorrido-python.md#preparación-y-activación).
+Preparar una revisión conserva las rutas activas, el progreso, los borradores de
+estudiantes y los intentos. Para [cambiar de edición](recorrido-python.md#instalaciones-anteriores)
+se requiere una decisión explícita. El alias `content:replace` usa el instalador
+de Python y no reinstala el antiguo currículo común. Evita reiniciar la base.
 
 ## Flujo de Git
 

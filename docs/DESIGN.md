@@ -18,6 +18,10 @@ vacíos. La jerarquía debe seguir funcionando sin ilustraciones.
 
 ## Composición
 
+La portada y el acceso presentan el paisaje. Inicio destaca el siguiente paso.
+Rutas combina índice y mapa; cada ruta agrupa sus ejercicios por módulos.
+En Ejercicios se filtra el catálogo y en Progreso se consultan resultados e historial.
+
 Cabecera con secciones visibles desde 768 px y barra inferior en móvil.
 Enlaces en tinta con cambio de color al interactuar y foco explícito.
 Preferir índices abiertos, separadores finos y espacios entre grupos.
@@ -39,4 +43,4 @@ Respetar tamaño de letra, editor y paneles elegidos por la persona.
 Verificar claro y oscuro, contraste de texto de al menos 4,5:1, teclado,
 foco visible, movimiento reducido y reflujo desde 320 px y con zoom.
 Probar también código largo, proyectos de varios archivos, errores y recuperación
-de borradores. Consultar [verificación](verification.md).
+de borradores. Consultar las [pruebas de interfaz](verification.md#interfaz-y-accesibilidad).

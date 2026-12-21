@@ -1,120 +1,49 @@
 # Producto
 
-Las rutas de código y comandos de esta guía se refieren a la raíz del repositorio.
+Itera es una aplicación web local para aprender lógica de programación en
+español. Está pensada para personas sin experiencia previa ni conocimientos de
+inglés técnico, que practican en sesiones cortas en su propia computadora.
 
-## Platform
+## Qué debería poder hacer quien aprende
 
-web
+1. **Empezar y retomar.** Encontrar el siguiente paso, recuperar el código y
+   distinguir el avance en una ruta de la práctica en «Un reto más».
+2. **Entender el resultado.** Ejecutar un programa de Python, comparar el
+   resultado con un ejemplo y reconocer dónde aparece la primera diferencia.
+3. **Ganar autonomía.** Consultar pistas, errores comunes y soluciones explicadas
+   cuando hagan falta. Las ayudas disminuyen con la práctica y su consulta
+   nunca bloquea el avance ni concede progreso.
 
-## Users
+El objetivo es que una persona principiante complete un recorrido, entienda por
+qué falló un intento y pueda explicar su solución. La
+[validación con principiantes](beginner-validation.md) sigue pendiente.
+Las pruebas técnicas permiten comprobar el funcionamiento de la aplicación;
+todavía faltan observaciones de aprendizaje con personas reales.
 
-Quien mantiene el proyecto y unos pocos principiantes cercanos que quieren
-aprender lógica de programación. Nadie llega con experiencia previa ni con inglés
-técnico: se trabaja en español, en la computadora de cada persona, sin cuenta en
-servicios de terceros.
+## Decisiones de producto
 
-Situación de uso: sesiones cortas, a menudo retomando lo que quedó a medias. La
-persona necesita saber qué hacer ahora, qué falló y cómo seguir sin depender de
-nadie. Quien mantiene el proyecto también escribe el contenido editorial y lo
-publica desde la administración.
+- **Contenido original en español.** El [recorrido de Python](recorrido-python.md)
+  enseña fundamentos, programas pequeños y algoritmos en cuatro rutas. La última
+  es opcional. Quien mantiene Itera prepara y revisa el contenido antes de
+  publicarlo. La activación de una edición requiere validación con Piston.
+- **Práctica local.** Cuentas, borradores, historial y progreso permanecen en la
+  instalación. La recuperación de cuenta usa una bandeja local. Itera funciona
+  sin cuentas de terceros, nube, IA, telemetría ni servicios de pago.
+- **Evaluación y privacidad.** El código se ejecuta en un
+  [entorno aislado](execution-sandbox.md#aislamiento-y-límites), fuera del
+  proceso de la aplicación. El juez compara el resultado fuera del ejecutor.
+  Los casos ocultos mantienen privadas las entradas, salidas y trazas.
+  El [contrato de evaluación](exercise-contract.md) distingue los ejemplos
+  de las comprobaciones que otorgan progreso.
+- **Interfaz accesible.** [Atlas](DESIGN.md) toma `/rutas` como referencia.
+  En el taller tienen prioridad la lectura y el espacio para programar.
+  Se revisan teclado, foco, contraste, movimiento reducido, zoom y uso en móvil
+  con los [límites de cobertura documentados](verification.md#interfaz-y-accesibilidad).
 
-## Product Purpose
+## Dónde consultar los detalles
 
-Itera enseña lógica de programación con ejercicios originales en español y cuatro
-rutas guiadas. Un ejercicio se entiende al probarlo: el programa se ejecuta en un
-entorno aislado, el resultado se compara con el esperado y la diferencia se
-explica. El progreso se registra por persona, ejercicio y lenguaje.
-
-Se considera logrado cuando alguien sin experiencia previa completa un recorrido,
-entiende por qué falló un intento y puede explicar su solución.
-
-## Positioning
-
-Aprendizaje con ejecución real y sin nube: cuentas, borradores y progreso viven en
-la computadora de quien aprende, y el código se ejecuta en un entorno aislado
-local en lugar de un servicio de terceros. La comparación ocurre fuera del
-entorno de ejecución, y los casos ocultos nunca exponen entradas, salidas ni
-errores brutos.
-
-Los ejercicios y el currículo son originales y en español. Las ayudas —pistas
-progresivas, coste orientativo, errores comunes y solución explicada— acompañan
-sin bloquear ni conceder progreso.
-
-## Operating Context
-
-- Node.js 24 LTS, PostgreSQL 16 o superior y, solo para ejecutar código, Docker
-  con contenedores Linux y cgroup v2.
-- `npm run setup` prepara el clúster PostgreSQL privado, Prisma, las migraciones y
-  el catálogo. Después, `npm run dev` levanta la base y Next.js en
-  `http://127.0.0.1:3000`.
-- La recuperación de contraseña escribe un enlace local: `.local/mail/` en modo
-  nativo o volumen `local-mail` en Docker; no se envía correo real.
-- El trabajo editorial ocurre desde `/admin`: nuevas versiones en borrador,
-  validación contra el entorno de ejecución y publicación.
-- Lint, tipos, pruebas unitarias y editoriales, build y recorridos de navegador
-  son la puerta de cada entrega; sus límites quedan registrados en
-  `docs/verification.md`.
-
-## Capabilities and Constraints
-
-- Python en cuatro niveles, desde Iniciación hasta Avanzado. La activación explícita valida las 295 actividades de la edición de lógica.
-- Dos contratos de ejercicio. **Función:** se implementa `solve(data)` y se
-  devuelve un valor JSON. **Programa:** se escribe el archivo completo y su salida
-  estándar se compara con el texto esperado.
-- Catálogo con casos visibles y ocultos, historial de intentos y búsqueda que
-  ignora acentos.
-- Proyectos multarchivo, módulos, lectura/escritura de archivos en el sandbox y
-  pruebas propias sin progreso. Tres miniproyectos integran las habilidades;
-  sus archivos no persisten entre envíos.
-- Cuatro rutas de aprendizaje con módulos, teoría breve, ejemplos por lenguaje,
-  autoevaluación y orden editorial. Los cierres orientan: no bloquean ni conceden
-  progreso.
-- Ejecución asíncrona con resultado por caso, resumen de la primera diferencia y
-  progreso que solo otorgan las evaluaciones completas.
-- Los envíos son idempotentes. Se permite una evaluación activa por persona y
-  cuatro globales; cada programa dispone de 3 segundos, 256 MiB, 64 procesos y
-  64 KiB de salida, sin red.
-- Restricciones firmes: la interfaz y los ejercicios están en español; no hay IA,
-  analítica externa ni servicios de pago; el código de quien aprende nunca se
-  ejecuta en el proceso principal de la aplicación.
-- Alcance: fundamentos de programación, pequeños programas y algoritmos. La IA sigue aplazada.
-  El currículo nuevo requiere validación completa en Piston antes de activarse.
-
-## Brand Commitments
-
-Itera usa el español y la identidad [Atlas](DESIGN.md) en todas sus pantallas.
-La guía de rutas es la referencia visual. En la práctica, la legibilidad y
-el espacio para programar tienen prioridad sobre la ilustración.
-
-## Evidence on Hand
-
-- Contenido fuente de Python en cuatro rutas. La edición de lógica se ha validado con Piston real en una base temporal. La activación anterior en Docker corresponde al catálogo histórico.
-- Documentación: `README.md`, `docs/roadmap.md` con los criterios pedagógicos,
-  `docs/curriculum.md`, `docs/ui-redesign.md` y `docs/motion.md`.
-- Sistema visual implementado y verificable en `src/app/globals.css` y en
-  `src/components/ui/`.
-- Verificaciones registradas en `docs/verification.md`, con sus límites
-  declarados.
-- Evidencia de ejecución real: `docs/fundamentos.md` registra la activación del
-  currículo ampliado en Docker; `docs/runner-timing.md` documenta la medición del
-  26 de octubre de 2026. No garantiza aislamiento absoluto ni rendimiento bajo carga.
-- Ausencias que no deben inventarse: no hay testimonios, clientes, métricas de
-  aprendizaje ni observaciones con principiantes reales registradas.
-
-## Product Principles
-
-1. Comprender antes que acertar: el valor está en explicar el resultado, no en
-   pasar el caso.
-2. Local y propio: sin nube, sin cuentas de terceros y sin telemetría.
-3. Ayuda que se retira: las pistas acompañan y disminuyen; nunca bloquean ni
-   conceden progreso.
-4. Confidencialidad del caso oculto: comparar y explicar sin revelar lo que no
-   debe revelarse.
-5. Contenido en español, escrito y revisado, no traducido por máquina.
-
-## Accessibility & Inclusion
-
-No hay un estándar formal declarado. Se aplican buenas prácticas: navegación
-completa por teclado, foco visible, contraste suficiente, movimiento reducido
-respetado y adaptación móvil. Cada mejora se decide al medir la superficie
-correspondiente.
+- [Funciones disponibles](features.md) y [continuidad de la práctica](learning-experience.md).
+- [Instalación](local-setup.md), [cuentas y permisos](administration.md) y
+  [conservación de los datos](data-and-git.md).
+- [Verificación de la edición de lógica](verification.md#edición-de-lógica)
+  y [ensayo de integración con Piston](https://github.com/nshh1dev/itera/pull/59).

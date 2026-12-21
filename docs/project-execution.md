@@ -31,8 +31,9 @@ solución autorizada los devuelve.
 
 Una evaluación conserva una instantánea completa en `Submission.files`. FUNCTION
 importa `solve(data)` desde `main.*`; PROGRAM ejecuta el archivo completo. El
-driver fijo vive en `__itera_runner.*`, y TypeScript compila los módulos dentro de
-Piston con `--strict --noEmitOnError` y CommonJS. El código enviado nunca se
+conductor fijo vive en `__itera_runner.*`. Para las variantes históricas de
+TypeScript, Piston compila los módulos con `--strict --noEmitOnError` y CommonJS.
+El código enviado nunca se
 compila ni ejecuta en Next.
 
 Los archivos nuevos y los recursos de datos editables cambiados respecto a la
@@ -49,7 +50,7 @@ entrada, expectativa, archivos reales, logs o errores.
 La acción «Ejecutar mis pruebas» ejecuta solamente el `testEntrypoint` público,
 reutiliza el ciclo asíncrono de envíos y distingue aserción, error y timeout. Su
 resultado no certifica cobertura ni actualiza progreso. El validador editorial,
-la publicación y `content:replace` comprueban por separado las referencias y
+la publicación y `content:python -- --apply` comprueban por separado las referencias y
 plantillas de cada proyecto, sin agruparlos en `functionBatch`.
 
 El editor conserva un archivo por modelo, ofrece navegación compacta y mantiene
@@ -70,58 +71,19 @@ sin aplicarlas y permite copiar explícitamente archivos coincidentes de
   conductores y el juez, además de verificar archivos y procesos distintos.
   Esta simulación no verifica Piston ni aislamiento. Solo el código fijo de esas
   pruebas puede ejecutarse así; nunca los programas enviados por estudiantes.
-- Verificación integrada del 26 de octubre de 2026: `npm test` aprobó 341 pruebas,
-  sin fallos ni omisiones; lint sin avisos, typecheck, Prisma validate y build aprobados.
-  `content:audit` informó 176 actividades y ninguna alerta automática. Se corrigió
-  la simulación TypeScript para que no heredara `@types/node` del repositorio:
-  el conductor conserva las declaraciones que necesita dentro de Piston.
+- La plantilla puede acertar un caso trivial. Se comprueba que no resuelva el
+  conjunto completo. Una diferencia de persistencia se distingue de un fallo
+  operativo del ejecutor.
 
-## Validación operativa de la ampliación
+### Compatibilidad con el currículo común
 
-Con autorización posterior del usuario, se preparó Docker y se verificó una
-restauración del respaldo en una base temporal: 22 tablas con los mismos recuentos
-y huellas, origen intacto y base temporal eliminada. Se conservaron los respaldos
-en `.local/backups/`, fuera de Git. Las dos migraciones aditivas ya se aplicaron a
-la base Docker (no a la base nativa).
-
-La preparación real de los 176 borradores aprobó idempotencia y rechazo de una
-instantánea obsoleta sin activación parcial. Después de migrar/preparar, los
-recuentos y huellas de 15 tablas de estudiantes coincidieron con los anteriores.
-
-Piston real detectó dos incompatibilidades que la simulación local no cubría:
-su runtime TypeScript añade extensiones a todos los archivos recibidos y el
-presupuesto solicitado de persistencia excedía el máximo configurado. El
-adaptador ahora envía solo el conductor TypeScript y materializa los archivos
-validados dentro del sandbox antes de compilar estrictamente; el presupuesto
-exterior respeta los 12 segundos del ejecutor. Las cuatro regresiones reales
-de módulos, artefactos y persistencia aprobaron tras corregirlo.
-
-La plantilla editorial se evalúa por la suite completa: puede acertar un caso
-trivial sin resolver todos. Una diferencia de persistencia no se confunde con
-un fallo operativo. La suite local posterior aprobó 342 pruebas.
-
-Después se validaron referencias y plantillas de las 176 actividades en los
-tres lenguajes dentro de Piston, incluidos módulos, recursos y el segundo proceso
-de inventario/agenda. La primera validación se detuvo ante un fallo de
-una plantilla TypeScript mientras había compilaciones concurrentes, sin activar
-parcialmente el catálogo. La ejecución posterior completa, sin esa carga
-concurrente, aprobó y activó atómicamente las cuatro rutas; no se aisló la causa
-del fallo inicial. Se comprobaron 176
-actividades publicadas, 528 variantes y el orden de cada ruta, conservando los
-recuentos y huellas de las 15 tablas de estudiantes tras la activación.
-
-El cierre operativo aprobó las 12 pruebas de `npm run test:runner`, sin
-omisiones, y los 43 recorridos de `npm run docker:test:e2e` contra la aplicación
-compilada y Piston real. Las pruebas nuevas verifican proyectos completos en los
-tres lenguajes y publicación administrativa. Se corrigió una espera de la prueba
-que buscaba acciones del editor mientras estaba visible el enunciado móvil;
-la repetición completa aprobó sin fallos. También aprobaron las dos pruebas de
-zoom real al 200 %, en claro y oscuro, con Chromium y perfiles desechables.
-Tras los recorridos, las 15 tablas de estudiantes conservaron los mismos
-recuentos y huellas del respaldo inicial. Lint, tipos, build Docker y auditoría
-de contenido aprobaron; la auditoría de dependencias de producción no informó
-vulnerabilidades. Los avisos conocidos de Better Auth en pruebas y el aviso de
-actualización de npm no implicaron cambios de dependencias.
+La [validación histórica en Docker](https://github.com/nshh1dev/itera/blob/1c7f193565c1a2735d5b44db66a3bd9b7e94fce2/docs/project-execution.md#validación-operativa-de-la-ampliación)
+corresponde a las 176 actividades y 528 variantes del [currículo común](curriculum.md).
+Piston detectó dos límites que la simulación local no reprodujo: el entorno de
+TypeScript añadía extensiones a los archivos y la prueba de persistencia pedía
+más tiempo del permitido. El adaptador enviaba solo el conductor de TypeScript
+y creaba los archivos validados dentro del entorno antes de compilar. El
+presupuesto exterior se ajustó a los 12 segundos del ejecutor.
 
 ## Consulta de instantáneas históricas Python
 
@@ -149,37 +111,21 @@ revisión nueva no cambia las filas antiguas ni su copia local. Historial y API
 conservan el envío anterior. Progreso permite consultar su borrador antiguo y,
 tras retirar solo el ejercicio temporal, sus borradores/envío archivados.
 
-Primera pasada: un caso aprobado y otro fallido porque el bloque histórico
-multarchivo estaba vacío aun teniendo `files` en base. Se corrigió la lectura,
-sin migraciones ni cambios de datos o plantillas. Después aprobaron ambos casos
-y los doce de `draft-sync.spec.ts`, archivos completos: **14/14**. También
-**587 unitarias**, lint, tipos y build aprobados. Los históricos y publicaciones
-son fixtures simulados, no una evaluación ni la activación atómica de las 224
-actividades. No se inicia Piston ni el doble HTTP; las pruebas no envían programas.
-Cero cuentas `python-version-`/`autoguardado-` y ejercicios `python-version-`
-al terminar, Next/PostgreSQL apagados. La ampliación de presentación completa los
-cinco anchos/ambos temas y zoom real del bloque histórico: `browser-zoom` y
-`python-version-preservation` completos aprobaron 8/8, sin nuevas ejecuciones de
-programas. Los límites y la preparación del zoom están en
-[browser-interaction.md](browser-interaction.md); las capturas quedan en el
-historial de Git. La activación Docker posterior comparó antes/después las 22
-tablas públicas:
-las 15 de estudiantes, rutas, auditoría y contenido compartido quedaron idénticas;
-solo crecieron las tres tablas Python (+224 versiones, +224 variantes y +977
-casos). Cuentas, progreso, borradores, envíos y versiones históricas se
-conservaron. El procedimiento vigente está en
-[recorrido-python.md](recorrido-python.md#preparación-y-activación); los recuentos
-y comprobaciones de esa activación quedan en el historial de Git.
+Comprueba que un borrador con `files` y `code` vacío muestre todos sus archivos,
+también con [zoom real](browser-interaction.md). Estas pruebas usan datos
+temporales y no ejecutan programas ni activan el catálogo. Para actualizar
+una instalación, consulta la [transición de edición](recorrido-python.md#instalaciones-anteriores).
 
 ## Alcance y límites
 
-- `tests/real-runner.integration.ts` cubre módulos, recursos, reapertura,
-  artefactos, aserciones y el segundo proceso de persistencia con Piston real.
-  Las omisiones de la entrega inicial no cuentan como aprobaciones; la
-  validación operativa posterior debe distinguirse de aquella simulación.
-- `tests/real/projects.spec.ts` comprueba el editor multarchivo, guardado y
-  recarga, recursos protegidos, pruebas propias sin progreso, evaluación oficial
-  de persistencia en los tres lenguajes, copias entre pestañas y conservación de
+- [Pruebas del ejecutor](../tests/real-runner.integration.ts): módulos, recursos,
+  reapertura, artefactos, aserciones y segundo proceso de persistencia con Piston
+  real. Comprueba qué casos se omiten según los lenguajes instalados.
+- [Proyectos en navegador](../tests/real/projects.spec.ts): los recorridos de
+  práctica requieren `logica-inventario-persistente` publicado, de la edición
+  anterior. Comprueban el editor multarchivo de Python, guardado y recarga,
+  recursos protegidos, pruebas propias sin progreso, evaluación oficial
+  de persistencia y copias entre pestañas. El caso editorial comprueba la conservación de
   campos privados al guardar/publicar desde administración. Crea cuentas y
   contenido temporales y los elimina al finalizar cada prueba. En Docker se
   ejecuta con `npm run docker:test:e2e -- tests/real/projects.spec.ts` sobre la

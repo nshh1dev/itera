@@ -1,4 +1,7 @@
-# Progresión de los 57 módulos de Python
+# Histórico · Progresión de los 57 módulos de Python
+
+Esta revisión corresponde a la edición de 224 actividades. El
+[recorrido de lógica](recorrido-python.md) tiene 49 módulos y su propio orden.
 
 La [auditoría de lógica](auditoria-logica-python.md) estudió cada ejercicio por separado.
 Esta revisión cruza los 224 pasos con los requisitos, la teoría, los ejemplos y las

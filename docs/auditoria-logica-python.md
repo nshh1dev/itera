@@ -1,4 +1,4 @@
-# Auditoría de lógica en Python
+# Histórico · Auditoría de las 224 actividades de Python
 
 Las fichas y puntuaciones recogen el estado anterior a la
 [revisión de la progresión](progresion-python.md), que incluye los cambios
@@ -6,8 +6,8 @@ en las ayudas y el contraste de los cinco ejercicios mejorables.
 
 **Alcance:** revisión individual de las 224 actividades de los cuatro niveles.
 El catálogo pasa de 977 a 1.099 casos: conserva los 433 ejemplos públicos y
-añade 122 casos ocultos. La publicación en una instalación es un
-[paso separado](recorrido-python.md#preparación-y-activación).
+añade 122 casos ocultos. Para la edición de lógica de 295 actividades, consulta
+el [recorrido actual](recorrido-python.md) y la [auditoría vigente](educational-validation.md#revisión-del-catálogo).
 
 ## Cómo repetir la revisión
 

@@ -1,6 +1,7 @@
 # Contrato de los ejercicios
 
-Cada versión declara cómo se evalúa. Conviven dos modelos:
+Cada versión declara cómo se evalúa. La práctica pública de
+[Python](recorrido-python.md) admite dos modelos:
 
 - **Programa:** se escribe el archivo completo, se lee la entrada estándar preparada en
   la plantilla y se muestra la respuesta. Se compara el texto impreso, normalizando
@@ -10,19 +11,16 @@ Cada versión declara cómo se evalúa. Conviven dos modelos:
   imprimir para depurar: el panel de salida muestra esas líneas solo en ejemplos
   visibles.
 
-El **contrato de tipos** de TypeScript comprueba la firma de la función antes de
-ejecutar. TypeScript puede elegirse sin conocer JavaScript: se aprende inferencia y
-anotaciones desde las variables, después firmas, objetos, uniones, opcionales y
-genéricos. La evaluación exige compilar sin errores de tipos antes de ejecutar, y las
-funciones tienen un contrato editorial independiente de la firma que escriba el alumno.
-
 Los ejemplos no aprueban el ejercicio. **Comprobar solución** ejecuta todos los casos y
-registra el resultado. La comparación es estructural: ignora el orden de claves de los
+registra el resultado. En funciones, la comparación ignora el orden de claves de los
 objetos, pero respeta tipos y orden de arreglos. Solo las evaluaciones completas
 actualizan el progreso; los ejemplos, las consultas de solución y los errores de
 infraestructura no lo conceden.
 
-Los casos visibles llegan al cliente; los ocultos y la solución se piden aparte. El
-resumen de la primera diferencia se calcula en el navegador con datos visibles. Los
-límites del sandbox y de las pruebas están en [execution-sandbox.md](execution-sandbox.md)
-y [educational-validation.md](educational-validation.md).
+El navegador recibe los casos visibles y calcula con ellos la primera diferencia.
+La solución se pide por separado. Los casos ocultos conservan privados los datos
+de entrada, las respuestas y los errores de ejecución. Consulta los límites del
+[ejecutor](execution-sandbox.md) y de la [validación educativa](educational-validation.md).
+
+Las variantes antiguas de TypeScript conservan su
+[contrato de tipos](curriculum.md#typescript) para comprobar la firma antes de ejecutar.

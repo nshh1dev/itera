@@ -30,6 +30,6 @@ semánticos; el editor deriva su tema de esos mismos tokens. Las fuentes se empa
 con la aplicación. Monaco exige hexadecimales de seis dígitos y su tema se sincroniza
 con la clase raíz para evitar parpadeos al cambiar entre claro y oscuro.
 
-Las decisiones de producto y de interfaz se conservan en [PRODUCT.md](PRODUCT.md),
-[DESIGN.md](DESIGN.md) y [ui-redesign.md](ui-redesign.md). Los límites del ejecutor
+Las decisiones de [producto](PRODUCT.md) y [diseño](DESIGN.md) orientan las
+[pruebas de interfaz](verification.md#interfaz-y-accesibilidad). Los límites del ejecutor
 están en [execution-sandbox.md](execution-sandbox.md).

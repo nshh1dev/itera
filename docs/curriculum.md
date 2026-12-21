@@ -1,7 +1,8 @@
-# Currículo común
+# Histórico · Currículo común de 176 actividades
 
-Esta guía describe las fuentes históricas de los 176 ejercicios compartidos. El
-[recorrido de Python para instalaciones nuevas](recorrido-python.md) usa 295 actividades.
+Esta guía permite interpretar los ejercicios compartidos por Python, JavaScript y
+TypeScript. Para preparar una instalación o actualizarla, sigue el
+[recorrido de Python](recorrido-python.md). El instalador común se retiró.
 
 El currículo enseña programación y resolución de problemas, no desarrollo web,
 frameworks ni todas las bibliotecas de cada lenguaje. `src/lib/curriculum-v2.ts`
@@ -34,10 +35,10 @@ concede progreso ni bloquea.
   al menos tres entradas distintas y alguna prueba oculta. Los programas sin
   entrada no necesitan tres casos ni casos ocultos. Los duplicados históricos
   compatibles se conservan, pero no cuentan como diversidad.
-- Las identidades nuevas usan el prefijo `logica-`. No heredan completados,
+- Las identidades de esta edición usan el prefijo `logica-`. No heredan completados,
   borradores ni intentos anteriores. Los registros históricos conservan sus
   variantes originales.
-- `prisma/logic-lessons.ts` contiene los contratos nuevos; `logic-content.ts`
+- `prisma/logic-lessons.ts` contiene los contratos de la edición; `logic-content.ts`
   compone el catálogo. Los slugs existentes mantienen identidad y completados; los
   nuevos empiezan pendientes y pueden bajar el porcentaje sin perder progreso.
 - Las pruebas verifican valores y tipos. Las prácticas guiadas sin entrada pueden
@@ -62,19 +63,7 @@ enviado se codifica como literal JSON, no se interpola como instrucciones. El
 devuelven diagnósticos y no se ejecuta el archivo emitido. Next.js nunca compila
 ni ejecuta código enviado.
 
-## Actualizar una instalación
+## Consultar las fuentes
 
-Con PostgreSQL preparado, sin iniciar Next:
-
-```sh
-npm run db:migrate
-npx prisma generate
-npm run db:seed
-npm run content:python
-```
-
-`db:seed` prepara borradores: no publica ni modifica las rutas activas.
-`content:python` sin argumentos es una vista previa; `-- --prepare` prepara el
-catálogo de forma idempotente. Un borrador distinto impide importar el lote y se
-conserva. La activación requiere Piston y sus runtimes preparados; detalles en
-[local-setup.md](local-setup.md) y [docker.md](docker.md).
+`npm run content:audit -- --shared` revisa estas 176 actividades. Para examinar
+la ampliación consulta [Fundamentos y miniproyectos](fundamentos.md).
