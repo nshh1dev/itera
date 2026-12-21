@@ -8,8 +8,7 @@ const checkedPaths = [
   "content/python/curriculum/python-logic-curriculum.ts",
   "content/python/exercises/python-logic-edition.ts",
   "content/python/training/python-training.ts",
-  "content/legacy/python/python-content.ts",
-  "content/legacy/shared/content.ts",
+  "prisma/python-archive.ts",
   "scripts/replace-catalog.ts",
   "tests/learning/catalog-loading.test.ts",
 ];

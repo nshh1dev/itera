@@ -1,19 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { renderToStaticMarkup } from "react-dom/server";
-import { exercises } from "../../content/legacy/shared/content";
-import { learningMetadata } from "../../content/legacy/shared/learning-metadata";
+import { logicSources } from "../../content/python/exercises/python-logic-edition";
 import { learningMetadataSchema } from "../../src/lib/learning-metadata";
 import { LearningGuide } from "../../src/components/practice/learning-guide";
-import { curriculumExpansion } from "../../content/legacy/shared/curriculum-expansion";
 
 test("cada ejercicio del catálogo tiene objetivo y conocimientos previos editoriales válidos", () => {
-  assert.deepEqual([...Object.keys(learningMetadata), ...curriculumExpansion.map(exercise => exercise.slug)].sort(), exercises.map(e => e.slug).sort());
-  for (const exercise of exercises) {
-    assert.equal(learningMetadataSchema.safeParse(exercise).success, true, exercise.slug);
-    if (exercise.level !== "BEGINNER") assert.ok(exercise.prerequisites!.length > 0, exercise.slug);
+  for (const { slug, content } of logicSources) {
+    assert.equal(learningMetadataSchema.safeParse(content).success, true, slug);
+    if (slug !== "python-logica-a01-1") assert.ok(content.prerequisites.length > 0, slug);
   }
-  assert.deepEqual(learningMetadata["tu-primer-resultado"].prerequisites, []);
+  assert.deepEqual(logicSources[0].content.prerequisites, []);
 });
 
 test("la validación recorta espacios y rechaza objetivos vacíos y requisitos repetidos o excesivos", () => {

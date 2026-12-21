@@ -5,8 +5,6 @@ import { requireAdmin } from "@/server/auth";
 import { db } from "@/server/db";
 import { AdminEditor } from "@/components/admin/admin-editor";
 import type { EditorialData } from "@/lib/editorial-draft";
-import { CatalogRevisionButton } from "@/components/admin/catalog-revision-button";
-import { catalogRevision } from "../../../../../../prisma/editorial-revision";
 import { educationalMetadataSchema } from "@/lib/learning-metadata";
 import { managedPythonSlug } from "@/lib/python-curriculum";
 
@@ -33,5 +31,5 @@ export default async function AdminExercisePage({params}:{params:Promise<{slug:s
     initial.exercisePublished = exercise.published;
     initial.conceptRule = version.conceptRule;
   }
-  return <div className="page-container max-w-4xl"><Link href="/admin" className="text-link"><ArrowLeft className="size-3.5"/>Volver al catálogo</Link><h1 className="page-title mt-6">{slug==="nuevo"?"Una nueva oportunidad de aprender.":initial.title}</h1><p className="mt-3 text-sm leading-7 text-muted-foreground">Cada guardado crea una versión nueva. Los intentos anteriores conservan el contenido con el que fueron evaluados.</p>{initial.versionId && catalogRevision(slug) && <CatalogRevisionButton slug={slug} versionId={initial.versionId} />}<AdminEditor key={`${user.id}:${initial.versionId??"new"}`} initial={initial} userId={user.id}/></div>;
+  return <div className="page-container max-w-4xl"><Link href="/admin" className="text-link"><ArrowLeft className="size-3.5"/>Volver al catálogo</Link><h1 className="page-title mt-6">{slug==="nuevo"?"Una nueva oportunidad de aprender.":initial.title}</h1><p className="mt-3 text-sm leading-7 text-muted-foreground">Cada guardado crea una versión nueva. Los intentos anteriores conservan el contenido con el que fueron evaluados.</p><AdminEditor key={`${user.id}:${initial.versionId??"new"}`} initial={initial} userId={user.id}/></div>;
 }

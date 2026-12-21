@@ -9,7 +9,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { modulesForPath } from "../../src/lib/learning-modules";
 import { firstSlug, functionSlug, functionUrl, legacyWorkspace, openSimpleEditor } from "../support/workspace";
 import { postAuth } from "./auth-request";
-import { pythonCatalog } from "../../content/legacy/python/python-content";
+import { logicSources } from "../../content/python/exercises/python-logic-edition";
 import type { ProjectFile } from "../../src/lib/project";
 
 const baseURL = "http://127.0.0.1:3000";
@@ -318,7 +318,7 @@ for (const theme of ["light", "dark"] as const) {
     try {
       // Texto sintético de presentación: prueba opciones que no se deben insertar
       // en contenido del propietario para hacerlas aparecer en el navegador.
-      const { variants, ...version } = pythonCatalog.find(entry => entry.slug === "logica-dos-parametros")!.content;
+      const { variants, ...version } = logicSources.find(entry => entry.slug === "python-logica-b01-1")!.content;
       const statement = "Antes de resolver\nConsulta `data` sin interpretar <script>window.editorialInjected = true</script>.\n\nEntrada y resultado\nDevuelve `data['a'] + data['b']`. Conserva literales las marcas ``dobles`` y `incompleta.";
       const json = (value: unknown) => value === null ? Prisma.JsonNull : value as Prisma.InputJsonValue;
       await db.exercise.create({ data: { slug, category: "Prueba de presentación", order: 20000,

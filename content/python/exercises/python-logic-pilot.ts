@@ -1,7 +1,7 @@
 import type { ConceptRule } from "../../../src/lib/concept-validation";
 import type { ActivityType } from "../../../src/lib/types";
 
-// Fuentes editoriales L1, independientes de pythonCatalog y de la instalación.
+// Fuentes editoriales L1, independientes de la instalación.
 // Identificadores locales al piloto. Cada antecedente señala una decisión
 // practicada, no una línea que la plantilla ya trae escrita.
 export type Pilot = {

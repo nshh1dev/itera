@@ -9,12 +9,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { availableRuntime, runCode, RunnerUnavailable } from "../../src/server/execution/piston";
 import { judge, judgeOwnTests, judgeProgram, judgeProject } from "../../src/server/execution/judge";
-import { exercises } from "../../content/legacy/shared/content";
-import { logicExercises } from "../../content/legacy/shared/logic-content";
+import { logicSources } from "../../content/python/exercises/python-logic-edition";
+import { projects } from "../support/runner-projects";
 import type { Json } from "../../src/lib/types";
-import type { ProjectDefinition, ProjectFile } from "../../src/lib/project";
+import type { ProjectDefinition } from "../../src/lib/project";
 
-const subset = ["suma-de-dos-numeros", "par-o-impar", "el-mayor-de-tres", "contar-vocales", "invertir-cadena"];
+const subset = ["a01-1", "a03-4", "b01-1", "c01-1", "d01-1"].map(id => `python-logica-${id}`);
 
 async function executorReady() {
   try {
@@ -58,17 +58,18 @@ test("TypeScript conserva los veredictos y no expone diagnósticos de casos ocul
 });
 
 test("las soluciones de referencia del catálogo pasan sus casos dentro del sandbox", only, async () => {
-  const selected = process.env.ITERA_RUNNER_ALL ? [...exercises, ...logicExercises] : exercises.filter((exercise) => subset.includes(exercise.slug));
-  assert.ok(selected.length >= 5);
-  for (const language of runtimeLanguages) {
-    const runtime = await availableRuntime(language);
-    for (const exercise of selected) {
-      for (const [order, testCase] of exercise.tests.entries()) {
-        const mode = exercise.runtimeMode ?? "FUNCTION";
-        const output = await runCode(language, runtime, exercise[language], testCase.input, mode);
-        const result = (mode === "PROGRAM" ? judgeProgram : judge)(output, { ...testCase, visible: true, order });
-        assert.equal(result.passed, true, `${exercise.slug} (${language}) caso ${order + 1} — ${detail(output)}`);
-      }
+  const selected = process.env.ITERA_RUNNER_ALL
+    ? logicSources.filter(entry => !entry.content.variants[0].project)
+    : logicSources.filter(entry => subset.includes(entry.slug));
+  assert.equal(selected.length, process.env.ITERA_RUNNER_ALL ? 282 : subset.length);
+  const runtime = await availableRuntime("python");
+  for (const { slug, content } of selected) {
+    const [variant] = content.variants;
+    for (const { input, expected, order } of variant.tests) {
+      const output = await runCode("python", runtime, variant.solution, input as Json, content.runtimeMode);
+      const evaluate = content.runtimeMode === "PROGRAM" ? judgeProgram : judge;
+      const result = evaluate(output, { input: input as Json, expected: expected as Json, visible: true, order });
+      assert.equal(result.passed, true, slug + " · caso " + (order + 1) + ": " + detail(output));
     }
   }
 });
@@ -126,35 +127,6 @@ test("TypeScript compila estrictamente antes de evaluar funciones y programas", 
 });
 
 test("FUNCTION real importa módulos, reabre recursos y compara artefactos fuera del sandbox", only, async () => {
-  const projects: Record<"python" | "javascript" | "typescript", { definition: ProjectDefinition; files: ProjectFile[]; contract: string }> = {
-    python: {
-      definition: { version: 1, entrypoint: "main.py", files: [] },
-      files: [
-        { path: "main.py", content: "import json\nfrom helper import duplicar\ndef solve(data):\n    with open('seed.json', encoding='utf-8') as archivo: seed = json.load(archivo)\n    valor = duplicar(data['value']) + seed['offset']\n    with open('result.json', 'w', encoding='utf-8') as archivo: json.dump({'result': valor}, archivo)\n    with open('result.json', encoding='utf-8') as archivo: return json.load(archivo)['result']" },
-        { path: "helper.py", content: "def duplicar(valor): return valor * 2" },
-        { path: "seed.json", content: "{\"offset\":1}", readOnly: true },
-        { path: "pruebas.py", content: "from main import solve\nassert solve({'value': 3}) == 7" },
-      ], contract: "",
-    },
-    javascript: {
-      definition: { version: 1, entrypoint: "main.js", files: [] },
-      files: [
-        { path: "main.js", content: "const fs = require('fs');\nconst { duplicar } = require('./helper.js');\nfunction solve(data) { const seed = JSON.parse(fs.readFileSync('seed.json', 'utf8')); const valor = duplicar(data.value) + seed.offset; fs.writeFileSync('result.json', JSON.stringify({result:valor}), 'utf8'); return JSON.parse(fs.readFileSync('result.json', 'utf8')).result; }\nmodule.exports = solve;" },
-        { path: "helper.js", content: "function duplicar(valor) { return valor * 2; }\nmodule.exports = { duplicar };" },
-        { path: "seed.json", content: "{\"offset\":1}", readOnly: true },
-        { path: "pruebas.js", content: "const assert = require('node:assert/strict');\nconst solve = require('./main.js');\nassert.equal(solve({value:3}), 7);" },
-      ], contract: "",
-    },
-    typescript: {
-      definition: { version: 1, entrypoint: "main.ts", files: [] },
-      files: [
-        { path: "main.ts", content: "import { duplicar } from './helper';\nconst fs = require('fs') as {readFileSync:(path:string,encoding:string)=>string;writeFileSync:(path:string,content:string,encoding:string)=>void};\nexport function solve(data: {value:number}): number { const seed: {offset:number} = JSON.parse(fs.readFileSync('seed.json','utf8')); const valor=duplicar(data.value)+seed.offset; fs.writeFileSync('result.json',JSON.stringify({result:valor}),'utf8'); return JSON.parse(fs.readFileSync('result.json','utf8')).result as number; }" },
-        { path: "helper.ts", content: "export function duplicar(valor: number): number { return valor * 2; }" },
-        { path: "seed.json", content: "{\"offset\":1}", readOnly: true },
-        { path: "pruebas.ts", content: "import { solve } from './main';\nconst assert = require('node:assert/strict');\nassert.equal(solve({value:3}), 7);" },
-      ], contract: "const __iteraContract: (data: {value:number}) => number = solve;",
-    },
-  };
   for (const language of runtimeLanguages) {
     const runtime = await availableRuntime(language);
     const project = projects[language];
@@ -214,12 +186,12 @@ test("verifyPersistence TypeScript compila imports y evalúa el segundo proceso 
   assert.equal(judgeProject(output, fixture, "FUNCTION").passed, true, detail(output));
 });
 
-test("las referencias TypeScript pasan en el runtime real", typescriptOnly, async () => {
+test("TypeScript procesa varias entradas con la misma firma", typescriptOnly, async () => {
   const runtime = await availableRuntime("typescript");
-  const selected = process.env.ITERA_RUNNER_ALL ? [...exercises, ...logicExercises] : [...exercises.filter(exercise => ["lee-y-saluda", "valor-o-respaldo", "suma-de-dos-numeros", "presupuesto-de-merienda"].includes(exercise.slug)), ...logicExercises.filter(exercise => ["logica-lee-suma", "logica-monticulo-extrae", "logica-planifica-tareas"].includes(exercise.slug))];
-  for (const exercise of selected) for (const [order, fixture] of exercise.tests.entries()) {
-    const mode = exercise.runtimeMode ?? "FUNCTION";
-    const output = await runCode("typescript", runtime, exercise.typescript!, fixture.input, mode, exercise.typescriptContract);
-    assert.equal((mode === "PROGRAM" ? judgeProgram : judge)(output, { ...fixture, visible: true, order }).passed, true, `${exercise.slug}: ${detail(output)}`);
+  const code = "function solve(data: number[]): number { return data.length; }";
+  const contract = "const __iteraContract: (data: number[]) => number = solve;";
+  for (const input of [[], [3], [4, 4, -2]]) {
+    const output = await runCode("typescript", runtime, code, input, "FUNCTION", contract);
+    assert.equal(judge(output, { input, expected: input.length, visible: true, order: 0 }).passed, true, detail(output));
   }
 });

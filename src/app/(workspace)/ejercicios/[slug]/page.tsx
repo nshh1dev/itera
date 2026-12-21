@@ -16,7 +16,7 @@ import { theoryForLanguage } from "@/lib/lesson-language";
 import Link from "next/link";
 import { validateProjectDefinition, validateProjectSnapshot, type ProjectFile } from "@/lib/project";
 import { languagePaths } from "@/lib/language-curriculum";
-import { activeEdition, hasPythonCurriculum, pythonCurriculumSlugs, pythonStepMetadata } from "@/lib/python-curriculum";
+import { activeEdition, hasPythonCurriculum, pythonCurriculumSlugs, pythonStepCategory } from "@/lib/python-curriculum";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Espacio de práctica" };
@@ -51,7 +51,7 @@ export default async function ExercisePage({ params, searchParams }: { params: P
   if (!variant) return <main id="main-content" className="page-container"><h1 className="page-title">Este ejercicio no está disponible en Python.</h1><Link className="text-link mt-5" href="/rutas">Volver a las rutas</Link></main>;
   const draft = variant.drafts?.[0];
   const python = language === "python" && hasPythonCurriculum(catalog);
-  const category = python ? pythonStepMetadata(slug)?.category ?? exercise.category : exercise.category;
+  const category = python ? pythonStepCategory(slug) ?? exercise.category : exercise.category;
   const lessonModule = moduleForExercise(slug, python ? language : undefined);
   const text = variant.statement || version.statement;
   const [statement, theory] = lessonModule?.question ? text.split("\n\nAntes de resolver:\n") : [text];

@@ -4,9 +4,7 @@ import { createServer, type Server } from "node:http";
 import { mkdir, readdir, readFile, unlink } from "node:fs/promises";
 import { PrismaClient } from "../../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { catalogRevision, catalogRevisionDecision, seedVersionContent } from "../../prisma/editorial-revision";
 import { actionStreamMonitor } from "./action-stream";
-import { pythonCurriculumSlugs } from "../../src/lib/python-curriculum";
 import { openLearningHelp, openSimpleEditor } from "../support/workspace";
 
 const db=new PrismaClient({adapter:new PrismaPg({connectionString:process.env.DATABASE_URL})});
@@ -14,7 +12,6 @@ const email=`itera-e2e-${Date.now()}@example.test`;
 const password="Itera-test-local-12345";
 const otherEmail=`other-${email}`;
 const editorialSlug=`prueba-editorial-${Date.now()}`;
-const revisionSlugs=["logica-dos-parametros", "logica-deduplica", "logica-busqueda-binaria", "logica-merienda"];
 let server:Server;
 let providerRequests=0;
 let providerOnline=true;
@@ -46,9 +43,6 @@ test.beforeAll(async()=>{
 });
 test.afterAll(async()=>{
   await new Promise<void>(resolve=>server.close(()=>resolve()));
-  // Borrar únicamente las versiones en borrador creadas por este usuario temporal.
-  const revisions=await db.auditLog.findMany({where:{user:{email},action:{in:["exercise.version.imported","exercise.version.created"]}},select:{resource:true}});
-  await db.exerciseVersion.deleteMany({where:{id:{in:revisions.map(log=>log.resource)},exercise:{slug:{in:revisionSlugs}},published:false}});
   await db.exercise.deleteMany({where:{slug:editorialSlug}});
   await db.auditLog.deleteMany({where:{user:{email:{in:[email,otherEmail]}}}});
   await db.user.deleteMany({where:{email:{in:[email,otherEmail]}}});
@@ -353,66 +347,3 @@ test("administración guarda borradores privados y publica tras validar las refe
   expect((await page.request.get(`/ejercicios/${editorialSlug}`)).status()).toBe(404);
   await completeAction.assertComplete();
 });
-
-for(const revisionSlug of revisionSlugs){
-test(`la revisión de ${revisionSlug} respeta la edición del catálogo y los borradores editoriales`,async({page})=>{
-  const completeAction=await actionStreamMonitor(page);
-  await page.context().addCookies(authCookies);
-  // PostgreSQL no garantiza el orden de relaciones sin orderBy: comparar el
-  // contenido completo antes/después con el mismo orden, incluidos ids y casos.
-  const exercise=await db.exercise.findUniqueOrThrow({where:{slug:revisionSlug},include:{versions:{orderBy:{number:"desc"},take:1,include:{variants:{orderBy:{language:"asc"},include:{tests:{orderBy:{order:"asc"}}}}}}}});
-  const previous=exercise.versions[0];
-  const count=await db.exerciseVersion.count({where:{exerciseId:exercise.id}});
-  const requests=providerRequests;
-  await page.goto(`/admin/ejercicios/${exercise.slug}`);
-  if (pythonCurriculumSlugs.includes(exercise.slug) && previous.variants.length === 1 && previous.variants[0].language === "python") {
-    // El recorrido actual se actualiza en bloque; no permite revisiones individuales.
-    await expect(page.getByText(/Esta actividad forma parte del recorrido de Python/)).toBeVisible();
-    await expect(page.getByRole("button", { name: /Preparar revisión didáctica|Guardar versión/ })).toHaveCount(0);
-    expect(await db.exerciseVersion.count({ where: { exerciseId: exercise.id } })).toBe(count);
-    expect(providerRequests).toBe(requests);
-    await completeAction.assertComplete();
-    return;
-  }
-  const source=seedVersionContent(catalogRevision(exercise.slug)!);
-  const decision=catalogRevisionDecision(previous,source,previous.id);
-  async function prepare(){
-    await page.getByRole("button",{name:"Preparar revisión didáctica",exact:true}).click();
-    await completeAction(()=>page.getByRole("button",{name:"Crear borrador didáctico",exact:true}).click());
-  }
-  await prepare();
-  if(decision==="draft"){
-    await expect(page.getByRole("status").filter({hasText:"Ya existe un borrador editorial distinto"})).toBeVisible();
-    expect(await db.exerciseVersion.count({where:{exerciseId:exercise.id}})).toBe(count);
-    await completeAction.assertComplete();
-    return; // No modificar un borrador previo del propietario.
-  }
-  if(decision==="create")await expect(page.getByRole("status").filter({hasText:"preparada en borrador"})).toBeVisible();
-  else await expect(page.getByRole("status").filter({hasText:"ya contiene esta revisión"})).toBeVisible();
-  const latest=await db.exerciseVersion.findFirstOrThrow({where:{exerciseId:exercise.id},orderBy:{number:"desc"},include:{variants:{orderBy:{language:"asc"},include:{tests:{orderBy:{order:"asc"}}}}}});
-  expect(catalogRevisionDecision(latest,source,latest.id)).toBe("unchanged");
-  expect(await db.exerciseVersion.count({where:{exerciseId:exercise.id}})).toBe(count+(decision==="create"?1:0));
-  if(decision==="create")expect(latest.published).toBe(false);
-  expect(await db.exerciseVersion.findUniqueOrThrow({where:{id:previous.id},include:{variants:{orderBy:{language:"asc"},include:{tests:{orderBy:{order:"asc"}}}}}})).toEqual(previous);
-  const published=await db.exerciseVersion.findFirstOrThrow({where:{exerciseId:exercise.id,published:true},orderBy:{number:"desc"},include:{variants:{where:{language:"python"}}}});
-  await page.goto(`/ejercicios/${exercise.slug}?lenguaje=python`);
-  // La presentación convierte las etiquetas conocidas en encabezados; el texto
-  // editorial debe aparecer completo y en orden, sin depender del marcado.
-  const statement = (published.variants[0]?.statement || published.statement).replace(/\s+/g, "");
-  await expect.poll(async () => (await page.locator('#exercise-statement').textContent() ?? "").replace(/\s+/g, "")).toBe(statement);
-  await page.goto(`/admin/ejercicios/${exercise.slug}`);
-  await prepare();
-  await expect(page.getByRole("status").filter({hasText:"ya contiene esta revisión"})).toBeVisible();
-  expect(await db.exerciseVersion.count({where:{exerciseId:exercise.id}})).toBe(count+(decision==="create"?1:0));
-  // Un guardado manual posterior debe impedir que una importación lo sobrepase.
-  await page.locator("#description").fill("Borrador temporal para verificar que se conserva el trabajo editorial manual.");
-  await completeAction(()=>page.getByRole("button",{name:"Guardar versión",exact:true}).click());
-  await expect.poll(async()=>db.exerciseVersion.count({where:{exerciseId:exercise.id}})).toBe(count+(decision==="create"?2:1));
-  await page.reload();
-  await prepare();
-  await expect(page.getByRole("status").filter({hasText:"Ya existe un borrador editorial distinto"})).toBeVisible();
-  expect(await db.exerciseVersion.count({where:{exerciseId:exercise.id}})).toBe(count+(decision==="create"?2:1));
-  expect(providerRequests).toBe(requests); // Preparar no publica ni ejecuta referencias.
-  await completeAction.assertComplete();
-});
-}

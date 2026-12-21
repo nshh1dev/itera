@@ -149,32 +149,7 @@ export function managedPythonSlug(slug: string) {
   return pythonCurriculumSlugs.includes(slug) || logicSlugs.includes(slug);
 }
 
-type PythonActivityType = "GUIDED" | "PRACTICE" | "INTEGRATION";
-type PythonUnitMetadata = { category: string; group?: string; minutes: number; activityType: PythonActivityType };
-
-// Metadatos explícitos por módulo. Los ejercicios compartidos conservan los suyos
-// salvo las excepciones puntuales de content/legacy/python/python-content.ts.
-const unitMetadata: Record<string, Pick<PythonUnitMetadata, "minutes" | "activityType">> = {
-  "python-constantes": { minutes: 5, activityType: "GUIDED" },
-  "python-decimales": { minutes: 5, activityType: "PRACTICE" },
-  "python-expresion-condicional": { minutes: 10, activityType: "PRACTICE" },
-  "python-control-bucle": { minutes: 10, activityType: "PRACTICE" },
-  "python-secuencias": { minutes: 10, activityType: "PRACTICE" },
-  "python-tuplas": { minutes: 10, activityType: "PRACTICE" },
-  "python-identidad": { minutes: 10, activityType: "PRACTICE" },
-  "python-diccionarios": { minutes: 10, activityType: "PRACTICE" },
-  "python-conjuntos": { minutes: 10, activityType: "PRACTICE" },
-  "python-agrupacion": { minutes: 10, activityType: "PRACTICE" },
-  "python-comprensiones": { minutes: 10, activityType: "PRACTICE" },
-  "python-iteradores": { minutes: 10, activityType: "PRACTICE" },
-  "python-agregacion": { minutes: 10, activityType: "PRACTICE" },
-  "python-formato": { minutes: 10, activityType: "PRACTICE" },
-  "python-registros-anidados": { minutes: 10, activityType: "PRACTICE" },
-  "python-academia": { minutes: 20, activityType: "INTEGRATION" },
-  "python-contactos": { minutes: 20, activityType: "INTEGRATION" },
-  "python-reporte-inventario": { minutes: 15, activityType: "PRACTICE" },
-  "python-transformacion": { minutes: 20, activityType: "INTEGRATION" },
-};
+// Categorías de presentación de las instalaciones anteriores, no las de almacenamiento.
 const categoriesByUnit: Record<string, string> = {
   "python-conjuntos": "Colecciones", mapas: "Colecciones", "python-agrupacion": "Colecciones",
   "python-comprensiones": "Colecciones", "python-iteradores": "Colecciones", "python-agregacion": "Colecciones",
@@ -199,55 +174,10 @@ const groupByUnit: Record<string, string> = {
   "copias-anidadas": "Algoritmos y estructuras", "estado-recursion": "Algoritmos y estructuras",
   "integracion-intermedia": "Algoritmos y estructuras",
 };
-const unitPrerequisites: Record<string, readonly string[]> = {
-  instrucciones: [], variables: ["instrucciones"], operaciones: ["variables"], "python-constantes": ["operaciones"],
-  entrada: ["python-constantes"], "python-decimales": ["entrada"], "tipos-comparaciones": ["python-decimales"],
-  funciones: ["tipos-comparaciones"], seguimiento: ["funciones"], "integracion-inicial": ["seguimiento"],
-  decisiones: ["integracion-inicial"], "python-expresion-condicional": ["decisiones"], repeticion: ["python-expresion-condicional"],
-  "python-control-bucle": ["repeticion"], listas: ["python-control-bucle"], "python-busqueda-lineal": ["listas"],
-  textos: ["listas"], "python-secuencias": ["textos"], "python-tuplas": ["python-secuencias"], "funciones-datos": ["python-tuplas"],
-  alcance: ["funciones-datos"], referencias: ["alcance"], "python-identidad": ["referencias"], "python-diccionarios": ["python-identidad"],
-  errores: ["python-diccionarios"], pruebas: ["errores"], "integracion-bases": ["pruebas"], "integracion-gastos": ["integracion-bases"],
-  "python-conjuntos": ["integracion-gastos"], mapas: ["python-conjuntos"], "python-agrupacion": ["mapas"],
-  "python-comprensiones": ["python-agrupacion", "listas"], "python-iteradores": ["python-comprensiones", "funciones"],
-  "python-agregacion": ["python-agrupacion", "python-comprensiones"], "python-formato": ["python-decimales", "python-agregacion"],
-  "python-registros-anidados": ["python-diccionarios", "python-agrupacion"], "python-acumulacion-inventario": ["mapas"],
-  modulos: ["pruebas"], archivos: ["modulos"], "integracion-inventario": ["archivos", "python-acumulacion-inventario"],
-  "python-reporte-inventario": ["integracion-inventario", "python-agregacion"],
-  "python-academia": ["python-registros-anidados", "python-agregacion", "python-formato"],
-  "python-contactos": ["python-registros-anidados", "errores"], "integracion-agenda": ["archivos", "integracion-bases"],
-  "python-transformacion": ["python-contactos", "referencias"],
-  busqueda: ["python-secuencias", "python-busqueda-lineal"], recorridos: ["busqueda"], matrices: ["listas", "repeticion"],
-  "copias-anidadas": ["matrices", "referencias"], "estado-recursion": ["pruebas", "busqueda"],
-  "integracion-intermedia": ["recorridos", "estado-recursion", "python-agregacion"],
-  arboles: ["estado-recursion"], prioridades: ["estado-recursion", "python-agregacion"],
-  exploracion: ["estado-recursion", "busqueda"],
-  dinamica: ["estado-recursion", "matrices", "python-agregacion"],
-  grafos: ["estado-recursion", "python-conjuntos", "prioridades", "matrices"],
-  "integracion-avanzada": ["dinamica", "grafos"],
-};
-const unitBySlug = new Map(pythonCurriculumUnits.map(unit => [unit.slug, unit]));
-const metadataBySlug = new Map<string, PythonUnitMetadata & { unitSlug: string }>();
-const prerequisitesBySlug = new Map<string, string[]>();
+const categoryBySlug = new Map<string, string>();
 for (const unit of pythonCurriculumUnits) {
-  const metadata = unitMetadata[unit.slug];
   const category = categoriesByUnit[unit.slug] ?? (unit.level === "ADVANCED" ? "Algoritmos" : "Fundamentos");
-  const activityType = metadata?.activityType ?? (unit.level === "INITIATION" ? "GUIDED" : "PRACTICE");
-  const minutes = metadata?.minutes ?? (unit.level === "INITIATION" ? 5 : unit.level === "BEGINNER" ? 10 : 15);
-  for (const step of unit.steps) {
-    const slug = pythonStepSlug(step.key);
-    metadataBySlug.set(slug, { unitSlug: unit.slug, category, group: groupByUnit[unit.slug], minutes, activityType });
-  }
-  unit.steps.forEach((step, index) => {
-    const slug = pythonStepSlug(step.key);
-    if (index > 0) { prerequisitesBySlug.set(slug, [pythonStepSlug(unit.steps[index - 1].key)]); return; }
-    const prior = (unitPrerequisites[unit.slug] ?? []).flatMap(prerequisite => {
-      const target = unitBySlug.get(prerequisite);
-      return target ? [pythonStepSlug(target.steps.at(-1)!.key)] : [];
-    });
-    prerequisitesBySlug.set(slug, [...new Set(prior)]);
-  });
+  for (const step of unit.steps) categoryBySlug.set(pythonStepSlug(step.key), category);
 }
-export function pythonStepMetadata(slug: string) { return metadataBySlug.get(slug); }
-export function pythonPrerequisiteSlugs(slug: string) { return prerequisitesBySlug.get(slug) ?? []; }
+export function pythonStepCategory(slug: string) { return categoryBySlug.get(slug); }
 export function pythonGroupForUnit(unitSlug: string) { return groupByUnit[unitSlug]; }

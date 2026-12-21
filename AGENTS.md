@@ -15,7 +15,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Itera es una aplicación local y en español. No añadir IA, nube, telemetría ni servicios externos sin una decisión explícita.
 - Ejecutar comandos desde la raíz. En PowerShell usar `npm.cmd` / `npx.cmd` si los envoltorios `.ps1` están bloqueados.
 - Antes de implementar, definir qué demostrará que el cambio funciona. Revisar [operaciones sensibles](docs/code-review.md#operaciones-sensibles) antes de afectar datos, permisos o historial. Publicar contenido exige petición explícita.
-- Para ejercicios, identificar la edición en [Recorrido de Python](docs/recorrido-python.md). Distinguir las rutas actuales, el banco de «Un reto más» y las fuentes históricas. Verificar qué está publicado si la consulta trata de una instalación concreta.
+- Para ejercicios, identificar la edición en [Recorrido de Python](docs/recorrido-python.md). Distinguir las rutas actuales, el banco de «Un reto más» y los registros históricos. Verificar qué está publicado si la consulta trata de una instalación concreta.
 
 ## Planes de trabajo
 

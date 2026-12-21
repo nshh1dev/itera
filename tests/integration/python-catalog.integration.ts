@@ -3,7 +3,8 @@
 import "dotenv/config";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { pythonCatalog, validatePythonCatalog } from "../../content/legacy/python/python-content";
+import { logicRelease, logicSources } from "../../content/python/exercises/python-logic-edition";
+import { inspectPythonTransition } from "../../prisma/python-transition";
 import type { Json } from "../../src/lib/types";
 import { validateProjectDefinition, validateProjectSolution, validateExpectedProjectFiles, validateProjectPersistence } from "../../src/lib/project";
 import { availableRuntime, runCode } from "../../src/server/execution/piston";
@@ -15,12 +16,12 @@ test("catálogo Python completo en Piston, sin base de datos", {
   skip: enabled ? false : "Requiere ITERA_PYTHON_CATALOG=1 y Piston real preparado",
   timeout: 1200000,
 }, async t => {
-  validatePythonCatalog();
-  assert.equal(pythonCatalog.length, 224);
-  assert.equal(new Set(pythonCatalog.map(entry => entry.slug)).size, 224);
+  inspectPythonTransition(logicRelease, logicSources, []);
+  assert.equal(logicSources.length, 295);
+  assert.equal(new Set(logicSources.map(entry => entry.slug)).size, 295);
   const runtime = await availableRuntime("python"); // Sin infraestructura falla.
   let cases = 0, projects = 0, programs = 0, concepts = 0;
-  for (const entry of pythonCatalog) await t.test(entry.slug, { timeout: 120000 }, async () => {
+  for (const entry of logicSources) await t.test(entry.slug, { timeout: 120000 }, async () => {
     const version = entry.content;
     const variant = version.variants[0];
     assert.equal(variant.language, "python");
@@ -50,5 +51,5 @@ test("catálogo Python completo en Piston, sin base de datos", {
     if (solved && version.conceptRule) solved = !(await checkConcept("python", variant.starter, version.conceptRule));
     assert.equal(solved, false, `${entry.slug}: la plantilla no debe resolver la actividad`);
   });
-  t.diagnostic(JSON.stringify({ runtime: runtime.version, activities: pythonCatalog.length, cases, projects, programs, concepts }));
+  t.diagnostic(JSON.stringify({ runtime: runtime.version, activities: logicSources.length, cases, projects, programs, concepts }));
 });

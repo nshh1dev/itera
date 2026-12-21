@@ -7,7 +7,6 @@ import { Prisma } from "@/generated/prisma/client";
 import type { Json, Language, RuntimeMode } from "@/lib/types";
 import { availableRuntime, runCode } from "@/server/execution/piston";
 import { judge, judgeProgram, judgeProject } from "@/server/execution/judge";
-import { catalogRevision, catalogRevisionDecision, seedVersionContent } from "../../../prisma/editorial-revision";
 import { editorialSchema as schema, publicationMetadataSchema } from "@/lib/editorial";
 import { prerequisiteIssue } from "@/lib/curriculum";
 import { availableLanguages as languages } from "@/lib/types";
@@ -135,59 +134,4 @@ export async function hideExercise(id: string) {
   if (exercise && logicSlugs.includes(exercise.slug)) return { error: "La edición de lógica se retira como un conjunto." };
   await db.$transaction([db.exercise.update({where:{id},data:{published:false}}),db.auditLog.create({data:{userId:user.id,action:"exercise.hidden",resource:id}})]);
   revalidatePath("/", "layout"); return {success:true};
-}
-
-export async function prepareCatalogRevision(input: unknown) {
-  const user = await requireAdmin();
-  const parsed = z.object({ slug: z.string().min(1).max(100), versionId: z.string().min(1).max(100) }).safeParse(input);
-  if (!parsed.success) return { error: "La solicitud de actualización no es válida." };
-  const source = catalogRevision(parsed.data.slug);
-  if (!source) return { error: "Este ejercicio no tiene una revisión didáctica del catálogo." };
-  const content = seedVersionContent(source);
-  const variant = (language: string) => content.variants.find(item => item.language === language)!;
-  const validated = schema.safeParse({ ...source, python: variant("python"), tests: content.variants[0].tests.map(test => ({ ...test, ...(test.expectedPersistence === Prisma.JsonNull ? { expectedPersistence: null } : {}) })) });
-  if (!validated.success) return { error: "La revisión del catálogo no supera la validación editorial. No se ha guardado nada." };
-  const data = validated.data;
-  try {
-    const issue = await checkPrerequisites(data.slug, data.prerequisiteSlugs);
-    if (issue) return { error: issue };
-    const result = await db.$transaction(async tx => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(742902)`;
-      const exercise = await tx.exercise.findUnique({ where: { slug: data.slug }, include: {
-        versions: { orderBy: { number: "desc" }, take: 1, include: { variants: { include: { tests: true } } } },
-      } });
-      const current = exercise?.versions[0];
-      if (!exercise || !current) return { error: "El ejercicio ya no está disponible." };
-      if (current.variants.length === 1 && current.variants[0].language === "python") return { error: "Esta revisión exclusiva de Python se prepara con content:python, no con el importador compartido." };
-      const decision = catalogRevisionDecision(current, content, parsed.data.versionId);
-      if (decision === "unchanged") return { created: false, number: current.number };
-      if (decision === "stale") return { error: "La versión cambió en otra pestaña. Recarga antes de preparar la actualización." };
-      if (decision === "draft") return { error: "Ya existe un borrador editorial distinto. Revísalo antes de importar otra versión; no hemos modificado nada." };
-      const version = await tx.exerciseVersion.create({ data: {
-        exerciseId: exercise.id, number: current.number + 1, published: false,
-        title: data.title, description: data.description, statement: data.statement, constraints: data.constraints,
-        hints: data.hints, level: data.level, minutes: data.minutes,
-        objective: data.objective, prerequisites: data.prerequisites,
-        practiceGoals: data.practiceGoals, prerequisiteSlugs: data.prerequisiteSlugs, activityType: data.activityType,
-        runtimeMode: data.runtimeMode, conceptRule: data.conceptRule,
-        complexity: data.complexity, commonErrors: data.commonErrors,
-        variants: { create: languages.map(language => ({
-          language, ...data[language], ...(data.projects?.[language] ? { project: data.projects[language] as Prisma.InputJsonValue, solutionFiles: data.projectSolutions?.[language] as Prisma.InputJsonValue } : {}), tests: { create: data.tests.map((test, order) => ({
-            order, visible: test.visible, explanation: test.explanation, input: test.input === null ? Prisma.JsonNull : test.input, expected: test.expected === null ? Prisma.JsonNull : test.expected, expectedFiles: test.expectedFiles as Prisma.InputJsonValue|undefined, expectedPersistence: test.expectedPersistence === undefined ? undefined : test.expectedPersistence === null ? Prisma.JsonNull : test.expectedPersistence as Prisma.InputJsonValue,
-          })) },
-        })) },
-      } });
-      await tx.auditLog.create({ data: { userId: user.id, action: "exercise.version.imported", resource: version.id } });
-      return { created: true, number: version.number };
-    });
-    if ("error" in result) return result;
-    if (result.created) {
-      revalidatePath("/admin");
-      revalidatePath(`/admin/ejercicios/${data.slug}`);
-    }
-    return result;
-  } catch {
-    reportOperationalFailure("editorial.prepare");
-    return { error: "No pudimos preparar el borrador. Las versiones anteriores no se han modificado." };
-  }
 }

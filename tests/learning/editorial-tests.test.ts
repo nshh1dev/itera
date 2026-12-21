@@ -2,9 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { editorialTestsIssue, projectStarterIssue } from "../../src/lib/editorial-tests";
 import { judgeProject } from "../../src/server/execution/judge";
-import { exercises } from "../../content/legacy/shared/content";
-import { logicExercises } from "../../content/legacy/shared/logic-content";
-import { seedVersionContent } from "../../prisma/editorial-revision";
+import { logicSources } from "../../content/python/exercises/python-logic-edition";
 import { editorialSchema } from "../../src/lib/editorial";
 import type { Json } from "../../src/lib/types";
 
@@ -19,9 +17,9 @@ test("una plantilla de proyecto puede acertar vacío y fallar persistencia sin c
   assert.equal(projectStarterIssue([empty]), "solved");
   assert.equal(projectStarterIssue([{ ...pending, status: "runtime" }]), "runtime");
 });
-test("los catálogos nuevo e histórico conservan entradas diversas o su excepción de salida fija", () => {
-  for (const entry of [...exercises, ...logicExercises]) {
-    const version = seedVersionContent(entry);
+test("las actividades vigentes conservan entradas diversas o su excepción de salida fija", () => {
+  for (const entry of logicSources) {
+    const version = entry.content;
     for (const variant of version.variants) assert.equal(editorialTestsIssue(variant.tests.map(test => ({ ...test, input: test.input as Json, expected: test.expected as Json })), version.runtimeMode), null, `${entry.slug}: ${variant.language}`);
   }
 });
@@ -31,8 +29,8 @@ test("repetir un caso no basta para cumplir el mínimo de tres entradas distinta
   assert.equal(editorialTestsIssue(cases, "FUNCTION"), null);
 });
 test("el guardado y la preparación del catálogo usan la misma validación de pruebas", () => {
-  const entry = logicExercises.find(entry => entry.runtimeMode !== "PROGRAM")!;
-  const version = seedVersionContent(entry);
+  const entry = logicSources.find(entry => entry.content.runtimeMode === "FUNCTION")!;
+  const version = entry.content;
   const variants = Object.fromEntries(version.variants.map(variant => [variant.language, variant]));
   const base = { ...entry, ...version, ...variants, tests: version.variants[0].tests };
   assert.equal(editorialSchema.safeParse(base).success, true);
@@ -44,8 +42,8 @@ test("el guardado y la preparación del catálogo usan la misma validación de p
 });
 
 test("verifyPersistence es opt-in, exige FUNCTION, entrada array y expectativa en los tres lenguajes", () => {
-  const entry = logicExercises.find(entry => entry.runtimeMode !== "PROGRAM")!;
-  const version = seedVersionContent(entry);
+  const entry = logicSources.find(entry => entry.content.runtimeMode === "FUNCTION")!;
+  const version = entry.content;
   const variants = Object.fromEntries(version.variants.map(variant => [variant.language, variant]));
   const projects = Object.fromEntries((['python', 'javascript', 'typescript'] as const).map(language => [language, {
     version: 1 as const, entrypoint: `main.${language === 'python' ? 'py' : language === 'typescript' ? 'ts' : 'js'}`, verifyPersistence: true,
@@ -53,7 +51,7 @@ test("verifyPersistence es opt-in, exige FUNCTION, entrada array y expectativa e
   }]));
   const projectSolutions = Object.fromEntries(Object.entries(projects).map(([language, project]) => [language, project.files]));
   const persistentCases = [1, 2, 3].map((value, index) => ({ input: [value], expected: value, expectedPersistence: value + 1, visible: index === 0, explanation: "" }));
-  const base = { ...entry, ...version, ...variants, projects, projectSolutions, tests: persistentCases };
+  const base = { ...entry, ...version, ...variants, javascript: variants.python, typescript: variants.python, projects, projectSolutions, tests: persistentCases };
   assert.equal(editorialSchema.safeParse(base).success, true);
   assert.equal(editorialSchema.safeParse({ ...base, tests: persistentCases.map((test, index) => index === 1 ? { ...test, expectedPersistence: undefined } : test) }).success, false);
   assert.equal(editorialSchema.safeParse({ ...base, tests: persistentCases.map(test => ({ ...test, input: 1 })) }).success, false);

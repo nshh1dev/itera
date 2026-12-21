@@ -2,12 +2,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { pythonModuleCopy, pythonPathCopy } from "../../src/lib/python-route-copy";
-import { pythonCurriculumUnits, pythonCurriculumSlugs } from "../../src/lib/python-curriculum";
+import { pythonCurriculumUnits, pythonCurriculumSlugs, pythonStepCategory } from "../../src/lib/python-curriculum";
 import { learningModules, modulesForPath, moduleForExercise } from "../../src/lib/learning-modules";
 import { learningPaths } from "../../src/lib/learning-paths";
 import { languagePaths } from "../../src/lib/language-curriculum";
-import { pythonCatalog } from "../../content/legacy/python/python-content";
-import { pythonReleaseFingerprint } from "../../prisma/python-releases";
+import { archivedPython } from "../../prisma/python-archive";
 
 const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 
@@ -57,8 +56,9 @@ test("las cuatro rutas proyectan solo su descripción con Python activo y conser
 
 test("las proyecciones conservan orden, contratos y fuentes comunes", () => {
   assert.equal(hash({ learningPaths, learningModules }), "f385a8f00ec5c20a7bf4162f5756c251804a1e248aed8a9e1e704c10c1ff8b36");
-  // Teoría y ejemplos tienen revisión y huella acotadas en python-module-theory.test.ts.
+  // La categoría visible no siempre coincide con la que reconoce el instalador.
+  assert.equal(hash(pythonCurriculumSlugs.map(slug => [slug, pythonStepCategory(slug)])), "d2cd733b00cc611b5995ea00f98ef519f98d21e230d369abf9a1bec1e0ffdf16");
   // Huella anterior sin títulos: 075eae32072d0f51aacfe5a52e54d170827c8bc30d681733b5b6153d35c5398c.
   assert.equal(hash(pythonCurriculumUnits.map(({ title, theory, examples, ...rest }) => { void [title, theory, examples]; return rest; })), "bcf226222d8e646c2353ea5df4fe956f83b956f685574a80397a3af72eff5e1d");
-  assert.equal(pythonReleaseFingerprint(pythonCatalog), "6e50b35e54bbaf625c1406e2628c05329962605100417c26fb285040f63473d9");
+  assert.deepEqual(archivedPython.map(([slug]) => slug), pythonCurriculumSlugs);
 });

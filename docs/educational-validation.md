@@ -119,11 +119,9 @@ Registra por paso qué regla se entiende, qué duda queda y si conviene conserva
 el ejemplo, precisar la consigna o añadir una nota. No uses la reducción de
 avisos como medida de calidad.
 
-`--legacy` reproduce la [auditoría de 224 actividades](auditoria-logica-python.md),
-donde cada ejemplo visible sí requiere explicación individual. `--shared`
-revisa las 176 fuentes comunes.
+### Resultados históricos
 
-Hallazgos resueltos en el catálogo histórico:
+La [auditoría de 224 actividades](auditoria-logica-python.md) refleja la edición anterior. Sus fuentes y pruebas específicas ya no se distribuyen. Estos resultados no describen la edición vigente:
 
 - Catorce programas sin entrada repetían tres veces un único caso. Ahora tienen
   un ejemplo; no se fabrica una prueba oculta indistinguible. La regla editorial
@@ -192,8 +190,7 @@ Los borradores de práctica existentes siguen vinculados a su variante históric
 no se transfieren automáticamente a una variante con un contrato cambiado. No se
 eliminan cuentas, borradores, intentos ni avances para actualizar contenido.
 
-Pruebas: `tests/execution/concept-validation.test.ts`, `tests/legacy/learning-revisions.test.ts`,
-`tests/legacy/logic-content.test.ts` y `tests/real/educational-validation.spec.ts`.
+Pruebas: `tests/execution/concept-validation.test.ts`, `tests/learning/python-logic-edition.test.ts` y `tests/real/educational-validation.spec.ts`.
 
 ## Evaluación de Python con doble HTTP
 

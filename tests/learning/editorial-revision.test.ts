@@ -1,94 +1,45 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { exercises } from "../../content/legacy/shared/content";
-import { catalogRevision, catalogRevisionDecision, seedVersionContent } from "../../prisma/editorial-revision";
+import { createHash } from "node:crypto";
+import { logicSources } from "../../content/python/exercises/python-logic-edition";
+import { archivedPython } from "../../prisma/python-archive";
+import { catalogRevisionFingerprint } from "../../prisma/editorial-revision";
+import { knownPythonReleases, pythonReleaseFingerprint } from "../../prisma/python-releases";
 
-function fixture() {
-  const source = seedVersionContent(catalogRevision("suma-de-dos-numeros")!);
-  return { source, current: { ...structuredClone(source), id: "version-1", published: true } };
-}
+test("la transición reconoce las mismas identidades, categorías y huellas que antes de retirar las fuentes", () => {
+  // Comparado contra las fuentes de 495c95c antes de retirarlas. No autorizar
+  // identidades nuevas recalculando esto a partir de una instalación local.
+  assert.equal(new Set(archivedPython.map(([slug]) => slug)).size, 224);
+  assert.equal(archivedPython.filter(([, , fingerprint]) => fingerprint).length, 176);
+  assert.equal(createHash("sha256").update(JSON.stringify(archivedPython)).digest("hex"),
+    "9fd2e67047bd2eb66114ba4ec42debf9d1470f72811accf6e18554b54cb712fd");
+  assert.ok(knownPythonReleases.has("6e50b35e54bbaf625c1406e2628c05329962605100417c26fb285040f63473d9"));
+  assert.ok(logicSources.every(entry => !archivedPython.some(([slug]) => entry.slug === slug)));
+});
 
-test("las revisiones solo incluyen ejercicios del catálogo editorial", () => {
-  assert.equal(catalogRevision("no-existe"), undefined);
-  assert.equal(catalogRevision("constructor"), undefined);
-  assert.ok(catalogRevision("tu-primer-resultado"));
-  for (const { slug } of exercises) {
-    const exercise = catalogRevision(slug)!;
-    const content = seedVersionContent(exercise);
-    assert.deepEqual(content.variants.map(v => v.language), ["python", "javascript", "typescript"]);
-    for (const variant of content.variants) {
-      assert.ok(variant.tests.some(t => t.visible), slug);
-      assert.ok(variant.tests.some(t => !t.visible), slug);
-    }
+test("el orden de lectura de versiones y casos no cambia la huella, pero sí sus datos y su visibilidad", () => {
+  const sources = structuredClone(logicSources.slice(-4));
+  const hash = pythonReleaseFingerprint(sources);
+  sources.reverse();
+  const variant = sources[0].content.variants[0];
+  variant.tests.reverse();
+  assert.equal(pythonReleaseFingerprint(sources), hash);
+  const first = variant.tests[0];
+  first.visible = !first.visible;
+  assert.notEqual(pythonReleaseFingerprint(sources), hash);
+  first.visible = !first.visible;
+  first.order += 10;
+  assert.notEqual(pythonReleaseFingerprint(sources), hash);
+});
+
+test("se detectan cambios locales de metadatos, soluciones, pruebas y archivos de proyecto", () => {
+  const { content } = logicSources.find(entry => entry.content.variants[0].project)!;
+  const hash = catalogRevisionFingerprint(content);
+  for (const patch of [{ title: "Otra revisión" }, { minutes: content.minutes + 1 }, { hints: [] }, { objective: "Otro objetivo" }]) {
+    assert.notEqual(catalogRevisionFingerprint({ ...content, ...patch }), hash);
   }
-});
-
-test("objetivo y conocimientos previos forman parte de la versión importada", () => {
-  const { source, current } = fixture();
-  current.objective = "Objetivo de una versión anterior";
-  assert.equal(catalogRevisionDecision(current, source, current.id), "create");
-  const another = fixture();
-  another.current.prerequisites = [];
-  assert.equal(catalogRevisionDecision(another.current, another.source, another.current.id), "create");
-});
-
-test("importar contenido idéntico es idempotente incluso después de una respuesta perdida", () => {
-  const { source, current } = fixture();
-  assert.equal(catalogRevisionDecision(current, source, current.id), "unchanged");
-  current.published = false;
-  current.id = "version-2";
-  assert.equal(catalogRevisionDecision(current, source, "version-1"), "unchanged");
-});
-
-test("la comparación ignora ids y orden de carga, pero no la visibilidad ni el contenido", () => {
-  const { source, current } = fixture();
-  current.variants.reverse();
-  for (const variant of current.variants) variant.tests.reverse();
-  current.variants[0].tests.find(t => t.order === 0)!.input = { b: 5, a: 3 };
-  assert.equal(catalogRevisionDecision(current, source, current.id), "unchanged");
-  current.variants[0].tests.find(t => t.order === 2)!.visible = true;
-  assert.equal(catalogRevisionDecision(current, source, current.id), "create");
-});
-
-test("un cambio publicado permite crear una nueva versión sin reemplazar la anterior", () => {
-  const { source, current } = fixture();
-  current.statement = "Enunciado anterior";
-  const before = structuredClone(current);
-  assert.equal(catalogRevisionDecision(current, source, current.id), "create");
-  assert.deepEqual(current, before);
-});
-
-test("una importación no sobrepasa un borrador distinto ni una revisión concurrente", () => {
-  const { source, current } = fixture();
-  current.statement = "Mi borrador editorial";
-  current.published = false;
-  assert.equal(catalogRevisionDecision(current, source, current.id), "draft");
-  assert.equal(catalogRevisionDecision(current, source, "otra-version"), "stale");
-  current.published = true;
-  assert.equal(catalogRevisionDecision(current, source, "otra-version"), "stale");
-});
-
-test("las tres variantes, sus contratos y los casos ocultos forman parte de la revisión", () => {
-  const { source, current } = fixture();
-  current.variants.find(v => v.language === "javascript")!.starter += "\n// Cambio editorial";
-  assert.equal(catalogRevisionDecision(current, source, current.id), "create");
-  const another = fixture();
-  another.current.variants[0].tests.find(t => !t.visible)!.expected = 999;
-  assert.equal(catalogRevisionDecision(another.current, another.source, another.current.id), "create");
-  for (const field of ["statement", "typeContract"] as const) {
-    const changed = fixture();
-    changed.current.variants.find(variant => variant.language === "typescript")![field] += "\n// Cambio editorial";
-    assert.equal(catalogRevisionDecision(changed.current, changed.source, changed.current.id), "create", field);
+  const [variant] = content.variants;
+  for (const patch of [{ starter: "# local" }, { solution: "# local" }, { project: null }, { solutionFiles: [] }, { tests: [] }]) {
+    assert.notEqual(catalogRevisionFingerprint({ ...content, variants: [{ ...variant, ...patch }] }), hash);
   }
-});
-
-test("una regla conceptual nueva exige otra versión sin modificar la versión histórica", () => {
-  const { source, current } = fixture();
-  const before = structuredClone(current);
-  assert.equal(current.conceptRule, "");
-  const revised = { ...source, conceptRule: "subtraction" };
-  assert.equal(catalogRevisionDecision(current, revised, current.id), "create");
-  assert.deepEqual(current, before);
-  current.published = false;
-  assert.equal(catalogRevisionDecision(current, revised, current.id), "draft");
 });

@@ -2,10 +2,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { diagnosticExercises, diagnosticRecommendation, diagnosticRulesVersion, effectiveLevel } from "../../src/lib/learning-profile";
+import { diagnosticExercises, logicDiagnostics, diagnosticRecommendation, diagnosticRulesVersion, effectiveLevel } from "../../src/lib/learning-profile";
 import { personalizedPractice, type PracticeEntry } from "../../src/lib/practice-navigation";
-import { levels, languages, type ExerciseCard } from "../../src/lib/types";
-import { logicExercises } from "../../content/legacy/shared/logic-content";
+import { levels, type ExerciseCard } from "../../src/lib/types";
+import { logicSources } from "../../content/python/exercises/python-logic-edition";
+import { archivedPython } from "../../prisma/python-archive";
 import { Results } from "../../src/components/practice/results";
 import { executionSchema } from "../../src/lib/validation";
 import { randomUUID } from "node:crypto";
@@ -13,18 +14,19 @@ import { OnboardingProgress } from "../../src/components/learning/onboarding-pro
 import { StartingPoint } from "../../src/components/learning/starting-point";
 import { learningPaths } from "../../src/lib/learning-paths";
 
-test("cada diagnóstico reutiliza tres ejercicios reales con variantes en los tres lenguajes", () => {
+test("cada nivel tiene tres prácticas vigentes y distingue las identidades históricas", () => {
+  const archived = new Set(archivedPython.map(([slug]) => slug));
   for (const level of levels) {
-    const slugs = diagnosticExercises[level];
-    assert.equal(new Set(slugs).size, 3);
-    for (const [index, slug] of slugs.entries()) {
-      const exercise = logicExercises.find(item => item.slug === slug);
-      assert.ok(exercise, slug);
-      if (index < 2) assert.equal(exercise.level, level);
-      for (const language of languages) {
-        assert.ok(exercise[language], `${slug}: referencia ${language}`);
-        assert.ok(exercise.tests.length);
-      }
+    assert.equal(new Set(diagnosticExercises[level]).size, 3);
+    assert.ok(diagnosticExercises[level].every(slug => archived.has(slug)));
+    assert.equal(new Set(logicDiagnostics[level]).size, 3);
+    for (const [index, slug] of logicDiagnostics[level].entries()) {
+      const exercise = logicSources.find(item => item.slug === slug);
+      assert.ok(exercise && !archived.has(slug), slug);
+      if (index < 2) assert.equal(exercise.content.level, level);
+      const [variant] = exercise.content.variants;
+      assert.equal(variant.language, "python");
+      assert.ok(variant.solution && variant.tests.length);
     }
   }
 });

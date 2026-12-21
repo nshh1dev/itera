@@ -5,7 +5,6 @@ import "dotenv/config";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { performance } from "node:perf_hooks";
-import { logicExercises } from "../../content/legacy/shared/logic-content";
 import { languages, type Language, type Json } from "../../src/lib/types";
 import { submissionBudgetMs, executionRequestTimeoutMs } from "../../src/lib/execution-limits";
 import { availableRuntime, runCode } from "../../src/server/execution/piston";
@@ -14,10 +13,19 @@ import { judge, judgeProgram } from "../../src/server/execution/judge";
 
 const enabled = process.env.ITERA_RUNNER_TIMING === "1";
 const options = { skip: enabled ? false : "Requiere ITERA_RUNNER_TIMING=1 y Piston real preparado", timeout: 600000 };
-const multi = logicExercises.filter(exercise => (exercise.runtimeMode ?? "FUNCTION") === "FUNCTION" && !exercise.conceptRule)
-  .sort((a, b) => b.tests.length - a.tests.length || a.slug.localeCompare(b.slug))[0];
-const guided = logicExercises.filter(exercise => exercise.runtimeMode === "PROGRAM" && exercise.conceptRule)
-  .sort((a, b) => b.tests.length - a.tests.length || a.slug.localeCompare(b.slug))[0];
+// Cargas reproducibles del adaptador, sin depender de una edición educativa.
+const multi = {
+  slug: "longitud", runtimeMode: "FUNCTION" as const,
+  tests: Array.from({ length: 10 }, (_, length) => ({ input: Array(length).fill(0) as Json, expected: length })),
+  python: "def solve(data): return len(data)", javascript: "function solve(data) { return data.length; }",
+  typescript: "function solve(data: number[]): number { return data.length; }",
+  typescriptContract: "const __iteraContract: (data: number[]) => number = solve;",
+};
+const guided = {
+  slug: "expresion", runtimeMode: "PROGRAM" as const, conceptRule: "expression",
+  tests: [{ input: "", expected: "9" }], python: "print(4 + 5)",
+  javascript: "console.log(4 + 5);", typescript: "console.log(4 + 5);", typescriptContract: "",
+};
 const loops: Record<Language, string> = {
   python: "def solve(data):\n    while True:\n        pass\n",
   javascript: "function solve(data) { while (true) {} }",

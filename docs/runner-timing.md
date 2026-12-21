@@ -9,10 +9,8 @@ nunca ejecuta código de estudiantes en Node/Next ni necesita una base de datos.
 
 Por cada lenguaje, sin paralelismo:
 
-- **FUNCTION**: referencia del currículo con mayor número de casos, sin regla
-  conceptual, tres veces. El desempate por slug hace reproducible la selección.
-- **PROGRAM + concepto**: referencia guiada con regla conceptual y mayor número
-  de casos, tres veces. Incluye el parser AST de Python o TypeScript que corresponde
+- **FUNCTION**: función de longitud sobre diez entradas, tres veces.
+- **PROGRAM + concepto**: una expresión aritmética fija, tres veces. Incluye el parser AST de Python o TypeScript que corresponde
   al lenguaje; JavaScript también utiliza el parser TypeScript.
 - **Diez tiempos agotados**: una evaluación secuencial de diez bucles infinitos
   fijos. Cada caso debe terminar como `timeout`; se conservan los límites reales
@@ -63,7 +61,6 @@ eliminar volúmenes. En WSL, mantener una sesión activa mientras dure la prueba
 - Tres muestras por referencia y una de diez tiempos agotados no son un percentil
   de producción, benchmark de saturación ni garantía universal de duración. Tampoco
   certifican el aislamiento del sandbox; existen otras pruebas específicas.
-- La selección utiliza el catálogo fuente, no afirma que esas mismas revisiones
-  estén publicadas en una base local. No modifica catálogos ni progreso.
+- Las cargas son sintéticas y no representan tiempos de ejercicios publicados. No modifica catálogos ni progreso.
 - Resultados fechados, fallos previos y decisión sobre los límites:
   [verification.md](verification.md).

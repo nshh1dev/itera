@@ -4,7 +4,6 @@ import { hashPassword } from "better-auth/crypto";
 import { test, expect, type Page } from "@playwright/test";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
-import { preparePythonCatalog, pythonSnapshot, activatePythonCatalog } from "../prisma/python-install";
 import { prepareLogicEdition, logicSnapshot, activateLogicEdition } from "../prisma/python-logic-install";
 import { logicSources } from "../content/python/exercises/python-logic-edition";
 import { trainingPilot } from "../content/python/training/python-training";
@@ -33,10 +32,9 @@ async function markSolved(userId: string, slugs: string[]) {
 }
 
 test("L7 · actualizar con una pestaña abierta conserva el trabajo y separa las cuentas", async ({ page, browser }) => {
-  expect(await db.exercise.count()).toBe(0);
+  // Base temporal con la edición anterior ya instalada, nunca una base personal.
+  expect(await db.exercise.count()).toBe(224);
   expect(await db.user.count()).toBe(0);
-  await preparePythonCatalog(db);
-  await activatePythonCatalog(db, await pythonSnapshot(db));
   const userId = await account(page);
   const old = await db.exerciseVariant.findFirstOrThrow({ where: { language: "python", version: { exercise: { slug: "logica-saludo" } } } });
   await page.goto("/ejercicios/logica-saludo?lenguaje=python");
@@ -80,7 +78,6 @@ test("L7 · actualizar con una pestaña abierta conserva el trabajo y separa las
   await activateLogicEdition(db, (await logicSnapshot(db)).checked);
   expect(await db.exercise.count({ where: { published: true } })).toBe(295);
   expect(await db.progress.count({ where: { userId, exercise: { published: true } } })).toBe(0);
-  await expect(preparePythonCatalog(db)).rejects.toThrow(/activa/);
 
   await editor.fill("# edición local tras la retirada");
   await expect(page.getByText(/El ejercicio ya no está disponible/).first()).toBeVisible();

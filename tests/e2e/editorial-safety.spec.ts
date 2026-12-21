@@ -5,7 +5,7 @@ import { hashPassword } from "better-auth/crypto";
 import { test as base, expect } from "@playwright/test";
 import { PrismaClient, Prisma } from "../../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { seedVersionContent, catalogRevision } from "../../prisma/editorial-revision";
+import { logicSources } from "../../content/python/exercises/python-logic-edition";
 import { postAuth } from "./auth-request";
 import { learningPaths } from "../../src/lib/learning-paths";
 
@@ -18,7 +18,7 @@ const test = base.extend<{ entry: { userId: string; slug: string; id: string } }
     const password = randomBytes(24).toString("base64url");
     try {
       await db.user.create({ data: { id: userId, name: "Editora temporal", email, role: "ADMIN", accounts: { create: { id: randomUUID(), providerId: "credential", accountId: userId, password: await hashPassword(password) } } } });
-      const { variants, ...content } = seedVersionContent(catalogRevision("logica-dos-parametros")!);
+      const { variants, ...content } = logicSources.find(entry => entry.slug === "python-logica-b01-1")!.content;
       const exercise = await db.exercise.create({ data: { slug, category: "Fundamentos", order: 100000, published: false, versions: { create: { ...content, prerequisiteSlugs: [], number: 1, variants: { create: variants.map(({ tests, ...variant }) => ({ ...variant, tests: { create: tests.map(test => ({ ...test, input: test.input === null ? Prisma.JsonNull : test.input as Prisma.InputJsonValue, expected: test.expected === null ? Prisma.JsonNull : test.expected as Prisma.InputJsonValue })) } })) } } } } });
       expect((await postAuth(page.request, "/api/auth/sign-in/email", { email, password })).ok()).toBe(true);
       await runTest({ userId, slug, id: exercise.id });
@@ -262,8 +262,8 @@ test("un borrador nuevo no se anuncia publicado y permite ocultar sin modificar 
 
 test("un diagnóstico inconcluso reciente conserva el nivel declarado y no rescata la sugerencia anterior", async ({ page, entry }) => {
   await db.learningProfile.create({ data: { userId: entry.userId, language: "python", declaredLevel: "BEGINNER" } });
-  await db.diagnostic.create({ data: { userId: entry.userId, language: "python", declaredLevel: "BEGINNER", suggestedLevel: "INTERMEDIATE", reason: "Sugerencia anterior para avanzar.", createdAt: new Date("2026-10-24"), finishedAt: new Date("2026-10-24") } });
-  const current = await db.diagnostic.create({ data: { userId: entry.userId, language: "python", declaredLevel: "BEGINNER", suggestedLevel: null, reason: "Conservamos tu nivel declarado; no hay dos ejercicios evaluados.", createdAt: new Date("2026-10-25"), finishedAt: new Date("2026-10-25") } });
+  await db.diagnostic.create({ data: { userId: entry.userId, language: "python", rulesVersion: 3, declaredLevel: "BEGINNER", suggestedLevel: "INTERMEDIATE", reason: "Sugerencia anterior para avanzar.", createdAt: new Date("2026-10-24"), finishedAt: new Date("2026-10-24") } });
+  const current = await db.diagnostic.create({ data: { userId: entry.userId, language: "python", rulesVersion: 3, declaredLevel: "BEGINNER", suggestedLevel: null, reason: "Conservamos tu nivel declarado; no hay dos ejercicios evaluados.", createdAt: new Date("2026-10-25"), finishedAt: new Date("2026-10-25") } });
   await page.goto(`/diagnostico/${current.id}`);
   const summary = page.getByRole("region", { name: "Ruta recomendada", exact: true });
   await expect(summary).toContainText("Sin resultado concluyente");

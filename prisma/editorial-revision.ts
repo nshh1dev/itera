@@ -1,10 +1,5 @@
-import { isDeepStrictEqual } from "node:util";
 import { createHash } from "node:crypto";
-import { exercises, starter, type SeedExercise } from "../content/legacy/shared/content";
 import type { Level, RuntimeMode } from "../src/lib/types";
-import { languages } from "../src/lib/types";
-import { statementForLanguage } from "../content/legacy/shared/lesson-statements";
-import { logicExercises } from "../content/legacy/shared/logic-content";
 import { Prisma } from "../src/generated/prisma/client";
 
 export type VersionContent = {
@@ -17,28 +12,6 @@ export type VersionContent = {
   variants: { language: string; starter: string; solution: string; explanation: string; statement?: string; typeContract?: string; project?: Prisma.InputJsonValue; solutionFiles?: Prisma.InputJsonValue;
      tests: { input: unknown; expected: unknown; expectedFiles?: Prisma.InputJsonValue; expectedPersistence?: Prisma.InputJsonValue | Prisma.NullableJsonNullValueInput; explanation?: string; visible: boolean; order: number }[] }[];
 };
-
-export function catalogRevision(slug: string): SeedExercise | undefined {
-  return logicExercises.find(exercise => exercise.slug === slug) ?? exercises.find(exercise => exercise.slug === slug);
-}
-
-export function seedVersionContent(exercise: SeedExercise): VersionContent {
-  return {
-    title: exercise.title, description: exercise.description, statement: exercise.statement,
-    objective: exercise.objective ?? "", prerequisites: exercise.prerequisites ?? [],
-    practiceGoals: exercise.practiceGoals ?? [], prerequisiteSlugs: exercise.prerequisiteSlugs ?? [], activityType: exercise.activityType ?? "PRACTICE",
-    runtimeMode: exercise.runtimeMode ?? "FUNCTION",
-    conceptRule: exercise.conceptRule ?? "",
-    complexity: exercise.complexity ?? "", commonErrors: exercise.commonErrors ?? [],
-    constraints: exercise.constraints, hints: exercise.hints, level: exercise.level, minutes: exercise.minutes,
-    variants: languages.map(language => ({
-      language, statement: statementForLanguage(exercise, language), typeContract: language === "typescript" ? exercise.typescriptContract ?? "" : "", starter: exercise.starters?.[language] ?? starter[language], solution: exercise[language]!, explanation: exercise.explanations?.[language] ?? exercise.explanation,
-      ...(exercise.projects?.[language] ? { project: exercise.projects[language] as Prisma.InputJsonValue } : {}),
-      ...(exercise.projectSolutions?.[language] ? { solutionFiles: exercise.projectSolutions[language] as Prisma.InputJsonValue } : {}),
-      tests: exercise.tests.map(({ expectedPersistence, ...test }, order) => ({ ...test, ...(test.expectedFiles ? { expectedFiles: test.expectedFiles as Prisma.InputJsonValue } : {}), ...(expectedPersistence !== undefined ? { expectedPersistence: expectedPersistence === null ? Prisma.JsonNull : expectedPersistence as Prisma.InputJsonValue } : {}), explanation: test.explanation ?? "", order, visible: test.visible ?? order < 2 })),
-    })),
-  };
-}
 
 type ComparableTest = Omit<VersionContent["variants"][number]["tests"][number], "expectedFiles" | "expectedPersistence"> & { expectedFiles?: unknown; expectedPersistence?: unknown };
 type ComparableVariant = Omit<VersionContent["variants"][number], "project" | "solutionFiles" | "tests"> & { project?: unknown; solutionFiles?: unknown; tests: ComparableTest[] };
@@ -61,18 +34,8 @@ function normalized(version: ComparableVersion) {
   };
 }
 
-type RevisionSnapshot = ComparableVersion & { id: string; published: boolean };
-
 export function catalogRevisionFingerprint(version: ComparableVersion) {
   const canonical = JSON.stringify(normalized(version), (_key, value) => value && typeof value === "object" && !Array.isArray(value)
     ? Object.fromEntries(Object.keys(value).sort().map(key => [key, value[key]])) : value);
   return createHash("sha256").update(canonical).digest("hex");
-}
-
-export function catalogRevisionDecision(current: RevisionSnapshot, source: VersionContent, expectedVersionId: string): "unchanged" | "stale" | "draft" | "create" {
-  // Repetir una importación idéntica no crea versiones ni eventos duplicados.
-  if (isDeepStrictEqual(normalized(current), normalized(source))) return "unchanged";
-  if (current.id !== expectedVersionId) return "stale";
-  // No poner una importación por encima de un borrador editorial ajeno.
-  return current.published ? "create" : "draft";
 }

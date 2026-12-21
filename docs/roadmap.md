@@ -11,8 +11,9 @@ permite practicar con 124 retos y doce variantes sin alterar el avance de ruta.
 
 1. **Ampliar la verificación de instalaciones nuevas.** La [selección de lógica](verification.md#edición-de-lógica)
    cubre borradores, zoom, rendimiento y proyectos. Quedan recorridos generales
-   de [navegación](../tests/e2e/ux-polish.spec.ts) e [interfaz](../tests/e2e/interface.spec.ts)
-   que usan ejercicios antiguos. Separar los casos que necesitan esos datos de
+   de [navegación](../tests/e2e/ux-polish.spec.ts), [interfaz](../tests/e2e/interface.spec.ts)
+   y [flujos de cuenta](../tests/e2e/flows.spec.ts) que usan ejercicios antiguos.
+   Los [perfiles de desarrollo](administration.md#crear-diez-perfiles-de-prueba) también requieren una instalación anterior. Separar los casos que necesitan esos datos de
    los que deben funcionar con la edición actual. Conservar las pruebas de
    archivo, transición y [medición histórica](verification.md#línea-base-con-docker).
 2. **Revisar la claridad de los ejemplos.** Usar los

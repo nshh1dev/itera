@@ -3,9 +3,7 @@ import { mkdir } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
 import { PrismaClient, Prisma } from "../../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { pythonCatalog } from "../../content/legacy/python/python-content";
-import { logicExercises } from "../../content/legacy/shared/logic-content";
-import { seedVersionContent } from "../../prisma/editorial-revision";
+import { logicSources } from "../../content/python/exercises/python-logic-edition";
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 const prefix = `python-presentation-${Date.now()}`;
@@ -18,11 +16,14 @@ test.beforeAll(async () => {
   await mkdir(".local/screenshots", { recursive: true });
   // Versiones temporales: la presentación no requiere activar el catálogo Python
   // ni modificar las identidades publicadas del propietario.
-  const pythonMatrix = pythonCatalog.find(exercise => exercise.slug === "logica-copia-anidada")!.content;
-  const sharedMatrix = seedVersionContent(logicExercises.find(exercise => exercise.slug === "logica-copia-anidada")!);
-  const program = pythonCatalog.find(exercise => exercise.slug === "logica-saludo")!.content;
+  const source = logicSources.find(entry => entry.slug === "python-logica-b01-1")!.content;
+  const variant = source.variants[0];
+  const matrix = { ...source, constraints: [genericCondition, "La aplicación proporciona data como argumento."], variants: [{
+    ...variant, tests: variant.tests.map(item => ({ ...item, input: { matriz: [[1, 2], [3, 4]] }, expected: { original: [[1, 2]], copia: [[3, 4]] } })),
+  }] };
+  const program = logicSources[0].content;
   for (const [slug, content] of [
-    [matrixSlug, { ...pythonMatrix, constraints: [...pythonMatrix.constraints, genericCondition], variants: [...pythonMatrix.variants, ...sharedMatrix.variants.filter(variant => variant.language !== "python")] }],
+    [matrixSlug, matrix],
     [programSlug, program],
   ] as const) {
     const { variants, ...version } = content;
@@ -84,5 +85,5 @@ test("PROGRAM Python conserva salida literal sin comillas ni formato JSON", asyn
   await page.goto(`/ejercicios/${programSlug}?lenguaje=python`);
   const output = page.getByRole("region", { name: "Salida esperada", exact: true }).locator("pre");
   await expect(output).toBeVisible();
-  expect(await output.textContent()).toBe("Hola, mundo!\n");
+  expect(await output.textContent()).toBe(logicSources[0].content.variants[0].tests[0].expected);
 });

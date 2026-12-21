@@ -14,7 +14,7 @@ aloja el código, no la instalación ni los datos personales.
 | Acceso a cuentas, datos o ejecución | [src/server/](../src/server/): autenticación, consultas, acciones del servidor y evaluación. |
 | Una regla o cálculo | [src/lib/](../src/lib/): navegación, validaciones, tipos y utilidades. Por ejemplo, la selección de un reto se calcula aquí con las opciones que autoriza el servidor. |
 | Contenido actual de Python | [Mapa público de módulos](../content/python/curriculum/), [ejercicios de las rutas](../content/python/exercises/) y [banco de entrenamiento](../content/python/training/). |
-| Ediciones anteriores | [Python de 224 actividades](../content/legacy/python/) y [fuentes compartidas](../content/legacy/shared/). |
+| Compatibilidad histórica | [Identificadores, categorías y huellas](../prisma/python-archive.ts) para [reconocer la edición anterior](../prisma/python-transition.ts). No contiene fichas instalables. |
 | Persistencia | [Esquema de Prisma](../prisma/schema.prisma), [migraciones](../prisma/migrations/) y [preparación de datos](../prisma/seed.ts). |
 | Cómo arrancar o comprobar Itera | [Comandos de npm](../package.json), [scripts locales](../scripts/), [Docker](../docker/) y [pruebas](../tests/). |
 
