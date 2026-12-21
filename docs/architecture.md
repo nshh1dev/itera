@@ -114,8 +114,9 @@ Por ejemplo, para revisar «Cajas o botellas» (A03.3):
    número de cajas, tanto si es mayor como si es menor que el de botellas?
    Revisa la [ficha de autoría](autoria-python.md#ficha-de-autoría) y las
    [pruebas del lote](../tests/learning/python-pilot-audit.test.ts).
-3. `npm run content:audit` revisa las fuentes, no la base de datos. Si el taller
-   muestra otra versión, identifica la [edición publicada](recorrido-python.md)
+3. `npm run content:audit` revisa las fuentes. Para comprobar las soluciones y
+   plantillas, [prueba el catálogo en Piston sin publicarlo](verification.md#probar-el-catálogo-en-piston-sin-publicarlo).
+   Si el taller muestra otra versión, identifica la [edición publicada](recorrido-python.md)
    antes de cambiar nada. La publicación requiere autorización explícita.
 
 ## Stack
