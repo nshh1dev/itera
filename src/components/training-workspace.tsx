@@ -1,12 +1,13 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { Star } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { levelNames, type ExecutionResult, type Level, type RuntimeMode } from "@/lib/types";
 import { isTrainingPrediction } from "@/lib/practice-case";
 import type { Adjustment, TrainingApproach } from "@/lib/training";
-import { nextTraining, saveTraining, trainingSolution } from "@/server/training-actions";
+import { nextTraining, saveTraining, setTrainingFavorite, trainingSolution } from "@/server/training-actions";
 import { Button } from "./ui/button";
 import { Statement } from "./practice/statement";
 import { Examples, type PublicExample } from "./practice/examples";
@@ -18,7 +19,7 @@ import { useExecution } from "./practice/use-execution";
 const CodeEditor = dynamic(() => import("./practice/code-editor"), { ssr: false });
 const subscribe = () => () => {};
 type Item = {
-  id: string; userId: string; code: string; revision: number; review: boolean; backHref: string;
+  id: string; userId: string; code: string; revision: number; review: boolean; favorite: boolean; backHref: string;
   title: string; level: Level; task: string; theory: string; runtimeMode: RuntimeMode;
   approach?: TrainingApproach; predictionProgram?: string;
   hints: string[]; commonError: string; examples: PublicExample[]; result: ExecutionResult | null;
@@ -92,11 +93,12 @@ function Workshop({ item }: { item: Item }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code, recovery.pending]);
 
-  function move(action: Adjustment | "end" | "submit" | "examples") {
+  function move(action: Adjustment | "end" | "history" | "submit" | "examples") {
     if (blocked) return;
     setError("");
     transition(async () => {
       if (!await save()) return;
+      if (action === "history") { router.push("/progreso/entrenamiento"); return; }
       if (action === "end") { router.push(item.backHref); return; }
       if (action === "examples" || action === "submit") {
         if (predictionProgram) {
@@ -120,6 +122,15 @@ function Workshop({ item }: { item: Item }) {
     <header className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
       <Button size="sm" variant="ghost" disabled={blocked} onClick={() => move("end")}>Terminar</Button>
       <span className="mr-auto text-sm font-bold">Entrenamiento · {levelNames[item.level]}{item.review && " · Repaso"}</span>
+      <div className="flex items-center gap-1">
+        <form action={setTrainingFavorite.bind(null, item.id, !item.favorite)}>
+          <Button type="submit" variant="ghost" size="icon" aria-pressed={item.favorite} disabled={blocked}
+            aria-label={item.favorite ? "Quitar de favoritos" : "Guardar en favoritos"}>
+            <Star aria-hidden="true" className={item.favorite ? "fill-current text-primary-text" : ""} />
+          </Button>
+        </form>
+        <Button size="sm" variant="ghost" disabled={blocked} onClick={() => move("history")}>Historial</Button>
+      </div>
       <div className="flex flex-wrap gap-1">
         <Button size="sm" variant="ghost" disabled={blocked} onClick={() => move("easier")}>Más fácil</Button>
         <Button size="sm" variant="ghost" disabled={blocked} onClick={() => move("harder")}>Más difícil</Button>

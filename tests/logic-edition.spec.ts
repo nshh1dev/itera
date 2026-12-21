@@ -444,6 +444,154 @@ test("E1 · el cierre de ruta ofrece entrenamiento y conserva el punto de retorn
   expect(await db.progress.count({ where: { userId } })).toBe(295);
 });
 
+test("E5 · guardar, practicar una variante, recuperar el borrador y volver a intentar desde cero", async ({ page }) => {
+  const userId = await account(page);
+  const base = trainingBank.find(item => item.id === "T26")!;
+  const variant = trainingVariants.find(item => item.baseId === base.id)!;
+  await markSolved(userId, base.requires.map(logicSlug));
+  await page.goto("/inicio");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const link = (name: string) => page.getByRole("link", { name, exact: true });
+  const editor = page.getByLabel("Código del reto");
+  await button("Un reto más").click();
+  await button("Editor sencillo").click();
+  await editor.fill(base.mistake);
+  await button("Comprobar solución").click();
+  await expect(page.getByText(/Primera diferencia/).first()).toBeVisible();
+  await button("Guardar en favoritos").click();
+  await expect(button("Quitar de favoritos")).toBeVisible();
+  await editor.fill("# pendiente");
+  await button("Historial").press("Enter");
+  await link("Favoritos").click();
+  await expect(link("Favoritos")).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("article", { name: base.title })).toBeVisible();
+  await expect(page.getByText(/Practicar variante/)).toHaveCount(0);
+  await markSolved(userId, [logicSlug("A04.2")]);
+  await page.reload();
+  await button("Practicar variante · " + variant.title).click();
+  await button("Editor sencillo").click();
+  await expect(editor).toHaveValue(variant.starter);
+  await editor.fill("# otra práctica");
+  await button("Terminar").click();
+  await expect(page).toHaveURL(/\/progreso\/entrenamiento\?vista=favoritos&pagina=1/);
+  await page.getByRole("article", { name: base.title }).getByRole("button", { name: "Retomar" }).click();
+  await button("Editor sencillo").click();
+  await expect(editor).toHaveValue("# pendiente");
+  await editor.fill(base.alternative);
+  await button("Comprobar solución").click();
+  await expect(page.getByText("Reto superado.")).toBeVisible();
+  await editor.fill("# después del acierto");
+  await button("Historial").click();
+  await link("Por habilidad").click();
+  await expect(page.getByRole("heading", { name: "Comparar cantidades" })).toBeVisible();
+  await expect(page.getByText(/1 práctica ·/)).toBeVisible();
+  await expect(page.getByText(variant.title)).toHaveCount(0);
+  await link("Favoritos").click();
+  await expect(link("Favoritos")).toHaveAttribute("aria-current", "page");
+  await expect(page.getByText(/2 comprobaciones/)).toBeVisible();
+  await expect(page.locator("pre")).toHaveCount(0);
+  await link("Ver mi trabajo").click();
+  await expect(page.locator("pre")).toHaveText([base.alternative, "# después del acierto"]);
+  await button("Volver a intentar").click();
+  await button("Editor sencillo").click();
+  await expect(editor).toHaveValue(base.starter);
+  await expect(button("Guardar en favoritos")).toBeVisible();
+  await expect(page.getByText("Reto superado.")).toHaveCount(0);
+  await button("Historial").click();
+  await link("Favoritos").click();
+  await expect(link("Favoritos")).toHaveAttribute("aria-current", "page");
+  await button("Quitar de favoritos").click();
+  await expect(page.getByRole("article")).toHaveCount(0);
+  const sessions = await db.trainingSession.findMany({ where: { userId }, orderBy: { createdAt: "asc" } });
+  expect(sessions.map(row => [row.code, row.current, row.favorite])).toEqual([
+    ["# después del acierto", null, false], ["# otra práctica", null, false], [base.starter, true, false],
+  ]);
+  expect(sessions[2].review).toBe(true);
+  expect(await db.submission.count({ where: { userId } })).toBe(0);
+  expect(await db.progress.count({ where: { userId } })).toBe(base.requires.length + 1);
+});
+
+test("E5 · el historial separa cuentas, ediciones y versiones y pagina los favoritos en móvil", async ({ page, browser }) => {
+  const userId = await account(page);
+  const item = trainingPilot[0];
+  const entry = { userId, challengeId: item.id, version: item.version, edition: "logica-python-v1", favorite: true, code: "# privado" };
+  await markSolved(userId, item.requires.map(logicSlug));
+  await db.trainingSession.createMany({ data: [
+    ...Array.from({ length: 10 }, () => entry), { ...entry, edition: "anterior" },
+  ] });
+  const retired = await db.trainingSession.create({ data: { ...entry, version: 99, createdAt: new Date(Date.now() + 1000) } });
+  const other = await browser.newPage();
+  await other.goto("/progreso/entrenamiento");
+  await expect(other).toHaveURL(/\/iniciar-sesion/);
+  await account(other);
+  await other.goto("/progreso/entrenamiento?vista=favoritos&trabajo=" + retired.id);
+  await expect(other.getByRole("article")).toHaveCount(0);
+  await expect(other.getByText("# privado")).toHaveCount(0);
+  await other.close();
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await page.goto("/progreso");
+  await page.getByRole("link", { name: "Historial de entrenamiento" }).press("Enter");
+  await page.getByRole("link", { name: "Favoritos" }).press("Enter");
+  await expect(page.getByRole("link", { name: "Favoritos" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("article")).toHaveCount(10);
+  const archived = page.getByRole("article", { name: "Reto retirado" });
+  await expect(archived.getByRole("button", { name: "Retomar" })).toHaveCount(0);
+  await archived.getByRole("link", { name: "Ver mi trabajo" }).click();
+  await expect(archived.locator("pre")).toHaveText("# privado");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.getByRole("link", { name: "Siguiente", exact: true }).click();
+  await expect(page.getByRole("article")).toHaveCount(1);
+  // La página aún muestra una acción de la cuenta anterior.
+  await page.context().clearCookies();
+  const second = await account(page);
+  await markSolved(second, item.requires.map(logicSlug));
+  await page.getByRole("button", { name: "Retomar" }).click();
+  await expect(page.getByText(/El reto cambió o ya no está disponible/)).toBeVisible();
+  expect(await db.trainingSession.count({ where: { userId: second } })).toBe(0);
+  expect(await db.trainingSession.count({ where: { userId, current: true } })).toBe(0);
+});
+
+test("E5 · al completar las cuatro rutas se puede repetir una predicción sin duplicarla desde otra pestaña", async ({ page }) => {
+  const userId = await account(page);
+  await markSolved(userId, logicSources.map(row => row.slug));
+  const prediction = trainingBank.find(item => item.id === "T123")!;
+  const practice = { userId, edition: "logica-python-v1", version: 1 };
+  for (const challengeId of ["T01", "T83", "T02"]) {
+    await db.trainingSession.create({ data: { ...practice, challengeId, code: "", attempts: { create: [
+      { mode: "examples", status: "PASSED", code: "", idempotencyKey: randomUUID() },
+      { mode: "submit", status: challengeId === "T02" ? "ERROR" : "FAILED", code: "", idempotencyKey: randomUUID() },
+    ] } } });
+  }
+  await db.trainingSession.create({ data: {
+    ...practice, challengeId: prediction.id, code: "8\n5", current: true, solvedAt: new Date(),
+    attempts: { create: { mode: "submit", status: "PASSED", code: "8\n5", idempotencyKey: randomUUID() } },
+  } });
+  await page.goto("/inicio");
+  await expect(page.getByRole("heading", { name: "Cuatro rutas completadas" })).toBeVisible();
+  await page.getByRole("link", { name: "Historial de entrenamiento" }).click();
+  await page.getByRole("link", { name: "Por habilidad" }).click();
+  const skill = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Elegir el dato adecuado" }) });
+  await expect(skill.getByText(trainingPilot[0].title)).toBeVisible();
+  await expect(skill.getByText(trainingBank.find(item => item.id === "T83")!.title)).toBeVisible();
+  await expect(page.getByText(trainingPilot[1].title)).toHaveCount(0);
+  await page.getByRole("link", { name: "Historial", exact: true }).click();
+  await expect(page.getByRole("link", { name: "Historial", exact: true })).toHaveAttribute("aria-current", "page");
+  const stale = await page.context().newPage();
+  await stale.goto(page.url());
+  const retry = (tab: Page) => tab.getByRole("article", { name: prediction.title }).getByRole("button", { name: "Volver a intentar" });
+  await expect(retry(stale)).toBeVisible();
+  await retry(page).click();
+  await expect(page.getByLabel("Mi predicción")).toHaveValue("");
+  await expect(page.getByRole("region", { name: "Resultado de la predicción" })).toBeEmpty();
+  await retry(stale).click();
+  await expect(stale.getByText(/El reto cambió o ya no está disponible/)).toBeVisible();
+  await stale.close();
+  expect(await db.trainingSession.count({ where: { userId, challengeId: prediction.id } })).toBe(2);
+  expect(await db.trainingSession.count({ where: { userId, current: true, review: true } })).toBe(1);
+  expect(await db.progress.count({ where: { userId, firstPassedAt: { not: null } } })).toBe(295);
+});
+
 test.describe("Fase 10 · continuar o repasar", () => {
   test.beforeAll(async () => {
     // También se puede ejecutar este bloque solo en la base vacía del ensayo.

@@ -8,7 +8,8 @@ import { secondExpansion } from "../prisma/python-training-second";
 import { thirdExpansion } from "../prisma/python-training-third";
 import { logicSlug, logicSlugs } from "../src/lib/python-logic-curriculum";
 import { levels } from "../src/lib/types";
-import { chooseChallenge, eligibleChallenges, practiceOutcome, type Practice } from "../src/lib/training";
+import { chooseChallenge, eligibleChallenges, practiceOutcome, trainingVariant, type Practice } from "../src/lib/training";
+import { trainingSkills } from "../src/lib/training-skills";
 
 function visit(challengeId: string, outcome?: Practice["outcome"]): Practice {
   return { challengeId, version: 1, outcome };
@@ -66,6 +67,20 @@ test("E4 · las modalidades de predicción y contraejemplo solo se ofrecen con s
   assert.equal(books.approach?.mode, "Resolver");
   assert.equal(visits.approach?.mode, "Resolver");
   assert.notEqual(books.approach.prompt, visits.approach.prompt);
+});
+
+test("E5 · cada habilidad tiene un nombre y las variantes respetan los requisitos de ambas fichas", () => {
+  assert.deepEqual(new Set(Object.keys(trainingSkills)), new Set(trainingBank.map(item => item.skill)));
+  assert.equal(new Set(Object.values(trainingSkills)).size, Object.keys(trainingSkills).length);
+  for (const variant of trainingVariants) {
+    const [base] = bank(variant.baseId);
+    assert.equal(trainingVariant(trainingBank, base), variant);
+    assert.equal(trainingVariant(trainingBank, variant), base);
+    assert.equal(trainingVariant(trainingBank.filter(item => item !== variant), base), undefined);
+  }
+  const [trip, exhibit] = bank("T01", "T83");
+  assert.equal(trip.skill, exhibit.skill);
+  assert.equal(trainingVariant(trainingBank, trip), undefined);
 });
 
 test("E4.3 · corregir tras ver la salida no cuenta como acertar una predicción a la primera", () => {

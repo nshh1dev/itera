@@ -12,7 +12,8 @@ Este documento conserva el detalle de las capacidades de la aplicación. El
 - **Construye tus bases**: funciones, bucles, listas y seguimiento de cambios.
 - **Conecta las ideas**: coordinación de reglas, datos y archivos.
 - **Ve un paso más allá**: profundización opcional en estrategias y algoritmos.
-- **[Un reto más](roadmap.md#banco-de-entrenamiento)** permite entrenar con 20 problemas exclusivos de Python. Aparece en Inicio y al cerrar una ruta si la cuenta ya resolvió los pasos necesarios para algún reto. «Más fácil» y «Más difícil» ajustan la siguiente propuesta. «Terminar» permite volver al punto de entrada y «Retomar reto» recupera el último pendiente con su código, incluso desde otro navegador con la misma cuenta. Los intentos de entrenamiento se guardan aparte y dejan intactos el porcentaje y el borrador de ruta.
+- **[Un reto más](roadmap.md#banco-de-entrenamiento)** permite entrenar con 124 problemas exclusivos de Python y doce variantes. Aparece en Inicio y al cerrar una ruta si la cuenta ya resolvió los pasos necesarios para algún reto. «Más fácil» y «Más difícil» ajustan la siguiente propuesta. «Terminar» permite volver al punto de entrada y «Retomar reto» recupera el último pendiente con su código, incluso desde otro navegador con la misma cuenta.
+- **[Historial de entrenamiento](roadmap.md#98-modalidades-y-seguimiento)** en Progreso y en el taller. Permite guardar prácticas favoritas, consultar la última respuesta correcta y el borrador, retomar el trabajo o empezar de nuevo. «Por habilidad» agrupa las prácticas con respuestas comprobadas. El porcentaje y el borrador de ruta se conservan.
 - Módulos con teoría breve, ejemplos adaptados y retos de integración. Autoevaluación al
   terminar cada ruta, sin bloqueos.
 - Pistas progresivas, coste orientativo, errores comunes y soluciones explicadas a

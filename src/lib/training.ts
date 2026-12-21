@@ -38,6 +38,11 @@ export function eligibleChallenges<T extends Candidate>(bank: T[], catalog: { sl
 
 const context = (item: Candidate) => item.baseId ?? item.id;
 
+// Solo parejas editoriales del banco apto. Una variante puede pedir otra decisión.
+export function trainingVariant<T extends Candidate>(options: T[], item: T) {
+  return options.find(other => other.id !== item.id && context(other) === context(item));
+}
+
 function prefer<T>(items: T[], matches: (item: T) => boolean) {
   const preferred = items.filter(matches);
   return preferred.length ? preferred : items;
