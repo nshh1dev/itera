@@ -6,22 +6,69 @@
 de Git. Se versionan el código, el lockfile, las migraciones y el catálogo editorial;
 nunca sesiones, credenciales, correos de recuperación ni borradores personales.
 
-No edites manualmente ni subas `src/generated/`, `public/monaco/`, `.next/`, `.local/`
-ni archivos `.env` reales. Tras actualizar Monaco, repite la preparación para renovar
-sus recursos servidos.
+No edites manualmente ni subas `src/generated/`, `public/monaco/` ni `.next/`.
+Mantén los archivos `.env` reales y el contenido de `.local/` fuera de Git.
+Para escribir planes usa solo `.local/planes/`. Conserva los datos y la
+configuración del resto de `.local/` sin editarlos manualmente.
+Tras actualizar Monaco, repite la preparación para renovar sus recursos servidos.
 
 Las skills de agentes y los informes de herramientas de diseño no son necesarios para
 ejecutar Itera. Las decisiones útiles se conservan en [PRODUCT.md](PRODUCT.md),
 [DESIGN.md](DESIGN.md) y las guías del [índice](README.md). Los diarios antiguos siguen
 disponibles en el historial de Git.
 
+## Planes de trabajo
+
+Guarda un plan cuando lo pida el usuario o cuando haga falta retomar una tarea
+en varias sesiones. Para un cambio breve suele bastar la conversación.
+
+1. **Crear o retomar.** Busca el tema en `.local/planes/` desde la raíz de Itera.
+   Si falta la carpeta, créala. Usa un archivo Markdown por objetivo, por ejemplo
+   `.local/planes/mejorar-el-editor.md`. Conserva el nombre al cambiar de fase o
+   rama. Evita copias por fecha, agente o sesión.
+2. **Delimitar.** Describe el resultado esperado y cómo comprobarlo. Divide el
+   trabajo en pasos que puedan revisarse por separado. Anota los puntos de
+   revisión acordados. Un plan no autoriza [operaciones sensibles](code-review.md#operaciones-sensibles).
+3. **Avanzar.** Contrasta el plan con el código y las PR al retomar. Actualiza
+   el estado al terminar una fase, cambiar de dirección o hacer una pausa.
+   Deja un siguiente paso concreto. Si hay un bloqueo, indica qué falta para
+   resolverlo. En una entrega por fases, explica qué revisar antes de continuar.
+4. **Cerrar.** Comprueba los criterios de cierre y distingue una PR abierta de
+   una fusionada. Conserva las decisiones duraderas en las guías correspondientes,
+   la evidencia de la entrega en la PR y los pendientes de producto en la
+   [hoja de ruta](roadmap.md). Marca el plan como cerrado y revisa si queda
+   información única antes de pedir autorización para eliminarlo.
+
+Git y Docker excluyen `.local/`. Los planes sobreviven a los cambios de rama
+en esta carpeta, pero no viajan con el repositorio ni se recuperan desde Git.
+No guardes secretos, datos personales, casos ocultos ni registros completos.
+Evita enlazar archivos locales desde la documentación compartida.
+
+### Plantilla breve
+
+```md
+# Objetivo de la mejora
+
+Estado: en curso | en revisión | bloqueado | cerrado
+Actualizado: AAAA-MM-DD
+Resultado esperado:
+Criterio de cierre:
+
+## Pasos
+- [ ] Primer resultado revisable y cómo comprobarlo.
+
+## Para retomar
+Último avance y evidencia (rama o PR, pruebas y límites):
+Bloqueo o decisión pendiente:
+Siguiente paso:
+```
+
 ## Limpieza
 
 Para limpiar residuos, retira solo resultados, capturas, registros y cachés
-identificados. No borres `.local` en bloque: contiene la base nativa, respaldos, correo
-de recuperación, credenciales de desarrollo, configuración Docker y posibles copias de
-trabajo de Git. `.next` y `node_modules` son archivos generados, pero se conservan en
-esta limpieza para mantener la instalación preparada.
+identificados. No borres `.local` en bloque: contiene planes, la base nativa,
+respaldos, correo de recuperación, credenciales de desarrollo y configuración
+Docker. Revisa también si contiene copias de trabajo de Git.
 
 ## Respaldos
 

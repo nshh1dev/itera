@@ -3,7 +3,10 @@
 La [guía principal](../README.md) explica instalación, uso y comandos. Este índice
 agrupa los contratos y procedimientos vigentes.
 
-El [plan de Itera](roadmap.md) reúne el [orden de entrega](roadmap.md#orden-de-entrega),
+Para organizar una tarea por fases, consulta [Planes de trabajo](data-and-git.md#planes-de-trabajo).
+Incluye una plantilla y explica cómo retomar y cerrar un plan local.
+
+La [hoja de ruta de Itera](roadmap.md) reúne el [orden de entrega](roadmap.md#orden-de-entrega),
 las [cuatro rutas de lógica de programación](roadmap.md#4-mapa-de-aprendizaje),
 los [diez retos piloto de las rutas](roadmap.md#5-primer-lote-piloto-los-primeros-diez-retos)
 y el entrenamiento [«Un reto más»](roadmap.md#9-un-reto-más).
