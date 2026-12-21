@@ -11,23 +11,25 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Cómo trabajar
 
 - Trabajar siempre desde la carpeta principal `itera`, cambiando de rama según corresponda. No crear worktrees, clones ni carpetas adicionales del proyecto sin autorización explícita del usuario.
-- Resolver con el menor cambio necesario. Acordar antes renombrados, reestructuraciones, dependencias nuevas o arreglos independientes que no sean necesarios para la tarea.
 - Preservar el trabajo ajeno, incluidos archivos sin seguimiento. Investigar cambios desconocidos antes de sobrescribirlos o eliminarlos.
-- El usuario controla su servidor habitual. Para verificar cambios hay autorización permanente para ejecutar E2E y Piston real y levantar temporalmente Next, PostgreSQL y Docker de Itera. Comprobar antes el estado y los puertos; al terminar, cerrar solo lo iniciado para las pruebas, sin tocar servicios ajenos ni borrar volúmenes.
 - Itera es una aplicación local y en español. No añadir IA, nube, telemetría ni servicios externos sin una decisión explícita.
 - Ejecutar comandos desde la raíz. En PowerShell usar `npm.cmd` / `npx.cmd` si los envoltorios `.ps1` están bloqueados.
-- Definir qué demostrará que el cambio funciona antes de implementarlo. Revisar [operaciones sensibles](docs/code-review.md#operaciones-sensibles) antes de afectar datos, permisos o historial.
+- Antes de implementar, definir qué demostrará que el cambio funciona. Revisar [operaciones sensibles](docs/code-review.md#operaciones-sensibles) antes de afectar datos, permisos o historial. Publicar contenido exige petición explícita.
+- Para ejercicios, identificar la edición en [Recorrido de Python](docs/recorrido-python.md). Distinguir las rutas actuales, el banco de «Un reto más» y las fuentes históricas. Verificar qué está publicado si la consulta trata de una instalación concreta.
 
-## Verificación
+## Verificación según el encargo
 
-- Usar `npm run check` para la entrega, `npm run check:quick` durante el desarrollo y `npm run check:docs` para cambios solo documentales. Reutilizar resultados recientes si el código comprobado no cambió.
+- Consulta o auditoría: investigar y explicar los hallazgos. Limitar los cambios a los que se hayan solicitado.
+- Solo documentación: contrastar el contenido con el proyecto y ejecutar `npm run check:docs`.
+- Código, pruebas o configuración: usar `npm run check:quick` durante el desarrollo y `npm run check` para la entrega. Reutilizar resultados recientes si el código comprobado no cambió.
+- Antes de abrir la PR, ejecutar los recorridos E2E afectados y, si interviene la ejecución, las pruebas con Piston real. `npm test` no los incluye. Resolver regresiones y documentar bloqueos.
+- Las [pruebas E2E y con Piston real](docs/verification.md#suites-con-servicios) y el arranque temporal de Next, PostgreSQL y Docker de Itera están autorizados. No incluye restauraciones, activaciones ni sondas optativas de seguridad. Comprobar antes estado, destino y puertos. Respetar el servidor del usuario y cerrar solo lo iniciado para las pruebas, sin borrar volúmenes.
 - Informar de aprobaciones, fallos y omisiones. Distinguir fallos previos de regresiones, justificar cambios de pruebas y comparar antes y después en optimizaciones.
 - No ejecutar `typecheck` a la vez que el build regenera Prisma; no ejecutar `lint` mientras Playwright crea o elimina resultados.
-- `npm test` no ejecuta Piston real ni E2E. Antes de abrir la PR, ejecutar sin pedir permiso adicional los recorridos E2E pertinentes y, si interviene la ejecución, las pruebas con Piston real. Comprobar que no se omitieron y resolver las regresiones. Si hay un bloqueo, documentarlo. Ver [verificación](docs/verification.md#suites-con-servicios).
 
 ## Entrega
 
-- Toda implementación va en una rama corta `feat/...`, `fix/...` o `docs/...` y una PR en español. Comprobar los controles del último commit y dejar la PR lista para revisar. No hacer commit en `main` ni fusionar sin petición explícita.
+- Todo cambio versionado, incluida la documentación, va en una rama corta `feat/...`, `fix/...` o `docs/...` y una PR en español. Comprobar los controles del último commit y dejar la PR lista para revisar. No hacer commits en `main`. Fusionar solo por petición explícita.
 - Commits con prefijo Conventional en español. El cuerpo explica qué cambió, por qué, qué se verificó y qué límites quedan.
 - Antes del commit: revisar `git status`, diff, rama y remoto; ejecutar `git diff --cached --check`; añadir rutas explícitas; excluir secretos, `.env`, archivos generados, `.local`, capturas y resultados.
 - No forzar pushes ni reescribir historial publicado sin aprobación explícita.

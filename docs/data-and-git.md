@@ -2,7 +2,7 @@
 
 ## Qué se versiona
 
-`.env`, `.local`, los binarios de Monaco, las dependencias y los builds están excluidos
+`.env`, `.local`, `next-env.d.ts`, los binarios de Monaco, las dependencias y los builds están excluidos
 de Git. Se versionan el código, el lockfile, las migraciones y el catálogo editorial;
 nunca sesiones, credenciales, correos de recuperación ni borradores personales.
 
@@ -41,17 +41,16 @@ falta resetear la base. Detalles en [curriculum.md](curriculum.md).
 
 ## Flujo de Git
 
-`main` conserva el estado entregado. Los cambios nuevos se preparan en ramas cortas
-`feat/...`, `fix/...` o `docs/...` y se integran tras las comprobaciones. No se reescribe
-el historial publicado ni se hace force push. Los commits son pequeños, en español y
-con prefijos Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`); el cuerpo explica
-qué cambió y qué se verificó.
+`main` conserva el estado entregado. Todo cambio versionado, incluso una corrección
+documental de una línea, pasa por una rama corta (`feat/...`, `fix/...` o `docs/...`)
+y una PR en español. No se hacen commits directos en `main`. Los commits llevan
+prefijos Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`); el cuerpo explica
+qué cambió, por qué, qué se verificó y qué límites quedan.
 
-Regla práctica: si el cambio necesita más de un commit o toca código y documentación,
-se abre una rama. Las correcciones triviales acordadas pueden ir a `main` con un único
-commit. Antes de integrar, se ejecutan las comprobaciones indicadas en
-[verification.md](verification.md) según el alcance; un cambio solo documental revisa
-contenido, enlaces y diff.
+Antes de abrir la PR, ejecutar las [comprobaciones según el alcance](verification.md).
+Revisar los [controles del último commit](code-review.md#antes-de-fusionar).
+Fusionar requiere una petición explícita. No forzar pushes ni reescribir historial
+publicado sin aprobación explícita.
 
 El código se versiona en [github.com/nshh1dev/itera](https://github.com/nshh1dev/itera).
 La aplicación sigue ejecutándose localmente; el repositorio no despliega un sitio web ni
