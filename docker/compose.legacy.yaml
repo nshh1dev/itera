@@ -1,0 +1,10 @@
+# Solo con ITERA_E2E_LEGACY=1. Datos educativos sin cuentas ni código personal.
+services:
+  browser:
+    volumes:
+      - type: bind
+        source: ./.local/fixtures/python-224.json
+        target: /fixtures/python-224.json
+        read_only: true
+        bind:
+          create_host_path: false

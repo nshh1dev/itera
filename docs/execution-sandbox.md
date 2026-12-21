@@ -15,12 +15,11 @@ npm run runner:setup
 npm run doctor
 ```
 
-La primera preparación descarga la imagen de Piston y los runtimes gratuitos de Python,
-Node y TypeScript. Después, los ejercicios se ejecutan localmente. No se llama a la API
+La primera preparación descarga la imagen de Piston e instala Python 3.12.0.
+Después, los ejercicios se ejecutan localmente. No se llama a la API
 pública de Piston ni se necesita una clave de terceros.
 
-Si ya tenías Piston instalado antes de incorporar TypeScript, repite la preparación: se
-actualiza el presupuesto de compilación y se conserva el volumen de runtimes. El
+Las instalaciones anteriores pueden conservar Node y TypeScript en el volumen de runtimes. El
 programa del alumno sigue limitado a 3 segundos.
 
 En el modo Docker completo, la aplicación y Piston comparten la red interna de Compose:
@@ -56,13 +55,13 @@ Con Docker y Piston activos:
 
 ```sh
 npm run test:runner
-npm run test:e2e:real
+npm run docker:test:prepare
+npm run test:e2e:real -- projects.spec.ts --grep-invert "administración:"
 ```
 
-`test:runner` ejecuta las soluciones de referencia dentro de Piston. `test:e2e:real`
-recorre la aplicación completa con el ejecutor real. Las pruebas se omiten cuando el
-ejecutor no está disponible: eso no acredita su funcionamiento. Consulta el estado de
-cada entrega en [verification.md](verification.md).
+`test:runner` ejecuta las soluciones de referencia en el Piston habitual y puede
+omitirse si está apagado. `test:e2e:real` inicia el [Piston de pruebas](verification.md#navegador-en-docker)
+y falla si falta Python. Basta preparar su volumen una vez.
 
 Para detener solo el sandbox:
 

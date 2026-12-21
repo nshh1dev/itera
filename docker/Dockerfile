@@ -24,6 +24,20 @@ ENV NODE_ENV=development
 # No usar npm run dev: su predev intenta iniciar el PostgreSQL nativo.
 CMD ["node", "node_modules/next/dist/bin/next", "dev", "--hostname", "0.0.0.0"]
 
+# Instalar el navegador del lockfile solo bajo demanda. Los cambios de fuentes
+# no invalidan la descarga ni duplican node_modules en otra capa.
+FROM dependencies AS browser
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright NEXT_TELEMETRY_DISABLED=1
+RUN node node_modules/@playwright/test/cli.js install --with-deps chromium \
+    && rm -rf /var/lib/apt/lists/* && chown node:node /app
+USER node
+COPY --from=prepared --chown=node:node /app/public/monaco ./public/monaco
+COPY --from=prepared --chown=node:node /app/src/generated ./src/generated
+COPY --chown=node:node . .
+RUN mkdir -p .local/mail && ln -s /results/screenshots .local/screenshots \
+    && ln -s /results/performance .local/performance
+CMD ["node", "--import", "tsx", "tests/support/run-browser.ts"]
+
 FROM prepared AS runtime
 ENV NODE_ENV=production
 RUN DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build \

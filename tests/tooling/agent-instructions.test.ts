@@ -62,7 +62,7 @@ test("Playwright separa el doble HTTP del ejecutor real configurado en el entorn
   assert.ok(simulated.webServer && !Array.isArray(simulated.webServer));
   assert.ok(real.webServer && !Array.isArray(real.webServer));
   assert.equal(simulated.webServer.env?.PISTON_URL, "http://127.0.0.1:2001");
-  assert.equal(real.webServer.env?.PISTON_URL, undefined, "La suite real debe heredar PISTON_URL");
+  assert.equal(real.webServer.env?.PISTON_URL, "http://piston:2000");
   assert.equal(parseEnv(read(".env.example")).PISTON_URL, "http://127.0.0.1:2000");
 });
 

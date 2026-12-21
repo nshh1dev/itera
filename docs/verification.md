@@ -77,29 +77,58 @@ probar también el adaptador y los recorridos con Piston real. Comprobar el
 recuento de aprobados, fallos y omisiones: una suite omitida por falta de
 Piston no verifica el ejecutor.
 
-Comprobar el estado inicial, la base de destino y los puertos. Las dos suites
-de navegador inician su propio Next en el puerto 3000; no detener el servidor
-del usuario para liberarlo. Usar cuentas y datos de prueba. Al terminar, incluso
-si hay fallos, cerrar solo los servicios iniciados para verificar y retirar los
-puertos temporales sin borrar volúmenes. Esta autorización no incluye restaurar
-datos, activar catálogos ni ejecutar las sondas optativas de seguridad.
+Comprobar el estado inicial, la base de destino y los puertos. Al terminar,
+cerrar solo los servicios iniciados para verificar, sin borrar volúmenes. Esta
+autorización no incluye restaurar datos, activar catálogos ni ejecutar las
+sondas optativas de seguridad.
+
+### Navegador en Docker
+
+Desde la raíz, usa Node 24 y Docker con Compose 2.24.4 o posterior. En Windows
+con el motor en WSL mantén la distribución activa durante las pruebas. El
+[lanzador](../scripts/docker-test.mjs) construye bajo demanda `itera-local:browser`
+con la versión de Chromium de Playwright fijada en el lockfile. La primera
+construcción necesita acceso a las descargas. No hace falta abrir la aplicación,
+instalar un navegador en Windows ni preparar la base habitual.
+
+Cada ejecución crea un proyecto `itera-e2e-<id>` con su propia red, credenciales
+aleatorias y PostgreSQL en memoria. Next, Playwright y el buzón temporal comparten
+contenedor. Los puertos 3000 y 2001 son internos. Las [fichas de prueba](../tests/support/run-browser.ts)
+se generan en la base vacía tras aplicar las migraciones; no se copia una
+instalación ni se valida la publicación del catálogo. Los resultados se guardan en
+`test-results/<id>/` (`playwright`, `screenshots` y `performance`). Playwright
+escribe los archivos intermedios dentro del contenedor y copia al host los
+resultados finales, incluso al fallar una prueba. Una interrupción puede impedir
+esa copia. Las trazas pueden contener enlaces de recuperación: consérvalas en privado.
+
+Antes de la primera suite real, ejecuta `npm run docker:test:prepare` para
+preparar Python 3.12.0 en el volumen independiente `itera-e2e-python`. El
+ejecutor conserva los límites de Piston. Las suites simuladas excluyen ese
+servicio y solo admiten el doble en `127.0.0.1:2001`.
+
+El lanzador ejecuta `down` para su propio proyecto al terminar, también tras
+errores o una interrupción normal. Tras un cierre forzado comprueba
+`docker compose ls -a` y `docker ps -a` antes de intervenir. Identifica el proyecto y el
+archivo `.local/itera-e2e-<id>.env` de la ejecución interrumpida; evita compartir
+el archivo o la salida de `compose config`.
 
 | Comando | Preparación y alcance |
 | --- | --- |
-| `npm run test:acceptance` | Selección `@aceptacion` de la suite con doble HTTP. Comprueba Inicio entre dos cuentas, entrada desde la portada y recuperación de ruta y borrador tras registrarse, lectura sin JavaScript y continuidad en móvil. Requiere el recorrido de Python activado. |
-| `npm run test:performance` | Abre B01.1 de lógica por defecto. Mide la aparición del enunciado y del texto en Monaco, recursos JavaScript, movimiento y tamaño del editor. Guarda resultados en `.local/performance/`. |
-| `npm run test:e2e` | PostgreSQL, Chromium y puertos 3000/2001 libres. Doble HTTP de Piston; no ejecuta código ni verifica aislamiento. |
-| `npm run test:e2e:real` | PostgreSQL, puerto 3000 libre y Piston real en 2000. Se omite si el sandbox está apagado. |
+| `npm run test:acceptance` | Selección `@aceptacion` con doble HTTP: cambio de cuenta, registro, borrador, lectura sin JavaScript y continuidad móvil. |
+| `npm run test:performance` | B01.1 de lógica: enunciado, texto en Monaco, recursos JavaScript, movimiento y tamaño del editor. |
+| `npm run test:e2e` | Doble HTTP de Piston; no ejecuta código ni verifica aislamiento. |
+| `npm run test:e2e:real` | Piston de pruebas; falla si falta Python. |
 | `npm run test:runner` | Adaptador real; se omite si Piston está detenido. |
-| `npm run docker:test:e2e` | App Docker activa; expone PostgreSQL temporalmente. |
+| `npm run docker:test:e2e` | [Selección Docker](docker.md#recorridos-de-navegador), con Piston real y Next compilado. |
+| `npm run test:e2e:logic` | Entrenamiento, cierre de rutas y ensayo independiente de transición. |
+| `npm run test:e2e:baseline` | [Mediciones por edición](#línea-base-con-docker), con Next compilado. |
 | `npm run test:runner:security` | Sondas optativas con `ITERA_RUNNER_SECURITY=1`. |
 | `npm run test:backup:real` | Restauración optativa con `ITERA_BACKUP_RESTORE=1`. |
 
 ### Edición de lógica
 
-Con las migraciones al día y las 295 actividades publicadas, estos dos comandos
-comprueban el taller sin instalar otra edición. Ejecútalos por separado, con
-`ITERA_E2E_LEGACY` sin definir. El primero incluye
+Para comprobar el taller con las 295 actividades de lógica ejecuta estos dos
+comandos por separado, con `ITERA_E2E_LEGACY` sin definir. El primero incluye
 los cuatro casos de aceptación, borradores, zoom, presentación y rendimiento.
 El segundo requiere Piston real y selecciona los proyectos de práctica, no la
 publicación administrativa de un ejercicio de prueba.
@@ -109,22 +138,37 @@ npm run test:workspace
 npm run test:e2e:real -- projects.spec.ts --grep-invert "administración:"
 ```
 
-Si Prisma informa que falta `TrainingSession`, comprueba el destino y las
-migraciones de esa base antes de repetir. El catálogo por sí solo no garantiza
-que las tablas del entrenamiento estén creadas. No cambies la instalación para
-hacer pasar una prueba.
-
 Los [datos del taller](../tests/support/workspace.ts) usan A01.1 y B01.1.
 Los [proyectos](project-execution.md#alcance-y-límites) usan C12.5 y C12.6.
 Solo el inventario anterior ofrece la copia entre hitos (`@inventario`);
 en lógica se comprueba la recarga del borrador y la protección de archivos.
 Las suites generales aún contienen pruebas que requieren ediciones distintas.
 
-Para repetir `test:workspace` contra la compilación local, ejecuta antes
-`npm run build` y define `ITERA_E2E_PRODUCTION=1` solo para esa ejecución.
-Playwright inicia Next en el puerto 3000 y mantiene el doble HTTP de Piston.
+`ITERA_E2E_PRODUCTION=1` compila Next en el contenedor antes de probar;
+`0` selecciona desarrollo. La selección del ejecutor se mantiene en ambos casos.
 
-Para repetir archivos concretos con `test:e2e` o `test:e2e:real` en una instalación de 224 actividades,
+Para repetir los casos históricos necesitas las dependencias de desarrollo,
+el cliente Prisma generado y la revisión `495c95c` en el historial de Git:
+
+```powershell
+node --import tsx scripts/browser-legacy.mjs
+$env:ITERA_E2E_LEGACY = '1'
+try {
+  npm.cmd run test:performance
+} finally {
+  Remove-Item Env:ITERA_E2E_LEGACY
+}
+```
+
+El [script](../scripts/browser-legacy.mjs) lee las fuentes de esa revisión
+sin cambiar de rama. Guarda solo `slug`, `category` y `content` por ficha en
+`.local/fixtures/python-224.json` sin sobrescribir un archivo distinto.
+El contenedor recibe el archivo en modo de solo lectura y vuelve a comprobar
+que la huella coincide con una edición conocida.
+
+Para comprobar los [diez perfiles históricos](administration.md#verificación) se
+requiere además `ITERA_DEV_USERS=1` en la suite simulada.
+
 `ITERA_E2E_LEGACY=1` selecciona `logica-dos-parametros` en rendimiento,
 borradores, zoom y presentación (`redesign.spec.ts`), y el inventario en
 `real/projects.spec.ts`. No convierte `@aceptacion` ni los demás casos de
@@ -156,41 +200,41 @@ se verifica por separado.
 
 ### Ensayo de instalación y transición
 
-Para comprobar una instalación limpia usa una base **temporal** nueva `itera_l7_*` en `127.0.0.1:55434`. Con `DATABASE_URL` apuntando exclusivamente a ella, Piston real activo y autorización explícita para la activación, ejecuta desde la raíz:
+Este ensayo de instalación es independiente de Playwright. Usa una base
+**temporal** nueva `itera_l7_*` en `127.0.0.1:55434`. Con `DATABASE_URL` apuntando
+exclusivamente a ella, Piston real activo y autorización explícita para la
+activación, ejecuta desde la raíz:
 
 ```sh
 npm run db:migrate
 npm run db:seed
 node --import tsx --test tests/integration/logic-install.integration.ts
 npm run content:python -- --apply
-npm run test:acceptance
-npx playwright test -c tests/playwright.logic.config.ts --grep "Fase 10"
 node --conditions=react-server --import tsx --test tests/integration/training-runner.integration.ts
-npx playwright test -c tests/playwright.logic.config.ts --grep "E[12345] ·"
 ```
 
-La activación valida las 295 referencias y plantillas. El navegador comprueba la portada, una cuenta nueva, el repaso y el cierre de las rutas.
+La activación valida las 295 referencias y plantillas. Por separado, sobre
+datos efímeros de navegador, `npm run test:e2e:logic -- --grep "Fase 10"`
+comprueba la portada, una cuenta nueva, el repaso y el cierre de las rutas.
 
 Para el [ensayo de transición con archivo](../tests/logic-edition.spec.ts),
-usa otra base temporal `itera_l7_*` con exactamente las 224 actividades anteriores
-publicadas y **sin cuentas**. Selecciona `--grep "L7"` en la configuración
-`tests/playwright.logic.config.ts`. El ensayo activa la edición nueva y requiere
-autorización. Sin esa base, usa la [prueba de transición en memoria](../tests/learning/python-install.test.ts).
-No reutilices estas bases para datos personales.
+se requieren las 224 fichas históricas y autorización explícita para activar
+la nueva edición en la base temporal sin cuentas. Solo entonces define
+`ITERA_E2E_LEGACY=1` e `ITERA_E2E_TRANSITION=1` para `npm run test:e2e:logic -- --grep "L7"`.
+Quita ambas variables al terminar. En la edición actual se omite L7.
+Sin esos requisitos usa la [prueba en memoria](../tests/learning/python-install.test.ts).
 
 ### Entrenamiento con Piston y navegador
 
-Los dos últimos comandos del [ensayo de instalación](#ensayo-de-instalación-y-transición)
-se pueden ejecutar por separado:
+Para los recorridos de navegador usa `npm run test:e2e:logic -- --grep "E[12345] ·"`.
+La prueba del banco con Piston se puede ejecutar por separado:
 
 - [Banco de entrenamiento](../tests/integration/training-runner.integration.ts):
   Piston ejecuta las dos soluciones, la plantilla y un error previsto por ficha,
   incluidas las variantes. Esta prueba funciona sin PostgreSQL.
 - **Navegador (E1–E5):** comprueba selección, reanudación, aislamiento por cuenta
-  y conservación de la práctica de ruta. Para probar estos recorridos sin instalar
-  el catálogo basta un índice ficticio en la base temporal con las 295 identidades
-  de lógica, versiones y variantes vacías de Python y sus cuatro `LearningPath`
-  con los elementos en orden. Esto no comprueba la instalación ni el contenido de ruta.
+  y conservación de la práctica de ruta. El lanzador genera las 295 fichas de
+  lógica y sus cuatro rutas en la base temporal.
 
 En E1 se comprueba que la ruta conserva su borrador y avance. En E2 se entrega la solución del reto base a una variante que pide otro resultado y después se corrige. Se ensayan «Más difícil» con T36-actual y T84-total y «Otro reto» con T69-visitas, T86-cierre y T113-todos. La [auditoría local](../tests/learning/python-pilot-audit.test.ts) contrasta las doce parejas y el resto de fichas con entrada de E2.3 mediante cálculos independientes en dominios pequeños.
 
@@ -209,7 +253,8 @@ En E5, `node --import tsx --test --test-name-pattern="E5" tests/learning/trainin
 ### Selección y medición
 
 Con `-- --list` se pueden enumerar los casos de aceptación o rendimiento sin
-arrancar el servidor ni ejecutar las pruebas. Para repetir la medición con
+arrancar el servidor ni ejecutar las pruebas. Esta enumeración usa las
+dependencias de desarrollo locales. Para repetir la medición con
 servicios autorizados, usar `npm run test:performance -- --repeat-each=20`.
 Cambiar `ITERA_PERF_LABEL` entre series para conservarlas. Los archivos
 `motion-logica-…` y `motion-legacy-…` incluyen el identificador del ejercicio.
@@ -220,7 +265,7 @@ de Docker y las consultas siguen el [protocolo de rendimiento](optimization.md#m
 ### Línea base con Docker
 
 La [configuración](../tests/playwright.baseline.config.ts) reúne pruebas de
-ediciones distintas. Selecciona solo las compatibles con los datos publicados:
+ediciones distintas. Selecciona solo las compatibles con las fichas de prueba:
 
 - **Lógica (295 actividades):** los cuatro casos `@aceptacion`, el arrastre y el movimiento.
 - **Python histórico (224 actividades):** la [serie `@linea-base`](../tests/baseline.spec.ts)
@@ -228,14 +273,10 @@ ediciones distintas. Selecciona solo las compatibles con los datos publicados:
   selección histórica, el movimiento usa este último. No cambies la edición
   de una instalación para medir.
 
-Con las imágenes de Docker actualizadas, Playwright instalado y los puertos
-3000, 2000 y 55434 libres, ejecutar desde la raíz en PowerShell.
-Usar una etiqueta distinta en cada serie. Si el
-motor corre dentro de WSL, mantener una terminal de esa distribución abierta
-durante las pruebas para evitar que se suspenda.
+Con [Python de pruebas preparado](#navegador-en-docker), usa una etiqueta
+distinta en cada serie, desde la raíz en PowerShell:
 
 ```powershell
-$modo = @() # Para desarrollo: $modo = @("--dev")
 $filtro = if ($env:ITERA_E2E_LEGACY -eq '1') {
   '@linea-base|el movimiento no multiplica'
 } else {
@@ -243,19 +284,15 @@ $filtro = if ($env:ITERA_E2E_LEGACY -eq '1') {
 }
 $env:ITERA_PERF_LABEL = "compilado-01"
 try {
-  node scripts/docker.mjs @modo -f docker/compose.verify.yaml up -d --wait --no-build
-  if ($LASTEXITCODE -ne 0) { throw "Falló el arranque" }
-  npx.cmd playwright test -c tests/playwright.baseline.config.ts --grep $filtro
+  npm.cmd run test:e2e:baseline -- --grep $filtro
   if ($LASTEXITCODE -ne 0) { throw "Falló la verificación" }
 } finally {
-  node scripts/docker.mjs @modo -f docker/compose.verify.yaml down
   Remove-Item Env:ITERA_PERF_LABEL
 }
 ```
 
-Esta configuración usa la aplicación Docker y publica PostgreSQL solo en
-loopback. Para repetir solo la serie histórica con cuenta temporal y como
-invitado, asigna `@linea-base` a `$filtro`. Sus JSON de `.local/performance/` contienen tiempos y
+Para repetir solo la serie histórica con cuenta temporal y como
+invitado, asigna `@linea-base` a `$filtro`. Sus JSON de `test-results/<id>/performance/` contienen tiempos y
 tamaños de recursos por escenario, sin cookies ni código. Para Rutas, Ejercicios
 y Progreso, `responseMs` mide desde el clic hasta el fin de la respuesta `_rsc`
 del destino si hay exactamente una dentro del intervalo. Restarlo de `ms` en
@@ -279,5 +316,5 @@ ejecutarlo con `tsx --conditions=react-server` y mantenerlo fuera de
 `tsx --conditions=react-server --test tests/integration/runner-timing.integration.ts`, sin
 otras suites del sandbox en paralelo.
 
-Las suites pueden regenerar `test-results/`, `.local/screenshots/` e informes. No
+Las suites de navegador escriben en `test-results/<id>/`. No
 borrar `.local` completa: contiene la base nativa, respaldos, correo y secretos.

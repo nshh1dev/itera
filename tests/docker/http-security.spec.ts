@@ -1,10 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { spawnSync } from "node:child_process";
+import { readdirSync, readFileSync, unlinkSync } from "node:fs";
 import { setTimeout as backoff } from "node:timers/promises";
 import { test, expect, type Page } from "@playwright/test";
 import { PrismaClient } from "../../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { composeArgs, dockerCommand } from "../../scripts/docker-command.mjs";
 import { postAuth } from "../e2e/auth-request";
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
@@ -27,26 +26,18 @@ async function submitAuth(page: Page, path: string, button: string) {
 }
 
 // Solo lee o elimina correo dirigido a nuestra cuenta aleatoria. El enlace no se
-// imprime explícitamente; las trazas de fallo deben mantenerse privadas. Los
-// demás archivos del volumen se conservan.
+// imprime explícitamente; las trazas de fallo deben mantenerse privadas.
 function recoveryMail(email: string, remove = false): string {
-  const script = `const fs = require("node:fs");
-const email = process.argv[1], remove = process.argv[2] === "remove";
-let link = "";
-for (const name of fs.readdirSync(".local/mail").sort()) {
-  if (!name.endsWith(".txt")) continue;
-  const file = ".local/mail/" + name;
-  const text = fs.readFileSync(file, "utf8");
-  if (!text.startsWith("Para: " + email + "\\n")) continue;
-  link = text.split("\\n").map(line => line.trim()).find(line => line.startsWith("http://") || line.startsWith("https://")) || "";
-  if (remove) fs.unlinkSync(file);
-}
-if (!remove) process.stdout.write(link);`;
-  const [command, args] = dockerCommand(composeArgs(["exec", "-T", "app", "node", "-e", script, email, remove ? "remove" : "read"]));
-  if (typeof command !== "string" || !Array.isArray(args)) throw new Error("Comando Docker inválido.");
-  const result = spawnSync(command, args, { timeout: 15000, maxBuffer: 1024 * 1024 });
-  if (result.status !== 0) throw new Error("No se pudo consultar o limpiar el correo temporal de la prueba.");
-  return result.stdout.toString("utf8");
+  let link = "";
+  for (const name of readdirSync(".local/mail").sort()) {
+    if (!name.endsWith(".txt")) continue;
+    const file = `.local/mail/${name}`;
+    const text = readFileSync(file, "utf8");
+    if (!text.startsWith(`Para: ${email}\n`)) continue;
+    link = text.match(/https?:\/\/\S+/)?.[0] ?? "";
+    if (remove) unlinkSync(file);
+  }
+  return link;
 }
 
 test.afterEach(async () => {

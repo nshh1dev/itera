@@ -76,9 +76,6 @@ for (const [theme, width] of [["light", 1440], ["dark", 390]] as const) {
 }
 
 test("diagnóstico real aislado: casos ocultos, propiedad, idempotencia y repetición", async ({ page, browser }) => {
-  let executor = false;
-  try { executor = (await fetch(`${process.env.PISTON_URL || "http://127.0.0.1:2000"}/api/v2/runtimes`, { signal: AbortSignal.timeout(2500) })).ok; } catch { /* La suite real no sustituye Piston por un doble. */ }
-  test.skip(!executor, "Piston no está disponible.");
   const userId = await account(page);
   await db.learningProfile.create({ data: { userId, language: "python", declaredLevel: "BEGINNER" } });
   await db.userPreference.create({ data: { userId, language: "python", level: "BEGINNER" } });

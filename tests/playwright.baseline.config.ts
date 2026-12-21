@@ -1,7 +1,7 @@
 import { defineConfig } from "@playwright/test";
-import docker from "./playwright.docker.config";
+import { browserConfig } from "./support/playwright";
 
-// Contra la app de Compose ya iniciada, sin arrancar otro Next ni un doble HTTP.
+const docker = browserConfig("baseline");
 export default defineConfig({
   ...docker,
   testMatch: [

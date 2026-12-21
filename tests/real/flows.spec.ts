@@ -14,14 +14,10 @@ const email=`itera-real-${Date.now()}@example.test`;
 const password="Itera-real-local-12345";
 const goodSlug=`prueba-real-ok-${Date.now()}`;
 const badSlug=`prueba-real-rota-${Date.now()}`;
-const piston=process.env.PISTON_URL||"http://127.0.0.1:2000";
-let executor=false;
 let authCookies: Awaited<ReturnType<BrowserContext["cookies"]>>=[];
 test.describe.configure({mode:"serial"});
 
 test.beforeAll(async()=>{
-  try{ executor=(await fetch(`${piston}/api/v2/runtimes`,{signal:AbortSignal.timeout(4000)})).ok; }catch{ executor=false; }
-  if(!executor) console.log(`Piston no responde en ${piston}; los recorridos reales se omiten.`);
   await mkdir(".local/screenshots",{recursive:true});
 });
 test.afterAll(async()=>{
@@ -30,7 +26,6 @@ test.afterAll(async()=>{
   await db.user.deleteMany({where:{email}});
   await db.$disconnect();
 });
-test.beforeEach(()=>{ test.skip(!executor,`requiere Piston en ${piston}`); });
 
 async function solve(page:import("@playwright/test").Page, slug:string, language:Language, code:string){
   await page.goto(`/ejercicios/${slug}?lenguaje=${language}`);

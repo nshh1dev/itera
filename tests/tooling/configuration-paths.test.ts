@@ -5,25 +5,27 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import simulated from "../playwright.config";
 import real from "../playwright.real.config";
+import docker from "../playwright.docker.config";
+import baseline from "../playwright.baseline.config";
+import logic from "../playwright.logic.config";
 import { composeArgs } from "../../scripts/docker-command.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const configDirectory = fileURLToPath(new URL("../", import.meta.url));
 
-test("Playwright conserva suites, servidor en la raíz y resultados al mover las configuraciones", () => {
-  for (const [config, suite] of [[simulated, "e2e"], [real, "real"]] as const) {
+test("Playwright inicia Next dentro del contenedor y guarda los resultados en el montaje privado", () => {
+  for (const [config, suite] of [[simulated, "e2e"], [real, "real"], [docker, "."], [baseline, "."], [logic, "."]] as const) {
     assert.equal(resolve(configDirectory, config.testDir!), resolve(root, "tests", suite));
     assert.equal(resolve(configDirectory, config.outputDir!), resolve(root, "test-results"));
     assert.ok(config.webServer && !Array.isArray(config.webServer));
     assert.equal(config.webServer.cwd, root);
     assert.equal(config.webServer.reuseExistingServer, false);
+    assert.match(config.webServer.command, /--import .*verify-browser\.mjs .*next (dev|start) --hostname 127\.0\.0\.1$/);
+    assert.equal(config.webServer.env?.PISTON_URL, config === simulated ? "http://127.0.0.1:2001" : "http://piston:2000");
   }
-  const docker = readFileSync(new URL("../playwright.docker.config.ts", import.meta.url), "utf8");
-  assert.match(docker, /testDir: "\."/);
-  assert.match(docker, /webServer: undefined/);
   const { scripts } = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
-  assert.equal(scripts["test:e2e"], "playwright test -c tests/playwright.config.ts");
-  assert.equal(scripts["test:e2e:real"], "playwright test -c tests/playwright.real.config.ts");
+  assert.equal(scripts["test:e2e"], "node scripts/docker-test.mjs simulated");
+  assert.equal(scripts["test:e2e:real"], "node scripts/docker-test.mjs real");
 });
 
 test("Compose conserva contexto, Dockerfile y rutas de seguimiento relativos a la raíz", () => {

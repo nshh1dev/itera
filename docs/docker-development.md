@@ -111,7 +111,7 @@ docker-iniciar
 
 ## Comprobaciones
 
-Con `docker-iniciar --dev` activo y las dependencias y Chromium de pruebas instalados en Windows, comprueba la recarga automática:
+Con `docker-iniciar --dev` activo, comprueba la recarga automática:
 
 ```powershell
 node tests/integration/docker-development.integration.mjs
@@ -119,8 +119,10 @@ node tests/integration/docker-development.integration.mjs
 
 La prueba crea una página temporal única, comprueba altas, cambios y restauración
 en un navegador abierto sin `page.reload`, y retira la página al terminar.
-Para comprobar también cuentas, bienvenida y proyectos, usa la [selección de
-recorridos Docker para lógica](docker.md#recorridos-de-navegador).
+El navegador se construye bajo demanda y comparte la red de la app de desarrollo
+y solo la carpeta de la página temporal con el host. Los
+[recorridos Docker para lógica](docker.md#recorridos-de-navegador) se ejecutan
+por separado en un contenedor con su propio navegador.
 
 ### Verificación local y límites
 

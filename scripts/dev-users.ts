@@ -5,8 +5,8 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { hashPassword } from "better-auth/crypto";
 import { z } from "zod";
 import { PrismaClient, type Prisma } from "../src/generated/prisma/client";
-import { learningPaths } from "../src/lib/learning-paths";
-import { devProfiles, profileSlugs, assertDevelopmentDatabase, DevSeedError } from "./dev-users-data";
+import { learningPaths as commonPaths } from "../src/lib/learning-paths";
+import { devProfiles, historicalProfilePaths, profileSlugs, assertDevelopmentDatabase, DevSeedError } from "./dev-users-data";
 
 const manifestPath = ".local/dev-users.json";
 const manifestSchema = z.strictObject({
@@ -16,6 +16,7 @@ const manifestSchema = z.strictObject({
 
 async function main() {
   const identity = assertDevelopmentDatabase(process.env);
+  const learningPaths = process.env.ITERA_TEST_ID ? historicalProfilePaths() : commonPaths;
   if (!process.argv.includes("--apply")) throw new DevSeedError("Uso: npm run db:seed:users -- --apply. Requiere ITERA_DEV_USERS=1; no modifica el catálogo.");
   const database = createHash("sha256").update(identity).digest("hex");
   await mkdir(".local", { recursive: true });
@@ -60,7 +61,7 @@ async function main() {
         const latest = anchor - (profile.inactive ? 90 : profile.disabled ? 10 : 0) * 86400_000 - 1800_000;
         await tx.user.create({ data: { id: account.id, email: account.email, name: profile.name, role: profile.admin ? "ADMIN" : "USER", disabledAt: profile.disabled ? new Date(anchor - 86400_000) : null, createdAt: new Date(anchor - 120 * 86400_000), preference: { create: { language: profile.languages[0], level: profile.level } }, accounts: { create: { id: `${account.id}:credential`, providerId: "credential", accountId: account.id, password: hashes.get(account.key) } } } });
         for (const language of profile.languages) {
-          const solved = profileSlugs(profile, language);
+          const solved = profileSlugs(profile, language, learningPaths);
           const pending = profile.key === "nuevo" ? [] : learningPaths.flatMap(path => path.slugs ?? []).filter(slug => !solved.includes(slug)).slice(0, 2);
           const selected = [...solved, ...pending];
           for (const [index, slug] of selected.entries()) {

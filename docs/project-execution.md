@@ -129,7 +129,7 @@ una instalación, consulta la [transición de edición](recorrido-python.md#inst
   campos privados al guardar/publicar desde administración. Crea cuentas y
   contenido temporales y los elimina al finalizar cada prueba. En Docker se
   ejecuta con `npm run docker:test:e2e -- tests/real/projects.spec.ts` sobre la
-  aplicación ya iniciada; no usar la base nativa como sustitución implícita.
+  [base temporal del navegador](verification.md#navegador-en-docker).
 - La base nativa y la base Docker son independientes. Aplicar cambios a Docker
   no actualiza la base nativa; no ejecutar reset ni duplicar la activación sin
   elegir explícitamente el modo que se pretende usar.

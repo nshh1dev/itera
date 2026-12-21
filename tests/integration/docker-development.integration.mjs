@@ -1,24 +1,53 @@
-// Requiere docker-iniciar --dev activo. No forma parte de npm test ni inicia servidores.
-import { chromium, expect } from "@playwright/test";
+// Requiere docker-iniciar --dev activo. Solo se comparte la carpeta de la página temporal.
 import { mkdir, writeFile, unlink, rmdir } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
+import { setTimeout as delay } from "node:timers/promises";
 import { composeArgs, dockerCommand } from "../../scripts/docker-command.mjs";
 
-const [executable, args] = dockerCommand(composeArgs(["exec", "-T", "app", "node", "-p", "process.env.NODE_ENV"], true));
-await expect.poll(() => {
-  const mode = spawnSync(executable, args, { encoding: "utf8", timeout: 10000 });
-  return mode.status === 0 ? mode.stdout.trim() : "no disponible";
-}, { timeout: 120000, message: "Primero inicia docker-iniciar --dev; la app debe entrar en desarrollo." }).toBe("development");
-const slug = `docker-dev-check-${Date.now()}`;
-const directory = `src/app/${slug}`;
-const file = `${directory}/page.tsx`;
+function docker(args, capture = false) {
+  const [command, parameters] = dockerCommand(args);
+  const result = spawnSync(command, parameters, { encoding: "utf8", stdio: capture ? "pipe" : "inherit" });
+  if (result.status !== 0) throw new Error(result.stderr || result.error?.message || "Falló la comprobación en Docker.");
+  return result.stdout?.trim();
+}
+
+async function developmentApp() {
+  const deadline = Date.now() + 120000;
+  do {
+    const id = docker(composeArgs(["ps", "-q", "app"], true), true);
+    if (id && docker(["inspect", "--format", '{{index .Config.Labels "itera.mode"}} {{.State.Health.Status}}', id], true) === "development healthy") {
+      return id;
+    }
+    await delay(1500);
+  } while (Date.now() < deadline);
+  throw new Error("Primero inicia docker-iniciar --dev.");
+}
+
+if (process.argv[2] !== "--browser") {
+  const id = await developmentApp();
+  docker(["build", "-f", "docker/Dockerfile", "--target", "browser", "-t", "itera-local:browser", "."]);
+  const slug = `docker-dev-check-${Date.now()}`;
+  const directory = `src/app/${slug}`;
+  await mkdir(directory);
+  try {
+    docker(["run", "--rm", "--init", "--network", `container:${id}`, "--mount", `type=bind,source=./${directory},target=/probe`,
+      "itera-local:browser", "node", "tests/integration/docker-development.integration.mjs", "--browser", slug]);
+  } finally {
+    await unlink(`${directory}/page.tsx`).catch(error => { if (error.code !== "ENOENT") throw error; });
+    await rmdir(directory);
+  }
+  process.exit(0);
+}
+
+const { chromium, expect } = await import("@playwright/test");
+const slug = process.argv[3];
+const file = "/probe/page.tsx";
 const source = text => `export default function Probe() { return <h1>${text}</h1>; }\n`;
 async function status(url) {
   try { return (await fetch(url, { signal: AbortSignal.timeout(10000) })).status; }
   catch { return 0; }
 }
 let browser;
-await mkdir(directory);
 try {
   await writeFile(file, source("Primera versión de desarrollo"));
   const url = `http://127.0.0.1:3000/${slug}`;
@@ -36,7 +65,6 @@ try {
 } finally {
   await browser?.close();
   await unlink(file);
-  await rmdir(directory);
 }
 await expect.poll(() => status(`http://127.0.0.1:3000/${slug}`), { timeout: 60000 }).toBe(404);
 console.log("Borrado del archivo sincronizado: ruta temporal retirada.");

@@ -46,7 +46,8 @@ npm.cmd run db:seed:users -- --apply
 Remove-Item Env:ITERA_DEV_USERS
 ```
 
-El comando exige activación explícita, rechaza `NODE_ENV=production` y solo admite
+El comando exige activación explícita y rechaza `NODE_ENV=production`. Fuera del
+[entorno temporal de navegador](#verificación) solo admite
 PostgreSQL en `localhost`, `127.0.0.1` o `::1`. Es una protección contra accidentes,
 no una forma de reconocer si una base local contiene información importante.
 Solo admite `sslmode` como parámetro adicional de conexión; rechaza parámetros que
@@ -119,7 +120,20 @@ Requiere permisos locales de creación de esquemas; no altera cuentas de la apli
 cuentas/historial antes y después, además de intentos/progreso y confidencialidad.
 No ejecutarlo mientras se practica o cambia contenido: la huella debe permanecer estable.
 
-E2E inicia su servidor (puertos 3000 y 2001 libres), crea y limpia cuentas temporales.
-La prueba de acceso a los diez perfiles usa el archivo local; se omite si no existe.
-Verifica los perfiles iniciales: si los has modificado, sus expectativas pueden no
-corresponder. Usa un doble HTTP de Piston y no acredita ejecución ni aislamiento real.
+E2E inicia su servidor y crea cuentas en la [base temporal de Docker](verification.md#navegador-en-docker).
+El contenedor usa el doble HTTP de Piston y no monta credenciales del equipo.
+El caso de diez perfiles se omite por defecto. Para comprobarlo, prepara las
+[224 fichas históricas](verification.md#edición-de-lógica) y ejecuta en PowerShell
+la prueba con cuentas ficticias nuevas. El lanzador solo habilita esta opción
+en la suite simulada con la edición histórica. El archivo de contraseñas se
+crea dentro del contenedor y desaparece al retirarlo.
+
+```powershell
+$env:ITERA_E2E_LEGACY = "1"
+$env:ITERA_DEV_USERS = "1"
+try {
+  npm.cmd run test:e2e -- admin.spec.ts --grep "perfiles locales"
+} finally {
+  Remove-Item Env:ITERA_DEV_USERS, Env:ITERA_E2E_LEGACY
+}
+```

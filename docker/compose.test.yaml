@@ -1,0 +1,48 @@
+# Solo sobre compose.yaml. Nunca incluir compose.app.yaml ni sus volúmenes.
+services:
+  piston:
+    profiles: [real]
+    restart: "no"
+    ports: !reset []
+
+  test-db:
+    image: postgres:18.3-bookworm@sha256:80630f83606d8db77d30b3851b16a9f78be2d0d4dda6f7b82a1fdca5ebe3acba
+    environment:
+      POSTGRES_USER: itera_test
+      POSTGRES_DB: itera_e2e_${ITERA_TEST_ID:?}
+      POSTGRES_PASSWORD: ${ITERA_TEST_PASSWORD:?}
+    tmpfs:
+      - /var/lib/postgresql:size=768m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U itera_test -d $$POSTGRES_DB"]
+      interval: 1s
+      timeout: 5s
+      retries: 45
+
+  browser:
+    image: itera-local:browser
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: browser
+    init: true
+    shm_size: 1gb
+    depends_on:
+      test-db:
+        condition: service_healthy
+    environment:
+      ITERA_CONTAINER: "1"
+      ITERA_TEST_ID: ${ITERA_TEST_ID:?}
+      ITERA_TEST_SUITE: ${ITERA_TEST_SUITE:?}
+      ITERA_TEST_ARGS: ${ITERA_TEST_ARGS:?}
+      DATABASE_URL: postgresql://itera_test:${ITERA_TEST_PASSWORD:?}@test-db:5432/itera_e2e_${ITERA_TEST_ID:?}
+      BETTER_AUTH_SECRET: ${ITERA_TEST_SECRET:?}
+      BETTER_AUTH_URL: http://127.0.0.1:3000
+      PISTON_URL: ${ITERA_TEST_PISTON:?}
+    volumes:
+      - ./test-results/${ITERA_TEST_ID:?}:/results
+
+volumes:
+  piston-packages:
+    external: true
+    name: itera-e2e-python
