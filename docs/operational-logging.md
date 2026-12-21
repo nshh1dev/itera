@@ -16,8 +16,7 @@ node scripts/docker.mjs logs --tail 100 app
 - `submissionId`: opcional en evaluación, solo si tiene formato UUID/CUID. Permite
   localizar el intento en mantenimiento autorizado; no incorpora su contenido.
 
-Fases de borrador/edición: `draft.save`, `editorial.save`, `editorial.publish` y
-`editorial.prepare`. Solo se registran excepciones operativas atrapadas; conflictos,
+Fases de borrador/edición: `draft.save`, `editorial.save` y `editorial.publish`. Solo se registran excepciones operativas atrapadas; conflictos,
 validaciones y resultados incorrectos del alumno no son fallos de infraestructura.
 
 Fases de evaluación: `execution.load`, `execution.state`, `execution.runtime`,

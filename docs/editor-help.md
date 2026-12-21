@@ -37,10 +37,7 @@ Los ejemplos de programas muestran texto real con sus saltos de línea y omiten 
 
 `src/lib/lesson-language.ts` contiene explicaciones explícitas por lenguaje para los bloques con diferencias sintácticas. Los bloques neutrales conservan su teoría común; no se filtran frases en el navegador. Los enunciados, pistas y explicaciones persistidos requieren nuevas versiones mediante el flujo editorial: cambiar estas fuentes no actualiza lo ya publicado.
 
-Las fuentes de fundamentos y proyectos generan explicaciones específicas por lenguaje. `content/legacy/shared/learning-revisions.ts` aplica las correcciones editoriales y conserva sus variantes. Cuando una corrección sustituye un texto común, actualiza también el texto de las variantes para evitar que la importación recupere la explicación anterior.
-
-`tests/practice/practice-clarity.test.ts` revisa las 176 actividades y los 36 bloques del
-[currículo compartido histórico](curriculum.md). La práctica actual ofrece
+La práctica actual ofrece
 [295 actividades de Python en 49 módulos](recorrido-python.md). Las pruebas
 automáticas cubren aspectos concretos del contenido. La claridad pedagógica
 requiere también la [validación con principiantes](beginner-validation.md).

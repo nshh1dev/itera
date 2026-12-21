@@ -9,23 +9,9 @@ El catálogo pasa de 977 a 1.099 casos: conserva los 433 ejemplos públicos y
 añade 122 casos ocultos. Para la edición de lógica de 295 actividades, consulta
 el [recorrido actual](recorrido-python.md) y la [auditoría vigente](educational-validation.md#revisión-del-catálogo).
 
-## Cómo repetir la revisión
+## Alcance de los resultados
 
-Desde la raíz, sin base de datos ni servicios. En una instalación nueva,
-después de `npm ci`, ejecuta `npx prisma generate` para generar el cliente que
-importa el catálogo. Si ya lo generaste con el build, pasa directamente a la
-auditoría.
-
-```sh
-npm run content:audit -- --legacy
-node --import tsx --test tests/legacy/python-*audit.test.ts tests/execution/concept-validation.test.ts
-```
-
-El primer comando valida el catálogo compuesto y señala dónde revisar ayudas y
-modalidad. Cuenta las listas de errores idénticas dentro de cada nivel después de
-quitar duplicados con las pistas, como en el taller. Un aviso no implica por sí
-solo que deba cambiar la modalidad. El segundo contrasta referencias, plantillas
-y errores escritos para las pruebas. Solo se usa código fijo del repositorio.
+Este informe es histórico. Las fuentes y pruebas utilizadas para elaborarlo se encuentran en el historial de Git (revisión `495c95c`). La auditoría local actual solo evalúa las rutas de lógica.
 
 | Nivel | Ejercicios | Ejemplos | Ocultos | Sin errores comunes | Con lista repetida |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -114,7 +100,7 @@ solución. Permite comprobar si el alumno puede aplicar la idea fuera del ejempl
 Los pasos siguen la numeración del catálogo. La marca **+** identifica los 23
 ejercicios con un caso oculto nuevo en esta fase. Para cada uno, una respuesta
 incorrecta fija pasa todos los casos de la entrega anterior y falla en el nuevo.
-Las [pruebas del nivel](../tests/legacy/python-beginner-audit.test.ts) también ejecutan
+Las pruebas del nivel también ejecutan
 las referencias, las plantillas y un error representativo por ejercicio.
 
 ### Decisiones y bucles
@@ -215,9 +201,9 @@ las referencias, las plantillas y un error representativo por ejercicio.
 
 **+** indica un nuevo caso oculto. Se probaron 43 respuestas incorrectas de
 funciones y ocho de proyectos que pasaban todos los casos anteriores. Las suites
-de [colecciones](../tests/legacy/python-intermediate-collections-audit.test.ts),
-[proyectos y registros](../tests/legacy/python-intermediate-records-audit.test.ts) y
-[algoritmos](../tests/legacy/python-intermediate-algorithms-audit.test.ts) contrastan
+de colecciones,
+proyectos y registros y
+algoritmos contrastan
 referencias, plantillas y errores. Para proyectos se ejecutan archivos fijos
 en directorios temporales, con el conductor y el juez locales. Cuando procede,
 se comprueban también los archivos y la recuperación desde otro proceso.
@@ -324,9 +310,9 @@ se comprueban también los archivos y la recuperación desde otro proceso.
 **+** señala un caso oculto añadido en esta fase. En los pasos 207 y 208 se
 refuerzan las pistas con trazas: obtener el término correcto no muestra si se
 reutilizaron resultados ni cómo se eligieron las condiciones iniciales.
-Las pruebas de [estructuras](../tests/legacy/python-advanced-structures-audit.test.ts),
-[combinatoria y programación dinámica](../tests/legacy/python-advanced-dynamic-audit.test.ts)
-y [grafos y optimización](../tests/legacy/python-advanced-graphs-audit.test.ts)
+Las pruebas de estructuras,
+combinatoria y programación dinámica
+y grafos y optimización
 ejecutan las 36 referencias y plantillas. Incluyen comprobaciones locales de
 límites que no forman parte de la evaluación de una entrega.
 
@@ -383,7 +369,7 @@ límites que no forman parte de la evaluación de una entrega.
 
 ## Casos de contraste y seguimiento
 
-Las [regresiones de lógica](../tests/legacy/python-logic-audit.test.ts) reproducen 34
+Las regresiones de lógica reproducen 34
 errores de Avanzado, 43 de funciones de Intermedio, 23 de Principiante y doce
 de la primera fase. Con los ocho proyectos de Intermedio son 120 respuestas
 incorrectas que superaban todos los casos previos a su respectiva revisión.

@@ -1,5 +1,4 @@
 import { test, expect } from "@playwright/test";
-import { pythonCatalog } from "../../content/legacy/python/python-content";
 import { pythonCurriculumUnits } from "../../src/lib/python-curriculum";
 import { pythonModuleCopy } from "../../src/lib/python-route-copy";
 import { PrismaClient } from "../../src/generated/prisma/client";
@@ -8,7 +7,7 @@ import { openSimpleEditor } from "../support/workspace";
 
 test("Python publicado ofrece sus puentes y los lenguajes próximos se muestran como tales", async ({ page }) => {
   await page.goto("/rutas/desde-cero?lenguaje=python");
-  const count = pythonCatalog.filter(entry => entry.content.level === "INITIATION").length;
+  const count = pythonCurriculumUnits.filter(unit => unit.path === "desde-cero").reduce((total, unit) => total + unit.steps.length, 0);
   await expect(page.getByText(`0 de ${count} completados`, { exact: false })).toBeVisible();
   const bridge = pythonModuleCopy["python-constantes"].title;
   await expect(page.getByRole("button", { name: new RegExp(bridge) })).toBeVisible();

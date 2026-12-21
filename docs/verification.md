@@ -32,7 +32,6 @@ independientes y valida la estructura de la descripción. Los controles de
 | [practice](../tests/practice/) | Pantallas, navegación, editor y recuperación de borradores. |
 | [learning](../tests/learning/) | Catálogo, diagnóstico, edición de lógica, entrenamiento y transición. |
 | [execution](../tests/execution/) | Envíos, juez, proyectos y límites de ejecución. |
-| [legacy](../tests/legacy/) | Catálogos anteriores. Las [referencias](../tests/legacy/baselines/) reconstruyen versiones para comparar sin publicarlas. |
 | [tooling](../tests/tooling/) | Configuración, scripts, instrucciones y documentación. |
 
 Los seis grupos se ejecutan con `npm test`. Para aislar una prueba local, usa
@@ -151,7 +150,7 @@ El banco de entrenamiento se comprueba contra Piston real con las dos soluciones
 
 En E1 se comprueba que la ruta conserva su borrador y avance. En E2 se entrega la solución del reto base a una variante que pide otro resultado y después se corrige. Se ensayan «Más difícil» con T36-actual y T84-total y «Otro reto» con T69-visitas, T86-cierre y T113-todos. La [auditoría local](../tests/learning/python-pilot-audit.test.ts) contrasta las doce parejas y el resto de fichas con entrada de E2.3 mediante cálculos independientes en dominios pequeños.
 
-La activación valida las 295 referencias y plantillas. El navegador comprueba la portada, una cuenta nueva, el repaso y el cierre de las rutas. Para ensayar la transición con archivo usa otra base temporal vacía con las migraciones aplicadas y el filtro `--grep "L7"`. No reutilices estas bases para datos personales.
+La activación valida las 295 referencias y plantillas. El navegador comprueba la portada, una cuenta nueva, el repaso y el cierre de las rutas. Para ensayar la transición con archivo usa otra base temporal que ya tenga las 224 actividades anteriores publicadas y el filtro `--grep "L7"`. El ensayo activa la edición nueva y requiere autorización. Sin esa base, usa la [prueba de transición en memoria](../tests/learning/python-install.test.ts). No reutilices estas bases para datos personales.
 
 En E3 se consulta la solución de T01 antes del primer acierto, se recarga y se comprueba que «Otro reto» propone T83 para aplicar la misma decisión. Las [pruebas del selector](../tests/learning/training.test.ts) simulan 6.000 elecciones con las cuatro finalidades y otras 6.000 sin refuerzo. Comprueban también los límites de grado, las versiones retiradas y las repeticiones de un mismo contexto.
 

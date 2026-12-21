@@ -50,7 +50,7 @@ Las bases nativa y Docker son independientes. Los dos modos de Docker comparten 
 
 - Si las 224 actividades están publicadas, `--apply` puede preparar borradores, pero no retira la edición existente. Para **archivar** el recorrido anterior tras confirmar el cambio, usa `npm run content:python -- --logic --apply`. Las actividades nuevas empiezan pendientes. Se conservan las versiones, el contenido personalizado y el historial de cada cuenta. Una edición parcial o modificada impide el cambio.
 - Para una instalación sin contenido histórico, utiliza una base nueva. No uses `content:replace` ni borres volúmenes para cambiar de edición.
-- `--legacy` selecciona explícitamente las fuentes históricas para reproducir la [auditoría de 224 ejercicios](auditoria-logica-python.md) y la [revisión de sus 57 módulos](progresion-python.md). No es un mecanismo de reversión: el instalador histórico se detiene si detecta la edición de lógica, incluso en borrador.
+- Las fuentes de las ediciones anteriores ya no se distribuyen. No se pueden reinstalar ni preparar revisiones desde el repositorio. Las [identidades y huellas](../prisma/python-archive.ts) y las [entregas reconocidas](../prisma/python-releases.ts) sirven para validar la transición, no para reconstruir los ejercicios. Retirar las fuentes no modifica lo publicado en una instalación ni el archivo personal.
 
 ## Archivo y conservación del trabajo
 

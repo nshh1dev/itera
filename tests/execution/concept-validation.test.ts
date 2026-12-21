@@ -6,8 +6,7 @@ import vm from "node:vm";
 import ts from "typescript";
 import { satisfiesConcept, type ConceptRule } from "../../src/lib/concept-validation";
 import { pythonConceptParser, typescriptConceptParser } from "../../src/server/execution/concept-parsers";
-import { logicExercises } from "../../content/legacy/shared/logic-content";
-import { pythonCatalog } from "../../content/legacy/python/python-content";
+import { logicSources } from "../../content/python/exercises/python-logic-edition";
 
 // Solo analiza referencias FIJAS del repositorio. No se evalúa su contenido.
 const require = createRequire(import.meta.url);
@@ -30,23 +29,18 @@ function pythonPrograms(sources: string[]): unknown[] {
   return JSON.parse(result.stdout);
 }
 
-test("las referencias de las once prácticas conceptuales satisfacen su regla en los tres lenguajes", () => {
-  const exercises = logicExercises.filter(exercise => exercise.conceptRule);
-  assert.equal(exercises.length, 11);
-  const python = pythonPrograms(exercises.map(exercise => exercise.python));
-  for (const [index, exercise] of exercises.entries()) {
-    const rule = exercise.conceptRule as ConceptRule;
-    assert.equal(satisfiesConcept(python[index], rule), true, `${exercise.slug}: Python`);
-    assert.equal(satisfiesConcept(jsProgram(exercise.javascript), rule), true, `${exercise.slug}: JavaScript`);
-    assert.equal(satisfiesConcept(jsProgram(exercise.typescript!), rule), true, `${exercise.slug}: TypeScript`);
+test("las cinco prácticas conceptuales cumplen la regla de la ficha", () => {
+  const exercises = logicSources.filter(entry => entry.content.conceptRule);
+  assert.equal(exercises.length, 5);
+  const python = pythonPrograms(exercises.map(entry => entry.content.variants[0].solution));
+  for (const [index, { slug, content }] of exercises.entries()) {
+    assert.ok(satisfiesConcept(python[index], content.conceptRule as ConceptRule), slug);
   }
 });
 
 test("constante de Python: el producto debe llegar a la salida y puede pasar por otra variable", () => {
-  const content = pythonCatalog.find(entry => entry.slug === "python-constante")!.content;
-  assert.equal(content.conceptRule, "multiplication");
   const programs = pythonPrograms([
-    content.variants[0].solution, "POR_CAJA = 6\ncantidad = 3\ntotal = POR_CAJA * cantidad\nprint(total)",
+    "TAMANO = 3\nfilas = 6\nprint(TAMANO * filas)", "POR_CAJA = 6\ncantidad = 3\ntotal = POR_CAJA * cantidad\nprint(total)",
     "LAPICES_POR_CAJA = 6\ncajas = 3\nprint(str(LAPICES_POR_CAJA * cajas))",
     "cajas = 3\npor_caja = 6\ntexto = str(cajas * por_caja)\nprint(texto)",
     "print(18)", "print(3 * 6)", "cajas = 3\nLAPICES_POR_CAJA = 6\ntotal = cajas * LAPICES_POR_CAJA\nprint(18)",

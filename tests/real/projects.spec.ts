@@ -8,8 +8,7 @@ import { availableLanguages } from "../../src/lib/types";
 import { validateProjectDefinition, validateProjectSolution } from "../../src/lib/project";
 import { postAuth } from "../e2e/auth-request";
 import { legacyWorkspace, openSimpleEditor } from "../support/workspace";
-import { logicExercises } from "../../content/legacy/shared/logic-content";
-import { seedVersionContent } from "../../prisma/editorial-revision";
+import { logicSources } from "../../content/python/exercises/python-logic-edition";
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 const users: string[] = [];
@@ -185,13 +184,13 @@ test("administración: guardar y publicar otra versión conserva proyecto y expe
   users.push(id);
   await db.user.create({ data: { id, email, role: "ADMIN", name: "Prueba Editorial", accounts: { create: { id: randomUUID(), accountId: id, providerId: "credential", password: await hashPassword(password) } } } });
   expect((await postAuth(page.request, "/api/auth/sign-in/email", { email, password })).ok()).toBeTruthy();
-  const source = logicExercises.find(exercise => exercise.slug === "logica-inventario-persistente")!;
-  const { variants, ...content } = seedVersionContent({ ...source, prerequisiteSlugs: [] });
+  const source = logicSources.find(exercise => exercise.slug === "python-logica-c12-6")!;
+  const { variants, ...content } = { ...source.content, prerequisiteSlugs: [] };
   const slug = `prueba-proyecto-${randomUUID()}`;
   const exercise = await db.exercise.create({ data: { slug, category: source.category, order: 9999, published: false, versions: { create: { ...content, number: 1, published: false, variants: { create: variants.map(({ tests, ...variant }) => ({ ...variant, tests: { create: tests.map(fixture => ({ ...fixture, input: fixture.input as Prisma.InputJsonValue, expected: fixture.expected as Prisma.InputJsonValue })) } })) } } } } });
   exercises.push(exercise.id);
   await page.goto(`/admin/ejercicios/${slug}`);
-  await page.getByLabel("Título", { exact: true }).fill("Inventario de prueba revisado");
+  await page.getByLabel("Título", { exact: true }).fill("Proyecto de prueba revisado");
   await page.getByRole("button", { name: "Guardar versión", exact: true }).click();
   await expect.poll(() => db.exerciseVersion.count({ where: { exerciseId: exercise.id } })).toBe(2);
   const saved = await db.exerciseVersion.findFirstOrThrow({ where: { exerciseId: exercise.id }, orderBy: { number: "desc" }, include: { variants: { include: { tests: { orderBy: { order: "asc" } } } } } });

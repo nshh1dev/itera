@@ -3,9 +3,9 @@ import { mkdir } from "node:fs/promises";
 import { test, expect, type Page } from "@playwright/test";
 import { PrismaClient, Prisma } from "../../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { seedVersionContent } from "../../prisma/editorial-revision";
-import { logicExercises } from "../../content/legacy/shared/logic-content";
+import { logicSources } from "../../content/python/exercises/python-logic-edition";
 import { openSimpleEditor } from "../support/workspace";
+import { postAuth } from "./auth-request";
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 const prefix = `ux-${Date.now()}`;
@@ -13,9 +13,9 @@ const emails: string[] = [];
 const exercises: Awaited<ReturnType<typeof db.exercise.findMany>> = [];
 const json = (value: unknown) => value === null ? Prisma.JsonNull : value as Prisma.InputJsonValue;
 test.beforeAll(async () => {
-  const source = logicExercises.find(exercise => exercise.slug === "logica-dos-parametros")!;
+  const { variants: [python], ...version } = logicSources.find(entry => entry.slug === "python-logica-b01-1")!.content;
+  const variants = [python, { ...python, language: "javascript", starter: "", solution: "" }];
   for (let index = 0; index < 2; index++) {
-    const { variants, ...version } = seedVersionContent(source);
     const item = await db.exercise.create({ data: { slug: `${prefix}-${index}`, category: "Fundamentos", order: 25000 + index, versions: { create: [1, 2].map(number => ({ ...version, title: `Prueba UX ${index + 1}`, number, published: true, minutes: index ? 12 : 6, variants: { create: variants.map(({ tests, ...variant }) => ({ ...variant, tests: { create: tests.map(fixture => ({ ...fixture, input: json(fixture.input), expected: json(fixture.expected) })) } })) } })) } } });
     exercises.push(item);
   }
@@ -31,7 +31,7 @@ test.afterAll(async () => {
 async function signup(page: Page, suffix: string) {
   const email = `${prefix}-${suffix}@example.test`;
   emails.push(email);
-  const response = await page.request.post("/api/auth/sign-up/email", { headers: { origin: "http://127.0.0.1:3000" }, data: { name: "Prueba UX", email, password: "Itera-UX-local-12345" } });
+  const response = await postAuth(page.request, "/api/auth/sign-up/email", { name: "Prueba UX", email, password: "Itera-UX-local-12345" });
   expect(response.ok(), await response.text()).toBe(true);
   return db.user.findUniqueOrThrow({ where: { email } });
 }
@@ -86,7 +86,7 @@ test("el catálogo distingue borrador, ejemplos y ausencia de actividad con filt
   await expect(page).toHaveURL(/orden=duracion/);
   await expect(page.locator(".catalog-results .exercise-row").first()).toContainText("Prueba UX 1");
   await search.fill("ninguna-coincidencia-ux");
-  await expect(page.getByRole("heading", { name: "Todavía no hay coincidencias." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sin coincidencias", exact: true })).toBeVisible();
 });
 
 test("el historial agrupa versiones, pagina intentos y no mezcla lenguajes ni usuarios", async ({ page }) => {

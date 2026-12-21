@@ -8,7 +8,7 @@ export function pythonReleaseFingerprint(entries: readonly { slug: string; conte
 
 // Huellas de fuentes ya publicadas y verificadas. Permiten revisar nuestro lote
 // sin confundirlo con contenido local distinto ni sobrepasar borradores ajenos.
-export const knownPythonReleases: readonly string[] = [
+export const knownPythonReleases: ReadonlySet<string> = new Set([
   "a64d5e9ffde482605295def1c7740daef36787a1c7ce6a3706c4ec4f276245b4",
   // Entrega anterior conservada para poder revisar instalaciones que la publicaron.
   "49335ee4acfc5e699bd2bcdd1e3a793847daf7ea5500a80ad035a79f6ed74c5f",
@@ -134,4 +134,4 @@ export const knownPythonReleases: readonly string[] = [
   "971d359632353302fb429d60b7e179a50134b160d2dcf11b28ee887105c9f561",
   // Progresión entre módulos, retirada de pistas y cinco comprobaciones de transferencia.
   "6e50b35e54bbaf625c1406e2628c05329962605100417c26fb285040f63473d9",
-];
+]);

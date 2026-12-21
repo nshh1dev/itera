@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-const phases = ["draft.save", "editorial.save", "editorial.publish", "editorial.prepare", "execution.load", "execution.state", "execution.runtime", "execution.case", "execution.concept", "execution.finalize", "execution.error.persist", "execution.reconcile"] as const;
+const phases = ["draft.save", "editorial.save", "editorial.publish", "execution.load", "execution.state", "execution.runtime", "execution.case", "execution.concept", "execution.finalize", "execution.error.persist", "execution.reconcile"] as const;
 export type OperationalPhase = (typeof phases)[number];
 
 // No recibe el error ni un objeto de contexto: pueden contener SQL, código,

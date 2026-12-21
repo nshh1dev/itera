@@ -4,9 +4,8 @@ import { editorialSchema, publicationMetadataSchema } from "../src/lib/editorial
 import { pathOptions } from "../src/lib/path-navigation";
 import { pythonCurriculumUnits } from "../src/lib/python-curriculum";
 import type { PythonEdition } from "../src/lib/python-edition";
-import { catalogRevisionFingerprint, seedVersionContent, type VersionContent } from "./editorial-revision";
-import { logicExercises } from "../content/legacy/shared/logic-content";
-import { pythonCatalog } from "../content/legacy/python/python-content";
+import { catalogRevisionFingerprint, type VersionContent } from "./editorial-revision";
+import { archivedPython } from "./python-archive";
 import { pythonDraft } from "./python-install";
 import { knownPythonReleases, pythonReleaseFingerprint } from "./python-releases";
 
@@ -28,7 +27,7 @@ export function pythonEditionFingerprint(edition: PythonEdition, sources: readon
 function validateRelease(release: PythonRelease, sources: readonly Source[]) {
   editorialSchema.shape.slug.parse(release.id);
   const modules = new Set(pythonCurriculumUnits.map(unit => unit.slug));
-  const reserved = new Set(pythonCatalog.map(entry => entry.slug));
+  const reserved = new Set(archivedPython.map(([slug]) => slug));
   const paths = [...new Set(release.modules.map(module => module.path))];
   if (!isDeepStrictEqual(paths, pathOptions.map(path => path.slug))) throw new Error("Faltan rutas o están desordenadas.");
   const previous = new Set<string>();
@@ -67,7 +66,7 @@ function validateRelease(release: PythonRelease, sources: readonly Source[]) {
 // Exercise.published afecta a todos los lenguajes. Comprobar también las
 // variantes compartidas que quedarían fuera de la huella exclusiva de Python.
 function legacySnapshot(bySlug: Map<string, Installed>) {
-  const rows = pythonCatalog.flatMap(({ slug, category }) => {
+  const rows = archivedPython.flatMap(([slug, category, sharedFingerprint]) => {
     const row = bySlug.get(slug);
     if (!row) return [];
     if (row.category !== category || !row.versions.length || row.versions.some(version => !version.published)) {
@@ -77,18 +76,15 @@ function legacySnapshot(bySlug: Map<string, Installed>) {
     const latest = versions[0];
     if (!latest.variants.some(variant => variant.language === "python")) throw new Error(`${slug}: falta la revisión Python.`);
     const shared = versions.find(version => version.variants.some(variant => variant.language !== "python"));
-    if (shared) {
-      const seed = logicExercises.find(entry => entry.slug === slug);
-      if (!seed || catalogRevisionFingerprint(shared) !== catalogRevisionFingerprint(seedVersionContent(seed))) {
-        throw new Error(`${slug}: revisión compartida desconocida.`);
-      }
+    if (shared && catalogRevisionFingerprint(shared) !== sharedFingerprint) {
+      throw new Error(`${slug}: revisión compartida desconocida.`);
     }
     return [{ slug, id: row.id, published: row.published, versionId: latest.id, sharedId: shared?.id,
       content: { ...latest, variants: latest.variants.filter(variant => variant.language === "python") } }];
   });
   if (!rows.length) return null;
   const fingerprint = pythonReleaseFingerprint(rows);
-  if (rows.length !== pythonCatalog.length || !knownPythonReleases.includes(fingerprint) ||
+  if (rows.length !== archivedPython.length || !knownPythonReleases.has(fingerprint) ||
       rows.some(row => row.published !== rows[0].published)) {
     throw new Error("La edición anterior está incompleta o contiene cambios locales.");
   }

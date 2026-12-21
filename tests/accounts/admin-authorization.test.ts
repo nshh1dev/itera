@@ -53,7 +53,7 @@ test("todas las acciones editoriales exigen una sesión de administrador antes d
   try {
     const actions = await import("../../src/server/admin/actions");
     const inputs = {
-      saveExercise: {}, publishExerciseVersion: "version", hideExercise: "ejercicio", prepareCatalogRevision: {},
+      saveExercise: {}, publishExerciseVersion: "version", hideExercise: "ejercicio",
     } satisfies Record<keyof typeof actions, unknown>;
     assert.deepEqual(Object.keys(actions).sort(), Object.keys(inputs).sort());
     for (const name of Object.keys(inputs) as (keyof typeof inputs)[]) {

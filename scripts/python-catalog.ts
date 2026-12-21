@@ -1,8 +1,6 @@
 import "dotenv/config";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { pythonCatalog, validatePythonCatalog } from "../content/legacy/python/python-content";
-import { preparePythonCatalog, pythonSnapshot, activatePythonCatalog } from "../prisma/python-install";
 import { logicRelease, logicSources } from "../content/python/exercises/python-logic-edition";
 import { inspectPythonTransition } from "../prisma/python-transition";
 import { activateLogicEdition, logicSnapshot, prepareLogicEdition } from "../prisma/python-logic-install";
@@ -14,25 +12,20 @@ import type { Json } from "../src/lib/types";
 
 async function main() {
   const args = process.argv.slice(2);
-  const editionFlag = args[0] === "--logic" || args[0] === "--legacy" ? args.shift() : undefined;
-  const logic = editionFlag !== "--legacy";
-  if (args.length > 1 || args.some(arg => !["--prepare", "--apply"].includes(arg))) throw new Error("Uso: npm run content:python -- [--logic | --legacy] [--prepare | --apply]");
-  if (logic) {
-    inspectPythonTransition(logicRelease, logicSources, []);
-    console.log(`${logicRelease.id}: ${logicSources.length} actividades en ${logicRelease.modules.length} módulos.`);
-  } else {
-    validatePythonCatalog();
-    console.log(`Python: ${pythonCatalog.length} actividades; ${pythonCatalog.filter(entry => !entry.baseline).length} nuevas.`);
-  }
+  const allowArchive = args[0] === "--logic";
+  if (allowArchive) args.shift();
+  if (args.length > 1 || args.some(arg => !["--prepare", "--apply"].includes(arg))) throw new Error("Uso: npm run content:python -- [--logic] [--prepare | --apply]");
+  inspectPythonTransition(logicRelease, logicSources, []);
+  console.log(`${logicRelease.id}: ${logicSources.length} actividades en ${logicRelease.modules.length} módulos.`);
   if (!args.length) { console.log("Vista previa sin conexión a base de datos ni escrituras. --prepare crea borradores; --apply valida en Piston y activa el lote Python."); return; }
   const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
   try {
     const runtime = args[0] === "--apply" ? await availableRuntime("python") : undefined;
-    const created = logic ? await prepareLogicEdition(db) : await preparePythonCatalog(db);
+    const created = await prepareLogicEdition(db);
     console.log(`${created} borradores creados.`);
     if (!runtime) return;
-    const edition = logic ? await logicSnapshot(db) : { snapshot: await pythonSnapshot(db) };
-    if ("checked" in edition && edition.checked.legacy?.published && editionFlag !== "--logic") {
+    const edition = await logicSnapshot(db);
+    if (edition.checked.legacy?.published && !allowArchive) {
       throw new Error("El recorrido anterior sigue publicado. Para archivarlo, revisa el respaldo y usa --logic --apply explícitamente.");
     }
     for (const entry of edition.snapshot) {
@@ -59,8 +52,7 @@ async function main() {
       if (solved) throw new Error(`${entry.slug}: la plantilla ya resuelve todos los casos.`);
       console.log(`Validado en Piston Python: ${entry.slug}`);
     }
-    if ("checked" in edition) await activateLogicEdition(db, edition.checked);
-    else await activatePythonCatalog(db, edition.snapshot);
+    await activateLogicEdition(db, edition.checked);
     console.log("Recorrido Python activado atómicamente. Se conservan el historial y las rutas existentes.");
   } finally { await db.$disconnect(); }
 }

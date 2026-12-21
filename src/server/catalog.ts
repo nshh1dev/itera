@@ -3,7 +3,7 @@ import { db } from "./db";
 import { languages, type ExerciseCard, type Language } from "@/lib/types";
 import { learningPaths } from "@/lib/learning-paths";
 import { orderLanguageCatalog } from "@/lib/language-curriculum";
-import { hasPythonCurriculum, pythonStepMetadata } from "@/lib/python-curriculum";
+import { hasPythonCurriculum, pythonStepCategory } from "@/lib/python-curriculum";
 
 const ranks = new Map(learningPaths.flatMap(path => path.slugs ?? []).map((slug, index) => [slug, index]));
 
@@ -61,7 +61,7 @@ async function getCatalogs(userId: string | undefined, requestedLanguages: reado
     });
     const python = language === "python" && hasPythonCurriculum(entries);
     return orderLanguageCatalog(entries, language).map((entry, order) => {
-      const category = python ? pythonStepMetadata(entry.slug)?.category ?? entry.category : entry.category;
+      const category = python ? pythonStepCategory(entry.slug) ?? entry.category : entry.category;
       return { ...entry, category, order };
     });
   });

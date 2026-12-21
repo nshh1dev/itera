@@ -14,16 +14,19 @@ const published = logicSlugs.map((slug, index) => ({ id: `e-${index}`, slug }));
 const personal = { id: "mio", slug: "logica-local" };
 const paths = pathOptions.map(({ slug }, i) => ({ slug, items: [{ exerciseId: "retirado" }, ...(i ? [] : [{ exerciseId: personal.id }])] }));
 
-test("L9 · la auditoría y la vista previa usan lógica salvo selección histórica explícita", () => {
-  const preview = (script: string, ...args: string[]) => execFileSync(process.execPath, ["--import", "tsx", `scripts/${script}.ts`, ...args], {
-    encoding: "utf8", env: { ...process.env, DATABASE_URL: "postgresql://127.0.0.1:1/no_conectar" },
+test("L9 · la auditoría y la vista previa solo admiten la edición vigente", () => {
+  const preview = (script: string, ...args: string[]) => execFileSync(process.execPath, ["--conditions=react-server", "--import", "tsx", `scripts/${script}.ts`, ...args], {
+    encoding: "utf8", stdio: "pipe", env: { ...process.env, DATABASE_URL: "postgresql://127.0.0.1:1/no_conectar" },
   });
   const current = preview("audit-learning-content");
   assert.match(current, /295 ejercicios; .*0 errores de validación/);
   assert.equal(preview("audit-learning-content", "--python"), current);
-  assert.match(preview("audit-learning-content", "--legacy"), /224 ejercicios; .*0 errores de validación/);
-  assert.match(preview("audit-learning-content", "--shared"), /176 ejercicios; .*0 alertas automáticas/);
+  for (const flag of ["--legacy", "--shared"]) {
+    assert.throws(() => preview("audit-learning-content", flag), /Uso: npm run content:audit/);
+  }
   assert.match(preview("content-revisions"), /logica-python-v1: 295 actividades/);
+  assert.match(preview("python-catalog"), /logica-python-v1: 295 actividades/);
+  assert.throws(() => preview("python-catalog", "--legacy"), /Uso: npm run content:python/);
 });
 
 test("L7 · la edición fija el orden, los cuatro niveles y los requisitos de las 295 fichas", () => {

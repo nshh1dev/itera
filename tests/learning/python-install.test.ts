@@ -1,10 +1,9 @@
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { Prisma, type PrismaClient } from "../../src/generated/prisma/client";
-import { logicExercises } from "../../content/legacy/shared/logic-content";
-import { seedVersionContent, type VersionContent } from "../../prisma/editorial-revision";
-import { preparePythonCatalog, pythonSnapshot, activatePythonCatalog } from "../../prisma/python-install";
-import { pythonCatalog } from "../../content/legacy/python/python-content";
+import { logicSources } from "../../content/python/exercises/python-logic-edition";
+import { archivedPython } from "../../prisma/python-archive";
+import type { VersionContent } from "../../prisma/editorial-revision";
 import { knownPythonReleases, pythonReleaseFingerprint } from "../../prisma/python-releases";
 import { inspectPythonTransition, planPythonActivation, planPythonDrafts, pythonEditionFingerprint } from "../../prisma/python-transition";
 import { hasPracticeEvidence, projectPythonEdition } from "../../src/lib/python-edition";
@@ -18,10 +17,7 @@ const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value, (_key, value
 
 // Doble transaccional: prueba contratos del importador, no PostgreSQL ni Piston.
 function memoryDatabase() {
-  let rows: Exercise[] = logicExercises.map((entry, index) => ({
-    id: `e${index}`, slug: entry.slug, category: entry.category, order: index, published: true,
-    versions: [{ ...clone(seedVersionContent(entry)), id: `v${index}`, number: 1, published: true }],
-  }));
+  let rows: Exercise[] = [];
   const paths = new Map<string, string[]>();
   let next = 1000;
   const version = (data: CreateVersion): Version => clone({ ...data, id: `v${next++}`, variants: data.variants.create.map(variant => ({ ...variant, tests: variant.tests.create })) });
@@ -34,7 +30,6 @@ function memoryDatabase() {
       },
     },
     exercise: {
-      findUnique: async ({ where }: { where: { slug: string } }) => clone(rows.find(row => row.slug === where.slug) ?? null),
       findMany: async () => clone(rows),
       create: async ({ data }: { data: Omit<Exercise, "id" | "versions"> & { versions: { create: CreateVersion } } }) => {
         const row = { ...data, id: `e${next++}`, versions: [version(data.versions.create)] };
@@ -47,12 +42,6 @@ function memoryDatabase() {
       },
     },
     exerciseVersion: {
-      create: async ({ data }: { data: CreateVersion & { exerciseId: string } }) => {
-        const row = rows.find(row => row.id === data.exerciseId)!;
-        const item = version(data);
-        row.versions.unshift(item);
-        return item;
-      },
       update: async ({ where, data }: { where: { id: string }; data: Partial<Version> }) => Object.assign(rows.flatMap(row => row.versions).find(version => version.id === where.id)!, data),
       updateMany: async ({ where, data }: { where: { id: { in: string[] } }; data: Partial<Version> }) => {
         for (const version of rows.flatMap(row => row.versions)) if (where.id.in.includes(version.id)) Object.assign(version, data);
@@ -70,83 +59,30 @@ function memoryDatabase() {
   return { db, paths, rows: () => rows };
 }
 
-test("preparar Python es idempotente y activar conserva versiones compartidas, orden y variantes ajenas", async () => {
-  const memory = memoryDatabase();
-  const before = clone(memory.rows());
-  assert.ok(await preparePythonCatalog(memory.db) >= 48);
-  assert.equal(await preparePythonCatalog(memory.db), 0);
-  const snapshot = await pythonSnapshot(memory.db);
-  assert.equal(snapshot.length, 224);
-  for (const row of memory.rows().filter(row => row.slug.startsWith("python-"))) assert.equal(row.published, false);
-  await activatePythonCatalog(memory.db, snapshot);
-  for (const original of before) {
-    const current = memory.rows().find(row => row.id === original.id)!;
-    assert.equal(current.order, original.order);
-    assert.equal(current.category, original.category);
-    assert.deepEqual(current.versions.find(version => version.id === original.versions[0].id), original.versions[0]);
-    for (const language of ["javascript", "typescript"]) {
-      const active = current.versions.find(version => version.published && version.variants.some(variant => variant.language === language))!;
-      assert.equal(active.id, original.versions[0].id);
-    }
-  }
-  assert.equal(memory.rows().filter(row => row.published).length, 224);
-  assert.equal(await preparePythonCatalog(memory.db), 0);
-});
+// El contenido de prueba no constituye una entrega instalable. Solo el doble de
+// esta prueba reconoce su huella. El código de producción no admite excepciones.
+function previousRows(): Exercise[] {
+  return archivedPython.map(([slug, category], index) => ({
+    slug, category, id: 'anterior-' + index, order: index, published: true,
+    versions: [{ ...clone(logicSources[0].content), id: 'previa-' + index, number: 1, published: true }],
+  }));
+}
 
-test("una entrega conocida admite revisiones de fuentes sin autorizar cambios locales ni borradores ajenos", async () => {
-  assert.ok(knownPythonReleases.includes(pythonReleaseFingerprint(pythonCatalog)));
-  const reverseKeys = (value: unknown): unknown => Array.isArray(value) ? value.map(reverseKeys) : value && typeof value === "object"
-    ? Object.fromEntries(Object.entries(value).reverse().map(([key, item]) => [key, reverseKeys(item)])) : value;
-  // PostgreSQL jsonb no conserva el orden de propiedades de las fuentes JSON.
-  assert.equal(pythonReleaseFingerprint(reverseKeys(clone(pythonCatalog)) as typeof pythonCatalog), pythonReleaseFingerprint(pythonCatalog));
+function previousInstallation(t: TestContext) {
   const memory = memoryDatabase();
-  await preparePythonCatalog(memory.db);
-  await activatePythonCatalog(memory.db, await pythonSnapshot(memory.db));
-  const source = pythonCatalog.find(entry => entry.slug === "python-centinela")!;
-  const original = source.content;
-  try {
-    source.content = { ...original, description: "Practicar una salida anticipada con un centinela explícito." };
-    assert.equal(await preparePythonCatalog(memory.db), 1);
-    assert.equal(await preparePythonCatalog(memory.db), 0);
-    const other = memoryDatabase();
-    source.content = original;
-    await preparePythonCatalog(other.db);
-    await activatePythonCatalog(other.db, await pythonSnapshot(other.db));
-    other.rows().find(row => row.slug === source.slug)!.versions[0].description = "Edición local publicada distinta";
-    source.content = { ...original, description: "Una revisión posterior de las fuentes editoriales." };
-    await assert.rejects(preparePythonCatalog(other.db), /difiere del catálogo/);
-  } finally { source.content = original; }
-});
-
-test("un borrador distinto revierte el lote completo y conserva el trabajo editorial", async () => {
-  const memory = memoryDatabase();
-  const row = memory.rows().at(-1)!;
-  row.versions.unshift({ ...clone(row.versions[0]), id: "ajeno", number: 2, published: false, description: "Trabajo editorial local distinto" });
-  const before = clone(memory.rows());
-  await assert.rejects(preparePythonCatalog(memory.db), /borrador distinto/);
-  assert.deepEqual(memory.rows(), before);
-});
-
-test("una edición publicada local no se sobrescribe y una revisión cambiada no se activa", async () => {
-  const memory = memoryDatabase();
-  memory.rows().at(-1)!.versions[0].description = "Contenido local que debe conservarse";
-  const before = clone(memory.rows());
-  await assert.rejects(preparePythonCatalog(memory.db), /difiere del catálogo/);
-  assert.deepEqual(memory.rows(), before);
-  const clean = memoryDatabase();
-  await preparePythonCatalog(clean.db);
-  const checked = await pythonSnapshot(clean.db);
-  clean.rows().find(row => row.slug === pythonCatalog.at(-1)!.slug)!.versions[0].variants[0].explanation = "Revisión concurrente distinta";
-  const modified = clone(clean.rows());
-  await assert.rejects(activatePythonCatalog(clean.db, checked), /no coincide/);
-  assert.deepEqual(clean.rows(), modified);
-});
+  const rows = previousRows();
+  const fingerprint = pythonReleaseFingerprint(rows.map(row => ({ slug: row.slug, content: row.versions[0] })));
+  assert.equal(knownPythonReleases.has(fingerprint), false);
+  t.mock.method(knownPythonReleases, "has", (value: string) => value === fingerprint);
+  memory.rows().push(...rows);
+  memory.paths.set('desde-cero', rows.map(row => row.id));
+  return memory;
+}
 
 test("L8: una base nueva solo recibe las 295 actividades de lógica en el orden de las cuatro rutas", async () => {
   const { db, rows, paths } = memoryDatabase();
   rows().length = 0;
   assert.equal(await prepareLogicEdition(db), 295);
-  await assert.rejects(preparePythonCatalog(db), /preparada o activa/);
   assert.equal(await prepareLogicEdition(db), 0);
   assert.equal(paths.size, 0);
   assert.ok(rows().every(row => !row.published && !row.versions[0].published));
@@ -160,27 +96,8 @@ test("L8: una base nueva solo recibe las 295 actividades de lógica en el orden 
   assert.deepEqual([...paths.values()].flat(), checked.target.map(item => item.id));
 });
 
-test("el instalador histórico publica 224 ejercicios solo de Python y cuatro rutas sin duplicarlas", async () => {
-  const memory = memoryDatabase();
-  memory.rows().length = 0;
-  assert.equal(await preparePythonCatalog(memory.db), 224);
-  assert.equal(memory.paths.size, 0);
-  const snapshot = await pythonSnapshot(memory.db);
-  await activatePythonCatalog(memory.db, snapshot);
-  await activatePythonCatalog(memory.db, snapshot);
-  assert.deepEqual([...memory.paths.values()].map(ids => ids.length), [32, 74, 82, 36]);
-  assert.deepEqual([...memory.paths.values()].flat(), snapshot.map(row => row.exerciseId));
-  for (const row of memory.rows()) {
-    assert.ok(row.published && row.versions[0].published);
-    assert.deepEqual(row.versions[0].variants.map(value => value.language), ["python"]);
-    assert.doesNotMatch(JSON.stringify(row.versions[0]), /JavaScript|TypeScript|ambos lenguajes/i, row.slug);
-  }
-});
-
-test("L7: las 176 revisiones compartidas y las 48 propias se archivan intactas al publicar las 295 nuevas", async () => {
-  const { db, rows } = memoryDatabase();
-  await preparePythonCatalog(db);
-  await activatePythonCatalog(db, await pythonSnapshot(db));
+test("las 224 identidades anteriores se archivan intactas al publicar las 295 nuevas", async t => {
+  const { db, rows } = previousInstallation(t);
   const before = clone(rows());
   assert.equal(before.length, 224);
   assert.equal(await prepareLogicEdition(db), 295);
@@ -200,7 +117,7 @@ test("L7: las 176 revisiones compartidas y las 48 propias se archivan intactas a
 function fixture() {
   const sources = pathOptions.map(({ level }, index) => ({
     slug: `ensayo-reto-${index}`, category: "Fundamentos",
-    content: { ...clone(pythonCatalog[0].content), level, prerequisiteSlugs: index ? [`ensayo-reto-${index - 1}`] : [] },
+    content: { ...clone(logicSources[0].content), level, prerequisiteSlugs: index ? [`ensayo-reto-${index - 1}`] : [] },
   }));
   const edition = {
     id: "ensayo",
@@ -238,10 +155,8 @@ function rehearse(memory: ReturnType<typeof memoryDatabase>, batch: ReturnType<t
   });
 }
 
-test("L2: preparar, interrumpir y repetir conserva el recorrido, el archivo y las variantes compartidas", async () => {
-  const memory = memoryDatabase();
-  await preparePythonCatalog(memory.db);
-  await activatePythonCatalog(memory.db, await pythonSnapshot(memory.db));
+test("L2: preparar, interrumpir y repetir conserva el recorrido, el archivo y los datos personalizados", async t => {
+  const memory = previousInstallation(t);
   const previous = clone(memory.rows());
   const custom = { ...clone(previous[0]), slug: "logica-local", id: "local" };
   custom.versions = [{ ...custom.versions[0], id: "version-local" }];
@@ -251,7 +166,7 @@ test("L2: preparar, interrumpir y repetir conserva el recorrido, el archivo y la
   const project = () => batch.project(memory.rows(), memory.paths);
   const before = project();
   assert.equal(before.catalog.length, 225);
-  assert.equal(before.catalog[0].slug, pythonCatalog[0].slug);
+  assert.equal(before.catalog[0].slug, archivedPython[0][0]);
   assert.equal(before.active, null);
   const prepare = () => planPythonDrafts(batch.release, batch.sources, memory.rows());
   const initial = prepare();
@@ -289,14 +204,11 @@ test("L2: preparar, interrumpir y repetir conserva el recorrido, el archivo y la
 
 test("L2: una identidad local, una revisión ajena o una mezcla detienen el cambio sin sobrescribirlas", () => {
   const { drafts, inspect, project } = fixture();
-  const previous = pythonCatalog.map(({ slug, category, content }, index) => ({
-    slug, category, id: `anterior-${index}`, order: index, published: true,
-    versions: [{ ...clone(content), id: `previa-${index}`, number: 1, published: true }],
-  }));
+  const previous = previousRows();
   assert.throws(() => inspect(previous.slice(1)), /incompleta/);
-  const shared = logicExercises.find(entry => entry.slug === previous[0].slug)!;
-  const local = { ...clone(seedVersionContent(shared)), id: "compartida", number: 0, published: true };
-  local.variants.find(variant => variant.language === "javascript")!.starter = "cambio local";
+  assert.throws(() => inspect(previous), /cambios locales/);
+  const local = { ...clone(previous[0].versions[0]), id: "compartida", number: 0 };
+  local.variants.push({ ...local.variants[0], language: "javascript", starter: "cambio local" });
   previous[0].versions.push(local);
   assert.throws(() => inspect(previous), /compartida desconocida/);
   previous[0].versions.pop();

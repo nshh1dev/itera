@@ -1,10 +1,8 @@
 # Histórico · Fundamentos y miniproyectos del currículo común
 
 La ampliación del [currículo común](curriculum.md) añadió 40 identidades con tres variantes: 176 actividades en
-cuatro rutas. Los slugs, niveles, contratos, prerrequisitos y su orden viven en
-`content/legacy/shared/logic-content.ts`, `src/lib/curriculum-v2.ts` y
-`src/lib/fundamentals-curriculum.ts`; `tests/legacy/fundamentals-content.test.ts` y
-`tests/legacy/curriculum.test.ts` fijan la lista y la secuencia. La edición posterior
+cuatro rutas. Los identificadores y el orden se conservan en
+`src/lib/curriculum-v2.ts` y `src/lib/fundamentals-curriculum.ts`. Las fuentes y pruebas del lote se conservan en el historial de Git. La edición posterior
 de [224 actividades de Python](auditoria-logica-python.md) añadió otras 48.
 El [recorrido actual](recorrido-python.md) tiene sus propios proyectos.
 

@@ -42,7 +42,7 @@ o presentación de 22 pasos. Cuatro de esos pasos también cambian de dependenci
 | Avanzado | 0 | 30 | 6 | Justificar qué se conserva, por qué termina el algoritmo y qué caso refutaría la decisión. |
 
 Las modalidades describen el diseño de las actividades. El alumno sigue teniendo
-acceso a las ayudas. Las [pistas revisadas](../content/legacy/python/python-progression.ts) empiezan
+acceso a las ayudas. Las pistas revisadas empiezan
 por una observación y llevan a comprobar una decisión. En las integraciones,
 intentar primero la última columna de las tablas. Si hay un bloqueo, recuperar
 la habilidad de entrada, abrir una pista y volver a probar con otro dato.
@@ -53,7 +53,7 @@ la variante. Falta contrastarlo con estudiantes mediante el
 ## Cinco ejercicios que admitían atajos
 
 Las notas de la auditoría son históricas. Las variantes siguientes permiten
-contrastar el razonamiento con las [referencias del catálogo](../tests/legacy/python-progression.test.ts).
+contrastar el razonamiento con las referencias del catálogo.
 En 134 y 139 el alumno predice el cambio en papel. La prueba local sustituye
 el recurso en una carpeta temporal. Los originales del taller siguen siendo
 de solo lectura.

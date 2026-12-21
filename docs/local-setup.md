@@ -159,8 +159,7 @@ sin mostrar credenciales. Si necesitas investigar PostgreSQL, consulta
 | `npm run db:studio` | Inspección local mediante Prisma Studio. |
 | `npm run content:python` | Validar las fuentes de Python; `-- --apply` valida en Piston y activa. |
 | `npm run content:revisions` | Vista previa de lógica. Por compatibilidad, `-- --apply` en este comando solo prepara borradores; no publica. |
-| `npm run content:paths` / `npm run content:metadata` | Navegación y metadatos del catálogo histórico. |
-| `npm run content:audit` | Auditar las 295 actividades de lógica. `-- --legacy` revisa las 224 históricas y `-- --shared` las 176 compartidas. |
+| `npm run content:audit` | Auditar las 295 actividades de lógica, sin conexión a la base. |
 | `npm run doctor` | Estado de dependencias locales. |
 | `npm run lint` / `npm run typecheck` | Calidad estática. |
 | `npm test` | Evaluador, validación y referencias editoriales. |

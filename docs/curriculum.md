@@ -38,8 +38,7 @@ concede progreso ni bloquea.
 - Las identidades de esta edición usan el prefijo `logica-`. No heredan completados,
   borradores ni intentos anteriores. Los registros históricos conservan sus
   variantes originales.
-- `content/legacy/shared/logic-lessons.ts` contiene los contratos de la edición; `logic-content.ts`
-  compone el catálogo. Los slugs existentes mantienen identidad y completados; los
+- Los slugs existentes mantienen identidad y completados; los
   nuevos empiezan pendientes y pueden bajar el porcentaje sin perder progreso.
 - Las pruebas verifican valores y tipos. Las prácticas guiadas sin entrada pueden
   añadir una regla conceptual versionada; el análisis AST se ejecuta en Piston y
@@ -65,5 +64,4 @@ ni ejecuta código enviado.
 
 ## Consultar las fuentes
 
-`npm run content:audit -- --shared` revisa estas 176 actividades. Para examinar
-la ampliación consulta [Fundamentos y miniproyectos](fundamentos.md).
+Las fuentes y las pruebas de estas 176 actividades solo están en el historial de Git (revisión `495c95c`). Para examinar la ampliación consulta [Fundamentos y miniproyectos](fundamentos.md).

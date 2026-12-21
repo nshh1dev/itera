@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { exerciseConditions, learningHelp, uniqueHelp } from "../../src/lib/learning-help";
-import { pythonCatalog } from "../../content/legacy/python/python-content";
+import { logicSources } from "../../content/python/exercises/python-logic-edition";
 import { LearningGuide } from "../../src/components/practice/learning-guide";
 import { ModuleLesson } from "../../src/components/practice/module-lesson";
 import { ExerciseNotes } from "../../src/components/practice/exercise-notes";
@@ -69,15 +69,12 @@ test("las condiciones Python omiten solo el respaldo genérico y conservan regla
   assert.deepEqual(exerciseConditions([`${generic} No uses entrada estándar.`], "", "python"), [`${generic} No uses entrada estándar.`]);
 });
 
-test("las 224 actividades conservan todas las condiciones salvo 39 respaldos sin regla propia", () => {
-  let omitted = 0;
-  for (const { content } of pythonCatalog) {
+test("las actividades vigentes conservan las condiciones específicas", () => {
+  for (const { content } of logicSources) {
     const statement = content.variants[0].statement || content.statement;
     const previous = uniqueHelp(content.constraints, statement.split(/\n+/));
     const current = exerciseConditions(content.constraints, statement, "python");
     if (content.level === "ADVANCED") assert.deepEqual(current, previous);
-    omitted += previous.length - current.length;
     assert.deepEqual(current, previous.filter(item => item !== "Usa únicamente los datos y límites descritos en el enunciado."));
   }
-  assert.equal(omitted, 39);
 });
