@@ -6,15 +6,11 @@ import { saveExercise, publishExerciseVersion, hideExercise } from "@/server/adm
 import { Button } from "@/components/ui/button";
 import { Tabs,TabsList,TabsTrigger,TabsContent } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { categories, availableLanguages as languages, languageNames, levelNames, type AvailableLanguage, type Level } from "@/lib/types";
-import { activityNames, type ActivityType, runtimeModeNames, type RuntimeMode } from "@/lib/types";
+import { categories, availableLanguages as languages, languageNames, levelNames } from "@/lib/types";
+import { activityNames, runtimeModeNames } from "@/lib/types";
 import { conceptRules, conceptMessages, conceptLabels } from "@/lib/concept-validation";
-import { editorialHasChanges, readEditorialDraft } from "@/lib/editorial-draft";
+import { editorialHasChanges, readEditorialDraft, type EditorialData } from "@/lib/editorial-draft";
 import { buildEditorialSavePayload } from "@/lib/editorial-payload";
-
-type EditorialVariant = { starter: string; solution: string; explanation: string; statement?: string; typeContract?: string };
-// published describe esta versión; exercisePublished controla la visibilidad de la ficha.
-export type EditorialData = { id?:string; versionId?:string; versionNumber?:number; published?:boolean; exercisePublished?:boolean; slug:string;title:string;description:string;statement:string;objective:string;prerequisites:string[];practiceGoals:string[];prerequisiteSlugs:string[];complexity:string;commonErrors:string[];activityType:ActivityType;runtimeMode:RuntimeMode;conceptRule?:string;category:string;level:Level;minutes:number;hints:string[];constraints:string[];python:EditorialVariant;projects:Record<AvailableLanguage,string>;projectSolutions:Record<AvailableLanguage,string>;tests:string };
 
 const subscribe = () => () => {};
 const clientReady = () => true;

@@ -1,4 +1,4 @@
-import type { EditorialData } from "@/components/admin/admin-editor";
+import type { EditorialData } from "./editorial-draft";
 import { availableLanguages as languages, languageNames, type AvailableLanguage } from "./types";
 
 export const maximumEditorialPayloadBytes = 11 * 1024 * 1024;

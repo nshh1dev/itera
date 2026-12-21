@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildEditorialSavePayload, editorialPayloadBytes, maximumEditorialPayloadBytes } from "../../src/lib/editorial-payload";
-import type { EditorialData } from "../../src/components/admin/admin-editor";
+import type { EditorialData } from "../../src/lib/editorial-draft";
 
 const variant = { starter: "starter", solution: "solution", explanation: "explicación válida" };
 const base: EditorialData = {

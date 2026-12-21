@@ -1,4 +1,43 @@
-import type { EditorialData } from "@/components/admin/admin-editor";
+import type { ActivityType, AvailableLanguage, Level, RuntimeMode } from "./types";
+
+type EditorialVariant = {
+  starter: string;
+  solution: string;
+  explanation: string;
+  statement?: string;
+  typeContract?: string;
+};
+
+export type EditorialData = {
+  id?: string;
+  versionId?: string;
+  versionNumber?: number;
+  // published describe esta versión; exercisePublished controla la visibilidad de la ficha.
+  published?: boolean;
+  exercisePublished?: boolean;
+  slug: string;
+  title: string;
+  description: string;
+  statement: string;
+  objective: string;
+  prerequisites: string[];
+  practiceGoals: string[];
+  prerequisiteSlugs: string[];
+  complexity: string;
+  commonErrors: string[];
+  activityType: ActivityType;
+  runtimeMode: RuntimeMode;
+  conceptRule?: string;
+  category: string;
+  level: Level;
+  minutes: number;
+  hints: string[];
+  constraints: string[];
+  python: EditorialVariant;
+  projects: Record<AvailableLanguage, string>;
+  projectSolutions: Record<AvailableLanguage, string>;
+  tests: string;
+};
 
 export function editorialHasChanges(data: EditorialData, initial: EditorialData) {
   const content = (value: EditorialData) => JSON.stringify({ ...value, id: undefined, versionId: undefined, versionNumber: undefined, published: undefined, exercisePublished: undefined });
