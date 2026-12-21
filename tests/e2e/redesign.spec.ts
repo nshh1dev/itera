@@ -34,6 +34,17 @@ for (const theme of ["light", "dark"] as const) {
           return { fits, overflow };
         });
         expect.soft(layout.fits, `${path} con texto al 200%: ${layout.overflow.join(", ")}`).toBeTruthy();
+        if (path === "/inicio") {
+          // La página puede caber y aun así dejar enlaces detrás de la marca o de las acciones.
+          await expect(page.locator(".design-nav a:visible, .shell-bottomnav a:visible")).toHaveCount(4);
+          const overlaps = await page.locator(".shell-topbar :is(a, button):visible, .shell-bottomnav a:visible").evaluateAll(controls => {
+            const boxes = controls.map(el => ({ name: el.getAttribute("aria-label") || el.textContent, rect: el.getBoundingClientRect() }));
+            return boxes.flatMap(({ name, rect: a }, i) => boxes.slice(i + 1)
+              .filter(({ rect: b }) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)
+              .map(other => [name, other.name]));
+          });
+          expect.soft(overlaps, "Controles de navegación superpuestos al 200 %").toEqual([]);
+        }
       }
     });
   }

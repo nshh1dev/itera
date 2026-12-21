@@ -22,10 +22,6 @@ permite practicar con 124 retos y doce variantes sin alterar el avance de ruta.
    por paso si basta el ejemplo, falta una regla o conviene explicar la salida. El
    [aviso de auditoría](educational-validation.md#revisión-del-catálogo) por sí
    solo no justifica reescribir una ficha.
-3. **Corregir el reflujo al 200 % en móvil y tableta.** La prueba de
-   [reflujo](../tests/e2e/redesign.spec.ts) detecta un desbordamiento horizontal
-   de la barra superior y la navegación inferior a 320 y 768 px, en ambos temas,
-   al ampliar el texto raíz al 200 %. Es previo a la edición actual del catálogo.
 
 ## Decisiones pendientes
 

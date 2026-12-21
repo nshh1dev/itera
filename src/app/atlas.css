@@ -164,12 +164,14 @@
   .workspace-actions #execution-help { flex-basis: 100%; }
 }
 
+.shell:not([data-workspace]) { container: atlas-shell / inline-size; }
 .shell:not([data-workspace]) .shell-topbar {
   min-height: var(--bar);
   padding: 10px clamp(16px, 3vw, 56px);
   background: var(--background);
 }
-.shell:not([data-workspace]) .shell-topbar-actions { flex: 1; justify-content: end; }
+.shell:not([data-workspace]) .shell-topbar-context { min-width: max-content; }
+.shell:not([data-workspace]) .shell-topbar-actions { flex: 1; min-width: max-content; justify-content: end; }
 .shell:not([data-workspace]) .shell-topbar-actions > .shell-nav-link span { position: absolute; clip-path: inset(50%); }
 .shell:not([data-workspace]) .shell-nav-link {
   color: var(--tonal-foreground);
@@ -188,17 +190,27 @@
 .shell:not([data-workspace]) .segment[aria-disabled] { opacity: 1; color: var(--tonal-foreground); }
 .shell:not([data-workspace]) .segment[aria-current] { border-color: var(--primary-text); }
 .design-nav { display: none; }
-@media (min-width: 768px) {
+/* Los rem del contenedor responden también a la ampliación del texto raíz. */
+@container atlas-shell (width >= 768px) and (width >= 38rem) {
   .design-nav { display: flex; align-items: center; gap: 6px; }
+  .shell-bottomnav { display: none; }
+  .shell-content { padding-bottom: 0; }
 }
 @media (max-width: 1023px) {
-  .shell:not([data-workspace]) .shell-topbar-actions { flex: none; gap: 0; }
+  .shell:not([data-workspace]) .shell-topbar-actions { flex: 0 1 auto; min-width: auto; gap: 0; }
   .shell:not([data-workspace]) .shell-topbar { padding-inline: 12px; gap: 4px; }
   .shell:not([data-workspace]) .shell-nav-link { padding: 10px; gap: 6px; }
   .design-nav .shell-nav-link svg { display: none; }
 }
-@media (max-width: 410px) {
-  .shell:not([data-workspace]) .shell-topbar-context a > span:last-child { display: none; }
+@container atlas-shell (width <= 410px) or (width < 18rem) {
+  .design-brand > span:last-child { display: none; }
+  .design-brand > span:first-child, .shell-topbar-actions > button { max-width: 44px; max-height: 44px; }
+  .shell-topbar-actions > a.arc-button { flex-shrink: 1; padding: 8px 12px; }
+}
+@container atlas-shell (width < 15rem) {
+  .shell-bottomnav { grid-template-columns: repeat(2, 1fr); }
+  .shell-bottomnav-link { flex-direction: row; gap: 6px; min-height: 44px; }
+  .shell-content { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
 }
 
 .design-nav .shell-nav-link { font-size: 1rem; }

@@ -55,7 +55,9 @@ Para revisar [Atlas](DESIGN.md), elige las pruebas según el cambio:
 - [Reflujo e interacción](../tests/e2e/redesign.spec.ts): recorre portada,
   Inicio, catálogo, rutas, Progreso y acceso a 320, 390, 768, 1024 y 1440 px,
   en ambos temas y con movimiento reducido. Comprueba la demo, las ayudas,
-  el foco y el reflujo al ampliar el texto raíz al 200 %.
+  el foco y el reflujo al ampliar el texto raíz al 200 %. En Inicio también
+  comprueba que sigan visibles los cuatro enlaces de navegación y que ningún
+  control de las barras se superponga a otro.
 - [Zoom real de Chromium](browser-interaction.md): amplía la página completa
   mediante una extensión en un perfil desechable. Es una prueba independiente
   de la ampliación del texto.
@@ -118,10 +120,10 @@ Los [proyectos](project-execution.md#alcance-y-límites) usan C12.5 y C12.6.
 Solo el inventario anterior ofrece la copia entre hitos (`@inventario`);
 en lógica se comprueba la recarga del borrador y la protección de archivos.
 Las suites generales aún contienen pruebas que requieren ediciones distintas.
-El primer comando incluye los recorridos generales de
-[reflujo](../tests/e2e/redesign.spec.ts): al 200 % fallan a 320 y 768 px por un
-desbordamiento de la barra superior y la navegación inferior, un fallo previo
-de interfaz ajeno al catálogo; el resto de la selección pasa.
+
+Para repetir `test:workspace` contra la compilación local, ejecuta antes
+`npm run build` y define `ITERA_E2E_PRODUCTION=1` solo para esa ejecución.
+Playwright inicia Next en el puerto 3000 y mantiene el doble HTTP de Piston.
 
 Para repetir archivos concretos con `test:e2e` o `test:e2e:real` en una instalación de 224 actividades,
 `ITERA_E2E_LEGACY=1` selecciona `logica-dos-parametros` en rendimiento,

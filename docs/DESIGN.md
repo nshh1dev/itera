@@ -22,7 +22,9 @@ La portada y el acceso presentan el paisaje. Inicio destaca el siguiente paso.
 Rutas combina índice y mapa; cada ruta agrupa sus ejercicios por módulos.
 En Ejercicios se filtra el catálogo y en Progreso se consultan resultados e historial.
 
-Cabecera con secciones visibles desde 768 px y barra inferior en móvil.
+Mostrar las secciones en la cabecera cuando el ancho alcance tanto 768 px como
+38 rem. Si al ampliar el texto dejan de caber, usar la barra inferior, igual
+que en móvil. Por debajo de 15 rem, repartir los cuatro enlaces en dos filas.
 Enlaces en tinta con cambio de color al interactuar y foco explícito.
 Preferir índices abiertos, separadores finos y espacios entre grupos.
 Usar sombras para elementos flotantes; evitar tarjetas dentro de tarjetas.
