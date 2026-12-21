@@ -17,6 +17,12 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Antes de implementar, definir qué demostrará que el cambio funciona. Revisar [operaciones sensibles](docs/code-review.md#operaciones-sensibles) antes de afectar datos, permisos o historial. Publicar contenido exige petición explícita.
 - Para ejercicios, identificar la edición en [Recorrido de Python](docs/recorrido-python.md). Distinguir las rutas actuales, el banco de «Un reto más» y las fuentes históricas. Verificar qué está publicado si la consulta trata de una instalación concreta.
 
+## Planes de trabajo
+
+- Guardar los [planes de Itera](docs/data-and-git.md#planes-de-trabajo) en `.local/planes/<tema>.md`, dentro del proyecto. Si el modo actual solo permite escribir fuera de Itera, presentar el plan en la conversación y guardarlo aquí cuando sea posible.
+- Al retomar, comprobar el estado de la rama y las PR. Actualizar el mismo archivo con lo verificado, los bloqueos y el siguiente paso. Si se acordó revisar por fases, parar en cada punto de revisión.
+- Al cerrar, trasladar las decisiones vigentes a sus guías y los pendientes al roadmap. Retirar el plan solo después de la revisión y con autorización del usuario.
+
 ## Verificación según el encargo
 
 - Consulta o auditoría: investigar y explicar los hallazgos. Limitar los cambios a los que se hayan solicitado.
