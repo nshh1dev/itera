@@ -1,10 +1,10 @@
 import { isDeepStrictEqual } from "node:util";
 import { createHash } from "node:crypto";
-import { exercises, starter, type SeedExercise } from "./content";
+import { exercises, starter, type SeedExercise } from "../content/legacy/shared/content";
 import type { Level, RuntimeMode } from "../src/lib/types";
 import { languages } from "../src/lib/types";
-import { statementForLanguage } from "./lesson-statements";
-import { logicExercises } from "./logic-content";
+import { statementForLanguage } from "../content/legacy/shared/lesson-statements";
+import { logicExercises } from "../content/legacy/shared/logic-content";
 import { Prisma } from "../src/generated/prisma/client";
 
 export type VersionContent = {

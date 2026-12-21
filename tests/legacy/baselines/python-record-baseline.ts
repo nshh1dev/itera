@@ -1,6 +1,6 @@
 import type { VersionContent } from "../../../prisma/editorial-revision";
-import { pythonLessons } from "../../../prisma/python-lessons";
-import { pythonRecordExplanations } from "../../../prisma/python-record-explanations";
+import { pythonLessons } from "../../../content/legacy/python/python-lessons";
+import { pythonRecordExplanations } from "../../../content/legacy/python/python-record-explanations";
 import { beforePythonIntro } from "./python-intro-baseline";
 
 // Esta práctica ya tenía una explicación específica aplicada por pythonOverrides.

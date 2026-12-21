@@ -1,6 +1,6 @@
-import { logicExercises } from "../../../prisma/logic-content";
+import { logicExercises } from "../../../content/legacy/shared/logic-content";
 import { seedVersionContent, type VersionContent } from "../../../prisma/editorial-revision";
-import { pythonStructureExplanations } from "../../../prisma/python-structure-explanations";
+import { pythonStructureExplanations } from "../../../content/legacy/python/python-structure-explanations";
 import { beforePythonOptimization } from "./python-optimization-baseline";
 
 const previousIntervals = "Empieza con prefijos = [0] y añade cada suma acumulada. La consulta [inicio, fin] tiene extremos incluidos: resta prefijos[inicio] a prefijos[fin + 1]. for inicio, fin in consultas desempaqueta cada pareja. La comprensión construye una respuesta por consulta; también puedes usar un bucle con append. La consulta vacía produce [].";

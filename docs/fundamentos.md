@@ -2,7 +2,7 @@
 
 La ampliación del [currículo común](curriculum.md) añadió 40 identidades con tres variantes: 176 actividades en
 cuatro rutas. Los slugs, niveles, contratos, prerrequisitos y su orden viven en
-`prisma/logic-content.ts`, `src/lib/curriculum-v2.ts` y
+`content/legacy/shared/logic-content.ts`, `src/lib/curriculum-v2.ts` y
 `src/lib/fundamentals-curriculum.ts`; `tests/legacy/fundamentals-content.test.ts` y
 `tests/legacy/curriculum.test.ts` fijan la lista y la secuencia. La edición posterior
 de [224 actividades de Python](auditoria-logica-python.md) añadió otras 48.

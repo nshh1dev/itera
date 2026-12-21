@@ -13,7 +13,9 @@ aloja el código, no la instalación ni los datos personales.
 | Una pieza de la interfaz | [src/components/](../src/components/): `ui/` contiene los controles básicos y `practice/` reúne el editor, las ayudas y los resultados. |
 | Acceso a cuentas, datos o ejecución | [src/server/](../src/server/): autenticación, consultas, acciones del servidor y evaluación. |
 | Una regla o cálculo | [src/lib/](../src/lib/): navegación, validaciones, tipos y utilidades. Por ejemplo, la selección de un reto se calcula aquí con las opciones que autoriza el servidor. |
-| Qué se guarda | [Esquema de Prisma](../prisma/schema.prisma) y [migraciones](../prisma/migrations/). En `prisma/` también viven las fuentes editoriales de Python. |
+| Contenido actual de Python | [Mapa público de módulos](../content/python/curriculum/), [ejercicios de las rutas](../content/python/exercises/) y [banco de entrenamiento](../content/python/training/). |
+| Ediciones anteriores | [Python de 224 actividades](../content/legacy/python/) y [fuentes compartidas](../content/legacy/shared/). |
+| Persistencia | [Esquema de Prisma](../prisma/schema.prisma), [migraciones](../prisma/migrations/) y [preparación de datos](../prisma/seed.ts). |
 | Cómo arrancar o comprobar Itera | [Comandos de npm](../package.json), [scripts locales](../scripts/), [Docker](../docker/) y [pruebas](../tests/). |
 
 En `src/app/`, los grupos `(auth)`, `(platform)` y `(workspace)` organizan el
@@ -22,6 +24,11 @@ código sin aparecer en la URL. Por ejemplo, `/ejercicios` abre el
 `/ejercicios/[slug]` abre el [taller](../src/app/%28workspace%29/ejercicios/[slug]/page.tsx).
 `[slug]` representa el identificador del ejercicio. Una carpeta con solo
 `page.tsx` puede definir una pantalla completa.
+
+El navegador puede importar el mapa de módulos. Las fichas completas contienen
+soluciones y pruebas ocultas. Impórtalas solo desde el servidor, los scripts o
+las pruebas. El [servidor de entrenamiento](../src/server/training.ts) selecciona
+qué datos del reto recibe el navegador.
 
 Para seguir una lectura de datos, abre [el catálogo del servidor](../src/server/catalog.ts)
 y su [conexión a Prisma](../src/server/db.ts). El esquema describe las tablas;
@@ -76,9 +83,9 @@ no deben revelar sus datos. Para cambios de ejecución añade los
 
 Por ejemplo, para revisar «Cajas o botellas» (A03.3):
 
-1. Ubica el módulo A03 en el [orden de aprendizaje](../src/lib/python-logic-curriculum.ts).
-   Sigue `logicRoute` en el [manifiesto](../prisma/python-logic-edition.ts) hasta
-   `logicPilot` y busca `A03.3` en el [lote inicial](../prisma/python-logic-pilot.ts).
+1. Ubica el módulo A03 en el [orden de aprendizaje](../content/python/curriculum/python-logic-curriculum.ts).
+   Sigue `logicRoute` en el [manifiesto](../content/python/exercises/python-logic-edition.ts) hasta
+   `logicPilot` y busca `A03.3` en el [lote inicial](../content/python/exercises/python-logic-pilot.ts).
 2. Compara la consigna, la plantilla y los ejemplos. ¿Queda claro que se pide el
    número de cajas, tanto si es mayor como si es menor que el de botellas?
    Revisa la [ficha de autoría](autoria-python.md#ficha-de-autoría) y las

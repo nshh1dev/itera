@@ -4,7 +4,7 @@ import { test, expect, type Page, type Request } from "@playwright/test";
 import { PrismaClient } from "../../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { exerciseHref, pathOptions } from "../../src/lib/path-navigation";
-import { logicSources } from "../../prisma/python-logic-edition";
+import { logicSources } from "../../content/python/exercises/python-logic-edition";
 
 import { openLearningHelp, openSimpleEditor } from "../support/workspace";
 import { postAuth } from "./auth-request";

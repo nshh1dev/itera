@@ -1,6 +1,6 @@
 import type { VersionContent } from "../../../prisma/editorial-revision";
-import { logicExercises } from "../../../prisma/logic-content";
-import { pythonBeginnerHelp } from "../../../prisma/python-beginner-help";
+import { logicExercises } from "../../../content/legacy/shared/logic-content";
+import { pythonBeginnerHelp } from "../../../content/legacy/python/python-beginner-help";
 import { beforePythonIntermediateLogic } from "./python-intermediate-logic-baseline";
 
 export const previousBeginnerCounts: Record<string, number> = {

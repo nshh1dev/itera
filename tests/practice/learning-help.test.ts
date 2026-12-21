@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { exerciseConditions, learningHelp, uniqueHelp } from "../../src/lib/learning-help";
-import { pythonCatalog } from "../../prisma/python-content";
+import { pythonCatalog } from "../../content/legacy/python/python-content";
 import { LearningGuide } from "../../src/components/practice/learning-guide";
 import { ModuleLesson } from "../../src/components/practice/module-lesson";
 import { ExerciseNotes } from "../../src/components/practice/exercise-notes";

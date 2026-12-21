@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { isDeepStrictEqual } from "node:util";
-import { logicRoute } from "../../prisma/python-logic-edition";
-import { trainingPilot } from "../../prisma/python-training";
-import { trainingBank, trainingExpansion, trainingVariants } from "../../prisma/python-training-expansion";
-import { secondExpansion } from "../../prisma/python-training-second";
-import { thirdExpansion } from "../../prisma/python-training-third";
-import { logicSlug, logicSlugs } from "../../src/lib/python-logic-curriculum";
+import { logicRoute } from "../../content/python/exercises/python-logic-edition";
+import { trainingPilot } from "../../content/python/training/python-training";
+import { trainingBank, trainingExpansion, trainingVariants } from "../../content/python/training/python-training-expansion";
+import { secondExpansion } from "../../content/python/training/python-training-second";
+import { thirdExpansion } from "../../content/python/training/python-training-third";
+import { logicSlug, logicSlugs } from "../../content/python/curriculum/python-logic-curriculum";
 import { levels } from "../../src/lib/types";
 import { chooseChallenge, eligibleChallenges, practiceOutcome, trainingVariant, type Practice } from "../../src/lib/training";
 import { trainingSkills } from "../../src/lib/training-skills";

@@ -2,8 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { beforePythonExampleReview } from "./baselines/python-example-review-baseline";
-import { pythonCatalog } from "../../prisma/python-content";
-import { pythonEditorialRevisions } from "../../prisma/python-editorial";
+import { pythonCatalog } from "../../content/legacy/python/python-content";
+import { pythonEditorialRevisions } from "../../content/legacy/python/python-editorial";
 import { validateProjectDefinition, validateExpectedProjectFiles } from "../../src/lib/project";
 import { beforePythonTiming } from "./baselines/python-timing-baseline";
 

@@ -3,7 +3,7 @@
 import "dotenv/config";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { pythonCatalog, validatePythonCatalog } from "../../prisma/python-content";
+import { pythonCatalog, validatePythonCatalog } from "../../content/legacy/python/python-content";
 import type { Json } from "../../src/lib/types";
 import { validateProjectDefinition, validateProjectSolution, validateExpectedProjectFiles, validateProjectPersistence } from "../../src/lib/project";
 import { availableRuntime, runCode } from "../../src/server/execution/piston";

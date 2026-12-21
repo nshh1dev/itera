@@ -1,7 +1,7 @@
 import { curriculumUnits, curriculumSlug, type CurriculumUnit } from "./curriculum-v2";
 import { pythonModuleCopy } from "./python-route-copy";
 import { pythonModuleTheory } from "./python-module-theory";
-import { logicMarker, logicSlugs } from "./python-logic-curriculum";
+import { logicMarker, logicSlugs } from "../../content/python/curriculum/python-logic-curriculum";
 
 // Cada señal se publica junto al lote completo, nunca durante su preparación.
 export const pythonCurriculumMarker = "python-constante";
@@ -153,7 +153,7 @@ type PythonActivityType = "GUIDED" | "PRACTICE" | "INTEGRATION";
 type PythonUnitMetadata = { category: string; group?: string; minutes: number; activityType: PythonActivityType };
 
 // Metadatos explícitos por módulo. Los ejercicios compartidos conservan los suyos
-// salvo las excepciones puntuales de prisma/python-content.ts.
+// salvo las excepciones puntuales de content/legacy/python/python-content.ts.
 const unitMetadata: Record<string, Pick<PythonUnitMetadata, "minutes" | "activityType">> = {
   "python-constantes": { minutes: 5, activityType: "GUIDED" },
   "python-decimales": { minutes: 5, activityType: "PRACTICE" },

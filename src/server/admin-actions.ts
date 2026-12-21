@@ -16,7 +16,7 @@ import { editorialTestsIssue } from "@/lib/editorial-tests";
 import { validateExpectedProjectFiles, validateProjectDefinition, validateProjectPersistence, validateProjectSolution } from "@/lib/project";
 import { reportOperationalFailure } from "./operational-failure";
 import { editorialPayloadBytes, maximumEditorialPayloadBytes } from "@/lib/editorial-payload";
-import { logicSlugs, logicMarker } from "@/lib/python-logic-curriculum";
+import { logicSlugs, logicMarker } from "../../content/python/curriculum/python-logic-curriculum";
 import { managedPythonSlug } from "@/lib/python-curriculum";
 
 async function checkPrerequisites(slug: string, slugs: string[]) {

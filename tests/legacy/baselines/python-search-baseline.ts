@@ -1,6 +1,6 @@
-import { logicExercises } from "../../../prisma/logic-content";
+import { logicExercises } from "../../../content/legacy/shared/logic-content";
 import { seedVersionContent, type VersionContent } from "../../../prisma/editorial-revision";
-import { pythonSearchExplanations } from "../../../prisma/python-search-explanations";
+import { pythonSearchExplanations } from "../../../content/legacy/python/python-search-explanations";
 import { beforePythonStructures } from "./python-structure-baseline";
 
 // Solo reconstrucción histórica de diez textos, sin cambiar fuentes ni catálogo.

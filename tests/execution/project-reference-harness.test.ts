@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import ts from "typescript";
-import { logicExercises } from "../../prisma/logic-content";
+import { logicExercises } from "../../content/legacy/shared/logic-content";
 import { projectExecutionFiles } from "../../src/server/execution/harness";
 import { judgeProject } from "../../src/server/execution/judge";
 import { validateProjectDefinition, validateProjectSolution } from "../../src/lib/project";

@@ -2,8 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
 import { spawnSync } from "node:child_process";
-import { exercises, type SeedExercise } from "../../prisma/content";
-import { rotationExercises } from "../../prisma/rotation-content";
+import { exercises, type SeedExercise } from "../../content/legacy/shared/content";
+import { rotationExercises } from "../../content/legacy/shared/rotation-content";
 import { intermediateSteps, foundationSteps, nextExerciseSlug } from "./historical-curriculum";
 
 test("resto, avance circular y reconstrucción preceden a la rotación", () => {

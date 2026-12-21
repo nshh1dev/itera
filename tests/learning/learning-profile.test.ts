@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { diagnosticExercises, diagnosticRecommendation, diagnosticRulesVersion, effectiveLevel } from "../../src/lib/learning-profile";
 import { personalizedPractice, type PracticeEntry } from "../../src/lib/practice-navigation";
 import { levels, languages, type ExerciseCard } from "../../src/lib/types";
-import { logicExercises } from "../../prisma/logic-content";
+import { logicExercises } from "../../content/legacy/shared/logic-content";
 import { Results } from "../../src/components/practice/results";
 import { executionSchema } from "../../src/lib/validation";
 import { randomUUID } from "node:crypto";

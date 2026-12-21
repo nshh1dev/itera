@@ -1,6 +1,6 @@
-import { logicExercises } from "../../../prisma/logic-content";
+import { logicExercises } from "../../../content/legacy/shared/logic-content";
 import { seedVersionContent, type VersionContent } from "../../../prisma/editorial-revision";
-import { pythonOptimizationExplanations } from "../../../prisma/python-optimization-explanations";
+import { pythonOptimizationExplanations } from "../../../content/legacy/python/python-optimization-explanations";
 import { beforePythonPaths } from "./python-path-baseline";
 
 // Restaura únicamente la prosa anterior; no modifica las fuentes compartidas.

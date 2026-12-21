@@ -1,6 +1,6 @@
 import type { VersionContent } from "../../../prisma/editorial-revision";
-import { logicExercises } from "../../../prisma/logic-content";
-import { pythonIntermediateHelp } from "../../../prisma/python-intermediate-help";
+import { logicExercises } from "../../../content/legacy/shared/logic-content";
+import { pythonIntermediateHelp } from "../../../content/legacy/python/python-intermediate-help";
 import { beforePythonAdvancedLogic } from "./python-advanced-logic-baseline";
 
 export const previousFunctionCounts: Record<string, number> = {

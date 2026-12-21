@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import vm from "node:vm";
 import { spawnSync } from "node:child_process";
 import { mapLimit, processConcurrency, runProcess } from "../support/processes";
-import { exercises } from "../../prisma/content";
-import { programExercises } from "../../prisma/program-content";
-import { introductoryExercises } from "../../prisma/introductory-content";
-import { foundationExercises } from "../../prisma/foundation-content";
-import { collectionsExercises } from "../../prisma/collections-content";
+import { exercises } from "../../content/legacy/shared/content";
+import { programExercises } from "../../content/legacy/shared/program-content";
+import { introductoryExercises } from "../../content/legacy/shared/introductory-content";
+import { foundationExercises } from "../../content/legacy/shared/foundation-content";
+import { collectionsExercises } from "../../content/legacy/shared/collections-content";
 import { exerciseHref, exercisePosition, foundationSteps, introductorySteps, intermediateSteps, learningPaths, nextExerciseSlug, previousExerciseSlug, modulesForPath } from "./historical-curriculum";
 
 // Solo se ejecutan las soluciones de referencia escritas en este repositorio.

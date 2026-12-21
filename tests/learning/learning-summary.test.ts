@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import type { Level } from "../../src/lib/types";
-import { logicMarker, logicPathCopy } from "../../src/lib/python-logic-curriculum";
+import { logicMarker, logicPathCopy } from "../../content/python/curriculum/python-logic-curriculum";
 import { pythonCurriculumMarker } from "../../src/lib/python-curriculum";
 import { pythonPathCopy } from "../../src/lib/python-route-copy";
 import { learningPaths } from "../../src/lib/learning-paths";

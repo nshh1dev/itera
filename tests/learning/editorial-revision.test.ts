@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { exercises } from "../../prisma/content";
+import { exercises } from "../../content/legacy/shared/content";
 import { catalogRevision, catalogRevisionDecision, seedVersionContent } from "../../prisma/editorial-revision";
 
 function fixture() {

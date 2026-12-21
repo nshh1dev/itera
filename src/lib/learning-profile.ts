@@ -1,5 +1,5 @@
 import { levels, type Language, type Level } from "./types";
-import { logicSlug } from "./python-logic-curriculum";
+import { logicSlug } from "../../content/python/curriculum/python-logic-curriculum";
 
 export const levelDescriptions: Record<Level, string> = {
   INITIATION: "Empieza con instrucciones, valores y variables. No necesitas conocimientos previos.",

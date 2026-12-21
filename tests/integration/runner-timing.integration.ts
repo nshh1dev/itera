@@ -5,7 +5,7 @@ import "dotenv/config";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { performance } from "node:perf_hooks";
-import { logicExercises } from "../../prisma/logic-content";
+import { logicExercises } from "../../content/legacy/shared/logic-content";
 import { languages, type Language, type Json } from "../../src/lib/types";
 import { submissionBudgetMs, executionRequestTimeoutMs } from "../../src/lib/execution-limits";
 import { availableRuntime, runCode } from "../../src/server/execution/piston";

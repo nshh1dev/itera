@@ -6,8 +6,8 @@ import vm from "node:vm";
 import ts from "typescript";
 import { satisfiesConcept, type ConceptRule } from "../../src/lib/concept-validation";
 import { pythonConceptParser, typescriptConceptParser } from "../../src/server/execution/concept-parsers";
-import { logicExercises } from "../../prisma/logic-content";
-import { pythonCatalog } from "../../prisma/python-content";
+import { logicExercises } from "../../content/legacy/shared/logic-content";
+import { pythonCatalog } from "../../content/legacy/python/python-content";
 
 // Solo analiza referencias FIJAS del repositorio. No se evalúa su contenido.
 const require = createRequire(import.meta.url);

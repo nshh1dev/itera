@@ -9,8 +9,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { availableRuntime, runCode, RunnerUnavailable } from "../../src/server/execution/piston";
 import { judge, judgeOwnTests, judgeProgram, judgeProject } from "../../src/server/execution/judge";
-import { exercises } from "../../prisma/content";
-import { logicExercises } from "../../prisma/logic-content";
+import { exercises } from "../../content/legacy/shared/content";
+import { logicExercises } from "../../content/legacy/shared/logic-content";
 import type { Json } from "../../src/lib/types";
 import type { ProjectDefinition, ProjectFile } from "../../src/lib/project";
 

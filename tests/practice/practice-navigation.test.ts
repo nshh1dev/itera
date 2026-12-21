@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { exerciseState, nextPractice, relatedExercise, sortExercises, type PracticeEntry } from "../../src/lib/practice-navigation";
 import type { ExerciseCard } from "../../src/lib/types";
-import { logicSlugs } from "../../src/lib/python-logic-curriculum";
+import { logicSlugs } from "../../content/python/curriculum/python-logic-curriculum";
 import { afterPassing, nextExerciseSlug, previousExerciseSlug } from "../../src/lib/learning-paths";
 import { catalogSuffix, exerciseHref } from "../../src/lib/path-navigation";
 

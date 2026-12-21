@@ -42,7 +42,7 @@ o presentación de 22 pasos. Cuatro de esos pasos también cambian de dependenci
 | Avanzado | 0 | 30 | 6 | Justificar qué se conserva, por qué termina el algoritmo y qué caso refutaría la decisión. |
 
 Las modalidades describen el diseño de las actividades. El alumno sigue teniendo
-acceso a las ayudas. Las [pistas revisadas](../prisma/python-progression.ts) empiezan
+acceso a las ayudas. Las [pistas revisadas](../content/legacy/python/python-progression.ts) empiezan
 por una observación y llevan a comprobar una decisión. En las integraciones,
 intentar primero la última columna de las tablas. Si hay un bloqueo, recuperar
 la habilidad de entrada, abrir una pista y volver a probar con otro dato.

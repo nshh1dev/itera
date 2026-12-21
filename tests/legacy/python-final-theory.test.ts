@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { pythonCatalog } from "../../prisma/python-content";
-import { pythonLessons } from "../../prisma/python-lessons";
+import { pythonCatalog } from "../../content/legacy/python/python-content";
+import { pythonLessons } from "../../content/legacy/python/python-lessons";
 import { pythonReleaseFingerprint } from "../../prisma/python-releases";
 import { beforePythonExampleReview } from "./baselines/python-example-review-baseline";
 

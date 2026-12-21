@@ -1,7 +1,7 @@
 import "dotenv/config";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { exercises } from "../prisma/content";
+import { exercises } from "../content/legacy/shared/content";
 
 // Completa la guía de aprendizaje de las versiones publicadas anteriores a la
 // ampliación del currículo. Solo rellena campos editoriales que quedaron vacíos

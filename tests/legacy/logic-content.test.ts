@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import vm from "node:vm";
 import { spawnSync } from "node:child_process";
 import ts from "typescript";
-import { logicExercises } from "../../prisma/logic-content";
-import { exercises as historicalExercises } from "../../prisma/content";
+import { logicExercises } from "../../content/legacy/shared/logic-content";
+import { exercises as historicalExercises } from "../../content/legacy/shared/content";
 import { seedVersionContent } from "../../prisma/editorial-revision";
 import { curriculumUnits } from "../../src/lib/curriculum-v2";
 import { learningPaths, exerciseHref, nextExerciseSlug } from "../../src/lib/learning-paths";
@@ -12,8 +12,8 @@ import { learningModules } from "../../src/lib/learning-modules";
 import { levels, languages } from "../../src/lib/types";
 import { editorialSchema, publicationMetadataSchema } from "../../src/lib/editorial";
 import { prerequisiteIssue } from "../../src/lib/curriculum";
-import { functionBatch } from "../../prisma/logic-validation";
-import { fundamentalsProjectLessons } from "../../prisma/fundamentals-project-lessons";
+import { functionBatch } from "../../content/legacy/shared/logic-validation";
+import { fundamentalsProjectLessons } from "../../content/legacy/shared/fundamentals-project-lessons";
 
 // Los proyectos se comprueban archivo por archivo en fundamentals-content.test.ts.
 const singleFileExercises = logicExercises.filter(e => !fundamentalsProjectLessons.has(e.slug.replace(/^logica-/, "")));

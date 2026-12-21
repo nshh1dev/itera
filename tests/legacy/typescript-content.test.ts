@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import vm from "node:vm";
 import { readFileSync } from "node:fs";
 import ts from "typescript";
-import { exercises } from "../../prisma/content";
+import { exercises } from "../../content/legacy/shared/content";
 import { executionFiles, executionInput, executionOutput, typescriptTimeoutExitCode } from "../../src/server/execution/harness";
 import { judge, judgeProgram } from "../../src/server/execution/judge";
 

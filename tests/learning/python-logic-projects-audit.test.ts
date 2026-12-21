@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { isDeepStrictEqual } from "node:util";
-import { logicProjects } from "../../prisma/python-logic-projects";
+import { logicProjects } from "../../content/python/exercises/python-logic-projects";
 import { validateProjectSolution, type ProjectDefinition, type ProjectFile } from "../../src/lib/project";
 import type { Json, TestResult } from "../../src/lib/types";
 import { projectExecutionFiles } from "../../src/server/execution/harness";

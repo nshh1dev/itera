@@ -6,7 +6,7 @@ tema, nivel o duración. La práctica libre y el repaso de ruta siguen disponibl
 
 ## Banco de entrenamiento
 
-El servidor usa `trainingBank` de la [edición de lógica](../prisma/python-training-expansion.ts).
+El servidor usa `trainingBank` de la [edición de lógica](../content/python/training/python-training-expansion.ts).
 Cada identificador base cuenta una vez. Las variantes tienen sus propios
 requisitos. Las 295 actividades de ruta, incluidas las 272 marcadas como aptas
 para repaso, quedan fuera del sorteo incluso cuando se agota la variedad.
@@ -111,10 +111,10 @@ resultados; explicar por qué funciona una estrategia requiere revisión humana.
 | Resolver | T23: seguir asientos libres en vez de pasajeros. Se acepta cualquier estrategia correcta. |
 | Completar | T22: añadir la segunda foto conservando la primera. La plantilla deja una decisión pendiente. |
 | Depurar | T24: recuperar los ceros de `004` y conservar `400`. Debe haber un fallo y un acierto visibles al empezar. |
-| Buscar un contraejemplo | [T121 y T122](../prisma/python-training-counterexamples.ts): se acepta cualquier propuesta del dominio que haga discrepar las dos reglas. «Probar propuesta» no resuelve el reto. |
-| Predecir | [T123 y T124](../prisma/python-training-predictions.ts): se guarda la respuesta antes de ejecutar el programa fijo. Si este difiere de la referencia, se interrumpe la evaluación. |
-| Comparar soluciones | [T02](../prisma/python-training.ts): descontar las uniones del total o sumar lo que aporta cada rollo. Se envía una solución y se puede explicar dónde se descuenta la unión. |
-| Descomponer | [T99](../prisma/python-training-third.ts): separar la decisión sobre cada pieza del recorrido. La corrección del resultado no exige una auxiliar con un nombre concreto. |
+| Buscar un contraejemplo | [T121 y T122](../content/python/training/python-training-counterexamples.ts): se acepta cualquier propuesta del dominio que haga discrepar las dos reglas. «Probar propuesta» no resuelve el reto. |
+| Predecir | [T123 y T124](../content/python/training/python-training-predictions.ts): se guarda la respuesta antes de ejecutar el programa fijo. Si este difiere de la referencia, se interrumpe la evaluación. |
+| Comparar soluciones | [T02](../content/python/training/python-training.ts): descontar las uniones del total o sumar lo que aporta cada rollo. Se envía una solución y se puede explicar dónde se descuenta la unión. |
+| Descomponer | [T99](../content/python/training/python-training-third.ts): separar la decisión sobre cada pieza del recorrido. La corrección del resultado no exige una auxiliar con un nombre concreto. |
 
 ## Historial y continuidad
 

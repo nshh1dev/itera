@@ -1,7 +1,7 @@
 import "dotenv/config";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { trainingBank } from "../../prisma/python-training-expansion";
+import { trainingBank } from "../../content/python/training/python-training-expansion";
 import { availableRuntime, runCode } from "../../src/server/execution/piston";
 import { judge, judgePrediction, judgeProgram } from "../../src/server/execution/judge";
 

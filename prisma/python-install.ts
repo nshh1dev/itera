@@ -1,9 +1,9 @@
 import { learningPaths } from "../src/lib/learning-paths";
-import { logicSlugs } from "../src/lib/python-logic-curriculum";
+import { logicSlugs } from "../content/python/curriculum/python-logic-curriculum";
 import { languagePaths } from "../src/lib/language-curriculum";
 import { Prisma, type PrismaClient } from "../src/generated/prisma/client";
 import { catalogRevisionDecision, type VersionContent } from "./editorial-revision";
-import { pythonCatalog, validatePythonCatalog } from "./python-content";
+import { pythonCatalog, validatePythonCatalog } from "../content/legacy/python/python-content";
 import type { Json } from "../src/lib/types";
 import { knownPythonReleases, pythonReleaseFingerprint } from "./python-releases";
 
