@@ -24,6 +24,31 @@ En una PR, GitHub Actions ejecuta las cuatro comprobaciones en entornos
 independientes y valida la estructura de la descripción. Los controles de
 [revisión y fusión](code-review.md#antes-de-fusionar) se aplican a `main`.
 
+## Interfaz y accesibilidad
+
+Para revisar [Atlas](DESIGN.md), elige las pruebas según el cambio:
+
+- [Contraste](../tests/design-tokens.test.ts): calcula el contraste sRGB de
+  texto y acciones principales en ambos temas. Quedan fuera la sintaxis de
+  Monaco y las combinaciones de estados que no cubren los tokens evaluados.
+- [Presentación de resultados](../tests/redesign.test.ts): comprueba la
+  numeración de las rutas y la comparación en función y programa, incluida
+  la privacidad de los casos ocultos.
+- [Reflujo e interacción](../tests/e2e/redesign.spec.ts): recorre portada,
+  Inicio, catálogo, rutas, Progreso y acceso a 320, 390, 768, 1024 y 1440 px,
+  en ambos temas y con movimiento reducido. Comprueba la demo, las ayudas,
+  el foco y el reflujo al ampliar el texto raíz al 200 %.
+- [Zoom real de Chromium](browser-interaction.md): amplía la página completa
+  mediante una extensión en un perfil desechable. Es una prueba independiente
+  de la ampliación del texto.
+
+Los dos primeros archivos se ejecutan con `npm test`; los recorridos de navegador
+requieren la [suite con servicios](#suites-con-servicios). Algunos casos de
+teclado, taller y zoom abren `logica-dos-parametros`, de la edición anterior.
+Comprueba la edición antes de elegir los recorridos. Esta cobertura deja
+pendientes los lectores de pantalla y los dispositivos físicos. No certifica
+conformidad WCAG.
+
 ## Suites con servicios
 
 Las pruebas locales E2E y con Piston real están autorizadas de forma permanente,
@@ -43,7 +68,7 @@ datos, activar catálogos ni ejecutar las sondas optativas de seguridad.
 | Comando | Preparación y alcance |
 | --- | --- |
 | `npm run test:acceptance` | Selección `@aceptacion` de la suite con doble HTTP. Comprueba Inicio entre dos cuentas, entrada desde la portada y recuperación de ruta y borrador tras registrarse, lectura sin JavaScript y continuidad en móvil. Requiere el recorrido de Python activado. |
-| `npm run test:performance` | Mismo entorno de navegador. Observa la aparición del enunciado y del texto en Monaco, recursos JavaScript, movimiento y tamaño del editor. Guarda resultados en `.local/performance/`. |
+| `npm run test:performance` | Requiere el ejercicio histórico `logica-dos-parametros` publicado. Mide la aparición del enunciado y del texto en Monaco, recursos JavaScript, movimiento y tamaño del editor. Guarda resultados en `.local/performance/`. |
 | `npm run test:e2e` | PostgreSQL, Chromium y puertos 3000/2001 libres. Doble HTTP de Piston; no ejecuta código ni verifica aislamiento. |
 | `npm run test:e2e:real` | PostgreSQL, puerto 3000 libre y Piston real en 2000. Se omite si el sandbox está apagado. |
 | `npm run test:runner` | Adaptador real; se omite si Piston está detenido. |
@@ -95,19 +120,31 @@ de Docker y las consultas siguen el [protocolo de rendimiento](optimization.md#m
 
 ### Línea base con Docker
 
-Con las imágenes de Docker actualizadas, Playwright instalado, el
-catálogo de Python activo y los puertos 3000, 2000 y 55434 libres, ejecutar
-desde la raíz en PowerShell. Usar una etiqueta distinta en cada serie. Si el
+La [configuración](../tests/playwright.baseline.config.ts) reúne pruebas de
+ediciones distintas. Selecciona solo las compatibles con los datos publicados:
+
+- **Lógica (295 actividades):** los cuatro casos `@aceptacion` y el arrastre.
+- **Python histórico (224 actividades):** la [serie `@linea-base`](../tests/baseline.spec.ts)
+  usa `logica-saludo`, `logica-dos-lineas` y `logica-dos-parametros`. La prueba
+  de movimiento también usa este último. Los tiempos de esa serie corresponden
+  al recorrido anterior. No cambies la edición de una instalación para medir.
+
+Con las imágenes de Docker actualizadas, Playwright instalado y los puertos
+3000, 2000 y 55434 libres, ejecutar desde la raíz en PowerShell.
+Usar una etiqueta distinta en cada serie. Si el
 motor corre dentro de WSL, mantener una terminal de esa distribución abierta
 durante las pruebas para evitar que se suspenda.
 
 ```powershell
 $modo = @() # Para desarrollo: $modo = @("--dev")
+# Para la edición anterior: $filtro = "@linea-base|el movimiento no multiplica"
+$filtro = "@aceptacion|el arrastre confirma"
 $env:ITERA_PERF_LABEL = "compilado-01"
 try {
   node scripts/docker.mjs @modo -f docker/compose.verify.yaml up -d --wait --no-build
   if ($LASTEXITCODE -ne 0) { throw "Falló el arranque" }
-  npx.cmd playwright test -c tests/playwright.baseline.config.ts
+  npx.cmd playwright test -c tests/playwright.baseline.config.ts --grep $filtro
+  if ($LASTEXITCODE -ne 0) { throw "Falló la verificación" }
 } finally {
   node scripts/docker.mjs @modo -f docker/compose.verify.yaml down
   Remove-Item Env:ITERA_PERF_LABEL
@@ -115,9 +152,8 @@ try {
 ```
 
 Esta configuración usa la aplicación Docker y publica PostgreSQL solo en
-loopback. Incluye las cuatro pruebas de aceptación, movimiento, arrastre y una
-serie con cuenta temporal y como invitado. Para repetir solo la serie, añadir
-`--grep @linea-base`. Los JSON de `.local/performance/` contienen tiempos y
+loopback. Para repetir solo la serie histórica con cuenta temporal y como
+invitado, asigna `@linea-base` a `$filtro`. Sus JSON de `.local/performance/` contienen tiempos y
 tamaños de recursos por escenario, sin cookies ni código. Para Rutas, Ejercicios
 y Progreso, `responseMs` mide desde el clic hasta el fin de la respuesta `_rsc`
 del destino si hay exactamente una dentro del intervalo. Restarlo de `ms` en

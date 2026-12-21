@@ -1,11 +1,12 @@
-# Fundamentos y miniproyectos
+# Histórico · Fundamentos y miniproyectos del currículo común
 
-La ampliación común añade 40 identidades con tres variantes: 176 actividades en
+La ampliación del [currículo común](curriculum.md) añadió 40 identidades con tres variantes: 176 actividades en
 cuatro rutas. Los slugs, niveles, contratos, prerrequisitos y su orden viven en
 `prisma/logic-content.ts`, `src/lib/curriculum-v2.ts` y
 `src/lib/fundamentals-curriculum.ts`; `tests/fundamentals-content.test.ts` y
-`tests/curriculum.test.ts` fijan la lista y la secuencia. Python añade 48
-identidades propias; ver [recorrido-python.md](recorrido-python.md).
+`tests/curriculum.test.ts` fijan la lista y la secuencia. La edición posterior
+de [224 actividades de Python](auditoria-logica-python.md) añadió otras 48.
+El [recorrido actual](recorrido-python.md) tiene sus propios proyectos.
 
 ## Decisiones de lenguaje
 

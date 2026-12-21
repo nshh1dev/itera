@@ -12,7 +12,6 @@ los [diez retos piloto de las rutas](roadmap.md#5-primer-lote-piloto-los-primero
 y el entrenamiento [«Un reto más»](roadmap.md#9-un-reto-más).
 El [banco de entrenamiento](roadmap.md#banco-de-entrenamiento) contiene
 124 retos exclusivos y doce variantes. La revisión por nivel recoge las decisiones que se practican en cada lote.
-El [enlace anterior al recorrido propuesto](plan-logica-programacion.md) remite al mismo plan.
 
 ## Instalación y operación
 
@@ -27,22 +26,31 @@ El [enlace anterior al recorrido propuesto](plan-logica-programacion.md) remite 
 
 ## Contenido y aprendizaje
 
-- [Currículo y actualización](curriculum.md), [recorrido específico de Python](recorrido-python.md),
-  [fundamentos y miniproyectos](fundamentos.md) y
-  [contrato de proyectos multarchivo](project-execution.md).
+- [Recorrido de Python](recorrido-python.md): 295 actividades en 49 módulos.
+  Consulta aquí cómo [preparar y activar la edición](recorrido-python.md#preparación-y-activación)
+  o [actualizar una instalación anterior](recorrido-python.md#instalaciones-anteriores).
+- [Proyectos multarchivo](project-execution.md): archivos, pruebas propias y persistencia.
 - [Validación educativa](educational-validation.md), [continuidad de práctica](learning-experience.md),
   [personalización](learning-personalization.md) y [ayuda del editor](editor-help.md).
-- [Auditoría de lógica en Python: 224 fichas y casos de contraste](auditoria-logica-python.md).
-- [Progresión de los 57 módulos de Python y retirada de ayudas](progresion-python.md).
 - [Protocolo con principiantes](beginner-validation.md), todavía aplazado.
-- [Lotes editoriales anteriores](exercise-batches.md): contexto histórico del
-  contenido, no el procedimiento actual de activación.
+
+### Ediciones anteriores
+
+Estas referencias ayudan a interpretar versiones, pruebas y datos antiguos.
+La [estrategia de archivo](roadmap.md#10-sustitución-y-archivo-sin-pérdida-de-trabajo)
+explica cómo conservar el trabajo de cada cuenta.
+
+- **Python, 224 actividades:** [auditoría por ficha](auditoria-logica-python.md)
+  y [progresión de sus 57 módulos](progresion-python.md).
+- **Currículo común, 176 actividades:** [etapas y variantes](curriculum.md)
+  y [fundamentos y miniproyectos](fundamentos.md).
+- **Primeros catálogos, 63 y 120 actividades:** [lotes editoriales](exercise-batches.md).
 
 ## Interfaz y verificación
 
 - [Revisión de cambios y operaciones sensibles](code-review.md).
-- [Producto](PRODUCT.md), [sistema visual](DESIGN.md),
-  [decisiones de interfaz](ui-redesign.md) y [movimiento](motion.md).
+- [Producto](PRODUCT.md), [sistema visual](DESIGN.md), [movimiento](motion.md)
+  y [pruebas de interfaz](verification.md#interfaz-y-accesibilidad).
 - [Rendimiento](optimization.md), [comprobaciones y límites](verification.md) y
   [teclado, foco y zoom real](browser-interaction.md).
 - [Sondas de seguridad de Piston](runner-security.md) y

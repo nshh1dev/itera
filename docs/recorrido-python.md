@@ -13,10 +13,22 @@ El [orden de los módulos](../src/lib/python-logic-curriculum.ts) y el [manifies
 
 ## Preparación y activación
 
-1. `npm run content:python` comprueba las fuentes sin conectarse a PostgreSQL.
-2. En una base nueva, `npm run setup` o `npm run docker:prepare` aplica las migraciones y prepara los borradores. Repetir `npm run content:python -- --prepare` reutiliza los que coinciden. No publica ni reinicia datos.
-3. `npm run content:python -- --apply` prepara lo que falte, valida las referencias y plantillas con Piston y vuelve a comprobar la instantánea bajo bloqueo antes de publicar en una transacción. Un fallo conserva la publicación anterior. En Docker se ejecuta dentro del contenedor; consulta la [instalación paso a paso](local-setup.md).
-4. Con una cuenta nueva, comprueba que la portada y el Inicio conducen a A01.1 y que las cuatro rutas tienen los recuentos de la tabla.
+1. **Comprobar las fuentes.** `npm run content:python` valida la edición sin
+   conectarse a PostgreSQL.
+2. **Preparar borradores.** En una base nueva, `npm run setup` o
+   `npm run docker:prepare` aplica las migraciones y prepara el catálogo.
+   Con la base ya migrada, `npm run db:seed` y `npm run content:python -- --prepare`
+   **solo preparan borradores**. Reutilizan los que coinciden y se detienen si
+   encuentran uno distinto. Las rutas activas se mantienen.
+3. **Publicar con autorización explícita.** Confirma el destino. Si existe una
+   edición anterior, revisa primero la [transición](#instalaciones-anteriores).
+   `npm run content:python -- --apply` prepara lo que falte, valida referencias
+   y plantillas con Piston y vuelve a comprobar la instantánea bajo bloqueo
+   antes de publicar en una transacción. Un fallo conserva la publicación
+   anterior. En Docker ejecuta los comandos de catálogo dentro del contenedor
+   según la [instalación paso a paso](local-setup.md).
+4. **Verificar el recorrido.** Con una cuenta nueva, comprueba que la portada
+   e Inicio conducen a A01.1 y que las cuatro rutas tienen los recuentos de la tabla.
 
 ## Instalaciones anteriores
 

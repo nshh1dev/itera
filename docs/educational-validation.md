@@ -2,24 +2,22 @@
 
 ## Alcance
 
-La revisión mantiene Monaco, los contratos PROGRAM/FUNCTION, las ejecuciones
-asíncronas y el progreso por usuario, ejercicio y lenguaje. Cambia el contenido
-del panel izquierdo y la comprobación de las primeras prácticas. No se certifica
-comprensión ni se intenta impedir toda solución escrita para memorizar los tests.
+Esta guía explica cómo se presenta una práctica y qué comprueban las
+evaluaciones de Python. La [edición publicada](recorrido-python.md) determina
+qué actividades aparecen. La comprensión requiere además
+[observación con principiantes](beginner-validation.md).
 
 ## Panel izquierdo
 
 - Título y modalidad: práctica guiada o desafío independiente, nivel y duración.
 - Reto: qué hacer, datos y excepciones imprescindibles, sin recetas ni detalles
-  del ejecutor. Se revisaron los 28 enunciados de Iniciación y otros enunciados
-  guiados/confusos de etapas posteriores; no se afirma una reescritura de los 136.
+  del ejecutor.
 - Sin entrada: una sola salida esperada. Los ejemplos públicos idénticos de
   versiones antiguas también se deduplican en la presentación, sin cambiar sus tests.
 - Con entrada: ejemplos diferentes y formato exacto. Un JSON null sigue siendo
   una entrada; no se interpreta como ausencia de entrada de un programa.
-- En Python, teoría, objetivos y coste están bajo «Teoría y objetivos», cerrado
-  inicialmente; reto, condiciones y ejemplos siguen visibles. Los otros lenguajes
-  mantienen la teoría visible. Antes de empezar conserva su repaso independiente.
+- En Python, «Teoría y objetivos» empieza cerrado; el reto, las condiciones y
+  los ejemplos siguen visibles. «Antes de empezar» ofrece un repaso independiente.
 - Pistas progresivas y errores comunes se consultan bajo demanda. La solución
   completa mantiene una petición autenticada independiente y un botón explícito.
 
@@ -29,7 +27,20 @@ comprensión ni se intenta impedir toda solución escrita para memorizar los tes
 `20261023170000_concept_validation` deja vacía la regla de las versiones anteriores,
 que conservan su contrato. No se infiere una regla a partir del slug del envío.
 
-Las reglas nuevas se limitan a programas guiados secuenciales sin entrada:
+En la [edición de lógica](../prisma/python-logic-edition.ts), cinco programas
+guiados sin entrada comprueban además cómo se obtiene la salida:
+
+| Pasos | Regla |
+| --- | --- |
+| A02.2 y A02.3 | `expression`: expresión numérica con suma. |
+| A03.2 | `variable`: uso del valor de una variable. |
+| A03.4 | `addition`: suma en la que intervienen dos cantidades. |
+| A05.1 | `update`: actualización a partir del valor anterior. |
+
+La [validación de conceptos](../src/lib/concept-validation.ts) conserva también
+las reglas de las versiones anteriores.
+
+### Prácticas de las ediciones anteriores
 
 | Regla | Prácticas |
 | --- | --- |
@@ -42,7 +53,8 @@ Las reglas nuevas se limitan a programas guiados secuenciales sin entrada:
 | Suma numérica y concatenación | Número y texto |
 | Booleano almacenado | Verdadero o falso |
 
-Son once prácticas compartidas y una exclusiva de Python con diez reglas.
+El currículo común incluye once prácticas con comprobación conceptual y
+la edición de 224 actividades añade una exclusiva de Python.
 La equivalencia constante utiliza la regla de multiplicación: exige que
 intervengan las dos cantidades guardadas, sin imponer nombres ni mayúsculas.
 Los nombres de variables, comentarios,
@@ -157,11 +169,9 @@ y la matriz se conservan en el historial de Git.
 
 ## Actualización y conservación
 
-Respaldar antes de migrar. La generación de Prisma no aplica migraciones. Preparar
-y activar con el flujo de [currículo](curriculum.md), usando la base del modo elegido.
-La preparación crea nuevas versiones en borrador, no modifica las existentes y no
-sobrepasa borradores ajenos. La activación exige validar las referencias en Piston
-y releer las revisiones antes de publicar de forma atómica.
+Respaldar antes de migrar. La generación de Prisma no aplica migraciones.
+Seguir el [procedimiento de Python](recorrido-python.md#preparación-y-activación)
+en la base del modo elegido.
 
 Los borradores de práctica existentes siguen vinculados a su variante histórica;
 no se transfieren automáticamente a una variante con un contrato cambiado. No se
@@ -170,80 +180,21 @@ eliminan cuentas, borradores, intentos ni avances para actualizar contenido.
 Pruebas: `tests/concept-validation.test.ts`, `tests/learning-revisions.test.ts`,
 `tests/logic-content.test.ts` y `tests/real/educational-validation.spec.ts`.
 
-### Comprobaciones de esta revisión
+## Evaluación de Python con doble HTTP
 
-- 141 pruebas unitarias/editoriales aprobadas, incluidas las referencias y
-  plantillas de los tres lenguajes y los casos adversariales de las reglas.
-- Las once referencias conceptuales se analizaron también en Piston real en los
-  tres lenguajes; no solo mediante los analizadores locales de pruebas.
-- `typecheck`, build de producción Docker y auditoría de las 136 fuentes aprobados.
-- Lint sin errores; sus 97 avisos proceden de herramientas locales sin seguimiento
-  (`.agents/` y `.opencode/`), no de los archivos de esta entrega.
-- `npm audit` informa de una vulnerabilidad crítica previa en Next.js 16.4.0;
-  propone 16.4.3. No se cambian dependencias ni se ejecuta `audit fix --force`
-  dentro de esta revisión educativa.
-- Respaldo Docker creado antes de aplicar la migración aditiva. La base nativa
-  no se ha migrado ni se ha activado contenido en ella.
-- Catálogo activado en Docker solo después de validar referencias y plantillas
-  de los 136 ejercicios en Python, JavaScript y TypeScript dentro de Piston real.
-  La consulta posterior confirmó 136 identidades activas y once reglas activas;
-  las versiones iniciales conservan la regla vacía.
-- 35 recorridos Docker aprobados, sin omisiones, con Piston real. Incluyen rechazo
-  de respuesta fija y operación sin usar, aceptación de otra implementación y
-  progreso independiente por lenguaje. La primera ejecución detectó una consulta
-  de prueba que sumaba casos de versiones históricas; se corrigió para seleccionar
-  la versión publicada más reciente y se repitió la suite completa.
-- Panel revisado en claro/oscuro a 390 y 1440 px, sin desbordamiento horizontal,
-  con movimiento reducido, controles de ayuda cerrados inicialmente y revelación
-  de solución explícita también mediante teclado. PostgreSQL vuelve a quedar
-  sin puerto publicado al terminar la suite.
+La [suite de evaluación](../tests/e2e/python-evaluation.spec.ts) usa un ejercicio
+temporal de función, dos casos y una cuenta por escenario. El doble HTTP del
+puerto 2001 devuelve respuestas fijas sin ejecutar código. Comprueba estos límites:
 
-### Protocolo integrado Python con doble HTTP
+- Los casos personales, los ejemplos y el diagnóstico no conceden progreso de práctica.
+- Los fallos ocultos conservan privados entrada, resultado esperado, salida real,
+  depuración y errores en la interfaz, la API y `Submission.results`.
+- Dos envíos concurrentes con la misma clave comparten identificador y cuentan
+  como un intento. Cambiar el código con la misma clave devuelve 409.
+- Solo Python permite crear progreso. La API responde 404 al intentar ejecutar
+  las variantes históricas de JavaScript y TypeScript.
+- Si el proveedor falta antes de reservar, se recibe 503 sin crear un envío.
+  Un fallo posterior deja el estado `ERROR` sin penalizar a la persona.
+  Repetir la clave conserva ese estado; una clave nueva permite reintentar.
 
-`tests/e2e/python-evaluation.spec.ts` verifica Next, endpoints, evaluación
-asíncrona y PostgreSQL con un ejercicio temporal FUNCTION de dos casos (uno
-visible y uno oculto), tres variantes y una cuenta nueva por escenario. No
-prepara revisiones de identidades del propietario ni modifica sus rutas.
-El proveedor HTTP de 2001 **no ejecuta, compila ni interpreta código**: entrega
-respuestas fijas según marcadores. No sustituye la validación de las 224 fuentes
-en Piston real, registrada en el historial de Git.
-
-Los **cuatro casos completos aprobaron**, sin omisiones:
-
-- Ejemplos aprobados evalúan solo el caso visible; un envío de diagnóstico
-  aprobado evalúa ambos. Ninguno crea progreso de práctica.
-- Un fallo de resultado oculto muestra en navegador la depuración visible y
-  el resumen 0/1, sin datos ocultos. Tanto ese fallo como un error de ejecución
-  oculto dejan en API y `Submission.results` solo índice, visibilidad, veredicto
-  y estado del caso oculto: no entrada, esperado, real, depuración ni stderr.
-  El payload público del ejercicio tampoco contiene el marcador de entrada
-  oculta. El error de ejecución se comprueba en API/base, no en una segunda
-  captura o interacción del navegador.
-- Dos POST concurrentes con la misma clave reciben 202 y el mismo id; solo se
-  ejecutan dos casos y se registra un intento. Repetir POST/GET no reevalúa ni
-  incrementa progreso. Reutilizar la clave con otro código da 409. Aprobar
-  después JavaScript y TypeScript crea tres filas independientes, un intento
-  por lenguaje. Es evidencia de este escenario, no una prueba exhaustiva de
-  todas las carreras posibles.
-- Proveedor indisponible antes de reservar: 503 sin envío. Fallo tras reservar:
-  ERROR, sin progreso ni respuesta incorrecta. Repetir esa clave conserva el
-  ERROR sin reevaluar; una clave nueva con proveedor disponible aprueba y deja
-  un solo intento de práctica, no dos.
-
-La pasada final completa aprobó contra la app compilada; lint, tipos y **22
-pruebas focalizadas** de ciclo de ejecución/juez aprobados. Se reutilizan las
-584 unitarias y build del arreglo de cierre Python: solo se añaden E2E y
-documentación, sin cambios de producto ni catálogo. Lint detectó inicialmente
-el nombre `use` del callback del fixture como un hook; se renombró a `runTest`
-sin silenciar reglas. El fallo de infraestructura genera el evento operativo
-esperado de fase `execution.case`; los avisos de Better Auth siguen visibles.
-
-Se comprobaron cero cuentas/ejercicios `python-evaluation-` al terminar; Next,
-doble HTTP y PostgreSQL privado apagados, sin iniciar Piston/WSL. No se ejecutó
-`flows.spec.ts`: es serial y sus pasos editoriales crean borradores sobre
-identidades instaladas del propietario. Este archivo aislado cubre el punto
-de evaluación/progreso sin ampliar esas escrituras. No acredita publicación ni
-conservación integral de la base. El procedimiento vigente de activación está en
-[recorrido-python.md](recorrido-python.md#preparación-y-activación); los recuentos
-de esa comprobación quedan en el historial de Git. Las nueve discrepancias de
-onboarding quedaron resueltas allí, sin reutilizar este doble HTTP como Piston real.
+La ejecución y la publicación requieren [comprobaciones con Piston real](verification.md#edición-de-lógica).
