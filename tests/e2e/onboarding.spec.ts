@@ -1,6 +1,6 @@
 import "dotenv/config";
 import { randomUUID } from "node:crypto";
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page, type Request } from "@playwright/test";
 import { PrismaClient } from "../../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { exerciseHref, pathOptions } from "../../src/lib/path-navigation";
@@ -141,14 +141,21 @@ async function checkGuestReturn(page: Page, slug: string, code: string) {
     await expect(next).toContainText("En progreso");
     await expect(next.getByRole("link", { name: "Continuar", exact: true })).toHaveAttribute("href", href);
     const previous = await db.practiceContext.findFirstOrThrow({ where: practice });
+    const actions: Request[] = [];
+    page.on("request", request => {
+      if (request.headers()["next-action"]) actions.push(request);
+    });
     await next.getByRole("link", { name: "Continuar", exact: true }).press("Enter");
     await expect(page).toHaveURL(href);
     await openSimpleEditor(page);
     await expect(page.getByRole("textbox", { name: "Editor sencillo de Python" })).toHaveValue(code);
-    // Al volver, el taller guarda la visita en segundo plano. Esperar antes de borrar la cuenta.
     await expect.poll(async () => (await db.practiceContext.findFirst({
       where: { ...practice, visitedAt: { gt: previous.visitedAt } },
     }))?.pathSlug).toBe("desde-cero");
+    // En desarrollo el taller puede registrar la visita dos veces. Retirar la sesión
+    // y esperar las respuestas de esta vuelta antes de borrar la cuenta.
+    await page.context().clearCookies();
+    await Promise.all(actions.map(request => request.response()));
   } finally { await db.user.deleteMany({ where: { email } }); }
 }
 
