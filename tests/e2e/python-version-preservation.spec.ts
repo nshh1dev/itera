@@ -5,7 +5,7 @@ import { test, expect } from "@playwright/test";
 import { Prisma, PrismaClient } from "../../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { postAuth } from "./auth-request";
-import { openSimpleEditor } from "../workspace";
+import { openSimpleEditor } from "../support/workspace";
 import type { ProjectFile } from "../../src/lib/project";
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });

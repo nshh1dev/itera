@@ -4,7 +4,7 @@ import { mkdir } from "node:fs/promises";
 import { PrismaClient } from "../../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { languageNames, type Language } from "../../src/lib/types";
-import { openSimpleEditor } from "../workspace";
+import { openSimpleEditor } from "../support/workspace";
 
 // Ejercicios reales de principio a fin: lo que escribe una persona se ejecuta en el sandbox
 // local y de ahí sale el veredicto, el progreso y la validación editorial. Sin dobles ni stubs.

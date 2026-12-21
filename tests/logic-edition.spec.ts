@@ -12,7 +12,7 @@ import { trainingBank, trainingVariants } from "../prisma/python-training-expans
 import { logicSlug } from "../src/lib/python-logic-curriculum";
 import { validateProjectDefinition, validateProjectSolution } from "../src/lib/project";
 import { postAuth } from "./e2e/auth-request";
-import { openSimpleEditor } from "./workspace";
+import { openSimpleEditor } from "./support/workspace";
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 async function account(page: Page) {

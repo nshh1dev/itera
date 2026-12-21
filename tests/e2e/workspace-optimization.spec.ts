@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { openSimpleEditor } from "../workspace";
+import { openSimpleEditor } from "../support/workspace";
 
 const exerciseUrl = "/ejercicios/python-logica-b01-1?lenguaje=python";
 
@@ -163,7 +163,32 @@ for (const shortcut of ["Control+Enter", "Control+Shift+Enter", "Meta+Enter", "M
   });
 }
 
-test("el proyecto permite comparar el hito anterior sin reemplazar el archivo activo en móvil", async ({ page }) => {
+test("el proyecto conserva el borrador y el archivo protegido al recargar en móvil", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/ejercicios/python-logica-c12-6?lenguaje=python");
+  const code = page.getByRole("button", { name: "Código", exact: true });
+  const picker = page.getByLabel("Archivo del proyecto", { exact: true });
+  const rules = page.getByRole("textbox", { name: "Editor sencillo de reglas.py", exact: true });
+  await code.click();
+  await openSimpleEditor(page);
+  await picker.selectOption("reglas.py");
+  await rules.fill("# reservas pendientes");
+  await page.reload();
+  await code.click();
+  await openSimpleEditor(page);
+  await picker.selectOption("reglas.py");
+  await expect(rules).toHaveValue("# reservas pendientes");
+  await picker.selectOption("archivo.py");
+  await expect(page.getByRole("textbox", { name: "Editor sencillo de archivo.py" })).toHaveAttribute("readonly", "");
+  await page.getByRole("button", { name: "Opciones del editor" }).click();
+  await expect(page.getByRole("heading", { name: "Atajos de teclado" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Copiar hito anterior" })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+// Solo el inventario anterior declara previousStep: la copia entre hitos no se
+// puede comprobar sustituyendo sus identificadores por los de la ludoteca.
+test("el proyecto permite comparar el hito anterior sin reemplazar el archivo activo en móvil", { tag: "@inventario" }, async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   const picker = page.getByLabel("Archivo del proyecto", { exact: true });

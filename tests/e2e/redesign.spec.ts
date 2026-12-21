@@ -1,6 +1,6 @@
 import { mkdir } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
-import { openLearningHelp } from "../workspace";
+import { firstSlug, functionUrl, openLearningHelp } from "../support/workspace";
 
 const screens = ["/", "/inicio", "/ejercicios", "/rutas", "/rutas/desde-cero", "/progreso", "/iniciar-sesion", "/registro", "/recuperar-cuenta"];
 
@@ -34,6 +34,17 @@ for (const theme of ["light", "dark"] as const) {
           return { fits, overflow };
         });
         expect.soft(layout.fits, `${path} con texto al 200%: ${layout.overflow.join(", ")}`).toBeTruthy();
+        if (path === "/inicio") {
+          // La página puede caber y aun así dejar enlaces detrás de la marca o de las acciones.
+          await expect(page.locator(".design-nav a:visible, .shell-bottomnav a:visible")).toHaveCount(4);
+          const overlaps = await page.locator(".shell-topbar :is(a, button):visible, .shell-bottomnav a:visible").evaluateAll(controls => {
+            const boxes = controls.map(el => ({ name: el.getAttribute("aria-label") || el.textContent, rect: el.getBoundingClientRect() }));
+            return boxes.flatMap(({ name, rect: a }, i) => boxes.slice(i + 1)
+              .filter(({ rect: b }) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)
+              .map(other => [name, other.name]));
+          });
+          expect.soft(overlaps, "Controles de navegación superpuestos al 200 %").toEqual([]);
+        }
       }
     });
   }
@@ -47,7 +58,7 @@ test("los accesos de teclado y las ayudas tienen nombres claros", async ({ page 
   await expect(skip).toBeInViewport();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/#main-content$/);
-  await page.goto("/ejercicios/logica-dos-parametros?lenguaje=python");
+  await page.goto(`/ejercicios/${firstSlug}?lenguaje=python`);
   const hints = page.getByRole("button", { name: "Mostrar una pista", exact: true });
   await hints.focus();
   await page.keyboard.press("Enter");
@@ -61,7 +72,7 @@ for (const theme of ["light", "dark"] as const) {
   test(`el taller conserva espacio de código en ventana baja y consulta separada: ${theme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
     await page.setViewportSize({ width: 1440, height: 650 });
-    await page.goto("/ejercicios/logica-dos-parametros?lenguaje=python");
+    await page.goto(functionUrl);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await openLearningHelp(page);
     await expect(page.getByRole("region", { name: "Teoría y ejemplo" })).toBeVisible();

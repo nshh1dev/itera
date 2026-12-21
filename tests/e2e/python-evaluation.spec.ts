@@ -5,7 +5,7 @@ import { test as base, expect, type APIRequestContext } from "@playwright/test";
 import { PrismaClient } from "../../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { postAuth } from "./auth-request";
-import { openSimpleEditor } from "../workspace";
+import { openSimpleEditor } from "../support/workspace";
 import type { ExecutionResult, Language } from "../../src/lib/types";
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });

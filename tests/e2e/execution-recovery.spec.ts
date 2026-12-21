@@ -6,7 +6,7 @@ import { test as base, expect, type Page } from "@playwright/test";
 import { PrismaClient } from "../../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { postAuth } from "./auth-request";
-import { openSimpleEditor } from "../workspace";
+import { openSimpleEditor } from "../support/workspace";
 import type { ExecutionRequest } from "../../src/lib/execution-tracker";
 import { maximumExecutionBodyBytes } from "../../src/lib/execution-limits";
 

@@ -39,7 +39,7 @@ Los ejemplos de programas muestran texto real con sus saltos de línea y omiten 
 
 Las fuentes de fundamentos y proyectos generan explicaciones específicas por lenguaje. `prisma/learning-revisions.ts` aplica las correcciones editoriales y conserva sus variantes. Cuando una corrección sustituye un texto común, actualiza también el texto de las variantes para evitar que la importación recupere la explicación anterior.
 
-`tests/practice-clarity.test.ts` revisa las 176 actividades y los 36 bloques del
+`tests/practice/practice-clarity.test.ts` revisa las 176 actividades y los 36 bloques del
 [currículo compartido histórico](curriculum.md). La práctica actual ofrece
 [295 actividades de Python en 49 módulos](recorrido-python.md). Las pruebas
 automáticas cubren aspectos concretos del contenido. La claridad pedagógica

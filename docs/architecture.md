@@ -39,7 +39,7 @@ las filas, busca `.atlas-guide .path-index-entry` en [atlas.css](../src/app/atla
 Si el problema es **qué ruta se recomienda**, sigue `getPracticeNavigation` en
 [el servidor](../src/server/practice-navigation.ts) hasta `personalizedPractice`
 en [las reglas de navegación](../src/lib/practice-navigation.ts). Comprueba la
-[selección del siguiente paso](../tests/practice-navigation.test.ts) por separado
+[selección del siguiente paso](../tests/practice/practice-navigation.test.ts) por separado
 del [reflujo de la pantalla en ambos temas](../tests/e2e/redesign.spec.ts).
 
 ## Qué ocurre al comprobar una solución
@@ -67,7 +67,7 @@ debe rechazarlo. `judge` compara valores JSON y distingue tipos; `judgeProgram`
 compara el texto impreso por un programa. Si la salida coincide pero falta un
 concepto exigido, revisa la [regla de la versión](educational-validation.md#política-versionada).
 
-Contrasta el [contrato](exercise-contract.md) con las [pruebas del juez](../tests/judge.test.ts):
+Contrasta el [contrato](exercise-contract.md) con las [pruebas del juez](../tests/execution/judge.test.ts):
 una respuesta válida debe pasar, el tipo equivocado debe fallar y los casos ocultos
 no deben revelar sus datos. Para cambios de ejecución añade los
 [recorridos con Piston real](verification.md#suites-con-servicios).
@@ -82,7 +82,7 @@ Por ejemplo, para revisar «Cajas o botellas» (A03.3):
 2. Compara la consigna, la plantilla y los ejemplos. ¿Queda claro que se pide el
    número de cajas, tanto si es mayor como si es menor que el de botellas?
    Revisa la [ficha de autoría](autoria-python.md#ficha-de-autoría) y las
-   [pruebas del lote](../tests/python-pilot-audit.test.ts).
+   [pruebas del lote](../tests/learning/python-pilot-audit.test.ts).
 3. `npm run content:audit` revisa las fuentes, no la base de datos. Si el taller
    muestra otra versión, identifica la [edición publicada](recorrido-python.md)
    antes de cambiar nada. La publicación requiere autorización explícita.

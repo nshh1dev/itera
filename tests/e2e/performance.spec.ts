@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
+import { functionSlug, functionUrl, legacyWorkspace } from "../support/workspace";
 
 test("el movimiento no multiplica suscripciones ni redimensiona el editor por fotograma", async ({ page }) => {
   await page.addInitScript(() => {
@@ -24,7 +25,7 @@ test("el movimiento no multiplica suscripciones ni redimensiona el editor por fo
       return media;
     };
   });
-  await page.goto("/ejercicios/logica-dos-parametros?lenguaje=python", { waitUntil: "commit" });
+  await page.goto(functionUrl, { waitUntil: "commit" });
   await expect(page.locator("#exercise-statement")).toBeVisible();
   const statementVisibleMs = await page.evaluate(() => performance.now());
   const editor = page.locator(".monaco-editor");
@@ -53,7 +54,7 @@ test("el movimiento no multiplica suscripciones ni redimensiona el editor por fo
       scriptBytes: resources.filter(resource => resource.initiatorType === "script").reduce((total, resource) => total + resource.transferSize, 0),
     };
   });
-  const metrics = { statementVisibleMs, editorVisibleMs, ...interaction };
+  const metrics = { exercise: functionSlug, statementVisibleMs, editorVisibleMs, ...interaction };
   console.log("Medición del taller:", JSON.stringify(metrics));
   expect(metrics.listeners).toBeLessThanOrEqual(4);
   expect(metrics.calls).toBeLessThanOrEqual(6);
@@ -63,7 +64,8 @@ test("el movimiento no multiplica suscripciones ni redimensiona el editor por fo
   if (!/^[a-zA-Z0-9_-]{1,64}$/.test(label)) throw new Error("Etiqueta de medición inválida.");
   // --repeat-each puede dejar project.repeatEach en 1; el índice sí distingue las pasadas.
   const suffix = test.info().repeatEachIndex === 0 ? "" : `-${test.info().repeatEachIndex + 1}`;
-  await writeFile(`.local/performance/motion-${label}${suffix}.json`, JSON.stringify(metrics, null, 2));
+  const edition = legacyWorkspace ? "legacy" : "logica";
+  await writeFile(`.local/performance/motion-${edition}-${label}${suffix}.json`, JSON.stringify(metrics, null, 2));
   await expect(editor).toBeVisible();
   await page.emulateMedia({ reducedMotion: "reduce" });
   const hints = page.getByRole("button", { name: "Antes de empezar", exact: true });

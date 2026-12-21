@@ -5,7 +5,7 @@ import { PrismaClient, Prisma } from "../../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { seedVersionContent } from "../../prisma/editorial-revision";
 import { logicExercises } from "../../prisma/logic-content";
-import { openSimpleEditor } from "../workspace";
+import { openSimpleEditor } from "../support/workspace";
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 const prefix = `ux-${Date.now()}`;

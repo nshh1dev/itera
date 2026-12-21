@@ -3,7 +3,7 @@ import { mkdir } from "node:fs/promises";
 import { test, expect, type BrowserContext } from "@playwright/test";
 import { PrismaClient } from "../../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { openLearningHelp, openSimpleEditor } from "../workspace";
+import { openLearningHelp, openSimpleEditor } from "../support/workspace";
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 const email = `motion-${Date.now()}@example.test`;

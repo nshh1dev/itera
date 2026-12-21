@@ -1,12 +1,12 @@
 import "dotenv/config";
 import { randomUUID } from "node:crypto";
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page, type Request } from "@playwright/test";
 import { PrismaClient } from "../../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { exerciseHref, pathOptions } from "../../src/lib/path-navigation";
 import { logicSources } from "../../prisma/python-logic-edition";
 
-import { openLearningHelp, openSimpleEditor } from "../workspace";
+import { openLearningHelp, openSimpleEditor } from "../support/workspace";
 import { postAuth } from "./auth-request";
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
@@ -16,7 +16,16 @@ async function registerInBrowser(page: Page, email: string) {
   await page.getByLabel("Tu nombre").fill("Prueba de bienvenida");
   await page.getByLabel("Correo electrónico").fill(email);
   await page.getByLabel("Contraseña", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Crear cuenta", exact: true }).click();
+  const submit = page.getByRole("button", { name: "Crear cuenta", exact: true });
+  const signup = () => page.waitForResponse(response => response.request().method() === "POST" && new URL(response.url()).pathname === "/api/auth/sign-up/email");
+  // El cupo local de Better Auth es compartido por ruta: espera el reintento sin desactivarlo.
+  let response = await Promise.all([signup(), submit.click()]).then(([result]) => result);
+  for (let retry = 0; response.status() === 429 && retry < 3; retry++) {
+    const seconds = Number(response.headers()["retry-after"] ?? response.headers()["x-retry-after"] ?? 10);
+    await page.waitForTimeout((Number.isFinite(seconds) ? Math.max(1, seconds) : 10) * 1000);
+    response = await Promise.all([signup(), submit.click()]).then(([result]) => result);
+  }
+  expect(response.ok(), `registro respondió ${response.status()}`).toBe(true);
 }
 
 // Requiere el catálogo nuevo activado. No publica contenido usando el doble HTTP.
@@ -117,7 +126,8 @@ async function checkGuestReturn(page: Page, slug: string, code: string) {
     const user = await db.user.findUniqueOrThrow({ where: { email } });
     expect(user.onboardingStep).toBe(2);
     await expect.poll(async () => (await db.draft.findFirst({ where: { userId: user.id, variant: { language: "python", version: { exercise: { slug } } } } }))?.code).toBe(code);
-    await expect.poll(async () => (await db.practiceContext.findFirst({ where: { userId: user.id, language: "python", exercise: { slug } } }))?.pathSlug).toBe("desde-cero");
+    const practice = { userId: user.id, language: "python", exercise: { slug } };
+    await expect.poll(async () => (await db.practiceContext.findFirst({ where: practice }))?.pathSlug).toBe("desde-cero");
     expect(await db.learningProfile.count({ where: { userId: user.id } })).toBe(0);
     expect(await db.progress.count({ where: { userId: user.id } })).toBe(0);
     expect(await db.submission.count({ where: { userId: user.id } })).toBe(0);
@@ -130,10 +140,22 @@ async function checkGuestReturn(page: Page, slug: string, code: string) {
     await expect(next).toContainText("Objetivo de esta sesión");
     await expect(next).toContainText("En progreso");
     await expect(next.getByRole("link", { name: "Continuar", exact: true })).toHaveAttribute("href", href);
+    const previous = await db.practiceContext.findFirstOrThrow({ where: practice });
+    const actions: Request[] = [];
+    page.on("request", request => {
+      if (request.headers()["next-action"]) actions.push(request);
+    });
     await next.getByRole("link", { name: "Continuar", exact: true }).press("Enter");
     await expect(page).toHaveURL(href);
     await openSimpleEditor(page);
     await expect(page.getByRole("textbox", { name: "Editor sencillo de Python" })).toHaveValue(code);
+    await expect.poll(async () => (await db.practiceContext.findFirst({
+      where: { ...practice, visitedAt: { gt: previous.visitedAt } },
+    }))?.pathSlug).toBe("desde-cero");
+    // En desarrollo el taller puede registrar la visita dos veces. Retirar la sesión
+    // y esperar las respuestas de esta vuelta antes de borrar la cuenta.
+    await page.context().clearCookies();
+    await Promise.all(actions.map(request => request.response()));
   } finally { await db.user.deleteMany({ where: { email } }); }
 }
 

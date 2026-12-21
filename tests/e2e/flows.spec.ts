@@ -7,7 +7,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { catalogRevision, catalogRevisionDecision, seedVersionContent } from "../../prisma/editorial-revision";
 import { actionStreamMonitor } from "./action-stream";
 import { pythonCurriculumSlugs } from "../../src/lib/python-curriculum";
-import { openLearningHelp, openSimpleEditor } from "../workspace";
+import { openLearningHelp, openSimpleEditor } from "../support/workspace";
 
 const db=new PrismaClient({adapter:new PrismaPg({connectionString:process.env.DATABASE_URL})});
 const email=`itera-e2e-${Date.now()}@example.test`;

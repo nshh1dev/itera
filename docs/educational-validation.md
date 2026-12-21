@@ -192,8 +192,8 @@ Los borradores de práctica existentes siguen vinculados a su variante históric
 no se transfieren automáticamente a una variante con un contrato cambiado. No se
 eliminan cuentas, borradores, intentos ni avances para actualizar contenido.
 
-Pruebas: `tests/concept-validation.test.ts`, `tests/learning-revisions.test.ts`,
-`tests/logic-content.test.ts` y `tests/real/educational-validation.spec.ts`.
+Pruebas: `tests/execution/concept-validation.test.ts`, `tests/legacy/learning-revisions.test.ts`,
+`tests/legacy/logic-content.test.ts` y `tests/real/educational-validation.spec.ts`.
 
 ## Evaluación de Python con doble HTTP
 

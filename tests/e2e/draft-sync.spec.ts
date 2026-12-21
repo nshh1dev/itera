@@ -4,11 +4,11 @@ import { readFile, mkdir } from "node:fs/promises";
 import { test as base, expect } from "@playwright/test";
 import { PrismaClient } from "../../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { openSimpleEditor } from "../workspace";
+import { functionSlug, functionUrl as exerciseUrl, openSimpleEditor } from "../support/workspace";
 import { postAuth } from "./auth-request";
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
-const exerciseUrl = "/ejercicios/logica-dos-parametros?lenguaje=python";
+const exerciseRequests = `**/ejercicios/${functionSlug}?*`;
 const test = base.extend<{ account: { userId: string; variantId: string } }>({
   account: async ({ page }, runTest) => {
     const email = `autoguardado-${randomUUID()}@example.test`;
@@ -16,7 +16,7 @@ const test = base.extend<{ account: { userId: string; variantId: string } }>({
       const response = await postAuth(page.request, "/api/auth/sign-up/email", { name: "Prueba de autoguardado", email, password: "Itera-autoguardado-local-63821" });
       expect(response.ok(), await response.text()).toBe(true);
       const user = await db.user.findUniqueOrThrow({ where: { email } });
-      const exercise = await db.exercise.findUniqueOrThrow({ where: { slug: "logica-dos-parametros", published: true }, select: { versions: { where: { published: true }, orderBy: { number: "desc" }, take: 1, select: { variants: { where: { language: "python" }, select: { id: true } } } } } });
+      const exercise = await db.exercise.findUniqueOrThrow({ where: { slug: functionSlug, published: true }, select: { versions: { where: { published: true }, orderBy: { number: "desc" }, take: 1, select: { variants: { where: { language: "python" }, select: { id: true } } } } } });
       const variantId = exercise.versions[0]?.variants[0]?.id;
       expect(variantId).toBeTruthy();
       await runTest({ userId: user.id, variantId: variantId! });
@@ -30,7 +30,7 @@ test("el autoguardado se recupera sin recargar tras dos fallos de red y limpia e
   await openSimpleEditor(page);
   let requests = 0;
   const marker = `autoguardado-${randomUUID()}`;
-  await page.route("**/ejercicios/logica-dos-parametros?*", async route => {
+  await page.route(exerciseRequests, async route => {
     const request = route.request();
     if (request.method() === "POST" && request.headers()["next-action"] && request.postData()?.includes(marker)) {
       requests++;
@@ -80,7 +80,7 @@ test("recuperar la conexión no oculta un fallo independiente del almacenamiento
   });
   const marker = `almacenamiento-${randomUUID()}`;
   let requests = 0;
-  await page.route("**/ejercicios/logica-dos-parametros?*", async route => {
+  await page.route(exerciseRequests, async route => {
     const request = route.request();
     if (request.method() === "POST" && request.headers()["next-action"] && request.postData()?.includes(marker)) {
       requests++;
@@ -284,7 +284,7 @@ test("cerrar una pestaña sin conexión no pierde su edición desplazada por otr
     await other.goto(exerciseUrl);
     await openSimpleEditor(other);
     const local = "# Sin conexión en la primera pestaña\n";
-    await page.route("**/ejercicios/logica-dos-parametros?*", async route => {
+    await page.route(exerciseRequests, async route => {
       if (route.request().headers()["next-action"] && route.request().postData()?.includes(local.trim())) { await route.abort("connectionfailed"); return; }
       await route.continue();
     });

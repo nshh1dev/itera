@@ -2,7 +2,7 @@
 
 ## Alcance
 
-`tests/runner-timing.integration.ts` mide consultas de runtime, casos secuenciales,
+`tests/integration/runner-timing.integration.ts` mide consultas de runtime, casos secuenciales,
 comparación y comprobación conceptual mediante el adaptador real de Itera. Solo
 ejecuta referencias fijas del repositorio y un bucle infinito fijo dentro de Piston;
 nunca ejecuta código de estudiantes en Node/Next ni necesita una base de datos.
@@ -38,12 +38,12 @@ Desde la raíz, con Piston accesible en el destino local configurado:
 
 ```powershell
 $env:ITERA_RUNNER_TIMING = "1"
-npx.cmd tsx --conditions=react-server --test tests/runner-timing.integration.ts
+npx.cmd tsx --conditions=react-server --test tests/integration/runner-timing.integration.ts
 Remove-Item Env:ITERA_RUNNER_TIMING
 ```
 
 La condición `react-server` permite importar el adaptador `server-only`. El archivo
-queda fuera de `tests/*.test.ts`: `npm test` y CI no inician Docker implícitamente.
+queda fuera de `tests/**/*.test.ts`: `npm test` y CI no inician Docker implícitamente.
 Sin la variable se omiten los tres recorridos **sin consultar Piston**; con ella,
 un runtime ausente o una interrupción hace fallar la prueba, no la omite.
 

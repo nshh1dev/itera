@@ -64,8 +64,8 @@ abrir el editor diagnóstico no escribe `PracticeContext`, `Draft`, `HelpUsage` 
 La bienvenida, los estados históricos, la transferencia de invitado y la
 continuidad desde un ejercicio se cubren en `tests/e2e/onboarding.spec.ts` y
 `tests/real/onboarding.spec.ts`. Las reglas de autorización y los borradores se
-cubren en `tests/diagnostic-authorization.test.ts` y
-`tests/diagnostic-rules.test.ts`. Las pruebas de navegador requieren PostgreSQL y
+cubren en `tests/learning/diagnostic-authorization.test.ts` y
+`tests/learning/diagnostic-rules.test.ts`. Las pruebas de navegador requieren PostgreSQL y
 autorización para iniciar el servidor.
 
 Actualizar una instalación requiere la migración aditiva `npm run db:migrate`; en

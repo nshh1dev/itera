@@ -68,7 +68,7 @@ tras ver el resultado o al repetirla también cuenta como práctica con ayuda.
 
 Los pesos se reparten entre los grupos disponibles. Son decisiones de diseño,
 sin valor como medición de aprendizaje. Si todos quedan vacíos, el selector
-busca alternativas cercanas. Las [pruebas de selección](../tests/training.test.ts)
+busca alternativas cercanas. Las [pruebas de selección](../tests/learning/training.test.ts)
 usan historiales controlados y muchas elecciones para contrastar la distribución.
 
 ## Familias y variantes

@@ -4,7 +4,7 @@ import { pythonCurriculumUnits } from "../../src/lib/python-curriculum";
 import { pythonModuleCopy } from "../../src/lib/python-route-copy";
 import { PrismaClient } from "../../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { openSimpleEditor } from "../workspace";
+import { openSimpleEditor } from "../support/workspace";
 
 test("Python publicado ofrece sus puentes y los lenguajes próximos se muestran como tales", async ({ page }) => {
   await page.goto("/rutas/desde-cero?lenguaje=python");

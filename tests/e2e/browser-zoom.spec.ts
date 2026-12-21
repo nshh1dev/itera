@@ -7,12 +7,14 @@ import { chromium, test, expect, type Page, type Worker } from "@playwright/test
 import { PrismaClient, Prisma } from "../../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { modulesForPath } from "../../src/lib/learning-modules";
-import { openSimpleEditor } from "../workspace";
+import { firstSlug, functionSlug, functionUrl, legacyWorkspace, openSimpleEditor } from "../support/workspace";
 import { postAuth } from "./auth-request";
 import { pythonCatalog } from "../../prisma/python-content";
 import type { ProjectFile } from "../../src/lib/project";
 
 const baseURL = "http://127.0.0.1:3000";
+const tempRoot = tmpdir();
+const functionCode = legacyWorkspace ? "def solve(data):\n    return data['a'] + data['b']\n" : "def solve(data):\n    return 12 - data\n";
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 test.afterAll(async () => { await db.$disconnect(); });
 
@@ -59,9 +61,6 @@ async function capture(page: Page, path: string) {
 for (const theme of ["light", "dark"] as const) {
   test(`interacción global con zoom real al 200 %: ${theme}`, async () => {
     test.setTimeout(180000);
-    const tempRoot = process.platform === "win32" && process.env.LOCALAPPDATA
-      ? join(process.env.LOCALAPPDATA, "Temp", "opencode") : tmpdir();
-    await mkdir(tempRoot, { recursive: true });
     const profile = await mkdtemp(join(tempRoot, "itera-zoom-"));
     const extension = resolve("tests/fixtures/browser-zoom");
     const email = `zoom-${randomUUID()}@example.test`;
@@ -86,11 +85,11 @@ for (const theme of ["light", "dark"] as const) {
           await expect(page.locator("html")).toHaveClass(new RegExp(theme));
           await fits(page, `${theme} ${path} ${width / 2}px útiles`);
         }
-        await page.goto("/ejercicios/logica-dos-parametros?lenguaje=python&ruta=desde-cero");
+        await page.goto(`/ejercicios/${firstSlug}?lenguaje=python&ruta=desde-cero`);
         await page.getByRole("button", { name: "Código", exact: true }).click();
         await openSimpleEditor(page);
         const editor = page.getByRole("textbox", { name: "Editor sencillo de Python" });
-        const code = "def solve(data):\n    return data['a'] + data['b']\n";
+        const code = legacyWorkspace ? functionCode : 'print("listo")\nprint("salir")\n';
         await editor.fill(code);
         await page.getByRole("button", { name: "Resultados", exact: true }).click();
         await page.getByRole("button", { name: "Código", exact: true }).click();
@@ -140,7 +139,10 @@ for (const theme of ["light", "dark"] as const) {
       await expect(review).toBeInViewport();
       await review.press("Enter");
       await expect(review).toHaveAttribute("aria-expanded", "true");
-      await expect(page.getByText(modulesForPath("desde-cero")[0].readiness[0], { exact: true })).toBeVisible();
+      const reviewedModule = modulesForPath("desde-cero", "python", [{ slug: firstSlug }])[0];
+      const reviewRegion = page.getByRole("region", { name: `Repaso: ${reviewedModule.title}` });
+      await expect(reviewRegion).toBeVisible();
+      await expect(reviewRegion.getByText(reviewedModule.readiness[0], { exact: true })).toBeVisible();
       await fits(page, `cierre ${theme}`);
       await capture(page, `.local/screenshots/global-zoom-path-${theme}.png`);
       await expect(page.getByRole("navigation", { name: "Lenguaje de la ruta" })).toHaveCount(0);
@@ -160,7 +162,7 @@ for (const theme of ["light", "dark"] as const) {
       await expect(dialog).toHaveCount(0);
       await expect(password).toBeFocused();
       await db.user.update({ where: { id: user.id }, data: { role: "ADMIN" } });
-      for (const path of ["/admin", "/admin/cuentas", `/admin/cuentas/${user.id}`, "/admin/ejercicios/logica-dos-parametros"]) {
+      for (const path of ["/admin", "/admin/cuentas", `/admin/cuentas/${user.id}`, `/admin/ejercicios/${firstSlug}`]) {
         await page.goto(path);
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
         await expect(page).toHaveURL(new RegExp(path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
@@ -181,9 +183,6 @@ for (const theme of ["light", "dark"] as const) {
 
   test(`archivos históricos Python con zoom real al 200 %: ${theme}`, async () => {
     test.setTimeout(180000);
-    const tempRoot = process.platform === "win32" && process.env.LOCALAPPDATA
-      ? join(process.env.LOCALAPPDATA, "Temp", "opencode") : tmpdir();
-    await mkdir(tempRoot, { recursive: true });
     await mkdir(".local/screenshots", { recursive: true });
     const profile = await mkdtemp(join(tempRoot, "itera-historical-zoom-"));
     const slug = `python-historical-zoom-${randomUUID()}`;
@@ -305,9 +304,6 @@ for (const theme of ["light", "dark"] as const) {
 
   test(`encabezados y ayudas Python con zoom real al 200 %: ${theme}`, async () => {
     test.setTimeout(180000);
-    const tempRoot = process.platform === "win32" && process.env.LOCALAPPDATA
-      ? join(process.env.LOCALAPPDATA, "Temp", "opencode") : tmpdir();
-    await mkdir(tempRoot, { recursive: true });
     await mkdir(".local/screenshots", { recursive: true });
     const profile = await mkdtemp(join(tempRoot, "itera-python-zoom-"));
     const slug = `python-zoom-${randomUUID()}`;
@@ -356,7 +352,7 @@ for (const theme of ["light", "dark"] as const) {
       const signup = await postAuth(context.request, "/api/auth/sign-up/email", { email, name: "Prueba de ayudas ampliadas", password: "Itera-python-zoom-27643" });
       expect(signup.ok(), await signup.text()).toBe(true);
       const user = await db.user.findUniqueOrThrow({ where: { email } });
-      const variant = await db.exerciseVariant.findFirstOrThrow({ where: { language: "python", version: { published: true, exercise: { slug: "logica-dos-parametros" } } }, orderBy: { version: { number: "desc" } } });
+      const variant = await db.exerciseVariant.findFirstOrThrow({ where: { language: "python", version: { published: true, exercise: { slug: functionSlug, published: true } } }, orderBy: { version: { number: "desc" } } });
       await db.submission.create({ data: { userId: user.id, variantId: variant.id, mode: "examples", status: "FAILED", code: "# prueba temporal", idempotencyKey: email, passedCount: 0, totalCount: 2 } });
       for (const width of [1440, 780, 640]) {
         await setZoom(worker, page, width);
@@ -364,12 +360,11 @@ for (const theme of ["light", "dark"] as const) {
         await checkStatement();
         await capture(page, `.local/screenshots/python-headings-zoom-${theme}-${width}.png`);
         // El ejercicio publicado aporta contexto modular real, sin modificarlo.
-        await page.goto("/ejercicios/logica-dos-parametros?lenguaje=python&ruta=desde-cero");
+        await page.goto(`${functionUrl}&ruta=${legacyWorkspace ? "desde-cero" : "primeros-pasos"}`);
         await page.getByRole("button", { name: "Código", exact: true }).click();
         await openSimpleEditor(page);
         const editor = page.getByRole("textbox", { name: "Editor sencillo de Python" });
-        const code = "def solve(data):\n    return data['a'] + data['b']\n";
-        await editor.fill(code);
+        await editor.fill(functionCode);
         await page.getByRole("button", { name: "Enunciado", exact: true }).click();
         const help = page.locator(".workspace-reference");
         const theory = help.getByRole("button", { name: "Teoría y objetivos", exact: true });
@@ -377,7 +372,8 @@ for (const theme of ["light", "dark"] as const) {
         await theory.focus(); await theory.press("Space");
         const moduleTheory = help.getByRole("region", { name: "Teoría y ejemplo", exact: true });
         await expect(moduleTheory).toBeVisible();
-        await expect(moduleTheory.locator("pre")).not.toBeEmpty();
+        if (legacyWorkspace) await expect(moduleTheory.locator("pre")).not.toBeEmpty();
+        else await expect(moduleTheory).toContainText("return data + 1");
         await fits(page, `teoría Python ${theme} ${width / 2}px`);
         await moduleTheory.scrollIntoViewIfNeeded();
         await capture(page, `.local/screenshots/python-theory-zoom-${theme}-${width}.png`);
@@ -402,7 +398,7 @@ for (const theme of ["light", "dark"] as const) {
         await expect(hints.getByRole("heading", { name: "Pista 1", exact: true })).toBeVisible();
         await page.getByRole("button", { name: "Código", exact: true }).click();
         await expect(editor).toBeFocused();
-        await expect(editor).toHaveValue(code);
+        await expect(editor).toHaveValue(functionCode);
         await fits(page, `editor Python ${theme} ${width / 2}px`);
       }
       expect(await db.progress.count({ where: { userId: user.id } })).toBe(0);

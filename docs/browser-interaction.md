@@ -6,8 +6,10 @@ sustituirlo por `font-size`, CSS `zoom` o pinch zoom, ni instalar la extensión 
 el perfil habitual.
 
 Cubre páginas públicas, taller, cierre/repaso con sesión, Configuración y vistas
-administrativas de una cuenta temporal. Los recorridos de interfaz, controles,
-movimiento y currículo viven en `tests/e2e/`.
+administrativas de una cuenta temporal. `npm run test:workspace` incluye los
+seis recorridos de zoom, también la consulta de archivos históricos con datos
+de prueba. Consulta la [selección por edición](verification.md#edición-de-lógica)
+antes de probar con un catálogo anterior.
 
 Límites: no certifica WCAG, lectores de pantalla, dispositivos físicos ni
 ejecución real de Piston. Las capturas y resultados son temporales y no se

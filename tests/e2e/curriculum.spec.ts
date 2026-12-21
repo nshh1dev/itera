@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { learningPaths } from "../../src/lib/learning-paths";
 import { modulesForPath } from "../../src/lib/learning-modules";
-import { openLearningHelp } from "../workspace";
+import { openLearningHelp } from "../support/workspace";
 
 for (const path of learningPaths) {
   test(`${path.title} presenta módulos y permite continuar sin bloqueos`, async ({ page }) => {

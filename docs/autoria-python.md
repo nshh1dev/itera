@@ -159,7 +159,7 @@ La plantilla editable debe ejecutarse y dejar trabajo pendiente.
 Acepta estrategias equivalentes. Si importa un estado intermedio, pídelo como
 parte natural del resultado o usa una pregunta de reflexión. Una salida correcta
 por sí sola no acredita una técnica, una complejidad ni una explicación.
-Contrasta las [pruebas del piloto y los lotes](../tests/python-pilot-audit.test.ts),
+Contrasta las [pruebas del piloto y los lotes](../tests/learning/python-pilot-audit.test.ts),
 la [auditoría del catálogo](educational-validation.md#revisión-del-catálogo)
 y la [verificación de la edición](verification.md#edición-de-lógica).
 

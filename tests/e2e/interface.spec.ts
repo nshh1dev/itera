@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { openSimpleEditor } from "../workspace";
+import { openSimpleEditor } from "../support/workspace";
 
 test("la cabecera de Atlas mantiene la navegación accesible", async ({ page }) => {
   await page.goto("/inicio");
