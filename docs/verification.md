@@ -76,6 +76,8 @@ En E4.2, `node --import tsx --test --test-name-pattern="E4.2" tests/python-pilot
 
 En E4.3, `node --import tsx --test --test-name-pattern="E4.3" tests/execution-tracker.test.ts tests/python-pilot-audit.test.ts tests/training.test.ts` comprueba la respuesta guardada antes del envío, el reintento tras perder la conexión, el contraste con el programa fijo y el tratamiento de las correcciones. Solo en Predecir se exige que la plantilla completa de solo lectura dé la salida correcta. En navegador se rechazan los envíos sin respuesta o con código, se corrige T123 tras retomar el borrador y se anticipa T124 en móvil. La predicción no debe ejecutarse como Python ni cambiar al editar el borrador.
 
+En E4.4, `node --import tsx --test --test-name-pattern="E4.4" tests/python-pilot-audit.test.ts` contrasta dos estrategias por reto en todo el dominio de T02 y en 1.112 listas de T99. En navegador, enviar una respuesta incorrecta y luego otra válida en cada ficha. Consultar la explicación después de acertar debe conservar el código y el acierto sin ayuda. La pregunta de reflexión queda fuera del envío.
+
 ### Selección y medición
 
 Con `-- --list` se pueden enumerar los casos de aceptación o rendimiento sin

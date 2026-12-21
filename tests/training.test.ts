@@ -47,8 +47,8 @@ test("E4 · las modalidades de predicción y contraejemplo solo se ofrecen con s
   for (const level of levels) {
     const modes = batch.filter(item => item.level === level).map(item => item.approach?.mode);
     const expected = new Set(["Completar", "Depurar", "Resolver"]);
-    if (level === "INITIATION") expected.add("Predecir");
-    if (level === "INTERMEDIATE") expected.add("Buscar un contraejemplo");
+    if (level === "INITIATION") expected.add("Predecir").add("Comparar soluciones");
+    if (level === "INTERMEDIATE") expected.add("Buscar un contraejemplo").add("Descomponer");
     assert.deepEqual(new Set(modes), expected, level);
   }
   const predictions = batch.filter(item => item.approach?.mode === "Predecir");
