@@ -1,7 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { editorialHasChanges, readEditorialDraft } from "../../src/lib/editorial-draft";
-import type { EditorialData } from "../../src/components/admin-editor";
+import { editorialHasChanges, readEditorialDraft, type EditorialData } from "../../src/lib/editorial-draft";
 
 const variant = { starter: "código", solution: "referencia", explanation: "explicación" };
 const emptyLanguageJson = { python: "" };

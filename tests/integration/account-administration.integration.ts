@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../../src/generated/prisma/client";
-import { applyAccountChange } from "../../src/server/account-administration";
+import { applyAccountChange } from "../../src/server/accounts/administration";
 
 test("administración transaccional: permisos, concurrencia y último administrador", async () => {
   // Esquema efímero con las mismas columnas/índices: no modifica usuarios de la aplicación.

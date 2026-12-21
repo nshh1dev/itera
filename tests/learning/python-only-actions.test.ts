@@ -39,10 +39,10 @@ test("las acciones públicas rechazan los lenguajes que la interfaz marca como p
   const hooks = registerHooks({
     resolve(specifier, context, next) {
       const parent = decodeURI(context.parentURL ?? "").replaceAll("\\", "/");
-      if (parent.endsWith("/src/server/learning-actions.ts")) {
+      if (parent.endsWith("/src/server/learning/actions.ts")) {
         const targets: Record<string, string> = {
-          "./auth": "auth", "@/server/auth": "auth", "./db": "db", "@/server/db": "db",
-          "next/cache": "cache", "./learning": "learning", "@/server/learning": "learning",
+          "@/server/auth": "auth", "@/server/db": "db",
+          "next/cache": "cache", "@/server/learning/summary": "learning",
         };
         if (targets[specifier]) return { url: `itera-python-only-actions:${targets[specifier]}`, shortCircuit: true };
       }
@@ -57,7 +57,7 @@ test("las acciones públicas rechazan los lenguajes que la interfaz marca como p
     },
   });
   try {
-    const { saveLearningPreferences, startDiagnostic } = await import("../../src/server/learning-actions");
+    const { saveLearningPreferences, startDiagnostic } = await import("../../src/server/learning/actions");
 
     await t.test("saveLearningPreferences no guarda JavaScript ni TypeScript", async () => {
       const before = writes;

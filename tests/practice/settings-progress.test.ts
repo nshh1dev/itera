@@ -13,8 +13,8 @@ test("Configuración agrupa la cuenta y conserva los destinos antiguos sin dupli
     resolve(specifier, context, next) {
       if (specifier === "react" && context.parentURL?.startsWith("itera-settings:")) return { url: reactUrl, shortCircuit: true };
       const parent = decodeURI(context.parentURL ?? "").replaceAll("\\", "/");
-      if (parent.endsWith("/src/components/settings-page.tsx")) {
-        const targets: Record<string, string> = { "next/navigation": "router", "next-themes": "theme", "@/server/learning-actions": "actions", "./account-security": "account", "./learning-preferences": "learning" };
+      if (parent.endsWith("/src/components/accounts/settings-page.tsx")) {
+        const targets: Record<string, string> = { "next/navigation": "router", "next-themes": "theme", "@/server/learning/actions": "actions", "./account-security": "account", "@/components/learning/learning-preferences": "learning" };
         if (targets[specifier]) return { url: `itera-settings:${targets[specifier]}`, shortCircuit: true };
       }
       return next(specifier, context);
@@ -32,7 +32,7 @@ test("Configuración agrupa la cuenta y conserva los destinos antiguos sin dupli
     },
   });
   try {
-    const { SettingsPageContent } = await import("../../src/components/settings-page");
+    const { SettingsPageContent } = await import("../../src/components/accounts/settings-page");
     for (const section of ["cuenta", "seguridad", "privacidad", "aprendizaje", "apariencia", "desconocida"]) {
       const html = renderToStaticMarkup(createElement(SettingsPageContent, {
         section, user: { id: "cuenta", name: "Estudiante", email: "estudiante@example.test" }, profiles: [], history: [],
@@ -119,12 +119,12 @@ test("Progreso prioriza continuidad e historial sin perder archivos, páginas o 
     resolve(specifier, context, next) {
       if (specifier === "react" && context.parentURL?.startsWith("itera-progress:")) return { url: reactUrl, shortCircuit: true };
       const parent = decodeURI(context.parentURL ?? "").replaceAll("\\", "/");
-      if (parent.endsWith("/server/reviews.ts")) {
+      if (parent.endsWith("/server/progress/reviews.ts")) {
         if (specifier === "server-only") return { url: "data:text/javascript,export{}", shortCircuit: true };
-        if (specifier === "./db") return { url: "itera-progress:db", shortCircuit: true };
+        if (specifier === "@/server/db") return { url: "itera-progress:db", shortCircuit: true };
       }
       if (parent.endsWith("/progreso/page.tsx") || parent.endsWith("/progreso/archivo/[id]/route.ts")) {
-        const targets: Record<string, string> = { "@/server/auth": "auth", "@/server/db": "db", "@/server/practice-navigation": "navigation", "@/server/progress-history": "history", "@/components/exercise-history": "exercise" };
+        const targets: Record<string, string> = { "@/server/auth": "auth", "@/server/db": "db", "@/server/practice/navigation": "navigation", "@/server/progress/history": "history", "@/components/progress/exercise-history": "exercise" };
         if (targets[specifier]) return { url: `itera-progress:${targets[specifier]}`, shortCircuit: true };
       }
       return next(specifier, context);

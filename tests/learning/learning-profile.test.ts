@@ -9,8 +9,8 @@ import { logicExercises } from "../../content/legacy/shared/logic-content";
 import { Results } from "../../src/components/practice/results";
 import { executionSchema } from "../../src/lib/validation";
 import { randomUUID } from "node:crypto";
-import { OnboardingProgress } from "../../src/components/onboarding-progress";
-import { StartingPoint } from "../../src/components/starting-point";
+import { OnboardingProgress } from "../../src/components/learning/onboarding-progress";
+import { StartingPoint } from "../../src/components/learning/starting-point";
 import { learningPaths } from "../../src/lib/learning-paths";
 
 test("cada diagnóstico reutiliza tres ejercicios reales con variantes en los tres lenguajes", () => {

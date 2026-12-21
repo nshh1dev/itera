@@ -43,8 +43,8 @@ test("la bienvenida guarda y finaliza sin diagnóstico ni progreso y respeta la 
   const hooks = registerHooks({
     resolve(specifier, context, next) {
       const parent = decodeURI(context.parentURL ?? "").replaceAll("\\", "/");
-      if (parent.endsWith("/src/server/learning-actions.ts") || parent.endsWith("/src/server/learning.ts") || parent.endsWith("/bienvenida/page.tsx")) {
-        const targets: Record<string, string> = { "./auth": "auth", "@/server/auth": "auth", "./db": "db", "@/server/db": "db", "next/cache": "empty", "server-only": "empty", "next/navigation": "navigation", "@/components/onboarding": "component" };
+      if (parent.endsWith("/src/server/learning/actions.ts") || parent.endsWith("/src/server/learning/summary.ts") || parent.endsWith("/bienvenida/page.tsx")) {
+        const targets: Record<string, string> = { "@/server/auth": "auth", "@/server/db": "db", "next/cache": "empty", "server-only": "empty", "next/navigation": "navigation", "@/components/learning/onboarding": "component" };
         if (targets[specifier]) return { url: `itera-onboarding:${targets[specifier]}`, shortCircuit: true };
       }
       return next(specifier, context);
@@ -58,7 +58,7 @@ test("la bienvenida guarda y finaliza sin diagnóstico ni progreso y respeta la 
     },
   });
   try {
-    const { saveLearningPreferences } = await import("../../src/server/learning-actions");
+    const { saveLearningPreferences } = await import("../../src/server/learning/actions");
     await t.test("los estados antiguos se completan sin escribir progreso, borradores o diagnósticos", async () => {
       for (const previous of [0, 1, 2, 3, 4]) {
         step = previous;

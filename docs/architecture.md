@@ -25,9 +25,33 @@ código sin aparecer en la URL. Por ejemplo, `/ejercicios` abre el
 `[slug]` representa el identificador del ejercicio. Una carpeta con solo
 `page.tsx` puede definir una pantalla completa.
 
+## Dónde cambiar cada función
+
+| Función | Interfaz en `src/components/` | Operaciones en `src/server/` |
+| --- | --- | --- |
+| Cuenta y configuración | [accounts/](../src/components/accounts/) | [accounts/](../src/server/accounts/) y [sesión y permisos](../src/server/auth.ts) |
+| Administración | [admin/](../src/components/admin/) | [Edición y estadísticas](../src/server/admin/); los cambios de rol y estado pasan por [cuentas](../src/server/accounts/administration.ts) |
+| Bienvenida, diagnóstico y rutas | [learning/](../src/components/learning/) | [Preferencias, diagnóstico y resumen](../src/server/learning/) y [catálogo](../src/server/catalog.ts) |
+| Taller | [practice/](../src/components/practice/) | [Borradores, ayudas y navegación](../src/server/practice/) y [ejecución](../src/server/execution/) |
+| Progreso y repasos | [progress/](../src/components/progress/) | [Actividad, historial y repasos](../src/server/progress/) |
+| Un reto más | [training-workspace.tsx](../src/components/training-workspace.tsx) | [Sesión e historial](../src/server/training/) y [evaluación](../src/server/execution/training.ts) |
+
+La carpeta indica la función, no dónde se ejecuta el código. Por defecto, las
+páginas se renderizan en el servidor. `"use client"` marca la entrada al código
+interactivo y sus dependencias. Desde ahí se pueden invocar las funciones de
+un `actions.ts` con `"use server"`, pero no importar consultas marcadas con
+`server-only`. La acción comprueba los permisos aunque la interfaz oculte el botón.
+
+Por ejemplo, para investigar un borrador que no se guarda, sigue `saveDraft`
+desde el [taller](../src/components/practice/workspace.tsx) hasta la
+[acción](../src/server/practice/actions.ts). Si dos pestañas editan la misma
+revisión, la segunda no debe sobrescribir la primera. Comprueba el
+[conflicto de revisiones](../tests/practice/draft-sync.test.ts) y la
+[recuperación en el navegador](../tests/e2e/draft-sync.spec.ts).
+
 El navegador puede importar el mapa de módulos. Las fichas completas contienen
 soluciones y pruebas ocultas. Impórtalas solo desde el servidor, los scripts o
-las pruebas. El [servidor de entrenamiento](../src/server/training.ts) selecciona
+las pruebas. El [servidor de entrenamiento](../src/server/training/content.ts) selecciona
 qué datos del reto recibe el navegador.
 
 Para seguir una lectura de datos, abre [el catálogo del servidor](../src/server/catalog.ts)
@@ -44,7 +68,7 @@ del enlace. Comprueba que ambos coincidan. Para cambiar solo el espacio entre
 las filas, busca `.atlas-guide .path-index-entry` en [atlas.css](../src/app/atlas.css).
 
 Si el problema es **qué ruta se recomienda**, sigue `getPracticeNavigation` en
-[el servidor](../src/server/practice-navigation.ts) hasta `personalizedPractice`
+[el servidor](../src/server/practice/navigation.ts) hasta `personalizedPractice`
 en [las reglas de navegación](../src/lib/practice-navigation.ts). Comprueba la
 [selección del siguiente paso](../tests/practice/practice-navigation.test.ts) por separado
 del [reflujo de la pantalla en ambos temas](../tests/e2e/redesign.spec.ts).

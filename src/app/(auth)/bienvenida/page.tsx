@@ -1,10 +1,10 @@
 import { redirect } from "next/navigation";
 import { requireUser } from "@/server/auth";
 import { db } from "@/server/db";
-import { getLearningSummary } from "@/server/learning";
+import { getLearningSummary } from "@/server/learning/summary";
 import { safeReturnTo } from "@/lib/utils";
 import { publicLanguage } from "@/lib/types";
-import { Onboarding } from "@/components/onboarding";
+import { Onboarding } from "@/components/learning/onboarding";
 
 export const metadata = { title: "Tu punto de partida" };
 export default async function WelcomePage({ searchParams }: { searchParams: Promise<{ paso?: string; volver?: string }> }) {

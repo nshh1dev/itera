@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from
 import { levelNames, type ExecutionResult, type Level, type RuntimeMode } from "@/lib/types";
 import { isTrainingPrediction } from "@/lib/practice-case";
 import type { Adjustment, TrainingApproach } from "@/lib/training";
-import { nextTraining, saveTraining, setTrainingFavorite, trainingSolution } from "@/server/training-actions";
+import { nextTraining, saveTraining, setTrainingFavorite, trainingSolution } from "@/server/training/actions";
 import { Button } from "./ui/button";
 import { Statement } from "./practice/statement";
 import { Examples, type PublicExample } from "./practice/examples";

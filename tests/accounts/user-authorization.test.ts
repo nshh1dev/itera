@@ -93,10 +93,10 @@ test("intentos y borradores usan la identidad de sesión, nunca la enviada por e
   const hooks = registerHooks({
     resolve(specifier, context, next) {
       const parent = context.parentURL?.replaceAll("\\", "/") ?? "";
-      const target = parent.endsWith("/src/server/actions.ts") || parent.includes("/src/app/api/executions/");
+      const target = parent.endsWith("/src/server/practice/actions.ts") || parent.includes("/src/app/api/executions/");
       if (target) {
         const replacements: Record<string, string> = {
-          "./auth": "auth", "@/server/auth": "auth", "./db": "db", "@/server/db": "db",
+          "@/server/auth": "auth", "@/server/db": "db",
           "@/server/execution/service": "service", "next/cache": "cache",
           "@/server/execution/training": "training",
         };
@@ -118,7 +118,7 @@ test("intentos y borradores usan la identidad de sesión, nunca la enviada por e
     },
   });
   try {
-    const { saveDraft, getExerciseAttempts, rememberPractice } = await import("../../src/server/actions");
+    const { saveDraft, getExerciseAttempts, rememberPractice } = await import("../../src/server/practice/actions");
     const { GET } = await import("../../src/app/api/executions/[id]/route");
     const query = (id: string) => GET(new Request(`http://127.0.0.1:3000/api/executions/${id}`), { params: Promise.resolve({ id }) });
 

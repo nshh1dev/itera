@@ -1,19 +1,19 @@
 import Link from "next/link";
-import { SkillMap } from "@/components/skill-map";
-import { PracticeJournal } from "@/components/practice-journal";
-import { getReviewActivity, getReviews } from "@/server/reviews";
+import { SkillMap } from "@/components/learning/skill-map";
+import { PracticeJournal } from "@/components/progress/practice-journal";
+import { getReviewActivity, getReviews } from "@/server/progress/reviews";
 import { ArrowRight, Check, CircleDashed, Trees, Mountain, LifeBuoy, Tent, Flag, LockKeyhole } from "lucide-react";
 import { currentUser } from "@/server/auth";
 import { db } from "@/server/db";
-import { getHistoryGroups, getJournalActivity } from "@/server/progress-history";
-import { getPracticeNavigation } from "@/server/practice-navigation";
+import { getHistoryGroups, getJournalActivity } from "@/server/progress/history";
+import { getPracticeNavigation } from "@/server/practice/navigation";
 import { exerciseHref } from "@/lib/learning-paths";
 import { languageNames, publicLanguage } from "@/lib/types";
 import { Button } from "@/components/ui/button";
-import { ExerciseHistory } from "@/components/exercise-history";
+import { ExerciseHistory } from "@/components/progress/exercise-history";
 import { Progress } from "@/components/arc/progress";
 import { Disclosure } from "@/components/arc/disclosure";
-import { ArchiveCode } from "@/components/archive-code";
+import { ArchiveCode } from "@/components/progress/archive-code";
 
 export const metadata = { title: "Mi progreso" };
 const landmarks = [Tent, Trees, Mountain, Flag];

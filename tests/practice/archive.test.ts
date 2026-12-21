@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { renderToStaticMarkup } from "react-dom/server";
-import { ActivityList, type Activity } from "../../src/components/activity-list";
+import { ActivityList, type Activity } from "../../src/components/progress/activity-list";
 
 test("los intentos retirados enlazan al historial y no a un ejercicio inexistente", () => {
   const item: Activity = { id: "old", status: "PASSED", mode: "submit", createdAt: new Date("2026-10-20T12:00:00Z"), passedCount: 3, totalCount: 3,

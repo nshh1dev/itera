@@ -5,7 +5,7 @@ import { memoryAdapter } from "better-auth/adapters/memory";
 import { createAuthMiddleware } from "better-auth/api";
 import { hashPassword, verifyPassword } from "better-auth/crypto";
 import { newPasswordIssue } from "../../src/lib/password-policy";
-import { assertNewPasswordPolicy } from "../../src/server/password-policy";
+import { assertNewPasswordPolicy } from "../../src/server/accounts/password-policy";
 import { passwordChangeSchema } from "../../src/lib/account-validation";
 
 test("rechaza palabras comunes, secuencias y repeticiones sin limitarse a la longitud", () => {

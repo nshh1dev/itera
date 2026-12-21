@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowUpRight, Compass } from "lucide-react";
 import { Cordillera } from "./cordillera";
 import { currentUser } from "@/server/auth";
-import { getPracticeNavigation } from "@/server/practice-navigation";
+import { getPracticeNavigation } from "@/server/practice/navigation";
 import { levelNames, publicLanguage } from "@/lib/types";
 import { learningPathLevel } from "@/lib/learning-paths";
 import { moduleForExercise } from "@/lib/learning-modules";

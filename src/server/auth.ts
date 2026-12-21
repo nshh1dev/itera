@@ -9,7 +9,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { db } from "./db";
 import { localAuthIpAddress } from "@/lib/auth-security";
-import { assertNewPasswordPolicy } from "./password-policy";
+import { assertNewPasswordPolicy } from "./accounts/password-policy";
 
 export const auth = betterAuth({
   appName: "Itera",

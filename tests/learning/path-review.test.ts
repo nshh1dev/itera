@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { PathCompletion, PathReview } from "../../src/components/path-review";
+import { PathCompletion, PathReview } from "../../src/components/learning/path-review";
 import { modulesForPath } from "../../src/lib/learning-modules";
 import { learningPaths, exerciseHref } from "../../src/lib/learning-paths";
 import { languages, type ExerciseCard, type Language } from "../../src/lib/types";
@@ -71,8 +71,8 @@ test("el cierre de ruta depende del catálogo del usuario y lenguaje, sin escrib
   const hooks = registerHooks({
     resolve(specifier, context, next) {
       if (decodeURI(context.parentURL ?? "").replaceAll("\\", "/").includes("/rutas/[slug]/page.tsx")) {
-        if (specifier === "@/server/training") return { url: "itera-path-review:trainingLabel", shortCircuit: true };
-        if (specifier === "@/server/training-actions") return { url: "itera-path-review:openTraining", shortCircuit: true };
+        if (specifier === "@/server/training/content") return { url: "itera-path-review:trainingLabel", shortCircuit: true };
+        if (specifier === "@/server/training/actions") return { url: "itera-path-review:openTraining", shortCircuit: true };
         const name = specifier === "@/server/db" ? "db" : specifier === "@/server/auth" ? "currentUser" : specifier === "@/server/catalog" ? "getCatalog" : null;
         if (name) return { url: `itera-path-review:${name}`, shortCircuit: true };
       }

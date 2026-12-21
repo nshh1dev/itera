@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Examples } from "../../src/components/practice/examples";
 import { Results } from "../../src/components/practice/results";
-import { ExerciseRow } from "../../src/components/exercise-row";
+import { ExerciseRow } from "../../src/components/learning/exercise-row";
 import { learningModules } from "../../src/lib/learning-modules";
 import { theoryForLanguage } from "../../src/lib/lesson-language";
 import { logicExercises } from "../../content/legacy/shared/logic-content";
