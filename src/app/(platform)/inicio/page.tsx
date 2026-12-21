@@ -60,6 +60,7 @@ export default async function DashboardPage() {
         <div className="home-actions">
           {training}
           <Button asChild size="lg" variant={training ? "outline" : "default"} className="home-cta"><Link href={`/rutas/${milestone === "main" ? "pensar-en-soluciones" : "un-paso-mas"}?lenguaje=python#path-readiness`}>Repasar por módulo<ArrowRight aria-hidden="true" /></Link></Button>
+          {training && <Link href="/progreso/entrenamiento" className="home-text-link">Historial de entrenamiento</Link>}
           {milestone === "main" && <Link href="/rutas/un-paso-mas?lenguaje=python" className="home-text-link">Profundización opcional: Ve un paso más allá</Link>}
           <Link href="/rutas" className="home-text-link">Explorar rutas</Link>
         </div>

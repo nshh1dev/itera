@@ -1,10 +1,10 @@
 # Itera · Plan de lógica de programación y práctica continua
 
-**Plan unificado · 20 de diciembre de 2026 · Revisión 36**
+**Plan unificado · 20 de diciembre de 2026 · Revisión 37**
 
 **Itera enseña lógica de programación.** Las cuatro rutas usan Python para resolver problemas paso a paso. Con «Un reto más» se puede seguir practicando lo aprendido durante el recorrido y después de terminarlo.
 
-**Siguiente entrega · E5.** Dar continuidad a [«Un reto más»](#98-modalidades-y-seguimiento) con historial, reintentos, favoritos y un resumen de la práctica por habilidad.
+**Estado del plan.** E5 cierra las entregas previstas de [«Un reto más»](#98-modalidades-y-seguimiento). Queda pendiente [observar la experiencia con principiantes](beginner-validation.md).
 
 **Guía de lectura**
 
@@ -15,11 +15,7 @@
 
 ## Orden de entrega
 
-Las filas indican el orden de trabajo. Los números identifican mejoras del taller y la navegación, **L** el aprendizaje guiado y **E** el entrenamiento. Cada entrega va en una rama corta y una PR en español. Al cerrarla, moverla a [entregas completadas](#12-entregas-completadas) con su PR, resultados y límites. Dividir los lotes grandes por habilidades consecutivas y revisar la transición entre lotes.
-
-| Fase | Entrega pendiente | Qué debe poder comprobarse al cerrarla |
-| --- | --- | --- |
-| E5 | **Continuidad a largo plazo.** Integrar historial, reintentos, favoritos y resumen por habilidades. | Una persona puede terminar las cuatro rutas, volver cuando quiera y seguir practicando. Las estadísticas de entrenamiento se distinguen de los porcentajes de ruta y no certifican dominio. |
+Los números identifican mejoras del taller y la navegación, **L** el aprendizaje guiado y **E** el entrenamiento. El [registro de entregas](#12-entregas-completadas) conserva el orden, las PR, los resultados y los límites. Cada entrega va en una rama corta y una PR en español. Dividir los lotes grandes por habilidades consecutivas y revisar la transición entre lotes.
 
 **Dependencias.** El diseño del entrenamiento entra en L1 para evitar rehacer ejercicios después. El motor se implementa en E1–E5, una vez disponible el nuevo catálogo. A partir de E1 se puede entrenar desde los primeros bloques; la fecha de entrega del motor no es un requisito de nivel para el alumno. Las fases 8 y 9 utilizan el piloto sin esperar a las cuatro rutas. La 10 necesita el orden definitivo y E1 vuelve a comprobar esos recorridos con la nueva acción disponible.
 
@@ -1212,7 +1208,17 @@ El [juez](../src/server/execution/judge.ts) comprueba primero que la ejecución 
 
 La [auditoría](../tests/python-pilot-audit.test.ts) contrasta dos programas por ficha con cálculos independientes. Cubre las 190 combinaciones de T02. En T99 cubre todas las listas de hasta tres pesos y una de doce, 1.112 entradas en total. En T99 se acepta también una solución sin auxiliar. Exigir el nombre `sirve` descartaría alternativas válidas y tampoco demostraría que esa función toma la decisión. Antes de ampliar el lote, observar si la persona anticipa el cambio, lo justifica y conserva el comportamiento que sigue vigente.
 
-**E5 · Continuidad.** Se prevé que «Volver a intentar» permita retomar un reto anterior o practicar una variante cercana. Los favoritos permitirán guardar problemas interesantes. El historial y la evolución por habilidad mostrarán qué se practicó, en qué contextos y cuándo, sin atribuir dominio ni puntuar la calidad de una explicación.
+**E5 · Continuidad.** El [historial de entrenamiento](../src/app/%28platform%29/progreso/entrenamiento/page.tsx) se abre desde Progreso, el taller y el cierre del recorrido en Inicio. Cada página muestra hasta diez prácticas de la cuenta y edición actuales por fecha de creación, de más nueva a más antigua. Al entrar desde el taller se guarda el borrador. La estrella guarda una práctica concreta en Favoritos, incluso si hay varios intentos del mismo reto.
+
+| Acción | Qué se conserva y qué cambia |
+| --- | --- |
+| Ver mi trabajo | Carga bajo demanda la última respuesta correcta y el borrador si es diferente. Una versión retirada permite recuperar el texto guardado. |
+| Retomar o abrir práctica | Recupera la sesión con su versión, borrador, ayudas registradas y último resultado. El ajuste de dificultad parte de esa sesión aunque sea antigua. |
+| Volver a intentar | Abre una sesión de repaso con la plantilla original o una predicción vacía. La sesión anterior conserva su trabajo y su estrella. |
+| Practicar variante | Ofrece la otra ficha de una de las doce parejas editoriales cuando se cumplen sus propios requisitos. Un reto con la misma habilidad en otro contexto sigue disponible para el sorteo normal. |
+| Terminar | Si la práctica se abrió desde el historial, vuelve a la vista y página de origen. |
+
+El servidor comprueba la cuenta, la edición, la versión y los requisitos al abrir una práctica. El historial y el selector comparten el bloqueo por cuenta. Una segunda pestaña que intente reemplazar un reto que ya cambió recibe un aviso. El [resumen por habilidad](../src/server/training-history.ts) agrupa las prácticas por decisión y título y muestra la última comprobación de cada reto. Solo cuentan las sesiones con algún envío completo correcto o incorrecto. Varias correcciones cuentan una vez. Se excluyen los ejemplos, las interrupciones y las versiones sin ficha vigente. Las cifras describen actividad y se mantienen fuera del porcentaje de ruta.
 
 ### 9.9 Compatibilidad con Itera
 
@@ -1225,7 +1231,7 @@ La [auditoría](../tests/python-pilot-audit.test.ts) contrasta dos programas por
 | La evaluación actual toma los casos de la variante asociada al envío. | Vincular cada intento al contrato exacto de la instancia emitida para esa cuenta. Rechazar instancias ajenas o alteradas. Mantener idempotencia, límites y comparación privada de casos. |
 | El registro y los diagnósticos tienen reglas propias de continuidad. | Para la selección basada en historial se usa la cuenta local. Respetar la exploración como invitado. Aislar datos por cuenta, lenguaje, edición y finalidad. No simular un diagnóstico para ejecutar entrenamiento. |
 
-La [migración de E1](../prisma/migrations/20261220130000_training/migration.sql) añade dos tablas sin convertir datos de ruta. Aplicar las migraciones antes de usar esta versión. `TrainingSession` conserva por cuenta la edición, reto, versión y borrador con revisión. Solo hay una instancia actual. «Otro reto» conserva la anterior, pero la interfaz de historial corresponde a E5. `TrainingAttempt` fija la respuesta y el resultado de cada envío. En Predecir, `code` en sesión e intento guarda el texto de la predicción; solo se ejecuta el programa editorial de esa versión. En los demás retos guarda el código del alumno. Al recargar se recupera el último intento, incluso en curso. Las referencias y pruebas privadas se resuelven en el servidor. Al revisar una ficha publicada, conservar su versión anterior para los intentos existentes.
+La [migración de E1](../prisma/migrations/20261220130000_training/migration.sql) añade dos tablas sin convertir datos de ruta. La [migración de E5](../prisma/migrations/20261220150000_training_favorite/migration.sql) añade `favorite` con valor inicial falso a las sesiones existentes. Aplicar las migraciones antes de usar esta versión. `TrainingSession` conserva por cuenta la edición, reto, versión y borrador con revisión. Solo hay una instancia actual. «Otro reto» conserva la anterior en el historial. `TrainingAttempt` fija la respuesta y el resultado de cada envío. En Predecir, `code` en sesión e intento guarda el texto de la predicción. Solo se ejecuta el programa editorial de esa versión. En los demás retos guarda el código del alumno. Al recargar se recupera el último intento, incluso en curso. Las referencias y pruebas privadas se resuelven en el servidor. Al revisar una ficha publicada, conservar su versión anterior para los intentos existentes.
 
 ## 10. Sustitución y archivo sin pérdida de trabajo
 
@@ -1374,7 +1380,8 @@ Registro histórico de la experiencia de práctica y del recorrido. Las cifras s
 | [E4.1 · Resolver, completar y depurar](https://github.com/nshh1dev/itera/pull/69) | 12 retos y una variante con consigna propia. Se conserva el contrato de resultados. Pendiente observar el razonamiento con alumnos. | [Matriz y límites](#98-modalidades-y-seguimiento) y [recorrido](../tests/logic-edition.spec.ts) |
 | [E4.2 · Buscar un contraejemplo](https://github.com/nshh1dev/itera/pull/70) | Dos retos de Intermedio. De 849 propuestas válidas, 336 revelan el defecto. No se mide la explicación. | [Matriz y límites](#98-modalidades-y-seguimiento) y [verificación](verification.md#edición-de-lógica) |
 | [E4.3 · Predicción explícita](https://github.com/nshh1dev/itera/pull/71) | Dos programas de Iniciación. Se contrasta la respuesta previa con la salida de la misma propuesta, sin certificar cómo se obtuvo. | [Matriz y límites](#98-modalidades-y-seguimiento) y [recorrido](../tests/logic-edition.spec.ts) |
-| E4.4 · Comparar y descomponer | Dos estrategias válidas por reto en 1.302 entradas de T02 y T99. La claridad y la elección de responsabilidades requieren revisión humana. | [Matriz y límites](#98-modalidades-y-seguimiento) y [verificación](verification.md#edición-de-lógica) |
+| [E4.4 · Comparar y descomponer](https://github.com/nshh1dev/itera/pull/72) | Dos estrategias válidas por reto en 1.302 entradas de T02 y T99. La claridad y la elección de responsabilidades requieren revisión humana. | [Matriz y límites](#98-modalidades-y-seguimiento) y [verificación](verification.md#edición-de-lógica) |
+| E5 · Continuidad a largo plazo | Historial, favoritos por sesión, reintentos y práctica por habilidad. Tras las cuatro rutas se puede volver a practicar sin reiniciar los porcentajes. La actividad registrada no certifica dominio. | [Decisiones](#98-modalidades-y-seguimiento) y [verificación](verification.md#edición-de-lógica) |
 
 ### Guías de apoyo
 

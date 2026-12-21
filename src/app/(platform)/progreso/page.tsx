@@ -61,7 +61,9 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
   const toReview = catalog.filter(exercise => exercise.started && !exercise.solved);
   const { helped, reviews } = getReviews(catalog, reviewActivity);
   return <div className="page-container journal">
-    <header className="page-heading-row"><h1 className="page-title">Progreso</h1></header>
+    <header className="page-heading-row"><h1 className="page-title">Progreso</h1>
+      <Link className="text-link" href="/progreso/entrenamiento">Historial de entrenamiento<ArrowRight size={16} /></Link>
+    </header>
     <div className="journal-grid">
     <section className="journal-overview" aria-label="Resumen">
     <Progress label="Progreso general" value={solved} max={catalog.length} />

@@ -8,21 +8,24 @@ import { TrainingWorkspace } from "@/components/training-workspace";
 
 export const metadata = { title: "Entrenamiento" };
 
-export default async function TrainingPage({ searchParams }: { searchParams: Promise<{ origen?: string }> }) {
-  const { origen } = await searchParams;
+export default async function TrainingPage({ searchParams }: { searchParams: Promise<{ origen?: string; vista?: string; pagina?: string }> }) {
+  const { origen, vista, pagina } = await searchParams;
   const origin = pathOptions.find(path => path.slug === origen);
+  const history = origen === "historial"
+    ? `/progreso/entrenamiento?vista=${vista === "favoritos" ? "favoritos" : "historial"}&pagina=${Math.max(1, Number.parseInt(pagina ?? "1", 10) || 1)}`
+    : undefined;
   const { id: userId } = await requireUser();
   const session = await db.trainingSession.findFirst({ where: currentTraining(userId) });
   const item = session && trainingContent(session);
   if (!session || !item) redirect("/inicio");
-  const { id, code, revision, review } = session;
+  const { id, code, revision, review, favorite } = session;
   const { title, level, task, approach, theory, runtimeMode, hints, commonError } = item;
   // En observación se envía el programa, no su salida, ni siquiera en el payload de React.
   const predictionProgram = approach?.mode === "Predecir" ? item.starter : undefined;
   const examples = predictionProgram ? [] : item.tests.filter(test => test.visible).map(({ input, expected }) => ({ input, expected }));
   return <TrainingWorkspace key={id} item={{
-    id, userId, code, revision, review, title, level, task, approach, theory, runtimeMode, hints, commonError, examples, predictionProgram,
-    backHref: origin ? "/rutas/" + origin.slug + "?lenguaje=python" : "/inicio",
+    id, userId, code, revision, review, favorite, title, level, task, approach, theory, runtimeMode, hints, commonError, examples, predictionProgram,
+    backHref: origin ? "/rutas/" + origin.slug + "?lenguaje=python" : history ?? "/inicio",
     result: await trainingResult(userId, id),
   }} />;
 }

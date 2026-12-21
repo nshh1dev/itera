@@ -71,6 +71,7 @@ model TrainingSession {
   code        String
   revision    Int      @default(1)
   review      Boolean  @default(false)
+  favorite    Boolean  @default(false)
   createdAt   DateTime @default(now())
   solvedAt    DateTime?
   // Antes del primer acierto. Las sesiones anteriores a E3 no lo registraban.

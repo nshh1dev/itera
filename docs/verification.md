@@ -59,10 +59,10 @@ npm run content:python -- --apply
 npm run test:acceptance
 npx playwright test -c tests/playwright.logic.config.ts --grep "Fase 10"
 node --conditions=react-server --import tsx --test tests/training-runner.integration.ts
-npx playwright test -c tests/playwright.logic.config.ts --grep "E[1234] ·"
+npx playwright test -c tests/playwright.logic.config.ts --grep "E[12345] ·"
 ```
 
-El banco de entrenamiento se comprueba contra Piston real con las dos soluciones, la plantilla y un error previsto por ficha, incluidas las variantes. Los recorridos E1–E4 comprueban selección, reanudación, aislamiento por cuenta y conservación de la práctica de ruta. Para probar solo entrenamiento sin instalar el catálogo basta un índice ficticio en la base temporal con las 295 identidades de lógica, versiones y variantes vacías de Python y sus cuatro `LearningPath` con los elementos en orden. Esto no comprueba la instalación ni el contenido de ruta.
+El banco de entrenamiento se comprueba contra Piston real con las dos soluciones, la plantilla y un error previsto por ficha, incluidas las variantes. Los recorridos E1–E5 comprueban selección, reanudación, aislamiento por cuenta y conservación de la práctica de ruta. Para probar solo entrenamiento sin instalar el catálogo basta un índice ficticio en la base temporal con las 295 identidades de lógica, versiones y variantes vacías de Python y sus cuatro `LearningPath` con los elementos en orden. Esto no comprueba la instalación ni el contenido de ruta.
 
 En E1 se comprueba que la ruta conserva su borrador y avance. En E2 se entrega la solución del reto base a una variante que pide otro resultado y después se corrige. Se ensayan «Más difícil» con T36-actual y T84-total y «Otro reto» con T69-visitas, T86-cierre y T113-todos. La [auditoría local](../tests/python-pilot-audit.test.ts) contrasta las doce parejas y el resto de fichas con entrada de E2.3 mediante cálculos independientes en dominios pequeños.
 
@@ -77,6 +77,8 @@ En E4.2, `node --import tsx --test --test-name-pattern="E4.2" tests/python-pilot
 En E4.3, `node --import tsx --test --test-name-pattern="E4.3" tests/execution-tracker.test.ts tests/python-pilot-audit.test.ts tests/training.test.ts` comprueba la respuesta guardada antes del envío, el reintento tras perder la conexión, el contraste con el programa fijo y el tratamiento de las correcciones. Solo en Predecir se exige que la plantilla completa de solo lectura dé la salida correcta. En navegador se rechazan los envíos sin respuesta o con código, se corrige T123 tras retomar el borrador y se anticipa T124 en móvil. La predicción no debe ejecutarse como Python ni cambiar al editar el borrador.
 
 En E4.4, `node --import tsx --test --test-name-pattern="E4.4" tests/python-pilot-audit.test.ts` contrasta dos estrategias por reto en todo el dominio de T02 y en 1.112 listas de T99. En navegador, enviar una respuesta incorrecta y luego otra válida en cada ficha. Consultar la explicación después de acertar debe conservar el código y el acierto sin ayuda. La pregunta de reflexión queda fuera del envío.
+
+En E5, `node --import tsx --test --test-name-pattern="E5" tests/training.test.ts` comprueba los nombres de las habilidades y las doce parejas de variantes. En navegador, repetir T26 después de practicar su variante, verificar los favoritos en móvil y cambiar de cuenta con la página abierta. Tras resolver las cuatro rutas, repetir T123 desde dos pestañas solo debe crear una sesión nueva con la predicción vacía. Comprobar que dos respuestas en una sesión cuentan como una práctica y que los ejemplos y las interrupciones quedan fuera del resumen.
 
 ### Selección y medición
 
