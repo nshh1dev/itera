@@ -58,7 +58,7 @@ Cuando `app` esté `healthy`, abre **http://127.0.0.1:3000**. Para consultar reg
 
 Espera a que terminen las evaluaciones antes de ejecutar `docker compose down`. Retira los contenedores y la red de Itera, no los volúmenes ni el motor o WSL. Usa `docker compose stop` si prefieres conservar los contenedores detenidos.
 
-Las herramientas Node ejecutadas desde Windows usan WSL2. Comprueba que `.local/docker-wsl.txt` contiene el nombre de la distribución correcta si no es `Ubuntu-24.04`. No alternes entre motores con bases distintas.
+Para usar la [CLI de Windows con el mismo motor de WSL2](docker-development.md#edición-desde-windows-con-wsl2), prepara una sesión de PowerShell. Permite los mismos comandos de uso diario y recibe los eventos de Compose Watch al editar en Windows. Las herramientas Node ejecutadas desde Windows siguen usando WSL2. Comprueba que `.local/docker-wsl.txt` contiene el nombre de la distribución correcta si no es `Ubuntu-24.04`. No alternes entre motores con bases distintas.
 
 ## Copiar una instalación Windows existente
 

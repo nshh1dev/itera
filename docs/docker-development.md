@@ -10,7 +10,7 @@ Con la [instalación preparada](docker.md#instalación-nueva), ejecuta los coman
 | Desarrollo, sin seguimiento | `docker compose -f compose.dev.yaml up -d --build` |
 | Desarrollo con eventos de archivos disponibles | `docker compose -f compose.dev.yaml up --build --watch` |
 
-`--watch` activa el seguimiento, **no selecciona la imagen de desarrollo**. Por eso se indica `-f compose.dev.yaml`. La versión compilada no incluye reglas de seguimiento. Si editas en una unidad de Windows con el motor dentro de WSL2, consulta la [limitación de Windows](#edición-desde-windows-con-wsl2).
+`--watch` activa el seguimiento, **no selecciona la imagen de desarrollo**. Por eso se indica `-f compose.dev.yaml`. La versión compilada no incluye reglas de seguimiento. Si editas en una unidad de Windows con el motor dentro de WSL2, usa el [cliente de Windows](#edición-desde-windows-con-wsl2).
 
 Ambos modos usan **http://127.0.0.1:3000** y el mismo servicio `app`. Cambiar de modo reemplaza esa aplicación y conserva la base PostgreSQL, los paquetes de Piston y los correos locales. **Las acciones sobre cuentas, ejercicios y progreso afectan a la misma base Docker**. Las imágenes `itera-local:docker` e `itera-local:development` son independientes y comparten dependencias Linux, Monaco y cliente Prisma. No se ejecutan migraciones, seed ni publicación al iniciar o guardar archivos.
 
@@ -22,15 +22,51 @@ Si ya iniciaste **desarrollo** con `up -d --build`, puedes conectar solo el segu
 
 ## Edición desde Windows con WSL2
 
-**`Watch enabled` no confirma que lleguen eventos.** Importa dónde se ejecuta el cliente Compose, no solo dónde está el motor. Lanzar `wsl.exe … docker compose` desde PowerShell sigue usando el cliente Linux. Con Compose 5.6.1 en Ubuntu-24.04 (WSL2) y el proyecto en `/mnt/d` (DrvFS/9p), el cliente pudo leer los cambios de Windows pero `inotify` no los notificó. Es una [limitación conocida de WSL](https://github.com/microsoft/WSL/issues/4739).
+Ejecuta **Compose en Windows** para que reciba los eventos del editor. El motor y los volúmenes siguen en Ubuntu-24.04. No necesitas Docker Desktop, SSH ni cambiar de carpeta. Si ejecutas Compose dentro de WSL mediante `wsl.exe` o un `docker.cmd` que llama a WSL, puedes ver `Watch enabled` sin que lleguen cambios: [DrvFS no reenvía los eventos de Windows a inotify](https://github.com/microsoft/WSL/issues/4739). En `/mnt/d` el cliente Linux devolvía 404 al crear archivos y seguía sirviendo una versión obsoleta después de borrarlos.
 
-Con `up --watch`, la URL de un archivo nuevo de `public/` creado desde Windows devolvió 404. Tras sincronizar una versión desde Linux, `app` siguió sirviendo **la versión anterior con HTTP 200** incluso después de editar y borrar el archivo desde Windows. En el control de Linux, manteniendo abiertos los directorios observados, sí hubo sincronización y recarga en Chromium. Ni `initial_sync` ni la configuración de Next.js generan los eventos que faltan.
+### Preparar el cliente una vez
 
-Para usar Watch nativo en esa unidad hace falta que WSL entregue las notificaciones o probar un cliente Docker con Compose **nativo de Windows** que tenga acceso local seguro al mismo motor. No se ha validado esa segunda configuración. No expongas la API de Docker por TCP ni cambies de motor: podrías estar usando otra instalación.
+Desde la raíz en **Windows PowerShell 5.1 x64**, sin elevar permisos:
+
+```powershell
+.\scripts\docker-windows.ps1 -InstallClient
+```
+
+El [script](../scripts/docker-windows.ps1) descarga por HTTPS [Docker CLI 29.10.2](https://download.docker.com/win/static/stable/x86_64/), [Compose 5.8.1](https://github.com/docker/compose/releases/tag/v5.8.1) y [Buildx 0.39.1](https://github.com/docker/buildx/releases/tag/v0.39.1) para Windows x64. Comprueba los SHA-256 fijados antes de usar los archivos. Del ZIP solo extrae `docker.exe`. Usa `%LOCALAPPDATA%\Programs\IteraDocker` y su propio `config\cli-plugins`.
+
+Si esa carpeta ya existe, el instalador solo verifica los binarios. Si la descarga se interrumpe o falla la verificación, no los ejecutes. Revisa el contenido y las sumas oficiales, cierra las sesiones del cliente y renombra la carpeta incompleta antes de repetir `-InstallClient`.
+
+### Cada sesión de desarrollo
+
+Mantén abierta [la sesión de WSL con el motor](docker.md#uso-diario). Si usas otra distribución, comprueba `.local/docker-wsl.txt`. Desde una consola nueva de Windows PowerShell en la raíz:
+
+```powershell
+.\scripts\docker-windows.ps1
+Get-Command docker -All
+docker version --format '{{.Client.Os}}/{{.Server.Os}}'
+```
+
+Confirma que aparece **`docker.exe` primero** y `windows/linux`. El script comprueba que el ID del motor coincide con el obtenido por WSL y rechaza variables que puedan seleccionar otro destino. Si falla, detente: `docker` puede seguir apuntando al lanzador anterior.
+
+Para comprobar también permisos, proyecto, volúmenes y rutas de una instalación preparada, ejecuta desde **otra consola sin activar** `powershell.exe -NoProfile -File tests/integration/docker-windows.integration.ps1`. No inicia contenedores. El volumen `itera_dev-profiles` puede faltar hasta el primer arranque de desarrollo.
+
+En la consola activada inicia Watch y prueba la [recarga en Chromium](#comprobaciones):
+
+```powershell
+docker compose -f compose.dev.yaml up --build --watch
+```
+
+La CLI envía el contexto de construcción desde Windows. Watch sincroniza, por ejemplo, `D:\Proyectos\itera\src` con `/app/src`. No uses una ruta `D:\…` como origen de un montaje del motor Linux. Los comandos Node de mantenimiento y pruebas siguen usando el cliente de WSL para las rutas que resuelve el motor. Para cambiar de modo usa el mismo cliente y detén antes el seguimiento.
+
+### Seguridad y reversión
+
+El [transporte](../scripts/DockerWslPipe.cs) crea una tubería con nombre aleatorio en el proceso de PowerShell. Windows rechaza conexiones remotas y solo admite el usuario actual. Cada conexión usa `wsl.exe` y `docker system dial-stdio` contra `/var/run/docker.sock` con el acceso de `root` de la distribución. **Da control del motor**: usa una cuenta y una copia de código de confianza. No abre puertos, no modifica el socket y no monta nada en `app`.
+
+Para volver al entorno anterior, detén Watch, comprueba `docker compose ps` y, si corresponde, usa `docker compose down` sin `-v`. Sal de esa consola con `exit`: se cierra la tubería. `PATH`, `DOCKER_HOST` y `DOCKER_CONFIG` solo cambian en ese proceso y sus hijos. En una consola nueva `Get-Command docker -All` vuelve a mostrar la resolución anterior. No se modifica `docker.cmd`, el perfil, `%USERPROFILE%\.docker` ni la configuración de WSL. Para desinstalar, con las sesiones cerradas, revisa y retira únicamente `%LOCALAPPDATA%\Programs\IteraDocker`, incluida su configuración privada. No borres los volúmenes ni `.local/docker.env`.
 
 ### Alternativa para Windows
 
-Si el cliente Linux no recibe los eventos, detén Watch. Con Docker activo en WSL y Node.js 24 en Windows, ejecuta desde PowerShell en la raíz:
+Si no puedes usar el cliente nativo de Windows, detén Watch. Con Docker activo en WSL y Node.js 24 en Windows, ejecuta desde PowerShell en la raíz:
 
 ```powershell
 node scripts/docker-develop.mjs
@@ -50,7 +86,7 @@ Este sincronizador inicia el mismo modo de desarrollo con Compose y sondea el co
 | `package.json`, `package-lock.json`, `docker/Dockerfile`, `.dockerignore`, `.npmrc` | Reconstruir la aplicación de desarrollo. |
 | `prisma/` | Sincronizar sin ejecutar migraciones ni regenerar el cliente. |
 
-El seguimiento de Windows excluye `.env*`, `.local`, `.git`, `.next`, `node_modules`, `src/generated`, `public/monaco`, temporales y enlaces simbólicos. Los archivos generados dentro de Linux no se copian al equipo. Si cambias el sincronizador, reinicia el proceso. La [medición de rendimiento](optimization.md#seguimiento-de-archivos-en-la-fase-7) cubre solo la lectura local.
+El sincronizador alternativo excluye `.env*`, `.local`, `.git`, `.next`, `node_modules`, `src/generated`, `public/monaco`, temporales y enlaces simbólicos. Los archivos generados dentro de Linux no se copian al equipo. Si cambias el sincronizador, reinicia el proceso. La [medición de rendimiento](optimization.md#seguimiento-de-archivos-en-la-fase-7) cubre solo la lectura local.
 
 ## Prisma y base de datos
 
