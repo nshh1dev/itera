@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { createPgBackup } from "../../scripts/backup-file.mjs";
 
@@ -60,3 +60,31 @@ test("Git y Docker excluyen dumps e informes generados fuera de .local", () => {
     assert.match(patterns, /\*\.dump\.\*\.verification\.json/);
   }
 });
+
+test("un .env nativo no cambia el destino de Compose al respaldar", () => temporary(file => {
+  const cwd = dirname(file);
+  writeFileSync(join(cwd, ".env"), "COMPOSE_PROJECT_NAME=otra-instalacion\nDOCKER_HOST=tcp://invalid:2375\n");
+  // Interceptar el proceso antes de importar el script: no se invocan Docker ni WSL.
+  const script = new URL("../../scripts/docker-data.mjs", import.meta.url);
+  const result = spawnSync(process.execPath, ["--input-type=module", "-e", `
+    import child from "node:child_process";
+    import { syncBuiltinESMExports } from "node:module";
+    import { writeSync } from "node:fs";
+    import assert from "node:assert/strict";
+    delete process.env.COMPOSE_PROJECT_NAME;
+    delete process.env.DOCKER_HOST;
+    child.spawnSync = (command, args, options) => {
+      const env = options.env ?? process.env;
+      assert.equal(env.COMPOSE_PROJECT_NAME, undefined);
+      assert.equal(env.DOCKER_HOST, undefined);
+      assert.equal(args[args.indexOf("--env-file") + 1], ".local/docker.env");
+      assert.ok(args.includes("pg_dump"));
+      writeSync(options.stdio[1], "PGDMPsynthetic");
+      return { status: 0 };
+    };
+    syncBuiltinESMExports();
+    await import(${JSON.stringify(script.href)});
+  `, "docker-data.mjs", "backup", file], { cwd, encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(readFileSync(file, "utf8"), "PGDMPsynthetic");
+}));

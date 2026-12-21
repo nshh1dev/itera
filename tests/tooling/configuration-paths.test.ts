@@ -44,3 +44,18 @@ test("Compose conserva contexto, Dockerfile y rutas de seguimiento relativos a l
     if (path !== ".npmrc") assert.ok(existsSync(resolve(root, path)), path);
   }
 });
+
+test("los modos de app comparten la preparación y mantienen PostgreSQL interno", () => {
+  const read = (path: string) => readFileSync(resolve(root, "docker", path), "utf8");
+  const app = read("compose.app.yaml");
+  const development = read("compose.dev.yaml");
+  assert.match(app, /image: itera-local:docker\b[\s\S]+target: runtime\b/);
+  assert.match(app, /127\.0\.0\.1:3000:3000/);
+  assert.match(app, /database-data:\/var\/lib\/postgresql/);
+  assert.doesNotMatch(app.split("\n  app:")[0], /ports:/);
+  assert.match(development, /image: itera-local:development\b[\s\S]+target: development\b/);
+  assert.doesNotMatch(development, /^\s*(database|piston|ports|volumes|environment):/m);
+  const dockerfile = read("Dockerfile");
+  for (const mode of ["development", "runtime"]) assert.ok(dockerfile.includes(`FROM prepared AS ${mode}`));
+  assert.doesNotMatch(dockerfile, /migrate|db:seed|docker-prepare|content:python/);
+});
