@@ -126,7 +126,8 @@ async function checkGuestReturn(page: Page, slug: string, code: string) {
     const user = await db.user.findUniqueOrThrow({ where: { email } });
     expect(user.onboardingStep).toBe(2);
     await expect.poll(async () => (await db.draft.findFirst({ where: { userId: user.id, variant: { language: "python", version: { exercise: { slug } } } } }))?.code).toBe(code);
-    await expect.poll(async () => (await db.practiceContext.findFirst({ where: { userId: user.id, language: "python", exercise: { slug } } }))?.pathSlug).toBe("desde-cero");
+    const practice = { userId: user.id, language: "python", exercise: { slug } };
+    await expect.poll(async () => (await db.practiceContext.findFirst({ where: practice }))?.pathSlug).toBe("desde-cero");
     expect(await db.learningProfile.count({ where: { userId: user.id } })).toBe(0);
     expect(await db.progress.count({ where: { userId: user.id } })).toBe(0);
     expect(await db.submission.count({ where: { userId: user.id } })).toBe(0);
@@ -139,10 +140,15 @@ async function checkGuestReturn(page: Page, slug: string, code: string) {
     await expect(next).toContainText("Objetivo de esta sesión");
     await expect(next).toContainText("En progreso");
     await expect(next.getByRole("link", { name: "Continuar", exact: true })).toHaveAttribute("href", href);
+    const previous = await db.practiceContext.findFirstOrThrow({ where: practice });
     await next.getByRole("link", { name: "Continuar", exact: true }).press("Enter");
     await expect(page).toHaveURL(href);
     await openSimpleEditor(page);
     await expect(page.getByRole("textbox", { name: "Editor sencillo de Python" })).toHaveValue(code);
+    // Al volver, el taller guarda la visita en segundo plano. Esperar antes de borrar la cuenta.
+    await expect.poll(async () => (await db.practiceContext.findFirst({
+      where: { ...practice, visitedAt: { gt: previous.visitedAt } },
+    }))?.pathSlug).toBe("desde-cero");
   } finally { await db.user.deleteMany({ where: { email } }); }
 }
 
