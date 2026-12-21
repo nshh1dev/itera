@@ -30,7 +30,7 @@ Si es tu primera visita, empieza por [cómo se practica en Itera](../README.md#c
 - [Administración y permisos](administration.md) y [pruebas de autorización editorial](../tests/accounts/admin-authorization.test.ts).
 - [Seguridad local](security.md) y [registro seguro de fallos](operational-logging.md).
 - [Aislamiento de la ejecución](execution-sandbox.md) y [sondas optativas de seguridad de Piston](runner-security.md).
-- [Respaldos](data-and-git.md#respaldos) y [preparación y activación del catálogo](recorrido-python.md#preparación-y-activación). Preparar borradores no publica ejercicios.
+- [Respaldos](data-and-git.md#respaldos), [prueba del catálogo sin publicarlo](verification.md#probar-el-catálogo-en-piston-sin-publicarlo) y [preparación y activación](recorrido-python.md#preparación-y-activación). Preparar borradores no publica ejercicios.
 
 ## Contenido y aprendizaje
 

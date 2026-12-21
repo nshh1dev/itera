@@ -34,7 +34,7 @@ independientes y valida la estructura de la descripción. Los controles de
 | [execution](../tests/execution/) | Envíos, juez, proyectos y límites de ejecución. |
 | [tooling](../tests/tooling/) | Configuración, scripts, instrucciones y documentación. |
 
-Los seis grupos se ejecutan con `npm test`. Para aislar una prueba local, usa
+`npm test` ejecuta los grupos de la tabla. Para aislar una prueba local, usa
 por ejemplo `node --import tsx --test tests/execution/judge.test.ts`.
 Los archivos `*.integration.ts` y `*.integration.mjs` están en
 [integration](../tests/integration/); consulta sus requisitos antes de ejecutarlos.
@@ -131,6 +131,29 @@ borradores, zoom y presentación (`redesign.spec.ts`), y el inventario en
 `workspace-optimization.spec.ts` a la edición anterior. Quita la variable al
 terminar. No hay sustitución automática si falta un ejercicio.
 
+### Probar el catálogo en Piston sin publicarlo
+
+Para revisar las 295 actividades de las rutas antes de instalarlas, prepara
+[Piston con Python](execution-sandbox.md) y ejecuta esta
+[prueba de las fuentes](../tests/integration/python-catalog.integration.ts)
+desde la raíz en PowerShell. No necesita PostgreSQL ni crea borradores.
+
+```powershell
+$anterior = $env:ITERA_PYTHON_CATALOG
+try {
+  $env:ITERA_PYTHON_CATALOG = '1'
+  node --conditions=react-server --import tsx --test tests/integration/python-catalog.integration.ts
+} finally {
+  $env:ITERA_PYTHON_CATALOG = $anterior
+}
+```
+
+Comprueba que se ejecutaron las 295 actividades sin fallos ni omisiones.
+Cada solución de referencia debe superar sus casos y la plantilla debe poder
+ejecutarse sin resolver ya el ejercicio. Sin `ITERA_PYTHON_CATALOG=1` la prueba
+se omite. El [banco de entrenamiento](#entrenamiento-con-piston-y-navegador)
+se verifica por separado.
+
 ### Ensayo de instalación y transición
 
 Para comprobar una instalación limpia usa una base **temporal** nueva `itera_l7_*` en `127.0.0.1:55434`. Con `DATABASE_URL` apuntando exclusivamente a ella, Piston real activo y autorización explícita para la activación, ejecuta desde la raíz:
@@ -146,11 +169,30 @@ node --conditions=react-server --import tsx --test tests/integration/training-ru
 npx playwright test -c tests/playwright.logic.config.ts --grep "E[12345] ·"
 ```
 
-El banco de entrenamiento se comprueba contra Piston real con las dos soluciones, la plantilla y un error previsto por ficha, incluidas las variantes. Los recorridos E1–E5 comprueban selección, reanudación, aislamiento por cuenta y conservación de la práctica de ruta. Para probar solo entrenamiento sin instalar el catálogo basta un índice ficticio en la base temporal con las 295 identidades de lógica, versiones y variantes vacías de Python y sus cuatro `LearningPath` con los elementos en orden. Esto no comprueba la instalación ni el contenido de ruta.
+La activación valida las 295 referencias y plantillas. El navegador comprueba la portada, una cuenta nueva, el repaso y el cierre de las rutas.
+
+Para el [ensayo de transición con archivo](../tests/logic-edition.spec.ts),
+usa otra base temporal `itera_l7_*` con exactamente las 224 actividades anteriores
+publicadas y **sin cuentas**. Selecciona `--grep "L7"` en la configuración
+`tests/playwright.logic.config.ts`. El ensayo activa la edición nueva y requiere
+autorización. Sin esa base, usa la [prueba de transición en memoria](../tests/learning/python-install.test.ts).
+No reutilices estas bases para datos personales.
+
+### Entrenamiento con Piston y navegador
+
+Los dos últimos comandos del [ensayo de instalación](#ensayo-de-instalación-y-transición)
+se pueden ejecutar por separado:
+
+- [Banco de entrenamiento](../tests/integration/training-runner.integration.ts):
+  Piston ejecuta las dos soluciones, la plantilla y un error previsto por ficha,
+  incluidas las variantes. Esta prueba funciona sin PostgreSQL.
+- **Navegador (E1–E5):** comprueba selección, reanudación, aislamiento por cuenta
+  y conservación de la práctica de ruta. Para probar estos recorridos sin instalar
+  el catálogo basta un índice ficticio en la base temporal con las 295 identidades
+  de lógica, versiones y variantes vacías de Python y sus cuatro `LearningPath`
+  con los elementos en orden. Esto no comprueba la instalación ni el contenido de ruta.
 
 En E1 se comprueba que la ruta conserva su borrador y avance. En E2 se entrega la solución del reto base a una variante que pide otro resultado y después se corrige. Se ensayan «Más difícil» con T36-actual y T84-total y «Otro reto» con T69-visitas, T86-cierre y T113-todos. La [auditoría local](../tests/learning/python-pilot-audit.test.ts) contrasta las doce parejas y el resto de fichas con entrada de E2.3 mediante cálculos independientes en dominios pequeños.
-
-La activación valida las 295 referencias y plantillas. El navegador comprueba la portada, una cuenta nueva, el repaso y el cierre de las rutas. Para ensayar la transición con archivo usa otra base temporal que ya tenga las 224 actividades anteriores publicadas y el filtro `--grep "L7"`. El ensayo activa la edición nueva y requiere autorización. Sin esa base, usa la [prueba de transición en memoria](../tests/learning/python-install.test.ts). No reutilices estas bases para datos personales.
 
 En E3 se consulta la solución de T01 antes del primer acierto, se recarga y se comprueba que «Otro reto» propone T83 para aplicar la misma decisión. Las [pruebas del selector](../tests/learning/training.test.ts) simulan 6.000 elecciones con las cuatro finalidades y otras 6.000 sin refuerzo. Comprueban también los límites de grado, las versiones retiradas y las repeticiones de un mismo contexto.
 
