@@ -2,12 +2,9 @@
 
 ## Alcance
 
-`docker/compose.yaml` conserva Piston y sus paquetes. `docker/compose.app.yaml` añade la aplicación Next.js/Node y PostgreSQL. Ejecutar desde la raíz con `--project-directory .`: mantiene el contexto, el nombre de proyecto y los volúmenes anteriores, sin crear otra instalación por mover los archivos. El Dockerfile reside en `docker/Dockerfile`; `.dockerignore` permanece en la raíz del contexto. El modo nativo sigue disponible, pero ambas aplicaciones no pueden ocupar 3000 a la vez. La base Docker y la base Windows son **copias independientes**: los cambios posteriores no se sincronizan.
+Desde la raíz, Docker Compose descubre `compose.yaml`. Con `include` combina Piston (`docker/compose.yaml`), Next.js y PostgreSQL (`docker/compose.app.yaml`) usando `.local/docker.env`. La entrada `compose.dev.yaml` añade la configuración de desarrollo. Las dos fijan el proyecto `itera`, la raíz como contexto de construcción y los mismos volúmenes de datos. No incluyen Playwright ni las bases temporales.
 
-Los lanzadores que ya usan `docker/compose.yaml` y `docker/compose.app.yaml`
-en Ubuntu-24.04 siguen funcionando. Si apuntan a rutas antiguas o usas otra
-distribución, actualízalos según [Uso diario](#uso-diario-y-lanzadores-windows).
-Conserva los volúmenes y la configuración de la instalación.
+Usa Compose 2.20.3 o posterior. Si conservas un `.env` de Windows, sus antiguos `DATABASE_URL`, `BETTER_AUTH_SECRET` y `PISTON_URL` no configuran estos servicios. Compose sí interpreta sus propias variables: comprueba que no tengas `COMPOSE_FILE`, `COMPOSE_PROJECT_NAME`, `DOCKER_HOST` ni credenciales `DOCKER_*` que sustituyan la configuración prevista.
 
 Versiones fijadas: Node 24.16.0 y PostgreSQL 18.3 con digest de imagen, Piston con digest, dependencias mediante `package-lock.json`; preparación de Python 3.12.0 en Piston. Las actualizaciones son explícitas: no cambiar versiones mayores de PostgreSQL sin migrar datos. Las herramientas de mantenimiento se conservan en la imagen para ejecutar Prisma, importaciones y pruebas sin instalar dependencias en el host.
 
@@ -17,22 +14,13 @@ Se verificó Windows x64 con Docker en WSL2 y cgroup v2. No se promete soporte A
 
 Con Git, Docker Engine y Compose preparados, clona el repositorio y abre una terminal en su raíz. En Windows sin Desktop se necesita una distribución WSL2 con el motor instalado; una CLI sola no basta. Los comandos siguientes requieren Docker activo. No es necesario instalar Node ni PostgreSQL en el host para usar la aplicación.
 
-En Windows sin Desktop, instala primero los lanzadores desde PowerShell (puede requerir permisos de administrador para registrar la tarea) y reabre la terminal. Esto no inicia la aplicación:
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/install-docker-launchers.ps1
-```
-
-Crear secretos locales sin Node ni PostgreSQL en el host (no utiliza ni modifica `.env`):
+En Windows sin Desktop, consulta [cómo abrir la terminal de WSL](#uso-diario). Para crear secretos locales sin Node ni PostgreSQL en el host, elige **una** opción. Desde PowerShell en la raíz del proyecto:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/docker-configure.ps1
-Start-ScheduledTask -TaskName Docker-WSL
 ```
 
-La tarea mantiene WSL activo durante la preparación inicial; se inicia solo porque ejecutaste este comando, no al entrar en Windows. Para equipos con Docker Desktop o Linux no se usa esa tarea.
-
-En Linux, la alternativa sin Node en el host es:
+Desde Linux o WSL:
 
 ```sh
 docker run --rm --mount "type=bind,source=$(pwd),target=/app" -w /app node:24.16.0-bookworm-slim@sha256:2c87ef9bd3c6a3bd4b472b4bec2ce9d16354b0c574f736c476489d09f560a203 node scripts/docker-configure.mjs
@@ -40,64 +28,53 @@ docker run --rm --mount "type=bind,source=$(pwd),target=/app" -w /app node:24.16
 
 Con Node instalado también sirve `npm run docker:configure`. Los secretos se guardan en `.local/docker.env`, excluido de Git y del contexto de construcción. Respalda ese archivo de forma privada; no compartas la salida de `docker compose config`, porque expande las contraseñas.
 
-Preparar imagen, base y ejecutor:
+Solo en una instalación nueva, desde la terminal con Docker, prepara imagen, base y ejecutor:
 
-```powershell
-docker compose --project-directory . --env-file .local/docker.env -f docker/compose.yaml -f docker/compose.app.yaml build app
-docker compose --project-directory . --env-file .local/docker.env -f docker/compose.yaml -f docker/compose.app.yaml up -d --wait database piston
-docker compose --project-directory . --env-file .local/docker.env -f docker/compose.yaml -f docker/compose.app.yaml run --rm --no-deps app node scripts/docker-prepare.mjs
+```sh
+docker compose build
+docker compose up -d --wait database piston
+docker compose run --rm --no-deps app node scripts/docker-prepare.mjs
 ```
 
 La preparación aplica migraciones, crea borradores sin publicarlos e instala Python. Para activar el currículo nuevo, explícitamente y con Piston funcionando:
 
 ```powershell
-docker compose --project-directory . --env-file .local/docker.env -f docker/compose.yaml -f docker/compose.app.yaml run --rm --no-deps app npm run content:python -- --apply
-docker compose --project-directory . --env-file .local/docker.env -f docker/compose.yaml -f docker/compose.app.yaml up -d --wait
+docker compose run --rm --no-deps app npm run content:python -- --apply
+docker compose up -d --wait
 ```
 
 Abrir **http://127.0.0.1:3000**. La primera validación del catálogo puede tardar varios minutos. No se ejecuta al arrancar ni se publica contenido implícitamente. Para promover una cuenta existente, ejecutar el script `admin` dentro de `app`.
 
-## Uso diario y lanzadores Windows
+## Uso diario
 
-En Windows con WSL2 y el motor ya instalados, preparar los lanzadores una vez desde PowerShell:
+Ejecuta los comandos desde la raíz, en el motor donde viven tus volúmenes. En Linux o con la CLI de Docker Desktop usa tu terminal habitual. Si el motor está dentro de WSL2, entra desde PowerShell con `wsl -d Ubuntu-24.04` (sustituye la distribución si corresponde). Comprueba `pwd`, `command -v docker` y `docker info`. Si usas systemd y el motor está detenido, ejecuta `sudo systemctl start docker`. Usa una cuenta con acceso al motor y mantén abierta esa sesión mientras uses Itera. No es necesario instalar lanzadores.
 
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/install-docker-launchers.ps1
+```sh
+docker compose up -d
+docker compose ps
 ```
 
-Este comando instala `docker`, `docker-iniciar` y `docker-apagar` para el usuario actual y registra la tarea `Docker-WSL` **sin disparadores automáticos**. También instala `docker-desarrollar` como alias de `docker-iniciar --dev`. Conserva una copia de los lanzadores previos. El motor y la distribución deben existir antes; el instalador no los descarga. Si cambia el directorio del proyecto, repetirlo.
+Cuando `app` esté `healthy`, abre **http://127.0.0.1:3000**. Para consultar registros usa `docker compose logs -f` y sal con Ctrl+C. `docker compose restart` reinicia los contenedores existentes, no aplica una imagen nueva.
 
-Para usar otra distribución, añade por ejemplo `-Distribution Debian` al comando
-de instalación. Indícala en cada reinstalación. El instalador guarda el nombre
-en `.local/docker-wsl.txt` para que el sincronizador, los respaldos y los demás
-comandos Node de Windows usen el mismo motor. Comprueba que sea la distribución
-donde están tus volúmenes. El valor predeterminado y los argumentos de Compose
-que comparten PowerShell y Node están en [docker/cli.json](../docker/cli.json).
+Espera a que terminen las evaluaciones antes de ejecutar `docker compose down`. Retira los contenedores y la red de Itera, no los volúmenes ni el motor o WSL. Usa `docker compose stop` si prefieres conservar los contenedores detenidos.
 
-Reabrir la terminal y usar:
-
-```powershell
-docker-iniciar
-# Usar Itera en http://127.0.0.1:3000
-docker-apagar
-```
-
-No hace falta `npm run dev`. Espera a que finalicen las evaluaciones antes de apagar. El apagado termina también otros procesos de esa distribución. Para comprobar que quedó apagada sin activarla: `wsl --list --verbose`. Los detalles propios de un equipo concreto, si existen, se guardan en `.local/entorno-local.md`, que no se versiona.
-
-En Linux, o sin lanzadores, usar el comando Compose completo con `up -d --wait` y `stop`. Los atajos npm `docker:up`, `docker:stop`, `docker:status` y `docker:build` requieren Node en el host, pero no son necesarios para el uso normal. `docker:stop` detiene contenedores, no el motor/WSL.
+Las herramientas Node ejecutadas desde Windows usan WSL2. Comprueba que `.local/docker-wsl.txt` contiene el nombre de la distribución correcta si no es `Ubuntu-24.04`. No alternes entre motores con bases distintas.
 
 ## Copiar una instalación Windows existente
 
 No ejecutes el seed ni la activación del catálogo encima de la copia como parte de esta migración. Cierra la aplicación original para impedir escrituras durante el respaldo, pero deja PostgreSQL disponible. Conserva el volumen de destino vacío y levanta únicamente `database` y `piston`.
 
-Con Node y las dependencias del modo nativo disponibles:
+Con Node, dependencias y el cliente PostgreSQL de Windows disponibles, prepara `.local/docker.env` en PowerShell con `npm.cmd run docker:configure`. En la terminal con Docker ejecuta `docker compose build` y `docker compose up -d --wait database piston`. Confirma que el destino está vacío y que ambas terminales usan el mismo motor. Desde PowerShell:
 
 ```powershell
-npm.cmd run docker:configure
-node scripts/docker.mjs up -d --wait database piston
 npm.cmd run docker:import-local
-node scripts/docker.mjs run --rm --no-deps app npm run db:migrate
-npm.cmd run docker:up
+npm.cmd run db:migrate
+```
+
+Después de comprobar la copia, en la terminal con Docker:
+
+```sh
+docker compose up -d --wait
 ```
 
 Solo `import-local` y `verify-local` leen `.env` para localizar el origen nativo.
@@ -117,9 +94,9 @@ npm.cmd run docker:backup
 Sin Node en el host, puede hacerse un respaldo dentro del contenedor y copiarlo sin redirección binaria de PowerShell:
 
 ```powershell
-docker compose --project-directory . --env-file .local/docker.env -f docker/compose.yaml -f docker/compose.app.yaml exec database pg_dump -U itera -d itera -Fc --no-owner --no-privileges -f /tmp/itera.dump
-docker compose --project-directory . --env-file .local/docker.env -f docker/compose.yaml -f docker/compose.app.yaml cp database:/tmp/itera.dump ./itera.dump
-docker compose --project-directory . --env-file .local/docker.env -f docker/compose.yaml -f docker/compose.app.yaml exec database rm /tmp/itera.dump
+docker compose exec database pg_dump -U itera -d itera -Fc --no-owner --no-privileges -f /tmp/itera.dump
+docker compose cp database:/tmp/itera.dump ./itera.dump
+docker compose exec database rm /tmp/itera.dump
 ```
 
 Guarda los respaldos fuera de Git y cópialos a otro dispositivo de forma privada. Contienen datos personales. Guarda también `.local/docker.env` para conservar el secreto de autenticación. Los archivos de recuperación de contraseña viven en el volumen `local-mail`; consulta [cómo leerlos](#recuperación-de-contraseña).
@@ -205,8 +182,8 @@ contenedor. No se escribe en `.local/mail/` del proyecto de Windows.
 Con Itera ya iniciada, desde la raíz del proyecto:
 
 ```powershell
-node scripts/docker.mjs exec -T app ls -t .local/mail
-node scripts/docker.mjs exec -T app cat .local/mail/ARCHIVO.txt
+docker compose exec -T app ls -t .local/mail
+docker compose exec -T app cat .local/mail/ARCHIVO.txt
 ```
 
 La lista muestra primero los archivos recientes. Sustituye `ARCHIVO.txt` por un
@@ -215,10 +192,6 @@ de abrir el enlace: el archivo más reciente podría ser de otra persona. Si no
 tienes acceso al proyecto o a Docker, pide ayuda a quien mantiene la instalación.
 El enlace permite cambiar la contraseña; no lo compartas ni adjuntes archivos o
 capturas con él. No es necesario copiarlo al equipo ni publicarlo por HTTP.
-
-En modo nativo, abre directamente `.local/mail/` del proyecto y comprueba el
-destinatario del archivo. La página de recuperación y Configuración → Seguridad
-incluyen las mismas instrucciones para ambos modos.
 
 ## Actualización y verificación
 
@@ -230,16 +203,16 @@ la instalación en ejecución sin modificar datos.
 Con el entorno activo y un respaldo reciente:
 
 ```powershell
-npm.cmd run docker:build
-npm.cmd run db:migrate
-npm.cmd run docker:up
-npm.cmd run doctor
-node scripts/docker.mjs exec -T app npm run test:runner
+docker compose build
+docker compose run --rm --no-deps app npm run db:migrate
+docker compose up -d --wait
+docker compose exec -T app npm run doctor
+docker compose exec -T app npm run test:runner
 ```
 
 La imagen no incorpora secretos ni la base local. Las migraciones son explícitas y no se ejecutan durante el build. Los datos viven en `database-data`, los runtimes en `piston-packages` y la recuperación local en `local-mail`.
 
-`docker-iniciar` sirve la compilación de producción: **no recarga al editar código**. Tras cambios terminados, reconstruye esa imagen y recrea la app con los comandos anteriores. Para editar con recarga automática dentro de Docker, usa `docker-iniciar --dev`: [guía de desarrollo](docker-development.md). El modo nativo sigue disponible con su propia base.
+La imagen compilada **no recarga al editar código**. Para editar con recarga automática dentro de Docker, consulta la [guía de desarrollo](docker-development.md).
 
 ### Publicar revisiones Python
 

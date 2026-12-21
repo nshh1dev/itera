@@ -14,15 +14,13 @@ RUN mkdir -p public/monaco .local/mail \
     && cp -R node_modules/monaco-editor/min/vs public/monaco/vs
 COPY --chown=node:node prisma.config.ts ./
 COPY --chown=node:node prisma/schema.prisma ./prisma/
-# Prisma exige una URL al generar; no se conecta a esta base.
-RUN DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build node node_modules/prisma/build/index.js generate
+RUN node node_modules/prisma/build/index.js generate
 COPY --chown=node:node . .
 EXPOSE 3000
 
 FROM prepared AS development
 ENV NODE_ENV=development
 RUN mkdir -m 700 .local/profiles
-# No usar npm run dev: su predev intenta iniciar el PostgreSQL nativo.
 CMD ["node", "node_modules/next/dist/bin/next", "dev", "--hostname", "0.0.0.0"]
 
 # Instalar el navegador del lockfile solo bajo demanda. Los cambios de fuentes
@@ -41,8 +39,5 @@ CMD ["node", "--import", "tsx", "tests/support/run-browser.ts"]
 
 FROM prepared AS runtime
 ENV NODE_ENV=production
-RUN DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build \
-    BETTER_AUTH_URL=http://127.0.0.1:3000 \
-    BETTER_AUTH_SECRET=$(node -e "console.log(require('crypto').randomBytes(48).toString('hex'))") \
-    node node_modules/next/dist/bin/next build
+RUN npm run build
 CMD ["node", "node_modules/next/dist/bin/next", "start", "--hostname", "0.0.0.0"]

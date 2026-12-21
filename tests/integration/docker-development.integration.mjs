@@ -1,4 +1,4 @@
-// Requiere docker-iniciar --dev activo. Solo se comparte la carpeta de la página temporal.
+// Requiere app en desarrollo con sincronización. Solo se comparte la carpeta de la página temporal.
 import { mkdir, writeFile, unlink, rmdir } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
@@ -20,7 +20,7 @@ async function developmentApp() {
     }
     await delay(1500);
   } while (Date.now() < deadline);
-  throw new Error("Primero inicia docker-iniciar --dev.");
+  throw new Error("Inicia el modo de desarrollo según docs/docker-development.md.");
 }
 
 if (process.argv[2] !== "--browser") {

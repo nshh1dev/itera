@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import simulated from "../playwright.config";
@@ -28,13 +29,44 @@ test("Playwright inicia Next dentro del contenedor y guarda los resultados en el
   assert.equal(scripts["test:e2e:real"], "node scripts/docker-test.mjs real");
 });
 
+test("el desarrollo y la compilación no arrancan PostgreSQL ni necesitan el antiguo setup", () => {
+  const { scripts } = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
+  for (const name of ["setup", "predev", "dev", "start", "db:start", "db:stop"]) {
+    assert.equal(scripts[name], undefined, name);
+  }
+  for (const name of ["typecheck", "build"]) assert.match(scripts[name], /^prisma generate && /);
+});
+
+test("next build aísla las credenciales del equipo y no comparte secretos entre compilaciones", () => {
+  const { scripts } = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
+  assert.match(scripts.build, /--import \.\/scripts\/build-env\.mjs /);
+  const fingerprint = () => execFileSync(process.execPath, ["--import", "./scripts/build-env.mjs", "--input-type=module", "-e", `
+    import assert from "node:assert/strict";
+    import { createHash } from "node:crypto";
+    const { DATABASE_URL, BETTER_AUTH_URL, BETTER_AUTH_SECRET } = process.env;
+    assert.equal(new URL(DATABASE_URL).host, "127.0.0.1:1");
+    assert.equal(BETTER_AUTH_URL, "http://127.0.0.1:3000");
+    assert.ok(BETTER_AUTH_SECRET.length >= 32);
+    console.log(createHash("sha256").update(BETTER_AUTH_SECRET).digest("hex"));
+  `], {
+    cwd: root, encoding: "utf8",
+    env: { ...process.env, DATABASE_URL: "postgresql://host/itera", BETTER_AUTH_URL: "http://host", BETTER_AUTH_SECRET: "anterior" },
+  });
+  assert.notEqual(fingerprint(), fingerprint());
+});
+
 test("Compose conserva contexto, Dockerfile y rutas de seguimiento relativos a la raíz", () => {
   for (const development of [false, true]) {
+    const file = development ? "compose.dev.yaml" : "compose.yaml";
     const args = composeArgs(["config"], development);
-    assert.equal(args[args.indexOf("--project-directory") + 1], ".");
-    for (let index = 0; index < args.length; index++) {
-      if (args[index] === "-f") assert.ok(existsSync(resolve(root, args[index + 1])));
-    }
+    assert.equal(args[args.indexOf("-f") + 1], file);
+    const entry = readFileSync(resolve(root, file), "utf8");
+    assert.match(entry, /^name: itera$/m);
+    assert.match(entry, /project_directory: \.$/m);
+    assert.match(entry, /env_file: \.local\/docker\.env$/m);
+    const paths = Array.from(entry.matchAll(/^\s*- (docker\/\S+\.yaml)$/gm), match => match[1]);
+    assert.deepEqual(paths, ["docker/compose.yaml", "docker/compose.app.yaml", ...(development ? ["docker/compose.dev.yaml"] : [])]);
+    for (const path of paths) assert.ok(existsSync(resolve(root, path)), path);
   }
   const app = readFileSync(new URL("../../docker/compose.app.yaml", import.meta.url), "utf8");
   assert.match(app, /build:\s+context: \.\s+dockerfile: docker\/Dockerfile/);

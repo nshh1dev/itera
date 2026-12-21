@@ -1,0 +1,8 @@
+name: itera
+include:
+  - path:
+      - docker/compose.yaml
+      - docker/compose.app.yaml
+      - docker/compose.dev.yaml
+    project_directory: .
+    env_file: .local/docker.env

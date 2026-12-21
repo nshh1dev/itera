@@ -4,7 +4,7 @@ Si es tu primera visita, empieza por [cómo se practica en Itera](../README.md#c
 
 | Quiero… | Dónde empezar |
 | --- | --- |
-| Instalar o iniciar Itera | [Guía de instalación](local-setup.md): [Docker](local-setup.md#docker-completo) o [modo nativo](local-setup.md#modo-nativo). |
+| Instalar o iniciar Itera | [Instalación con Docker](local-setup.md) y [uso diario](docker.md#uso-diario). |
 | Entender el código | [Mapa del proyecto](architecture.md): [pantalla](architecture.md#cambiar-la-pantalla-de-rutas), [evaluación](architecture.md#revisar-una-regla-de-evaluación) o [ejercicio](architecture.md#localizar-un-ejercicio-de-python). |
 | Identificar el catálogo actual | [Recorrido de Python](recorrido-python.md) y [transición desde una edición anterior](recorrido-python.md#instalaciones-anteriores). |
 | Probar un cambio | [Verificación local](verification.md) y [pruebas con servicios](verification.md#suites-con-servicios). |

@@ -1,7 +1,11 @@
 # Verificación local
 
-Desde la raíz de la [instalación preparada](local-setup.md), con dependencias y
-cliente Prisma generados, elegir según el alcance de la entrega.
+Desde la raíz, con Node.js 24 y Python 3.12, ejecuta `npm ci` y después
+`npm run typecheck`. No necesitas levantar Docker, crear `.env`, conectar una
+base ni copiar Monaco: la imagen prepara el editor. Si solo vas a ejecutar
+pruebas sin pasar por tipos, genera el cliente con `npx prisma generate`.
+Para desactivar la telemetría de Next en el equipo, define `NEXT_TELEMETRY_DISABLED=1`
+en la terminal antes de las comprobaciones; Docker y CI ya lo hacen.
 
 | Comando sin servicios | Cobertura |
 | --- | --- |
@@ -9,13 +13,15 @@ cliente Prisma generados, elegir según el alcance de la entrega.
 | `npm run check:quick` | Lint, tipos, `check:docs` y una selección de pruebas de configuración, autorización editorial, catálogo, navegación, recuperación de borradores y repasos. |
 | `npm run check` | En orden, `npm run lint`, `npm run typecheck`, `npm test` con dos procesos de pruebas y `npm run build`. Se detiene al primer error. |
 
-`npm run typecheck` ejecuta `next typegen` antes de TypeScript. Así se generan
+`npm run typecheck` ejecuta `prisma generate` y `next typegen` antes de TypeScript. Así se generan
 `next-env.d.ts` y los tipos de rutas en `.next/` incluso si nunca se ha iniciado
 Next. Estos archivos quedan fuera de Git.
 
 `npm test` ejecuta las pruebas de `tests/**/*.test.ts` y requiere Python local
 (`PYTHON_BIN`). No ejecuta código de estudiantes fuera de Piston. `npm run build`
-regenera Prisma y `.next`, sin migrar ni publicar contenido.
+regenera Prisma y `.next`, sin migrar ni publicar contenido. Solo durante la
+compilación de Next se usan una URL de base ficticia y un secreto nuevo en memoria.
+No se guardan en `.env` ni sustituyen la configuración al iniciar la aplicación.
 
 No ejecutar tipos a la vez que el build regenera Prisma. No ejecutar lint mientras
 Playwright crea o elimina resultados.

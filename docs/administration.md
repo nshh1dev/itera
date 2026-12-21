@@ -38,9 +38,9 @@ borrado permanente en la configuración ni en el panel.
 
 ## Crear diez perfiles de prueba
 
-Estos perfiles dependen de las rutas del catálogo histórico. No son compatibles con la edición de lógica de 295 actividades. El comando no publica ni sustituye ejercicios y no se ejecuta desde setup, el seed editorial, el arranque o el build. Si falta el catálogo esperado, aborta sin crear cuentas.
+Estos perfiles dependen de las rutas del catálogo histórico. No son compatibles con la edición de lógica de 295 actividades. El comando no publica ni sustituye ejercicios y no se ejecuta desde el seed editorial, el arranque o el build. Si falta el catálogo esperado, aborta sin crear cuentas.
 
-Con la imagen de desarrollo actualizada y `docker-iniciar --dev` activo, desde
+Con [la aplicación en desarrollo](docker-development.md) actualizada y activa, desde
 la raíz en PowerShell:
 
 ```powershell
@@ -63,7 +63,7 @@ El progreso se registra por ejercicio y lenguaje; los ejemplos no lo aumentan.
 
 El volumen `dev-profiles` conserva `.local/profiles/dev-users.json` dentro del
 contenedor de desarrollo. Contiene el correo y contraseña aleatoria de cada perfil.
-Para consultarlo en privado usa `node scripts/docker.mjs --dev exec -T app cat .local/profiles/dev-users.json`.
+Para consultarlo en privado usa `docker compose exec -T app cat .local/profiles/dev-users.json`.
 No compartas la salida ni capturas. El archivo anterior de Windows
 `.local/dev-users.json` pertenece a la instalación nativa.
 

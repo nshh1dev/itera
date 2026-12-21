@@ -72,11 +72,11 @@ Docker. Revisa también si contiene copias de trabajo de Git.
 
 ## Respaldos
 
-El código y la base se respaldan por separado. Para el modo nativo usa `pg_dump` de tu
-versión de PostgreSQL, o copia `.local/postgres` únicamente con el clúster detenido. En
-Docker usa `npm run docker:backup` y conserva `.local/docker.env`. Los respaldos
-contienen datos personales: guárdalos fuera de Git y en almacenamiento cifrado. Las
-bases nativa y Docker son independientes; cambiar de modo no transfiere el progreso.
+El código y la base se respaldan por separado. Usa `npm run docker:backup` y conserva
+`.local/docker.env`. Los respaldos contienen datos personales: guárdalos fuera de Git
+y en almacenamiento cifrado. Si conservas una base de Windows anterior, usa `pg_dump`
+de tu versión de PostgreSQL o copia `.local/postgres` únicamente con el clúster detenido.
+Esa base es independiente de Docker; los dos modos de Docker sí comparten el progreso.
 
 ## Actualizar el catálogo
 

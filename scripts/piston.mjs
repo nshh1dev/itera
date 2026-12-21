@@ -19,7 +19,7 @@ try {
 } catch (error) {
   const help = process.env.ITERA_TEST_SUITE === "prepare"
     ? "Comprueba Docker y vuelve a ejecutar npm run docker:test:prepare."
-    : "Comprueba el servicio piston con npm run docker:status y repite npm run runner:setup.";
+    : "Comprueba el servicio con docker compose ps piston y repite npm run runner:setup.";
   console.error(`${error.message}\n${help}`);
   process.exitCode = 1;
 }

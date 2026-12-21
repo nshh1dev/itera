@@ -20,10 +20,10 @@ test("el seguimiento separa sincronización, reinicio, reconstrucción y Prisma 
   }
 });
 
-test("los comandos de desarrollo añaden un override sin cambiar el modo compilado", () => {
-  assert.deepEqual(composeArgs(["up"]), ["compose", "--project-directory", ".", "--env-file", ".local/docker.env", "-f", "docker/compose.yaml", "-f", "docker/compose.app.yaml", "up"]);
-  assert.ok(!composeArgs(["up"]).includes("docker/compose.dev.yaml"));
-  assert.ok(composeArgs(["up"], true).includes("docker/compose.dev.yaml"));
+test("los scripts usan la misma entrada Compose que la CLI y aíslan el .env antiguo", () => {
+  const base = ["compose", "--env-file", ".local/docker.env", "-f"];
+  assert.deepEqual(composeArgs(["up"]), [...base, "compose.yaml", "up"]);
+  assert.deepEqual(composeArgs(["up"], true), [...base, "compose.dev.yaml", "up"]);
   assert.deepEqual(dockerCommand(["version"], "linux"), ["docker", ["version"]]);
   const [executable, args] = dockerCommand(["cp", "src/file with spaces.ts", "target:/app/file.ts"], "win32");
   assert.equal(executable, "wsl.exe");

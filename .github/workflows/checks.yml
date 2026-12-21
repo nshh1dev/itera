@@ -10,9 +10,6 @@ permissions:
 
 env:
   NEXT_TELEMETRY_DISABLED: "1"
-  DATABASE_URL: postgresql://itera:ci-only@127.0.0.1:5434/itera
-  BETTER_AUTH_URL: http://127.0.0.1:3000
-  BETTER_AUTH_SECRET: ci-only-not-a-real-secret-at-least-32-characters
 
 jobs:
   lint:
@@ -37,7 +34,6 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx prisma generate
       - run: npm run typecheck
 
   tests:
@@ -53,6 +49,11 @@ jobs:
         with:
           python-version: "3.12"
       - run: npm ci
+      - name: Validar las entradas de Compose sin iniciar servicios
+        run: |
+          npm run docker:configure
+          docker compose config --quiet
+          docker compose -f compose.dev.yaml config --quiet
       - run: npx prisma generate
       - run: npm test -- --test-concurrency=2
 

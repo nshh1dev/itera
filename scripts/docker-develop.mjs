@@ -38,7 +38,7 @@ try {
   let previous = await sourceSnapshot(process.cwd());
   if (stopRequested()) throw new Error("Se solicitó detener el seguimiento antes del arranque.");
   await compose(["up", "-d", "--build", "--wait"]);
-  console.log("Desarrollo en http://127.0.0.1:3000. Sincronizando cada segundo; Ctrl+C detiene el seguimiento, docker-apagar apaga el entorno.");
+  console.log("Desarrollo en http://127.0.0.1:3000. Sincronizando cada segundo; Ctrl+C detiene el seguimiento; docker compose down detiene los servicios.");
   const [logsCommand, logsArgs] = dockerCommand(composeArgs(["logs", "--follow", "--tail", "10", "app"], true));
   logs = spawn(logsCommand, logsArgs, { stdio: ["ignore", "inherit", "inherit"] });
   logs.on("error", error => console.error(`No se pudieron seguir los registros: ${error.message}`));
@@ -81,7 +81,7 @@ try {
     }
     previous = current;
   }
-  console.log("Seguimiento terminado. Usa docker-iniciar --dev para retomarlo o docker-apagar para liberar WSL.");
+  console.log("Seguimiento terminado. Consulta el estado con docker compose ps.");
 } finally {
   logs?.kill();
   await lock.close();
