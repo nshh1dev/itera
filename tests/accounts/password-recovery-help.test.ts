@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
-import { PasswordRecoveryHelp } from "../../src/components/password-recovery-help";
+import { PasswordRecoveryHelp } from "../../src/components/accounts/password-recovery-help";
 
 test("la ayuda explica cómo obtener el enlace sin instrucciones de mantenimiento", () => {
   const html = renderToStaticMarkup(createElement(PasswordRecoveryHelp));

@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { pathOptions } from "@/lib/path-navigation";
 import { requireUser } from "@/server/auth";
 import { db } from "@/server/db";
-import { currentTraining, trainingContent } from "@/server/training";
+import { currentTraining, trainingContent } from "@/server/training/content";
 import { trainingResult } from "@/server/execution/training";
 import { TrainingWorkspace } from "@/components/training-workspace";
 

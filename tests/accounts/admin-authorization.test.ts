@@ -32,13 +32,14 @@ test("todas las acciones editoriales exigen una sesión de administrador antes d
     "next/navigation": "export const redirect = path => { throw new Error('redirect ' + path) };",
     "next/cache": "export { blocked as revalidatePath };",
     "./db": "export { db };",
-    "./execution/piston": "export { blocked as availableRuntime, blocked as runCode };",
-    "./execution/concepts": "export { blocked as checkConcept };",
+    "@/server/db": "export { db };",
+    "@/server/execution/piston": "export { blocked as availableRuntime, blocked as runCode };",
+    "@/server/execution/concepts": "export { blocked as checkConcept };",
   };
   const hooks = registerHooks({
     resolve(specifier, context, next) {
       const parent = context.parentURL?.replaceAll("\\", "/") ?? "";
-      if (specifier === "server-only" || (Object.hasOwn(modules, specifier) && /\/src\/server\/(admin-actions|auth)\.ts$/.test(parent))) {
+      if (specifier === "server-only" || (Object.hasOwn(modules, specifier) && /\/src\/server\/(admin\/actions|auth)\.ts$/.test(parent))) {
         return { url: "itera-admin:" + specifier, shortCircuit: true };
       }
       return next(specifier, context);
@@ -50,7 +51,7 @@ test("todas las acciones editoriales exigen una sesión de administrador antes d
     },
   });
   try {
-    const actions = await import("../../src/server/admin-actions");
+    const actions = await import("../../src/server/admin/actions");
     const inputs = {
       saveExercise: {}, publishExerciseVersion: "version", hideExercise: "ejercicio", prepareCatalogRevision: {},
     } satisfies Record<keyof typeof actions, unknown>;

@@ -21,7 +21,7 @@ para repaso, quedan fuera del sorteo incluso cuando se agota la variedad.
 
 ## Selección y dificultad
 
-1. **Requisitos.** El [servidor](../src/server/training.ts) obtiene el catálogo
+1. **Requisitos.** El [servidor](../src/server/training/content.ts) obtiene el catálogo
    de Python de la cuenta. `eligibleChallenges` exige edición activa y todos los
    pasos de `requires` resueltos. Saltar a C, leer teoría o completar el diagnóstico
    no acredita los pasos omitidos. Con solo A01 completo se pueden ofrecer
@@ -118,7 +118,7 @@ resultados; explicar por qué funciona una estrategia requiere revisión humana.
 
 ## Historial y continuidad
 
-El [taller](../src/server/training-actions.ts) conserva una sesión actual por
+El [taller](../src/server/training/actions.ts) conserva una sesión actual por
 cuenta. `TrainingSession` identifica edición, reto, versión, borrador y revisión.
 `TrainingAttempt` fija la respuesta y el resultado de cada envío. En Predecir,
 `code` guarda texto: [solo se ejecuta el programa editorial](../src/server/execution/training.ts).
@@ -128,7 +128,7 @@ Los casos privados y las referencias permanecen en el servidor.
   sesión anterior. Al repetir un envío con la misma clave y contenido se
   recupera el intento. El selector y el historial comparten un bloqueo por
   cuenta para detectar cambios desde otra pestaña.
-- El [historial](../src/server/training-history.ts) muestra diez sesiones por
+- El [historial](../src/server/training/history.ts) muestra diez sesiones por
   página, de nuevas a antiguas. Favoritos marca una sesión concreta. «Ver mi
   trabajo» recupera bajo demanda el último acierto y el borrador, incluso si
   la ficha se retiró. Reabrir exige una versión disponible y sus requisitos.

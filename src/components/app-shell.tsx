@@ -8,7 +8,7 @@ import { Logo } from "./logo";
 import { ThemeToggle } from "./theme-toggle";
 import { Button } from "./ui/button";
 import { MotionRegion } from "./motion-region";
-import { AccountMenu } from "./account-menu";
+import { AccountMenu } from "./accounts/account-menu";
 
 export type ShellUser = { name: string; email: string; role: string };
 const navigation = [

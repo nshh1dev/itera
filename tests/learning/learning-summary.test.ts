@@ -43,8 +43,9 @@ test("el resumen respeta el último diagnóstico terminado, incluso inconcluso",
   } };
   const hooks = registerHooks({
     resolve(specifier, context, next) {
-      if (decodeURI(context.parentURL ?? "").replaceAll("\\", "/").endsWith("/src/server/learning.ts")) {
-        if (specifier === "server-only" || specifier === "./db") return { url: `itera-learning-summary:${specifier === "./db" ? "db" : "empty"}`, shortCircuit: true };
+      if (decodeURI(context.parentURL ?? "").replaceAll("\\", "/").endsWith("/src/server/learning/summary.ts")) {
+        if (specifier === "server-only") return { url: "itera-learning-summary:empty", shortCircuit: true };
+        if (specifier === "@/server/db") return { url: "itera-learning-summary:db", shortCircuit: true };
       }
       return next(specifier, context);
     },
@@ -54,7 +55,7 @@ test("el resumen respeta el último diagnóstico terminado, incluso inconcluso",
     },
   });
   try {
-    const { getLearningSummary } = await import("../../src/server/learning");
+    const { getLearningSummary } = await import("../../src/server/learning/summary");
     await t.test("un diagnóstico inconcluso reciente sustituye la orientación anterior, no el nivel declarado", async () => {
       diagnostics = [entry("anterior"), entry("reciente", { suggestedLevel: null, reason: "Conservamos tu nivel declarado.", createdAt: new Date("2026-10-25"), finishedAt: new Date("2026-10-25") })];
       const summary = await getLearningSummary("cuenta", "python");

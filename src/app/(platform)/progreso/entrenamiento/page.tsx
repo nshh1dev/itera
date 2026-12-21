@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { ArrowLeft, Star } from "lucide-react";
-import { ActivityDate } from "@/components/activity-date";
+import { ActivityDate } from "@/components/progress/activity-date";
 import { Button } from "@/components/ui/button";
 import { requireUser } from "@/server/auth";
-import { reopenTraining, setTrainingFavorite } from "@/server/training-actions";
-import { trainingHistory, trainingSummary, trainingWork } from "@/server/training-history";
+import { reopenTraining, setTrainingFavorite } from "@/server/training/actions";
+import { trainingHistory, trainingSummary, trainingWork } from "@/server/training/history";
 
 export const metadata = { title: "Historial de entrenamiento" };
 const path = "/progreso/entrenamiento";

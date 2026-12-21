@@ -91,8 +91,11 @@ test("Inicio comparte metadatos sin compartir actividad o progreso entre lenguaj
   }, getLearningSummary: async () => ({ path: { slug: "desde-cero" } }) };
   const hooks = registerHooks({
     resolve(specifier, context, next) {
-      if (/\/src\/server\/(catalog|practice-navigation)\.ts$/.test(decodeURI(context.parentURL ?? "").replaceAll("\\", "/"))) {
-        const target = specifier === "server-only" ? "empty" : specifier === "./db" ? "db" : specifier === "./learning" ? "learning" : null;
+      if (/\/src\/server\/(catalog|practice\/navigation)\.ts$/.test(decodeURI(context.parentURL ?? "").replaceAll("\\", "/"))) {
+        const targets: Record<string, string> = {
+          "server-only": "empty", "./db": "db", "@/server/db": "db", "@/server/learning/summary": "learning",
+        };
+        const target = targets[specifier];
         if (target) return { url: `itera-catalog-loading:${target}`, shortCircuit: true };
       }
       return next(specifier, context);
@@ -104,7 +107,7 @@ test("Inicio comparte metadatos sin compartir actividad o progreso entre lenguaj
     },
   });
   try {
-    const { getIntroPractice, getPracticeNavigation } = await import("../../src/server/practice-navigation");
+    const { getIntroPractice, getPracticeNavigation } = await import("../../src/server/practice/navigation");
     const { getCatalog, getExerciseIndex } = await import("../../src/server/catalog");
     await t.test("Portada sigue la ruta Python publicada sin leer actividad ni fijar el primer ejercicio", async () => {
       reset();

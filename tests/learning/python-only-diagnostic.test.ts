@@ -34,8 +34,8 @@ test("un diagnóstico JavaScript no abre el espacio público de práctica", asyn
       if (parent.includes("/diagnostico/[id]/page.tsx")) {
         const targets: Record<string, string> = {
           "@/server/auth": "auth", "@/server/db": "db", "@/server/execution/service": "service",
-          "@/server/learning": "learning", "@/components/diagnostic-workspace": "workspace",
-          "@/components/starting-point": "components", "@/components/ui/button": "components",
+          "@/server/learning/summary": "learning", "@/components/learning/diagnostic-workspace": "workspace",
+          "@/components/learning/starting-point": "components", "@/components/ui/button": "components",
           "next/link": "link", "next/navigation": "navigation",
         };
         if (targets[specifier]) return { url: `itera-python-only-diagnostic:${targets[specifier]}`, shortCircuit: true };

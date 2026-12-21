@@ -86,7 +86,7 @@ test("la PR conserva las secciones exigidas y su comprobación en CI", () => {
 });
 
 test("las acciones editoriales conservan el registro de fallos operativos", () => {
-  const admin = read("src/server/admin-actions.ts");
+  const admin = read("src/server/admin/actions.ts");
   for (const phase of ["save", "publish", "prepare"]) {
     assert.match(admin, new RegExp(`reportOperationalFailure\\(\\s*["']editorial\\.${phase}["']`));
   }

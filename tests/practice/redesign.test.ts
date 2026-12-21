@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { ExerciseRow } from "../../src/components/exercise-row";
+import { ExerciseRow } from "../../src/components/learning/exercise-row";
 import { Results } from "../../src/components/practice/results";
 import type { ExerciseCard, ExecutionResult } from "../../src/lib/types";
 

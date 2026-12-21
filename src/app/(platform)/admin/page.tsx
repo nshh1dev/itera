@@ -5,7 +5,7 @@ import { db } from "@/server/db";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { levelNames } from "@/lib/types";
-import { getAdminStatistics } from "@/server/admin-statistics";
+import { getAdminStatistics } from "@/server/admin/statistics";
 
 export const metadata={title:"Administración"};
 export default async function AdminPage(){

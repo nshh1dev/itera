@@ -5,7 +5,7 @@ import type { executionSchema } from "@/lib/validation";
 import type { ExecutionResult, TestResult } from "@/lib/types";
 import { minimumSubmissionBudgetMs } from "@/lib/execution-limits";
 import { db } from "../db";
-import { trainingContent } from "../training";
+import { trainingContent } from "@/server/training/content";
 import { reportOperationalFailure } from "../operational-failure";
 import { availableRuntime, runCode } from "./piston";
 import { judge, judgePrediction, judgeProgram } from "./judge";

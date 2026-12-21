@@ -97,14 +97,14 @@ test("diagnósticos: lectura, borradores, finalización y ejecución respetan al
   const hooks = registerHooks({
     resolve(specifier, context, next) {
       const parent = decodeURI(context.parentURL ?? "").replaceAll("\\", "/");
-      const target = parent.endsWith("/src/server/learning-actions.ts") || parent.endsWith("/src/app/api/executions/route.ts") || parent.includes("/diagnostico/[id]/page.tsx");
+      const target = parent.endsWith("/src/server/learning/actions.ts") || parent.endsWith("/src/app/api/executions/route.ts") || parent.includes("/diagnostico/[id]/page.tsx");
       if (target) {
         const replacements: Record<string, string> = {
-          "./auth": "auth", "@/server/auth": "auth", "./db": "db", "@/server/db": "db", "next/cache": "cache",
+          "@/server/auth": "auth", "@/server/db": "db", "next/cache": "cache",
           "next/server": "server", "next/navigation": "navigation", "@/server/execution/piston": "piston",
-          "@/server/execution/service": "service", "@/server/learning": "learning",
+          "@/server/execution/service": "service", "@/server/learning/summary": "learning",
           "@/server/execution/training": "training",
-          "next/link": "components", "@/components/diagnostic-workspace": "components", "@/components/starting-point": "components", "@/components/ui/button": "components",
+          "next/link": "components", "@/components/learning/diagnostic-workspace": "components", "@/components/learning/starting-point": "components", "@/components/ui/button": "components",
         };
         if (replacements[specifier]) return { url: `itera-diagnostic-test:${replacements[specifier]}`, shortCircuit: true };
       }
@@ -128,7 +128,7 @@ test("diagnósticos: lectura, borradores, finalización y ejecución respetan al
     },
   });
   try {
-    const { startDiagnostic, saveDiagnosticDraft, finishDiagnostic } = await import("../../src/server/learning-actions");
+    const { startDiagnostic, saveDiagnosticDraft, finishDiagnostic } = await import("../../src/server/learning/actions");
     const { default: Page } = await import("../../src/app/(platform)/diagnostico/[id]/page");
     const { POST } = await import("../../src/app/api/executions/route");
     const read = (id: string) => Page({ params: Promise.resolve({ id }), searchParams: Promise.resolve({}) });

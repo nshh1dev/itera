@@ -47,8 +47,8 @@ test("las acciones fijan reglas por sesión y nunca reinterpretan un diagnóstic
   const hooks = registerHooks({
     resolve(specifier, context, next) {
       const parent = decodeURI(context.parentURL ?? "").replaceAll("\\", "/");
-      if (parent.endsWith("/src/server/learning-actions.ts")) {
-        const targets: Record<string, string> = { "./auth": "auth", "./db": "db", "next/cache": "cache", "@/server/learning": "learning" };
+      if (parent.endsWith("/src/server/learning/actions.ts")) {
+        const targets: Record<string, string> = { "@/server/auth": "auth", "@/server/db": "db", "next/cache": "cache", "@/server/learning/summary": "learning" };
         if (targets[specifier]) return { url: `itera-diagnostic-rules:${targets[specifier]}`, shortCircuit: true };
       }
       return next(specifier, context);
@@ -65,7 +65,7 @@ test("las acciones fijan reglas por sesión y nunca reinterpretan un diagnóstic
     },
   });
   try {
-    const { startDiagnostic, finishDiagnostic } = await import("../../src/server/learning-actions");
+    const { startDiagnostic, finishDiagnostic } = await import("../../src/server/learning/actions");
     await t.test("Python nuevo fija v2 y no promociona tras tres comprobaciones superadas", async () => {
       const result = await startDiagnostic("python");
       assert.ok(result.id);

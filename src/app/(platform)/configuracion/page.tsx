@@ -1,6 +1,6 @@
 import { requireUser } from "@/server/auth";
-import { SettingsPageContent } from "@/components/settings-page";
-import { getLearningSummary } from "@/server/learning";
+import { SettingsPageContent } from "@/components/accounts/settings-page";
+import { getLearningSummary } from "@/server/learning/summary";
 import { db } from "@/server/db";
 import { publicLanguage } from "@/lib/types";
 export const metadata = { title: "Configuración" };

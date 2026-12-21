@@ -70,8 +70,8 @@ test("guardar borradores distingue errores de infraestructura sin perder la conc
   globals[key] = state;
   const hooks = registerHooks({
     resolve(specifier, context, next) {
-      if (context.parentURL?.replaceAll("\\", "/").endsWith("/src/server/actions.ts")) {
-        const replacements: Record<string, string> = { "./auth": "auth", "./db": "db", "next/cache": "cache" };
+      if (context.parentURL?.replaceAll("\\", "/").endsWith("/src/server/practice/actions.ts")) {
+        const replacements: Record<string, string> = { "@/server/auth": "auth", "@/server/db": "db", "next/cache": "cache" };
         if (replacements[specifier]) return { url: `itera-draft-test:${replacements[specifier]}`, shortCircuit: true };
       }
       return next(specifier, context);
@@ -87,7 +87,7 @@ test("guardar borradores distingue errores de infraestructura sin perder la conc
     },
   });
   try {
-    const { saveDraft } = await import("../../src/server/actions");
+    const { saveDraft } = await import("../../src/server/practice/actions");
     const save = (code: string, revision: number) => saveDraft({ variantId: "variante", code, revision, userId: "cuenta-ajena" });
 
     await t.test("fallos al leer sesión o disponibilidad se devuelven como temporales sin filtrar detalles", async () => {

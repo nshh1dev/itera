@@ -2,7 +2,7 @@ import { Panorama } from "@/components/panorama";
 import Link from "next/link";
 import { ArrowRight, Code2, Route } from "lucide-react";
 import { currentUser } from "@/server/auth";
-import { getIntroPractice } from "@/server/practice-navigation";
+import { getIntroPractice } from "@/server/practice/navigation";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";

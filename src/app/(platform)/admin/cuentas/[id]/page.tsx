@@ -4,7 +4,7 @@ import { requireAdmin } from "@/server/auth";
 import { db } from "@/server/db";
 import { getCatalog } from "@/server/catalog";
 import { availableLanguages as languages, languageNames } from "@/lib/types";
-import { AdminAccountControls } from "@/components/admin-account-controls";
+import { AdminAccountControls } from "@/components/admin/admin-account-controls";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/arc/progress";
 import { languagePaths } from "@/lib/language-curriculum";
