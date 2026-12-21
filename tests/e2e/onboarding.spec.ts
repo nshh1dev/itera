@@ -16,7 +16,16 @@ async function registerInBrowser(page: Page, email: string) {
   await page.getByLabel("Tu nombre").fill("Prueba de bienvenida");
   await page.getByLabel("Correo electrónico").fill(email);
   await page.getByLabel("Contraseña", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Crear cuenta", exact: true }).click();
+  const submit = page.getByRole("button", { name: "Crear cuenta", exact: true });
+  const signup = () => page.waitForResponse(response => response.request().method() === "POST" && new URL(response.url()).pathname === "/api/auth/sign-up/email");
+  // El cupo local de Better Auth es compartido por ruta: espera el reintento sin desactivarlo.
+  let response = await Promise.all([signup(), submit.click()]).then(([result]) => result);
+  for (let retry = 0; response.status() === 429 && retry < 3; retry++) {
+    const seconds = Number(response.headers()["retry-after"] ?? response.headers()["x-retry-after"] ?? 10);
+    await page.waitForTimeout((Number.isFinite(seconds) ? Math.max(1, seconds) : 10) * 1000);
+    response = await Promise.all([signup(), submit.click()]).then(([result]) => result);
+  }
+  expect(response.ok(), `registro respondió ${response.status()}`).toBe(true);
 }
 
 // Requiere el catálogo nuevo activado. No publica contenido usando el doble HTTP.

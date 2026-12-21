@@ -7,7 +7,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { availableLanguages } from "../../src/lib/types";
 import { validateProjectDefinition, validateProjectSolution } from "../../src/lib/project";
 import { postAuth } from "../e2e/auth-request";
-import { openSimpleEditor } from "../support/workspace";
+import { legacyWorkspace, openSimpleEditor } from "../support/workspace";
 import { logicExercises } from "../../prisma/logic-content";
 import { seedVersionContent } from "../../prisma/editorial-revision";
 
@@ -21,13 +21,19 @@ test.afterEach(async () => {
 });
 test.afterAll(async () => { await db.$disconnect(); });
 
-async function projectSession(page: Page) {
+// En la edición de lógica se editan las reglas en C12.6. C12.5 las protege
+// y ofrece pruebas propias, además de verificar el estado al reabrir.
+const editableRules = legacyWorkspace ? "logica-inventario-persistente" : "python-logica-c12-6";
+const withOwnTests = legacyWorkspace ? "logica-inventario-persistente" : "python-logica-c12-5";
+const projectUrl = (slug: string) => `/ejercicios/${slug}?lenguaje=python`;
+
+async function projectSession(page: Page, slug: string) {
   const id = randomUUID(), email = `proyecto-${id}@example.test`, password = "Itera-proyectos-12345";
   users.push(id);
   await db.user.create({ data: { id, email, name: "Prueba Proyectos", accounts: { create: { id: randomUUID(), accountId: id, providerId: "credential", password: await hashPassword(password) } } } });
   const login = await postAuth(page.request, "/api/auth/sign-in/email", { email, password });
   expect(login.ok()).toBeTruthy();
-  const variant = await db.exerciseVariant.findFirstOrThrow({ where: { language: "python", version: { published: true, exercise: { slug: "logica-inventario-persistente" } } }, orderBy: { version: { number: "desc" } } });
+  const variant = await db.exerciseVariant.findFirstOrThrow({ where: { language: "python", version: { published: true, exercise: { slug, published: true } } }, orderBy: { version: { number: "desc" } } });
   const project = validateProjectDefinition(variant.project);
   const files = validateProjectSolution(project, variant.solutionFiles);
   return { id, variant, project, files };
@@ -37,14 +43,14 @@ test.describe("volver al código", () => {
   test.use({ hasTouch: true });
   for (const simple of [true, false]) for (const mobile of [true, false]) {
     test(`${simple ? "sencillo" : "Monaco"} en ${mobile ? "móvil" : "escritorio"}: corregir la selección tras una pista y un fallo`, async ({ page }) => {
-      const { id, variant, files } = await projectSession(page);
+      const { id, variant, files } = await projectSession(page, editableRules);
       const path = "reglas.py";
       const draft = (mark: string) => files.map(file => file.path === path
         ? { ...file, content: file.content + `\n${mark}# corregir aquí\n` } : file);
       await db.draft.create({ data: { userId: id, variantId: variant.id, code: "", files: draft("!") } });
       await page.setViewportSize({ width: mobile ? 390 : 1440, height: 844 });
       await page.emulateMedia({ reducedMotion: "reduce", colorScheme: mobile ? "dark" : "light" });
-      await page.goto("/ejercicios/logica-inventario-persistente?lenguaje=python");
+      await page.goto(projectUrl(editableRules));
       const button = (name: string) => page.getByRole("button", { name, exact: true });
       if (mobile) await button("Código").tap();
       if (simple) await openSimpleEditor(page);
@@ -96,9 +102,10 @@ test.describe("volver al código", () => {
 
 test("proyecto python: archivos, recarga, pruebas propias y persistencia oficial", async ({ page }) => {
   test.setTimeout(180000);
-  const { id, variant, project, files } = await projectSession(page);
+  const { id, variant, project, files } = await projectSession(page, withOwnTests);
+  expect(project.verifyPersistence).toBe(true);
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
-  await page.goto("/ejercicios/logica-inventario-persistente?lenguaje=python");
+  await page.goto(projectUrl(withOwnTests));
   await openSimpleEditor(page);
   const picker = page.getByLabel("Archivo del proyecto", { exact: true });
   for (const file of files.filter(file => !file.readOnly)) {
@@ -113,8 +120,9 @@ test("proyecto python: archivos, recarga, pruebas propias y persistencia oficial
   await openSimpleEditor(page);
   await picker.selectOption(project.entrypoint);
   await expect(page.getByRole("textbox", { name: `Editor sencillo de ${project.entrypoint}`, exact: true })).toHaveValue(files.find(file => file.path === project.entrypoint)!.content);
-  await picker.selectOption("estado.json");
-  await expect(page.getByRole("textbox", { name: "Editor sencillo de estado.json", exact: true })).toHaveAttribute("readonly", "");
+  const protectedFile = legacyWorkspace ? "estado.json" : "archivo.py";
+  await picker.selectOption(protectedFile);
+  await expect(page.getByRole("textbox", { name: `Editor sencillo de ${protectedFile}`, exact: true })).toHaveAttribute("readonly", "");
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 1000 });
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
@@ -140,7 +148,7 @@ test("proyecto python: archivos, recarga, pruebas propias y persistencia oficial
 });
 
 test("proyecto invitado: dos pestañas conservan sus archivos sin sustituir la edición activa", async ({ page, context }) => {
-  const url = "/ejercicios/logica-inventario-persistente?lenguaje=python";
+  const url = projectUrl(editableRules);
   await page.goto(url);
   await openSimpleEditor(page);
   await page.getByLabel("Archivo del proyecto", { exact: true }).selectOption("reglas.py");

@@ -9,13 +9,12 @@ permite practicar con 124 retos y doce variantes sin alterar el avance de ruta.
 
 ## Prioridades
 
-1. **Verificar las funciones actuales sin instalar el catálogo anterior.**
-   El [zoom](../tests/e2e/browser-zoom.spec.ts) y el [rendimiento](../tests/e2e/performance.spec.ts)
-   aún dependen de `logica-dos-parametros`. La [recuperación de borradores](../tests/e2e/workspace-optimization.spec.ts)
-   y los [proyectos](../tests/real/projects.spec.ts) incluyen ejercicios del inventario antiguo.
-   Comprobar esas funciones con la [edición de lógica](verification.md#edición-de-lógica),
-   conservar las pruebas de archivo y transición y separar las
-   [mediciones de cada edición](verification.md#línea-base-con-docker).
+1. **Ampliar la verificación de instalaciones nuevas.** La [selección de lógica](verification.md#edición-de-lógica)
+   cubre borradores, zoom, rendimiento y proyectos. Quedan recorridos generales
+   de [navegación](../tests/e2e/ux-polish.spec.ts) e [interfaz](../tests/e2e/interface.spec.ts)
+   que usan ejercicios antiguos. Separar los casos que necesitan esos datos de
+   los que deben funcionar con la edición actual. Conservar las pruebas de
+   archivo, transición y [medición histórica](verification.md#línea-base-con-docker).
 2. **Revisar la claridad de los ejemplos.** Usar los
    [diez primeros retos](autoria-python.md#los-diez-primeros-retos) como referencia.
    Seguir por los cambios de contrato, estado y estrategia en B01, B10, C07 y D14.
@@ -23,6 +22,10 @@ permite practicar con 124 retos y doce variantes sin alterar el avance de ruta.
    por paso si basta el ejemplo, falta una regla o conviene explicar la salida. El
    [aviso de auditoría](educational-validation.md#revisión-del-catálogo) por sí
    solo no justifica reescribir una ficha.
+3. **Corregir el reflujo al 200 % en móvil y tableta.** La prueba de
+   [reflujo](../tests/e2e/redesign.spec.ts) detecta un desbordamiento horizontal
+   de la barra superior y la navegación inferior a 320 y 768 px, en ambos temas,
+   al ampliar el texto raíz al 200 %. Es previo a la edición actual del catálogo.
 
 ## Decisiones pendientes
 

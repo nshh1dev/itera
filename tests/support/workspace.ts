@@ -1,5 +1,12 @@
 import { expect, type Page } from "@playwright/test";
 
+// Elegir el catálogo explícitamente evita que un ejercicio ausente pase inadvertido
+// y que se mezclen los tiempos de instalaciones distintas.
+export const legacyWorkspace = process.env.ITERA_E2E_LEGACY === "1";
+export const functionSlug = legacyWorkspace ? "logica-dos-parametros" : "python-logica-b01-1";
+export const functionUrl = `/ejercicios/${functionSlug}?lenguaje=python`;
+export const firstSlug = legacyWorkspace ? "logica-dos-parametros" : "python-logica-a01-1";
+
 export async function openLearningHelp(page: Page) {
   await expect(page.getByRole("region", { name: "Guía de aprendizaje" })).toBeVisible();
   const review = page.getByRole("button", { name: "Antes de empezar", exact: true });

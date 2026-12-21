@@ -25,6 +25,7 @@
     "check:quick": "npm run lint && npm run typecheck && npm run check:docs && tsx --test tests/tooling/tooling-scope.test.ts tests/accounts/admin-authorization.test.ts tests/learning/catalog-loading.test.ts tests/practice/practice-navigation.test.ts tests/practice/draft-recovery.test.ts tests/learning/reviews.test.ts",
     "check:docs": "tsx --test tests/tooling/docs-links.test.ts tests/tooling/agent-instructions.test.ts && git diff --check && git diff --cached --check",
     "test:acceptance": "playwright test -c tests/playwright.config.ts --grep @aceptacion",
+    "test:workspace": "playwright test -c tests/playwright.config.ts --grep \"@aceptacion|browser-zoom.spec.ts|draft-sync.spec.ts|performance.spec.ts|redesign.spec.ts|workspace-optimization.spec.ts\" --grep-invert @inventario",
     "test:performance": "playwright test -c tests/playwright.config.ts performance.spec.ts",
     "test:e2e": "playwright test -c tests/playwright.config.ts",
     "test:e2e:real": "playwright test -c tests/playwright.real.config.ts",

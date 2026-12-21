@@ -82,5 +82,5 @@ Al revisar la transición, comprueba en una base temporal que:
 
 Consulta las [simulaciones](../tests/learning/python-install.test.ts), la
 [prueba del instalador](../tests/integration/logic-install.integration.ts) y el
-[ensayo de transición con servicios](verification.md#edición-de-lógica).
+[ensayo de transición con servicios](verification.md#ensayo-de-instalación-y-transición).
 Una recuperación posterior debe preservar también el trabajo nuevo.

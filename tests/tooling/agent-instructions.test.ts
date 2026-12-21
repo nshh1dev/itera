@@ -45,7 +45,7 @@ test("los archivos generados y los secretos no se versionan", () => {
 
 test("npm test descubre todas las pruebas locales y deja fuera las suites con servicios", () => {
   const pkg = JSON.parse(read("package.json")) as { scripts: Record<string, string> };
-  for (const name of ["lint", "typecheck", "test", "build", "check", "check:quick", "check:docs", "test:acceptance", "test:performance", "test:e2e", "test:e2e:real", "test:runner"]) {
+  for (const name of ["lint", "typecheck", "test", "build", "check", "check:quick", "check:docs", "test:acceptance", "test:workspace", "test:performance", "test:e2e", "test:e2e:real", "test:runner"]) {
     assert.ok(pkg.scripts[name], `Falta el script ${name}`);
   }
   // Las comillas evitan que el shell expanda ** como un solo nivel en Linux.

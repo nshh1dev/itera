@@ -61,9 +61,9 @@ Para revisar [Atlas](DESIGN.md), elige las pruebas según el cambio:
   de la ampliación del texto.
 
 Los dos primeros archivos se ejecutan con `npm test`; los recorridos de navegador
-requieren la [suite con servicios](#suites-con-servicios). Algunos casos de
-teclado, taller y zoom abren `logica-dos-parametros`, de la edición anterior.
-Comprueba la edición antes de elegir los recorridos. Esta cobertura deja
+requieren la [suite con servicios](#suites-con-servicios). Para comprobar el taller,
+el teclado y el zoom en una instalación nueva usa la [selección de lógica](#edición-de-lógica).
+Esta cobertura deja
 pendientes los lectores de pantalla y los dispositivos físicos. No certifica
 conformidad WCAG.
 
@@ -86,7 +86,7 @@ datos, activar catálogos ni ejecutar las sondas optativas de seguridad.
 | Comando | Preparación y alcance |
 | --- | --- |
 | `npm run test:acceptance` | Selección `@aceptacion` de la suite con doble HTTP. Comprueba Inicio entre dos cuentas, entrada desde la portada y recuperación de ruta y borrador tras registrarse, lectura sin JavaScript y continuidad en móvil. Requiere el recorrido de Python activado. |
-| `npm run test:performance` | Requiere el ejercicio histórico `logica-dos-parametros` publicado. Mide la aparición del enunciado y del texto en Monaco, recursos JavaScript, movimiento y tamaño del editor. Guarda resultados en `.local/performance/`. |
+| `npm run test:performance` | Abre B01.1 de lógica por defecto. Mide la aparición del enunciado y del texto en Monaco, recursos JavaScript, movimiento y tamaño del editor. Guarda resultados en `.local/performance/`. |
 | `npm run test:e2e` | PostgreSQL, Chromium y puertos 3000/2001 libres. Doble HTTP de Piston; no ejecuta código ni verifica aislamiento. |
 | `npm run test:e2e:real` | PostgreSQL, puerto 3000 libre y Piston real en 2000. Se omite si el sandbox está apagado. |
 | `npm run test:runner` | Adaptador real; se omite si Piston está detenido. |
@@ -96,7 +96,43 @@ datos, activar catálogos ni ejecutar las sondas optativas de seguridad.
 
 ### Edición de lógica
 
-Las cuatro pruebas de `npm run test:acceptance` usan las 295 actividades de lógica. Las suites generales aún contienen recorridos históricos, como la copia de un hito anterior del inventario. Para comprobar una instalación limpia usa una base **temporal** nueva `itera_l7_*` en `127.0.0.1:55434`. Con `DATABASE_URL` apuntando exclusivamente a ella y Piston real activo, ejecuta desde la raíz:
+Con las migraciones al día y las 295 actividades publicadas, estos dos comandos
+comprueban el taller sin instalar otra edición. Ejecútalos por separado, con
+`ITERA_E2E_LEGACY` sin definir. El primero incluye
+los cuatro casos de aceptación, borradores, zoom, presentación y rendimiento.
+El segundo requiere Piston real y selecciona los proyectos de práctica, no la
+publicación administrativa de un ejercicio de prueba.
+
+```sh
+npm run test:workspace
+npm run test:e2e:real -- projects.spec.ts --grep-invert "administración:"
+```
+
+Si Prisma informa que falta `TrainingSession`, comprueba el destino y las
+migraciones de esa base antes de repetir. El catálogo por sí solo no garantiza
+que las tablas del entrenamiento estén creadas. No cambies la instalación para
+hacer pasar una prueba.
+
+Los [datos del taller](../tests/support/workspace.ts) usan A01.1 y B01.1.
+Los [proyectos](project-execution.md#alcance-y-límites) usan C12.5 y C12.6.
+Solo el inventario anterior ofrece la copia entre hitos (`@inventario`);
+en lógica se comprueba la recarga del borrador y la protección de archivos.
+Las suites generales aún contienen pruebas que requieren ediciones distintas.
+El primer comando incluye los recorridos generales de
+[reflujo](../tests/e2e/redesign.spec.ts): al 200 % fallan a 320 y 768 px por un
+desbordamiento de la barra superior y la navegación inferior, un fallo previo
+de interfaz ajeno al catálogo; el resto de la selección pasa.
+
+Para repetir archivos concretos con `test:e2e` o `test:e2e:real` en una instalación de 224 actividades,
+`ITERA_E2E_LEGACY=1` selecciona `logica-dos-parametros` en rendimiento,
+borradores, zoom y presentación (`redesign.spec.ts`), y el inventario en
+`real/projects.spec.ts`. No convierte `@aceptacion` ni los demás casos de
+`workspace-optimization.spec.ts` a la edición anterior. Quita la variable al
+terminar. No hay sustitución automática si falta un ejercicio.
+
+### Ensayo de instalación y transición
+
+Para comprobar una instalación limpia usa una base **temporal** nueva `itera_l7_*` en `127.0.0.1:55434`. Con `DATABASE_URL` apuntando exclusivamente a ella, Piston real activo y autorización explícita para la activación, ejecuta desde la raíz:
 
 ```sh
 npm run db:migrate
@@ -132,7 +168,9 @@ En E5, `node --import tsx --test --test-name-pattern="E5" tests/learning/trainin
 Con `-- --list` se pueden enumerar los casos de aceptación o rendimiento sin
 arrancar el servidor ni ejecutar las pruebas. Para repetir la medición con
 servicios autorizados, usar `npm run test:performance -- --repeat-each=20`.
-Cambiar `ITERA_PERF_LABEL` entre series para conservarlas. La aparición de texto
+Cambiar `ITERA_PERF_LABEL` entre series para conservarlas. Los archivos
+`motion-logica-…` y `motion-legacy-…` incluyen el identificador del ejercicio.
+Comparar solo mediciones de la misma ficha y el mismo entorno. La aparición de texto
 en Monaco es una señal visual. La disponibilidad para escribir, los tiempos
 de Docker y las consultas siguen el [protocolo de rendimiento](optimization.md#mediciones-de-la-etapa-de-consolidación).
 
@@ -141,11 +179,11 @@ de Docker y las consultas siguen el [protocolo de rendimiento](optimization.md#m
 La [configuración](../tests/playwright.baseline.config.ts) reúne pruebas de
 ediciones distintas. Selecciona solo las compatibles con los datos publicados:
 
-- **Lógica (295 actividades):** los cuatro casos `@aceptacion` y el arrastre.
+- **Lógica (295 actividades):** los cuatro casos `@aceptacion`, el arrastre y el movimiento.
 - **Python histórico (224 actividades):** la [serie `@linea-base`](../tests/baseline.spec.ts)
-  usa `logica-saludo`, `logica-dos-lineas` y `logica-dos-parametros`. La prueba
-  de movimiento también usa este último. Los tiempos de esa serie corresponden
-  al recorrido anterior. No cambies la edición de una instalación para medir.
+  usa `logica-saludo`, `logica-dos-lineas` y `logica-dos-parametros`. Con la
+  selección histórica, el movimiento usa este último. No cambies la edición
+  de una instalación para medir.
 
 Con las imágenes de Docker actualizadas, Playwright instalado y los puertos
 3000, 2000 y 55434 libres, ejecutar desde la raíz en PowerShell.
@@ -155,8 +193,11 @@ durante las pruebas para evitar que se suspenda.
 
 ```powershell
 $modo = @() # Para desarrollo: $modo = @("--dev")
-# Para la edición anterior: $filtro = "@linea-base|el movimiento no multiplica"
-$filtro = "@aceptacion|el arrastre confirma"
+$filtro = if ($env:ITERA_E2E_LEGACY -eq '1') {
+  '@linea-base|el movimiento no multiplica'
+} else {
+  '@aceptacion|el arrastre confirma|el movimiento no multiplica'
+}
 $env:ITERA_PERF_LABEL = "compilado-01"
 try {
   node scripts/docker.mjs @modo -f docker/compose.verify.yaml up -d --wait --no-build

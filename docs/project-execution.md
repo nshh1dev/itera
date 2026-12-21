@@ -121,11 +121,11 @@ una instalación, consulta la [transición de edición](recorrido-python.md#inst
 - [Pruebas del ejecutor](../tests/integration/real-runner.integration.ts): módulos, recursos,
   reapertura, artefactos, aserciones y segundo proceso de persistencia con Piston
   real. Comprueba qué casos se omiten según los lenguajes instalados.
-- [Proyectos en navegador](../tests/real/projects.spec.ts): los recorridos de
-  práctica requieren `logica-inventario-persistente` publicado, de la edición
-  anterior. Comprueban el editor multarchivo de Python, guardado y recarga,
-  recursos protegidos, pruebas propias sin progreso, evaluación oficial
-  de persistencia y copias entre pestañas. El caso editorial comprueba la conservación de
+- [Proyectos en navegador](../tests/real/projects.spec.ts): C12.5 comprueba
+  guardado y recarga, `archivo.py` protegido, pruebas propias sin progreso y
+  persistencia oficial. C12.6 permite editar `reglas.py` para probar el foco,
+  la corrección tras un fallo y las copias entre pestañas. La [selección histórica](verification.md#edición-de-lógica)
+  usa `logica-inventario-persistente`. El caso editorial comprueba la conservación de
   campos privados al guardar/publicar desde administración. Crea cuentas y
   contenido temporales y los elimina al finalizar cada prueba. En Docker se
   ejecuta con `npm run docker:test:e2e -- tests/real/projects.spec.ts` sobre la
