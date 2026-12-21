@@ -1,5 +1,8 @@
 import { learningPaths } from "../src/lib/learning-paths";
+import { languagePaths } from "../src/lib/language-curriculum";
+import { pythonCurriculumSlugs } from "../src/lib/python-curriculum";
 import type { Language, Level } from "../src/lib/types";
+import { assertTestTarget } from "./browser-suites.mjs";
 
 export const devProfiles: { key: string; name: string; level: Level; languages: Language[]; fractions: number[]; inactive?: boolean; disabled?: boolean; admin?: boolean; practice?: boolean }[] = [
   { key: "nuevo", name: "Nora · Nuevo", level: "INITIATION", languages: ["python"], fractions: [0, 0, 0, 0] },
@@ -14,9 +17,19 @@ export const devProfiles: { key: string; name: string; level: Level; languages: 
   { key: "admin", name: "Ada · Administración", level: "BEGINNER", languages: ["python"], fractions: [.3, .1, 0, 0], admin: true },
 ];
 
-export function profileSlugs(profile: (typeof devProfiles)[number], language: Language) {
+// El recorrido histórico de Python reubica pasos del índice común, entre
+// ellos la búsqueda lineal. Usar la misma distribución que ve el navegador.
+export function historicalProfilePaths() {
+  const catalog = pythonCurriculumSlugs.map(slug => ({ id: slug, slug }));
+  const paths = learningPaths.map(({ slug }) => ({ slug, items: [] as { exerciseId: string }[] }));
+  return languagePaths(paths, catalog, "python").map(({ slug, items }) => ({
+    slug, slugs: items.map(item => item.exerciseId),
+  }));
+}
+
+export function profileSlugs(profile: (typeof devProfiles)[number], language: Language, paths: { slugs: string[] }[] = learningPaths) {
   const offset = profile.languages.indexOf(language);
-  return learningPaths.flatMap((path, index) => {
+  return paths.flatMap((path, index) => {
     const slugs = path.slugs ?? [];
     const fraction = Math.max(0, (profile.fractions[index] ?? 0) - offset * .1);
     return slugs.slice(0, Math.floor(slugs.length * fraction));
@@ -30,6 +43,13 @@ export function assertDevelopmentDatabase(env: Record<string, string | undefined
   let url: URL;
   try { url = new URL(env.DATABASE_URL ?? ""); }
   catch { throw new DevSeedError("DATABASE_URL debe ser una URL válida de PostgreSQL local."); }
+  if (env.ITERA_TEST_ID || env.ITERA_TEST_SUITE) {
+    assertTestTarget(env);
+    if (env.ITERA_TEST_SUITE !== "simulated" || env.ITERA_E2E_LEGACY !== "1") {
+      throw new DevSeedError("Los perfiles de navegador requieren la edición histórica y el doble HTTP.");
+    }
+    return url.host + url.pathname;
+  }
   if (!["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) || !["postgres:", "postgresql:"].includes(url.protocol)) throw new DevSeedError("El seed solo admite un PostgreSQL local. No se modificó ninguna cuenta.");
   // pg permite que parámetros como ?host= sustituyan al servidor de la URL.
   if ([...url.searchParams.keys()].some(key => key !== "sslmode")) throw new DevSeedError("El seed no admite parámetros de conexión adicionales salvo sslmode. Usa una URL local directa.");

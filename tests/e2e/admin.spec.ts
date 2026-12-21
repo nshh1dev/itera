@@ -132,9 +132,10 @@ test("administración mantiene ambos temas, teclado y ancho móvil", async ({ pa
 
 test("perfiles locales inician sesión y muestran progreso coherente en las cuatro vistas", async ({ browser }) => {
   test.setTimeout(120_000);
-  const local = await readFile(".local/dev-users.json", "utf8").catch(() => null);
-  test.skip(!local, "Requiere ejecutar explícitamente el seed local de usuarios.");
-  const { accounts } = JSON.parse(local!) as { accounts: { key: string; id: string; email: string; password: string }[] };
+  test.skip(process.env.ITERA_DEV_USERS !== "1", "Requiere ITERA_E2E_LEGACY=1 e ITERA_DEV_USERS=1.");
+  const local = await readFile(".local/dev-users.json", "utf8");
+  const { accounts } = JSON.parse(local) as { accounts: { key: string; id: string; email: string; password: string }[] };
+  expect(accounts).toHaveLength(10);
   for (const account of accounts) {
     const context = await browser.newContext({ baseURL: "http://127.0.0.1:3000" });
     try {
@@ -145,20 +146,24 @@ test("perfiles locales inician sesión y muestran progreso coherente en las cuat
       const total = await db.exercise.count({ where: { published: true, versions: { some: { published: true } } } });
       const done = await db.progress.count({ where: { userId: account.id, language: "python", firstPassedAt: { not: null }, exercise: { published: true, versions: { some: { published: true } } } } });
       await page.goto("/ejercicios?lenguaje=python&estado=resueltos");
-      await expect(page.getByRole("region", { name: "Resultados de ejercicios" }).getByRole("status")).toHaveText(`${done} ejercicios`);
+      await expect(page.locator("header").getByRole("status")).toHaveText(`${done} ejercicios`);
       await page.goto("/progreso?lenguaje=python");
-      await expect(page.getByText("Resueltos en Python", { exact: true }).locator("..").locator("dd")).toContainText(String(done));
+      const solved = page.getByText("Resueltos en Python", { exact: true }).locator("..").locator("dd");
+      await expect(solved).toHaveText(`${done} / ${total}`);
       await page.goto("/rutas?lenguaje=python");
       const paths = await db.learningPath.findMany({ select: { title: true, items: { select: { exerciseId: true } } } });
+      expect(paths).toHaveLength(4);
       for (const path of paths) {
         const count = await db.progress.count({ where: { userId: account.id, language: "python", firstPassedAt: { not: null }, exerciseId: { in: path.items.map(item => item.exerciseId) } } });
-        await expect(page.getByRole("progressbar", { name: `Progreso en ${path.title}`, exact: true })).toHaveAttribute("aria-valuenow", String(count));
+        await expect(page.getByRole("link", {
+          name: `${path.title}: ${count} de ${path.items.length} ejercicios completados`, exact: true,
+        })).toBeVisible();
       }
       // Las URLs de lenguajes próximos muestran el mismo progreso de Python.
       await page.goto("/progreso?lenguaje=javascript");
-      await expect(page.getByText("Resueltos en Python", { exact: true }).locator("..").locator("dd")).toContainText(String(done));
+      await expect(solved).toHaveText(`${done} / ${total}`);
       await page.goto("/inicio");
-      await expect(page.getByRole("heading", { name: `${done} de ${total} resueltos`, exact: true })).toBeVisible();
+      await expect(page.getByText("Resueltos", { exact: true }).locator("..").locator("dd")).toHaveText(`${done} / ${total}`);
     } finally { await postAuth(context.request, "/api/auth/sign-out", {}); await context.close(); }
   }
 });

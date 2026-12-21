@@ -121,10 +121,9 @@ test("navegación y escritura en los dos editores", { tag: "@linea-base" }, asyn
   const count = Number(process.env.ITERA_PERF_RUNS ?? 20);
   if (!Number.isInteger(count) || count < 1 || count > 100) throw new Error("Serie inválida.");
   test.setTimeout(120_000 + count * 60_000);
-  const connection = new URL(process.env.DATABASE_URL ?? "about:blank");
-  if (connection.host !== "127.0.0.1:55434" || connection.pathname !== "/itera") {
-    throw new Error("Usa tests/playwright.baseline.config.ts con la base de verificación de Docker.");
-  }
+  const { assertTestTarget } = await import("../scripts/browser-suites.mjs");
+  assertTestTarget(process.env);
+  expect(process.env.ITERA_E2E_LEGACY).toBe("1");
   const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
   const email = `rendimiento-${randomUUID()}@example.test`;
   try {

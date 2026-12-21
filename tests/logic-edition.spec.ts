@@ -33,6 +33,10 @@ async function markSolved(userId: string, slugs: string[]) {
 
 test("L7 · actualizar con una pestaña abierta conserva el trabajo y separa las cuentas", async ({ page, browser }) => {
   // Base temporal con la edición anterior ya instalada, nunca una base personal.
+  test.skip(process.env.ITERA_E2E_TRANSITION !== "1", "L7 requiere autorización y la edición histórica.");
+  const { assertTestTarget } = await import("../scripts/browser-suites.mjs");
+  assertTestTarget(process.env);
+  expect(process.env.ITERA_E2E_LEGACY).toBe("1");
   expect(await db.exercise.count()).toBe(224);
   expect(await db.user.count()).toBe(0);
   const userId = await account(page);

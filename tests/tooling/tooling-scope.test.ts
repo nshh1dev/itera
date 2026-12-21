@@ -13,9 +13,12 @@ const checkedPaths = [
   "tests/learning/catalog-loading.test.ts",
 ];
 
-test("lint excluye las herramientas locales sin excluir el producto ni las pruebas", async () => {
+test("lint excluye las herramientas y trazas locales sin excluir el producto ni las pruebas", async () => {
   const eslint = new ESLint();
-  for (const path of [".agents/skills/prueba.ts", ".opencode/skills/prueba.ts"]) assert.equal(await eslint.isPathIgnored(path), true, path);
+  for (const path of [
+    ".agents/skills/prueba.ts", ".opencode/skills/prueba.ts",
+    "test-results/id/playwright/traces/resources/chunk.js", "playwright-report/trace/index.js",
+  ]) assert.equal(await eslint.isPathIgnored(path), true, path);
   for (const path of checkedPaths) assert.equal(await eslint.isPathIgnored(path), false, path);
 });
 

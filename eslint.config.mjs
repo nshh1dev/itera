@@ -13,5 +13,8 @@ export default defineConfig([
       }],
     },
   },
-  globalIgnores([".next/**", "src/generated/**", "public/monaco/**", ".local/**", ".agents/**", ".opencode/**", "next-env.d.ts"]),
+  globalIgnores([
+    ".next/**", "src/generated/**", "public/monaco/**", "next-env.d.ts",
+    ".local/**", ".agents/**", ".opencode/**", "test-results/**", "playwright-report/**",
+  ]),
 ]);

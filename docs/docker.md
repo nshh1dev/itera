@@ -256,32 +256,29 @@ resolver la discrepancia explícitamente. Procedimiento y límites:
 
 ### Recorridos de navegador
 
-Con la app Docker activa en 3000, Node, las dependencias y Chromium instalados
-en el host, elige pruebas compatibles con el catálogo publicado. Para la edición
-de lógica de 295 actividades y `ITERA_E2E_LEGACY` sin definir, comprueba cuentas,
-recuperación, bienvenida y proyectos con Piston real:
+Prepara [el navegador y el Piston de pruebas](verification.md#navegador-en-docker).
+Para las 295 actividades de lógica, con `ITERA_E2E_LEGACY` sin definir, comprueba
+cuentas, recuperación, bienvenida y proyectos con Piston real:
 
 ```powershell
 npm.cmd run docker:test:e2e -- tests/docker/http-security.spec.ts tests/docker/user-authorization.spec.ts tests/e2e/onboarding.spec.ts tests/real/projects.spec.ts --grep-invert "administración:"
 ```
 
-El script publica PostgreSQL temporalmente en **127.0.0.1:55434**, ejecuta los
-recorridos contra la base Docker y retira el puerto en `finally`. No inicia un
-servidor Next nativo. La suite completa mezcla ediciones: `e2e/onboarding.spec.ts`
+El script inicia su propio proyecto Compose y genera datos de prueba sin
+publicar puertos. La suite completa mezcla ediciones: `e2e/onboarding.spec.ts`
 usa lógica y `docker/python-curriculum.spec.ts` requiere la edición anterior.
-Las pruebas crean y limpian datos temporales. Evita ejecutarlas durante una
-evaluación. Las suites con doble HTTP se comprueban por separado.
+Las suites con doble HTTP se comprueban por separado.
 
-Para comprobar únicamente cabeceras, registro, acceso y recuperación local, con
-los mismos requisitos y el entorno ya activo:
+Para comprobar únicamente cabeceras, registro, acceso y recuperación local:
 
 ```powershell
 npm.cmd run docker:test:e2e -- tests/docker/http-security.spec.ts --repeat-each=2
 ```
 
-Los argumentos se pasan a Playwright; sin argumentos sigue ejecutándose la suite
+Los filtros se pasan a Playwright; el lanzador reserva `-c`, `--config` y
+`--output` para mantener el aislamiento. Sin filtros se ejecuta la suite
 Docker completa. El recorrido acotado crea una cuenta aleatoria, consulta su correo
-en el volumen de la app y elimina únicamente esa cuenta, sus tokens y sus mensajes.
+en el contenedor de prueba y elimina únicamente esa cuenta, sus tokens y sus mensajes.
 Respeta los límites reales de autenticación mediante `Retry-After`. Las trazas y
 capturas de fallos pueden contener datos de la cuenta temporal o el enlace de
 recuperación: son privadas, quedan fuera de Git y no deben adjuntarse sin revisión.
@@ -293,10 +290,8 @@ npm.cmd run docker:test:e2e -- tests/docker/user-authorization.spec.ts --repeat-
 ```
 
 Este recorrido crea dos cuentas y un ejercicio temporales, con intentos sintéticos
-en la base real; no evalúa programas ni acredita Piston. Usa sesiones separadas y
+en la base temporal; no evalúa programas ni acredita Piston. Usa sesiones separadas y
 reenvía Server Actions capturadas de la interfaz con propietario/revisión
 manipulados. Comprueba lectura de intentos e historial, borradores propios y ajenos,
 rechazo de invitado y concurrencia optimista. Cierra los contextos antes de eliminar
-solo sus fixtures en `finally`; no ejecuta seed ni migraciones.
-
-Si se interrumpe el proceso a la fuerza, ejecutar `npm run docker:up` para retirar de nuevo ese puerto temporal.
+solo sus datos en `finally`.

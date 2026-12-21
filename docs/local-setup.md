@@ -163,8 +163,10 @@ sin mostrar credenciales. Si necesitas investigar PostgreSQL, consulta
 | `npm run doctor` | Estado de dependencias locales. |
 | `npm run lint` / `npm run typecheck` | Calidad estática. |
 | `npm test` | Evaluador, validación y referencias editoriales. |
-| `npm run test:e2e` | Recorridos de navegador con un doble HTTP de Piston. |
-| `npm run test:e2e:real` / `npm run test:runner` | Recorridos y referencias contra Piston real. |
+| `npm run test:e2e` | [Navegador en Docker](verification.md#navegador-en-docker) con base temporal y doble HTTP de Piston. |
+| `npm run docker:test:prepare` | Preparar Python para el Piston de pruebas. |
+| `npm run test:e2e:real` | Recorridos de navegador con el Piston de pruebas. |
+| `npm run test:runner` | Adaptador y referencias contra el Piston habitual. |
 
 ## Respaldos
 
