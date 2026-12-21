@@ -1,69 +1,50 @@
 # Documentación de Itera
 
-La [guía principal](../README.md) explica instalación, uso y comandos. Este índice
-agrupa los contratos y procedimientos vigentes.
+Si es tu primera visita, empieza por [cómo se practica en Itera](../README.md#cómo-se-practica).
 
-Para organizar una tarea por fases, consulta [Planes de trabajo](data-and-git.md#planes-de-trabajo).
-Incluye una plantilla y explica cómo retomar y cerrar un plan local.
+| Quiero… | Dónde empezar |
+| --- | --- |
+| Instalar o iniciar Itera | [Guía de instalación](local-setup.md): [Docker](local-setup.md#docker-completo) o [modo nativo](local-setup.md#modo-nativo). |
+| Entender el código | [Mapa del proyecto](architecture.md): [pantalla](architecture.md#cambiar-la-pantalla-de-rutas), [evaluación](architecture.md#revisar-una-regla-de-evaluación) o [ejercicio](architecture.md#localizar-un-ejercicio-de-python). |
+| Identificar el catálogo actual | [Recorrido de Python](recorrido-python.md) y [transición desde una edición anterior](recorrido-python.md#instalaciones-anteriores). |
+| Probar un cambio | [Verificación local](verification.md) y [pruebas con servicios](verification.md#suites-con-servicios). |
+| Proteger mis datos | [Datos, respaldos y Git](data-and-git.md) y [operaciones sensibles](code-review.md#operaciones-sensibles). |
 
-La [hoja de ruta](roadmap.md) recoge las prioridades, las decisiones pendientes
-y el trabajo aplazado.
+## Producto e interfaz
+
+- [Objetivos de Itera](PRODUCT.md), [funciones disponibles](features.md) y [prioridades pendientes](roadmap.md).
+- [Atlas y sistema visual](DESIGN.md), [movimiento](motion.md) y [teclado, foco y zoom real](browser-interaction.md).
+- [Gestión de cuenta](account-management.md) y [bienvenida y diagnóstico](learning-personalization.md).
+- [Continuar o repasar](learning-experience.md) y [ayudas del editor](editor-help.md).
+
+## Desarrollo y verificación
+
+- [Organización del código](architecture.md#organización-del-código) y [recorrido de un envío](architecture.md#qué-ocurre-al-comprobar-una-solución).
+- [Planes de trabajo](data-and-git.md#planes-de-trabajo), [flujo de Git](data-and-git.md#flujo-de-git) y [revisión de cambios](code-review.md).
+- [Pruebas de interfaz](verification.md#interfaz-y-accesibilidad), [rendimiento](optimization.md) y [medición con Piston real](runner-timing.md).
+- [Instrucciones para agentes](../AGENTS.md) y comprobaciones de [instrucciones](../tests/agent-instructions.test.ts) y [enlaces](../tests/docs-links.test.ts).
 
 ## Instalación y operación
 
-- [Instalación y comandos](local-setup.md), [Docker completo](docker.md) y
-  [desarrollo en Docker](docker-development.md).
-- [Sandbox de ejecución](execution-sandbox.md) y
-  [contrato de los ejercicios](exercise-contract.md).
-- [Funciones](features.md), [arquitectura](architecture.md) y
-  [datos, respaldos y Git](data-and-git.md).
-- [Administración](administration.md) y [gestión de cuenta](account-management.md).
+- [Comandos habituales](local-setup.md#comandos), [Docker completo](docker.md) y [desarrollo en Docker](docker-development.md).
+- [Administración y permisos](administration.md) y [pruebas de autorización editorial](../tests/admin-authorization.test.ts).
 - [Seguridad local](security.md) y [registro seguro de fallos](operational-logging.md).
+- [Aislamiento de la ejecución](execution-sandbox.md) y [sondas optativas de seguridad de Piston](runner-security.md).
+- [Respaldos](data-and-git.md#respaldos) y [preparación y activación del catálogo](recorrido-python.md#preparación-y-activación). Preparar borradores no publica ejercicios.
 
 ## Contenido y aprendizaje
 
-- [Recorrido de Python](recorrido-python.md): 295 actividades en 49 módulos.
-  Consulta aquí cómo [preparar y activar la edición](recorrido-python.md#preparación-y-activación)
-  o [actualizar una instalación anterior](recorrido-python.md#instalaciones-anteriores).
-- [Autoría de ejercicios](autoria-python.md): [los diez primeros retos](autoria-python.md#los-diez-primeros-retos),
-  progresión, ayudas y [revisión de ejemplos](autoria-python.md#cómo-revisar-un-ejemplo-visible).
-- [Un reto más](entrenamiento.md): banco, selección, variantes, modalidades e historial.
-- [Proyectos multarchivo](project-execution.md): archivos, pruebas propias y persistencia.
-- [Validación educativa](educational-validation.md), [continuidad de práctica](learning-experience.md),
-  [personalización](learning-personalization.md) y [ayuda del editor](editor-help.md).
-- [Protocolo con principiantes](beginner-validation.md), todavía aplazado.
+- [Mapa de aprendizaje](recorrido-python.md#mapa-de-aprendizaje): 295 actividades en 49 módulos. [Un reto más](entrenamiento.md) tiene un banco y un historial independientes.
+- [Autoría de ejercicios](autoria-python.md): [los diez primeros retos](autoria-python.md#los-diez-primeros-retos), progresión, ayudas y [revisión de ejemplos](autoria-python.md#cómo-revisar-un-ejemplo-visible).
+- [Contrato de los ejercicios](exercise-contract.md), [proyectos multarchivo](project-execution.md) y [validación educativa](educational-validation.md).
+- [Protocolo con principiantes](beginner-validation.md). Las sesiones siguen aplazadas.
 
-### Ediciones anteriores
+## Ediciones anteriores
 
-Estas referencias ayudan a interpretar versiones, pruebas y datos antiguos.
-La [estrategia de archivo](recorrido-python.md#archivo-y-conservación-del-trabajo)
-explica cómo conservar el trabajo de cada cuenta.
+Para interpretar pruebas y datos antiguos, identifica primero la edición.
+El [archivo personal](recorrido-python.md#archivo-y-conservación-del-trabajo)
+conserva el trabajo de cada cuenta al cambiar de catálogo.
 
-- **Python, 224 actividades:** [auditoría por ficha](auditoria-logica-python.md)
-  y [progresión de sus 57 módulos](progresion-python.md).
-- **Currículo común, 176 actividades:** [etapas y variantes](curriculum.md)
-  y [fundamentos y miniproyectos](fundamentos.md).
+- **Python, 224 actividades:** [auditoría por ficha](auditoria-logica-python.md) y [progresión de sus 57 módulos](progresion-python.md).
+- **Currículo común, 176 actividades:** [etapas y variantes](curriculum.md) y [fundamentos y miniproyectos](fundamentos.md).
 - **Primeros catálogos, 63 y 120 actividades:** [lotes editoriales](exercise-batches.md).
-
-## Interfaz y verificación
-
-- [Revisión de cambios y operaciones sensibles](code-review.md).
-- [Producto](PRODUCT.md), [sistema visual](DESIGN.md), [movimiento](motion.md)
-  y [pruebas de interfaz](verification.md#interfaz-y-accesibilidad).
-- [Rendimiento](optimization.md), [comprobaciones y límites](verification.md) y
-  [teclado, foco y zoom real](browser-interaction.md).
-- [Sondas de seguridad de Piston](runner-security.md) y
-  [medición de duración real](runner-timing.md).
-
-Las herramientas locales de agentes no son parte de la aplicación. Retirarlas
-no elimina estas decisiones ni las pruebas funcionales, aunque algunas conserven
-nombres de iniciativas anteriores. Las capturas y registros temporales pueden
-regenerarse al ejecutar pruebas; no se versionan ni sustituyen una guía vigente.
-
-## Contexto para agentes
-
-Las reglas operativas viven en [`AGENTS.md`](../AGENTS.md).
-`tests/agent-instructions.test.ts` comprueba su brevedad, las exclusiones de Git,
-el descubrimiento de pruebas y la configuración de las suites.
-`tests/docs-links.test.ts` valida el índice y los enlaces, incluidos los de `AGENTS.md`.
-Las acciones editoriales se prueban con sesiones simuladas en `tests/admin-authorization.test.ts`.

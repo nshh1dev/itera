@@ -1,35 +1,104 @@
-# Arquitectura
+# Mapa del proyecto
+
+Itera es una aplicación local de Next.js. La interfaz y el servidor se desarrollan
+juntos. El navegador muestra el editor Monaco; el servidor comprueba permisos,
+consulta PostgreSQL mediante Prisma y pide a Piston que ejecute Python. GitHub
+aloja el código, no la instalación ni los datos personales.
 
 ## Organización del código
 
-```text
-src/app/                 Rutas, layouts, Server Components y endpoints
-src/components/ui/       Primitivas shadcn/ui sobre Radix
-src/components/practice/ Editor, ayudas y resultados
-src/server/              Autenticación, datos y acciones autorizadas
-src/server/execution/    Adaptador Piston, evaluación y progreso
-src/lib/                 Tipos, validaciones y utilidades
-prisma/                  Esquema, migraciones y contenido original
-scripts/                 Preparación, diagnóstico y administración local
-docker/                  Dockerfile y configuraciones de Compose
-tests/                   Pruebas editoriales, de dominio y de navegador
-docs/                    Guías y decisiones de producto y diseño
-```
+| Si buscas… | Abre… |
+| --- | --- |
+| Una pantalla o una petición HTTP | [src/app/](../src/app/): `page.tsx` define la página, `layout.tsx` la estructura compartida y `route.ts` atiende peticiones. |
+| Una pieza de la interfaz | [src/components/](../src/components/): `ui/` contiene los controles básicos y `practice/` reúne el editor, las ayudas y los resultados. |
+| Acceso a cuentas, datos o ejecución | [src/server/](../src/server/): autenticación, consultas, acciones del servidor y evaluación. |
+| Una regla o cálculo | [src/lib/](../src/lib/): navegación, validaciones, tipos y utilidades. Por ejemplo, la selección de un reto se calcula aquí con las opciones que autoriza el servidor. |
+| Qué se guarda | [Esquema de Prisma](../prisma/schema.prisma) y [migraciones](../prisma/migrations/). En `prisma/` también viven las fuentes editoriales de Python. |
+| Cómo arrancar o comprobar Itera | [Comandos de npm](../package.json), [scripts locales](../scripts/), [Docker](../docker/) y [pruebas](../tests/). |
+
+En `src/app/`, los grupos `(auth)`, `(platform)` y `(workspace)` organizan el
+código sin aparecer en la URL. Por ejemplo, `/ejercicios` abre el
+[catálogo](../src/app/%28platform%29/ejercicios/page.tsx), mientras que
+`/ejercicios/[slug]` abre el [taller](../src/app/%28workspace%29/ejercicios/[slug]/page.tsx).
+`[slug]` representa el identificador del ejercicio. Una carpeta con solo
+`page.tsx` puede definir una pantalla completa.
+
+Para seguir una lectura de datos, abre [el catálogo del servidor](../src/server/catalog.ts)
+y su [conexión a Prisma](../src/server/db.ts). El esquema describe las tablas;
+los borradores y el progreso de cada cuenta están en la base de la instalación.
+Los [respaldos y archivos locales](data-and-git.md#qué-se-versiona) no viajan con Git.
+
+## Cambiar la pantalla de rutas
+
+Para cambiar cómo se muestra el avance en `/rutas`, abre la
+[página de rutas](../src/app/%28platform%29/rutas/page.tsx). `PathsPage` cuenta
+los ejercicios resueltos y presenta el total en el texto y en el nombre accesible
+del enlace. Comprueba que ambos coincidan. Para cambiar solo el espacio entre
+las filas, busca `.atlas-guide .path-index-entry` en [atlas.css](../src/app/atlas.css).
+
+Si el problema es **qué ruta se recomienda**, sigue `getPracticeNavigation` en
+[el servidor](../src/server/practice-navigation.ts) hasta `personalizedPractice`
+en [las reglas de navegación](../src/lib/practice-navigation.ts). Comprueba la
+[selección del siguiente paso](../tests/practice-navigation.test.ts) por separado
+del [reflujo de la pantalla en ambos temas](../tests/e2e/redesign.spec.ts).
+
+## Qué ocurre al comprobar una solución
+
+1. El [taller](../src/components/practice/workspace.tsx) inicia el envío. El
+   [seguimiento en el navegador](../src/lib/execution-tracker.ts) conserva la
+   petición pendiente para poder retomarla sin duplicar el intento.
+2. [POST /api/executions](../src/app/api/executions/route.ts) comprueba el origen,
+   la sesión y la petición. Para un ejercicio de ruta valida la versión publicada,
+   registra el intento y devuelve su identificador. Aún no hay un aprobado.
+3. El [servicio de evaluación](../src/server/execution/service.ts) envía los casos
+   al [adaptador de Piston](../src/server/execution/piston.ts), compara resultados
+   y guarda el intento. Solo una comprobación completa aprobada fuera del diagnóstico
+   marca el ejercicio como resuelto. [Un reto más](entrenamiento.md#historial-y-continuidad)
+   guarda sus intentos por separado.
+4. El navegador consulta [el estado del intento](../src/app/api/executions/[id]/route.ts)
+   con `GET /api/executions/[id]`.
+   El servidor busca el intento de esa cuenta y el [panel de resultados](../src/components/practice/results.tsx)
+   muestra la respuesta. Si solo falla la presentación, empieza por este panel.
+
+## Revisar una regla de evaluación
+
+Si `solve` devuelve `"8"` cuando se pide el número `8`, el [juez](../src/server/execution/judge.ts)
+debe rechazarlo. `judge` compara valores JSON y distingue tipos; `judgeProgram`
+compara el texto impreso por un programa. Si la salida coincide pero falta un
+concepto exigido, revisa la [regla de la versión](educational-validation.md#política-versionada).
+
+Contrasta el [contrato](exercise-contract.md) con las [pruebas del juez](../tests/judge.test.ts):
+una respuesta válida debe pasar, el tipo equivocado debe fallar y los casos ocultos
+no deben revelar sus datos. Para cambios de ejecución añade los
+[recorridos con Piston real](verification.md#suites-con-servicios).
+
+## Localizar un ejercicio de Python
+
+Por ejemplo, para revisar «Cajas o botellas» (A03.3):
+
+1. Ubica el módulo A03 en el [orden de aprendizaje](../src/lib/python-logic-curriculum.ts).
+   Sigue `logicRoute` en el [manifiesto](../prisma/python-logic-edition.ts) hasta
+   `logicPilot` y busca `A03.3` en el [lote inicial](../prisma/python-logic-pilot.ts).
+2. Compara la consigna, la plantilla y los ejemplos. ¿Queda claro que se pide el
+   número de cajas, tanto si es mayor como si es menor que el de botellas?
+   Revisa la [ficha de autoría](autoria-python.md#ficha-de-autoría) y las
+   [pruebas del lote](../tests/python-pilot-audit.test.ts).
+3. `npm run content:audit` revisa las fuentes, no la base de datos. Si el taller
+   muestra otra versión, identifica la [edición publicada](recorrido-python.md)
+   antes de cambiar nada. La publicación requiere autorización explícita.
 
 ## Stack
 
-Next.js (App Router), React, TypeScript, PostgreSQL, Prisma, Tailwind CSS, shadcn/ui,
-Better Auth, Monaco, Docker y Playwright. Sin IA, Redis, servicios de pago ni analítica
-externa. La aplicación es local: GitHub guarda el código, no un despliegue, y la base de
-datos no se versiona.
+Next.js con App Router, React y TypeScript; Tailwind CSS y shadcn/ui sobre Radix;
+Better Auth, PostgreSQL y Prisma; Monaco, Piston, Docker y Playwright. Sin IA,
+Redis, servicios de pago ni analítica externa.
 
 ## Diseño
 
-La paleta se centraliza en `src/app/globals.css`. Los componentes consumen tokens
-semánticos; el editor deriva su tema de esos mismos tokens. Las fuentes se empaquetan
-con la aplicación. Monaco exige hexadecimales de seis dígitos y su tema se sincroniza
-con la clase raíz para evitar parpadeos al cambiar entre claro y oscuro.
+El [layout principal](../src/app/layout.tsx) carga los [tokens globales](../src/app/globals.css)
+y los [estilos de Atlas](../src/app/atlas.css). Las fuentes se empaquetan con la
+aplicación. Monaco deriva su tema de los mismos tokens, en hexadecimal de seis
+dígitos, y lo sincroniza con la clase raíz al cambiar de tema.
 
-Las decisiones de [producto](PRODUCT.md) y [diseño](DESIGN.md) orientan las
-[pruebas de interfaz](verification.md#interfaz-y-accesibilidad). Los límites del ejecutor
-están en [execution-sandbox.md](execution-sandbox.md).
+Consulta el [sistema visual](DESIGN.md), las [pruebas de interfaz](verification.md#interfaz-y-accesibilidad)
+y el [índice de documentación](README.md) para las demás áreas.

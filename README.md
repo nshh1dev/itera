@@ -17,8 +17,9 @@ decidir qué cambiar en tu próximo intento.
    en el catálogo. Puedes saltar entre temas y volver a ellos cuando quieras.
 2. **Escribe tu solución.** Consulta la teoría y los ejemplos junto al editor.
    Si te atascas, abre las pistas una a una.
-3. **Comprueba tu código.** Ejecuta los ejemplos y compara tu resultado con el
-   esperado. Cuando estés listo, comprueba la solución con pruebas adicionales.
+3. **Comprueba tu código.** Compara el resultado con el esperado. En los primeros
+   retos usa «Comprobar solución». Más adelante también podrás ejecutar solo los
+   ejemplos, sin marcar el ejercicio como resuelto.
 4. **Retoma tu trabajo.** Con una cuenta local puedes recuperar borradores,
    revisar intentos anteriores y seguir tu progreso en cada ruta.
 
@@ -57,10 +58,11 @@ usan bases de datos independientes.
 
 ## Para quienes desarrollan Itera
 
-Monaco proporciona el editor, Piston ejecuta el código de Python y PostgreSQL
-almacena los datos mediante Prisma.
+El [mapa del proyecto](docs/architecture.md) explica cómo se conectan la interfaz,
+el servidor y los datos. Incluye tres ejemplos: cambiar la pantalla de rutas,
+revisar la evaluación de una respuesta y localizar un ejercicio de Python.
 
-- [Instalación en modo nativo](docs/local-setup.md#modo-nativo) · [Arquitectura](docs/architecture.md) · [Sistema visual](docs/DESIGN.md)
+- [Instalación en modo nativo](docs/local-setup.md#modo-nativo) · [Sistema visual](docs/DESIGN.md)
 - [Ejecución de código](docs/execution-sandbox.md) · [Cómo se definen los ejercicios](docs/exercise-contract.md)
 - [Pruebas y verificación](docs/verification.md) · [Datos y Git](docs/data-and-git.md) · [Prioridades](docs/roadmap.md)
 
