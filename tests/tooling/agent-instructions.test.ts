@@ -4,7 +4,6 @@ import { execFileSync } from "node:child_process";
 import { globSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseEnv } from "node:util";
 import { isLanguageAvailable, publicLanguage } from "../../src/lib/types";
 import simulated from "../playwright.config";
 import real from "../playwright.real.config";
@@ -30,17 +29,17 @@ test("las instrucciones de agentes no se duplican en otros archivos", () => {
 
 test("los archivos generados y los secretos no se versionan", () => {
   const forbidden = tracked().filter(path =>
-    path === "next-env.d.ts" || path === ".env" || (path.startsWith(".env.") && path !== ".env.example") ||
+    path === "next-env.d.ts" || path === ".env" || path.startsWith(".env.") ||
     /^(?:\.next|\.local|src\/generated|public\/monaco|test-results)\//.test(path));
   assert.deepEqual(forbidden, []);
   const generated = [
-    ".env", ".env.local", "next-env.d.ts", ".next/types/routes.d.ts", ".local/docker.env",
+    ".env", ".env.local", ".env.example", "next-env.d.ts", ".next/types/routes.d.ts", ".local/docker.env",
     "src/generated/prisma/client.ts", "public/monaco/vs/loader.js", "test-results/.last-run.json",
   ];
-  const ignored = execFileSync("git", ["check-ignore", "--no-index", "--", ...generated, ".env.example"], {
+  const ignored = execFileSync("git", ["check-ignore", "--no-index", "--", ...generated], {
     cwd: root, encoding: "utf8",
   });
-  assert.deepEqual(ignored.trim().split(/\r?\n/), generated, "Git debe ignorar los generados y permitir .env.example");
+  assert.deepEqual(ignored.trim().split(/\r?\n/), generated, "Git debe ignorar los generados y los archivos de entorno");
 });
 
 test("npm test descubre todas las pruebas locales y deja fuera las suites con servicios", () => {
@@ -63,7 +62,8 @@ test("Playwright separa el doble HTTP del ejecutor real configurado en el entorn
   assert.ok(real.webServer && !Array.isArray(real.webServer));
   assert.equal(simulated.webServer.env?.PISTON_URL, "http://127.0.0.1:2001");
   assert.equal(real.webServer.env?.PISTON_URL, "http://piston:2000");
-  assert.equal(parseEnv(read(".env.example")).PISTON_URL, "http://127.0.0.1:2000");
+  assert.match(read("docker/compose.app.yaml"), /PISTON_URL: http:\/\/piston:2000$/m);
+  assert.match(read("docker/compose.yaml"), /127\.0\.0\.1:2000:2000/);
 });
 
 test("los recorridos con estado, el zoom y la medición conservan sus requisitos", () => {

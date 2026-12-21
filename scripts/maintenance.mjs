@@ -8,7 +8,7 @@ try {
   if (result.error) throw result.error;
   process.exitCode = result.status ?? 1;
   if (operation === "doctor" && process.exitCode && process.env.ITERA_CONTAINER !== "1") {
-    console.error("Comprueba el motor Docker y npm run docker:status. Para iniciar Itera, usa npm run docker:up.");
+    console.error("Comprueba el motor Docker y docker compose ps. Para iniciar Itera, usa docker compose up -d.");
   }
 } catch (error) {
   console.error(error.message);

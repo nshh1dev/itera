@@ -28,5 +28,5 @@ try {
   report(runtimes.some(r => r.language === "python" && r.version === "3.12.0"),
     "Piston disponible con Python 3.12.0.", "Falta Python 3.12.0 en Piston. Ejecuta npm run runner:setup.");
 } catch {
-  report(false, "", "Piston no responde. Comprueba el servicio piston con npm run docker:status.");
+  report(false, "", "Piston no responde. Comprueba el servicio con docker compose ps piston.");
 }

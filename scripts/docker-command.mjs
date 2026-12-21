@@ -30,5 +30,6 @@ export function dockerCommand(args, platform = process.platform, name = distribu
 
 /** @param {string[]} args @param {boolean} [development] */
 export function composeArgs(args, development = false) {
-  return [...cli.compose, ...(development ? ["-f", "docker/compose.dev.yaml"] : []), ...args];
+  // En mantenimiento no dejar que un .env antiguo seleccione otra instalación.
+  return [...cli.compose, "-f", development ? "compose.dev.yaml" : "compose.yaml", ...args];
 }

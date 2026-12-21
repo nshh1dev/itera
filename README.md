@@ -36,8 +36,9 @@ El [recorrido de Python](docs/recorrido-python.md) de las instalaciones nuevas i
 
 ## Cómo probar Itera
 
-Recomendamos usar **Docker** con Compose y contenedores Linux. También necesitas
-**Git** y **Node.js**. En Windows puedes usar Docker Desktop con WSL2.
+Necesitas **Git** y **Docker** con Compose y contenedores Linux. En Windows puedes
+usar Docker Desktop o el motor dentro de WSL2. La aplicación compilada no requiere
+instalar Node.js ni PostgreSQL en el equipo.
 La primera preparación requiere conexión a internet y puede tardar varios minutos
 mientras se prepara el entorno de ejecución y se comprueba el catálogo.
 
@@ -47,14 +48,13 @@ Una vez preparada la aplicación, abre una terminal en la carpeta `itera`.
 
 | Acción | Comando o enlace |
 | --- | --- |
-| Iniciar Itera | `npm run docker:up` |
+| Iniciar Itera | `docker compose up -d` |
 | Abrir la aplicación | [http://127.0.0.1:3000](http://127.0.0.1:3000) |
-| Detener Itera y conservar tus datos | `npm run docker:stop` |
+| Detener Itera y conservar tus datos | `docker compose down` |
 
 Tu cuenta, tus borradores y tu progreso se guardan en tu equipo, sin copia en la
 nube. Antes de cambiar de equipo o de instalación, consulta la
-[guía de respaldos](docs/local-setup.md#respaldos). El modo nativo y Docker
-usan bases de datos independientes.
+[guía de respaldos](docs/local-setup.md#respaldos).
 
 ## Para quienes desarrollan Itera
 
@@ -62,7 +62,7 @@ El [mapa del proyecto](docs/architecture.md) explica cómo se conectan la interf
 el servidor y los datos. Incluye tres ejemplos: cambiar la pantalla de rutas,
 revisar la evaluación de una respuesta y localizar un ejercicio de Python.
 
-- [Instalación en modo nativo](docs/local-setup.md#modo-nativo) · [Sistema visual](docs/DESIGN.md)
+- [Desarrollo en Docker](docs/docker-development.md) · [Sistema visual](docs/DESIGN.md)
 - [Ejecución de código](docs/execution-sandbox.md) · [Cómo se definen los ejercicios](docs/exercise-contract.md)
 - [Pruebas y verificación](docs/verification.md) · [Datos y Git](docs/data-and-git.md) · [Prioridades](docs/roadmap.md)
 

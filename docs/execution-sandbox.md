@@ -12,7 +12,7 @@ ejecutor. Para comprobar o completar una instalación Docker existente,
 con la imagen de `app` reconstruida, desde la raíz del proyecto:
 
 ```sh
-npm run docker:up
+docker compose up -d --wait
 npm run runner:setup
 npm run doctor
 ```
@@ -70,9 +70,8 @@ y falla si falta Python. Basta preparar su volumen una vez.
 Para detener solo el sandbox:
 
 ```sh
-docker compose --project-directory . -f docker/compose.yaml stop
+docker compose stop piston
 ```
 
-El modo Docker completo se detiene con `npm run docker:stop`; si usas lanzadores
-opcionales, con el comando de apagado correspondiente. No elimines volúmenes ni la base
-para apagar Docker.
+Para detener todo el proyecto usa `docker compose down`, sin `-v`. No elimines
+volúmenes ni la base para apagar Docker.
