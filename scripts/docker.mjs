@@ -6,10 +6,7 @@ if (!existsSync(".local/docker.env")) {
   console.error("Falta .local/docker.env. Ejecuta npm run docker:configure.");
   process.exit(1);
 }
-const input = process.argv.slice(2);
-const development = input[0] === "--dev";
-if (development) input.shift();
-const [command, args] = dockerCommand(composeArgs(input, development));
+const [command, args] = dockerCommand(composeArgs(process.argv.slice(2)));
 // Windows no ejecuta lanzadores .cmd mediante spawn sin shell. WSL conserva
 // el directorio de trabajo y evita interpolar argumentos en un shell.
 const result = spawnSync(command, args, { stdio: "inherit" });

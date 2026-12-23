@@ -5,11 +5,6 @@
   "type": "module",
   "scripts": {
     "docker:configure": "node scripts/docker-configure.mjs",
-    "docker:build": "node scripts/docker.mjs build app",
-    "docker:dev": "node scripts/docker-develop.mjs",
-    "docker:up": "node scripts/docker.mjs up -d --wait",
-    "docker:stop": "node scripts/docker.mjs stop",
-    "docker:status": "node scripts/docker.mjs ps",
     "docker:prepare": "node scripts/docker.mjs run --rm --no-deps app node scripts/docker-prepare.mjs",
     "docker:backup": "node scripts/docker-data.mjs backup",
     "docker:import-local": "node scripts/docker-data.mjs import-local",
