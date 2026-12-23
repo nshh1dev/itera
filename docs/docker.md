@@ -217,25 +217,35 @@ capturas con él. No es necesario copiarlo al equipo ni publicarlo por HTTP.
 
 ## Actualización y verificación
 
-Tras actualizar el repositorio, revisa las migraciones y confirma el destino.
-Detén el seguimiento y evita escrituras durante la migración. Si `database`
-está detenida, inicia solo la base con `docker compose up -d --wait database`.
-Comprueba el [respaldo](#respaldo-y-restauración) y la autorización para migrar.
-Ejecuta cada paso solo si el anterior termina correctamente:
+Tras actualizar el repositorio, revisa las migraciones y confirma el
+[motor de destino](local-setup.md#terminal-y-motor). Espera a que terminen
+las evaluaciones y detén el seguimiento. Si `app` sigue en marcha, usa
+`docker compose stop app` para evitar escrituras desde la aplicación.
+Si `database` está detenida, inicia solo la base con
+`docker compose up -d --wait database`.
 
-```powershell
-docker compose build app
+Comprueba el [respaldo](#respaldo-y-restauración) y la autorización para migrar.
+Construye la imagen con `docker compose build app`. **Solo si la construcción
+termina correctamente**, aplica las migraciones con esa imagen:
+
+```sh
 docker compose run --rm --no-deps app npm run db:migrate
+```
+
+Si falla la migración, deja `app` detenida y revisa el error. Tras una
+migración correcta, inicia Itera y espera a que `app` esté `healthy` antes
+de ejecutar las comprobaciones:
+
+```sh
 docker compose up -d --wait
 docker compose exec -T app npm run doctor
 docker compose exec -T app npm run test:runner
 ```
 
-La construcción genera Prisma y Monaco sin migrar ni incorporar secretos.
-La migración usa la imagen recién construida. Tras el arranque, `doctor`
-comprueba la instalación en ejecución y `test:runner` prueba el Piston habitual;
-revisa las [omisiones](verification.md#piston-habitual). La imagen compilada
-no recarga al editar código.
+La construcción prepara Prisma y Monaco sin migrar ni incorporar secretos.
+Tras el arranque, `doctor` comprueba la instalación y `test:runner` prueba
+el Piston habitual. Revisa las [omisiones](verification.md#piston-habitual).
+La imagen compilada no recarga al editar código.
 
 Actualizar la imagen conserva la edición publicada. Para publicar revisiones,
 consulta [preparación y activación](recorrido-python.md#preparación-y-activación)

@@ -41,14 +41,26 @@ Necesitan Docker y Compose en esa distribución y acceso al mismo motor.
 En Linux usan `docker` del `PATH`. En PowerShell usa `npm.cmd` y `npx.cmd`
 si los envoltorios `.ps1` están bloqueados.
 
-Comprueba `docker compose version` y `docker info --format '{{.ID}}'`.
-Si usas dos clientes, el ID debe coincidir. Revisa el contexto y las variables
-que puedan sustituir el destino o los secretos (`DOCKER_HOST`, `DOCKER_CONTEXT`,
-`COMPOSE_FILE`, `COMPOSE_PROJECT_NAME`, `DOCKER_DB_PASSWORD`, `DOCKER_AUTH_SECRET`),
-también en un `.env` anterior. Antes de arrancar, revisa `docker ps -a`,
-`docker volume ls` y los puertos locales 3000 y 2000. Si faltan los
-[volúmenes de la instalación](docker.md#alcance) o hay otra instancia,
-detente y confirma el destino.
+Comprueba `docker compose version` y `docker info --format '{{.ID}}'` en la
+terminal elegida. Si también vas a usar los scripts Node desde Windows,
+consulta desde PowerShell el motor que usan esos scripts (ajusta la distribución):
+
+```powershell
+wsl.exe -d Ubuntu-24.04 -u root --exec docker info --format '{{.ID}}'
+```
+
+Si usas ambos clientes, los identificadores deben coincidir. Si falta uno o
+son distintos, detente y revisa el contexto de cada cliente.
+Comprueba también si la consola o un
+`.env` anterior definen variables que puedan sustituir el destino o los secretos
+(`DOCKER_HOST`, `DOCKER_CONTEXT`, `COMPOSE_FILE`, `COMPOSE_PROJECT_NAME`,
+`DOCKER_DB_PASSWORD`, `DOCKER_AUTH_SECRET`).
+
+Antes de arrancar, revisa `docker ps -a`, `docker volume ls` y los puertos
+locales 3000 y 2000. En una instalación nueva es normal que aún no existan los
+[volúmenes de Itera](docker.md#alcance). Si esperabas recuperar tus datos y
+faltan esos volúmenes, o si hay otra instancia activa, confirma el destino
+antes de continuar.
 
 ## Primera instalación
 
