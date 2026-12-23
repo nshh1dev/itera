@@ -2,10 +2,10 @@
 
 `src/server/operational-failure.ts` escribe una línea JSON en la consola del
 servidor (`stderr`), sin servicios externos, archivos nuevos ni cambios de esquema.
-En nativo se consulta la terminal de Next; con Docker ya iniciado, desde la raíz:
+Con Itera iniciada, desde la raíz en la [terminal del motor](local-setup.md#terminal-y-motor):
 
 ```sh
-node scripts/docker.mjs logs --tail 100 app
+docker compose logs --tail 100 app
 ```
 
 ## Campos y alcance

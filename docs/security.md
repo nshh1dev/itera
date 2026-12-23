@@ -68,6 +68,7 @@ omitida o con dobles no se considera una comprobación real aprobada.
 - **Internet:** exigiría HTTPS, orígenes/proxy explícitos, recuperación privada al
   titular, privilegios mínimos de base, límites distribuidos y reevaluación de
   la frontera del ejecutor. El contador compartido solo está pensado para uso local.
-- **Docker:** las modificaciones de código/configuración requieren reconstrucción
-  o recreación manual según corresponda; una prueba de código no actualiza la
-  imagen existente. Nunca iniciar servicios para verificar sin autorización.
+- **Docker:** [actualiza la imagen compilada](docker.md#actualización-y-verificación)
+  tras modificar el código. La [recarga en desarrollo](docker-development.md#qué-ocurre-al-guardar)
+  y las pruebas usan imágenes independientes. Respeta el [alcance de la autorización](verification.md#suites-con-servicios)
+  antes de iniciar servicios.

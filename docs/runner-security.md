@@ -19,7 +19,8 @@ evitan cambios accidentales en las declaraciones, no certifican aislamiento.
 
 ## Suite real, explícita y acotada
 
-Tras autorizar el entorno y preparar Piston, ejecutar desde PowerShell:
+Con autorización explícita para las sondas, el [Piston habitual](verification.md#piston-habitual)
+preparado y las dependencias locales, ejecutar desde PowerShell:
 
 ```powershell
 $env:ITERA_RUNNER_SECURITY = "1"
@@ -27,10 +28,10 @@ npm.cmd run test:runner:security
 Remove-Item Env:ITERA_RUNNER_SECURITY
 ```
 
-En Docker completo, con los servicios ya activos, el equivalente es:
+Con `app` activa y actualizada, la alternativa desde la raíz sin Node en el equipo es:
 
 ```powershell
-node scripts/docker.mjs exec -T -e ITERA_RUNNER_SECURITY=1 app npm run test:runner:security
+docker compose exec -T -e ITERA_RUNNER_SECURITY=1 app npm run test:runner:security
 ```
 
 La suite no inicia servicios. Sin la variable, omite todas las sondas **sin

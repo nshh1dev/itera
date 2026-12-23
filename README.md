@@ -42,9 +42,10 @@ instalar Node.js ni PostgreSQL en el equipo.
 La primera preparación requiere conexión a internet y puede tardar varios minutos
 mientras se prepara el entorno de ejecución y se comprueba el catálogo.
 
-**[Seguir la guía de instalación con Docker](docs/local-setup.md#docker-completo)**
+**[Seguir la guía de instalación con Docker](docs/local-setup.md)**
 
-Una vez preparada la aplicación, abre una terminal en la carpeta `itera`.
+En las siguientes sesiones, abre la [terminal del motor](docs/local-setup.md#terminal-y-motor)
+en la carpeta `itera` y sigue la guía de [uso diario](docs/docker.md#uso-diario).
 
 | Acción | Comando o enlace |
 | --- | --- |
@@ -54,7 +55,7 @@ Una vez preparada la aplicación, abre una terminal en la carpeta `itera`.
 
 Tu cuenta, tus borradores y tu progreso se guardan en tu equipo, sin copia en la
 nube. Antes de cambiar de equipo o de instalación, consulta la
-[guía de respaldos](docs/local-setup.md#respaldos).
+[guía de respaldos](docs/docker.md#respaldo-y-restauración).
 
 ## Para quienes desarrollan Itera
 
@@ -66,6 +67,6 @@ revisar la evaluación de una respuesta y localizar un ejercicio de Python.
 - [Ejecución de código](docs/execution-sandbox.md) · [Cómo se definen los ejercicios](docs/exercise-contract.md)
 - [Pruebas y verificación](docs/verification.md) · [Datos y Git](docs/data-and-git.md) · [Prioridades](docs/roadmap.md)
 
-Las comprobaciones habituales son `npm run lint`, `npm run typecheck`, `npm test`
-y `npm run build`. Las pruebas editoriales requieren Python local. Las pruebas
-de navegador y las que usan Piston se ejecutan por separado.
+Con las [herramientas locales](docs/verification.md#verificación-local) preparadas,
+`npm run check` verifica el proyecto sin iniciar servicios. Las pruebas de
+navegador y las que usan Piston se ejecutan por separado.

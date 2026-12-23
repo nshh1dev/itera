@@ -1,91 +1,111 @@
-# Itera completa en Docker
+# Operar Itera con Docker
+
+[Primera instalación](local-setup.md) · [Uso diario](#uso-diario) · [Mantenimiento](#mantenimiento-en-docker) · [Respaldos](#respaldo-y-restauración) · [Actualizar](#actualización-y-verificación) · [Desarrollar con recarga](docker-development.md)
 
 ## Alcance
 
 Desde la raíz, Docker Compose descubre `compose.yaml`. Con `include` combina Piston (`docker/compose.yaml`), Next.js y PostgreSQL (`docker/compose.app.yaml`) usando `.local/docker.env`. La entrada `compose.dev.yaml` añade la configuración de desarrollo. Las dos fijan el proyecto `itera`, la raíz como contexto de construcción y los mismos volúmenes de datos. No incluyen Playwright ni las bases temporales.
 
-Usa Compose 2.20.3 o posterior. Si conservas un `.env` de Windows, sus antiguos `DATABASE_URL`, `BETTER_AUTH_SECRET` y `PISTON_URL` no configuran estos servicios. Compose sí interpreta sus propias variables: comprueba que no tengas `COMPOSE_FILE`, `COMPOSE_PROJECT_NAME`, `DOCKER_HOST` ni credenciales `DOCKER_*` que sustituyan la configuración prevista.
+Los volúmenes `itera_database-data`, `itera_piston-packages` e `itera_local-mail` conservan la base, los entornos de ejecución y el correo local. Si conservas un `.env` de Windows, sus antiguos `DATABASE_URL`, `BETTER_AUTH_SECRET` y `PISTON_URL` no configuran estos servicios.
 
-Versiones fijadas: Node 24.16.0 y PostgreSQL 18.3 con digest de imagen, Piston con digest, dependencias mediante `package-lock.json`; preparación de Python 3.12.0 en Piston. Las actualizaciones son explícitas: no cambiar versiones mayores de PostgreSQL sin migrar datos. Las herramientas de mantenimiento se conservan en la imagen para ejecutar Prisma, importaciones y pruebas sin instalar dependencias en el host.
+Versiones fijadas: Node 24.16.0 y PostgreSQL 18.3 con digest de imagen, Piston con digest, dependencias mediante `package-lock.json`; preparación de Python 3.12.0 en Piston. Las actualizaciones son explícitas: no cambiar versiones mayores de PostgreSQL sin migrar datos. La imagen incluye las herramientas para ejecutar Prisma y diagnosticar la instalación.
 
 Se verificó Windows x64 con Docker en WSL2 y cgroup v2. No se promete soporte ARM/macOS sin comprobar la imagen y el aislamiento de Piston. No es un despliegue público: la aplicación escucha solo en loopback, Piston permanece en `127.0.0.1:2000` y PostgreSQL no publica puerto. Solo Piston necesita `privileged`; la app usa el usuario `node`, no tiene el socket Docker ni carpetas del host montadas.
 
-## Instalación nueva
-
-Con Git, Docker Engine y Compose preparados, clona el repositorio y abre una terminal en su raíz. En Windows sin Desktop se necesita una distribución WSL2 con el motor instalado; una CLI sola no basta. Los comandos siguientes requieren Docker activo. No es necesario instalar Node ni PostgreSQL en el host para usar la aplicación.
-
-En Windows sin Desktop, consulta [cómo abrir la terminal de WSL](#uso-diario). Para crear secretos locales sin Node ni PostgreSQL en el host, elige **una** opción. Desde PowerShell en la raíz del proyecto:
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/docker-configure.ps1
-```
-
-Desde Linux o WSL:
-
-```sh
-docker run --rm --mount "type=bind,source=$(pwd),target=/app" -w /app node:24.16.0-bookworm-slim@sha256:2c87ef9bd3c6a3bd4b472b4bec2ce9d16354b0c574f736c476489d09f560a203 node scripts/docker-configure.mjs
-```
-
-Con Node instalado también sirve `npm run docker:configure`. Los secretos se guardan en `.local/docker.env`, excluido de Git y del contexto de construcción. Respalda ese archivo de forma privada; no compartas la salida de `docker compose config`, porque expande las contraseñas.
-
-Solo en una instalación nueva, desde la terminal con Docker, prepara imagen, base y ejecutor:
-
-```sh
-docker compose build
-docker compose up -d --wait database piston
-docker compose run --rm --no-deps app node scripts/docker-prepare.mjs
-```
-
-La preparación aplica migraciones, crea borradores sin publicarlos e instala Python. Para activar el currículo nuevo, explícitamente y con Piston funcionando:
-
-```powershell
-docker compose run --rm --no-deps app npm run content:python -- --apply
-docker compose up -d --wait
-```
-
-Abrir **http://127.0.0.1:3000**. La primera validación del catálogo puede tardar varios minutos. No se ejecuta al arrancar ni se publica contenido implícitamente. Para promover una cuenta existente, ejecutar el script `admin` dentro de `app`.
-
 ## Uso diario
 
-Ejecuta los comandos desde la raíz, en el motor donde viven tus volúmenes. En Linux o con la CLI de Docker Desktop usa tu terminal habitual. Si el motor está dentro de WSL2, entra desde PowerShell con `wsl -d Ubuntu-24.04` (sustituye la distribución si corresponde). Comprueba `pwd`, `command -v docker` y `docker info`. Si usas systemd y el motor está detenido, ejecuta `sudo systemctl start docker`. Usa una cuenta con acceso al motor y mantén abierta esa sesión mientras uses Itera. No es necesario instalar lanzadores.
+Con la instalación preparada, abre la [terminal del motor](local-setup.md#terminal-y-motor)
+en la raíz del proyecto. Para iniciar la última imagen compilada:
 
 ```sh
 docker compose up -d
 docker compose ps
 ```
 
-Cuando `app` esté `healthy`, abre **http://127.0.0.1:3000**. Para consultar registros usa `docker compose logs -f` y sal con Ctrl+C. `docker compose restart` reinicia los contenedores existentes, no aplica una imagen nueva.
+Cuando `app` esté `healthy`, abre [http://127.0.0.1:3000](http://127.0.0.1:3000).
+Usa `docker compose up -d --wait` si quieres esperar la comprobación de salud.
+Para consultar [registros](operational-logging.md) usa `docker compose logs -f`;
+Ctrl+C termina la consulta. `docker compose restart` reinicia los contenedores
+existentes. Para incorporar cambios sigue la [actualización](#actualización-y-verificación).
 
-Espera a que terminen las evaluaciones antes de ejecutar `docker compose down`. Retira los contenedores y la red de Itera, no los volúmenes ni el motor o WSL. Usa `docker compose stop` si prefieres conservar los contenedores detenidos.
+### Apagar Itera
 
-Para usar la [CLI de Windows con el mismo motor de WSL2](docker-development.md#edición-desde-windows-con-wsl2), prepara una sesión de PowerShell. Permite los mismos comandos de uso diario y recibe los eventos de Compose Watch al editar en Windows. Las herramientas Node ejecutadas desde Windows siguen usando WSL2. Comprueba que `.local/docker-wsl.txt` contiene el nombre de la distribución correcta si no es `Ubuntu-24.04`. No alternes entre motores con bases distintas.
+Espera a que terminen las evaluaciones. En desarrollo, [detén primero el seguimiento](docker-development.md#volver-a-la-versión-compilada).
+Desde la misma instalación, elige una opción:
+
+- `docker compose down` retira los contenedores y la red del proyecto. **Nunca añadas `-v`**: eliminaría volúmenes con datos.
+- `docker compose stop` conserva los contenedores detenidos y sus volúmenes.
+
+Comprueba el resultado con `docker compose ps -a`. Ambos comandos dejan el
+motor y WSL disponibles. Si activaste el cliente de Windows, `exit` en esa
+consola cierra su conexión. Después puedes salir de tu terminal WSL con `exit`.
+Otros procesos pueden mantener la distribución activa; desde PowerShell puedes
+consultarlo con `wsl --list --running`. No interrumpas otras sesiones o servicios.
+
+## Mantenimiento en Docker
+
+Desde la raíz, con Node 24 y el [cliente correspondiente](local-setup.md#terminal-y-motor),
+el [lanzador](../scripts/maintenance-commands.mjs) usa `.local/docker.env` y
+comprueba el destino dentro de `app`. Ningún comando de la tabla inicia sus
+dependencias. **Las instancias temporales de mantenimiento también usan la base
+habitual** `database:5432/itera`. Antes de cambiar datos o permisos, confirma
+la instalación, el efecto solicitado y el [respaldo](#respaldo-y-restauración).
+
+| Comando en el equipo | Dónde actúa y qué necesita |
+| --- | --- |
+| `npm run doctor` | En `app` activa. Comprueba Monaco, Prisma, conexión, existencia del historial de migraciones y Python 3.12.0 en Piston. Falla si falta algún componente. |
+| `npm run admin -- correo@example.com` | En `app` activa. Concede el rol y revoca las sesiones de la cuenta. Consulta [Administración](administration.md). |
+| `npm run db:seed` o `npm run content:python -- --prepare` | Usan las fuentes de `app` activa y preparan borradores. Para publicar, sigue el [procedimiento de Python](recorrido-python.md#preparación-y-activación). |
+| `npm run db:migrate` | Instancia temporal de la imagen compilada, con `database` activa. Reconstruye antes la imagen. Para migraciones sincronizadas en desarrollo, sigue [Prisma y base de datos](docker-development.md#prisma-y-base-de-datos). |
+| `npm run runner:setup` | Instancia temporal de la imagen compilada, con `piston` activo. Prepara Python en el volumen habitual. |
+| `npm run db:studio` | Instancia temporal de la imagen compilada, con `database` activa. Publica un puerto local para editar datos. Abre http://127.0.0.1:5555 y termina con Ctrl+C. |
+
+Sin Node en el equipo, usa `docker compose exec -T app npm run doctor` para el
+diagnóstico y `docker compose run --rm --no-deps app npm run runner:setup`
+para preparar Python. Studio necesita la publicación de puerto que configura
+su lanzador. Los [diez perfiles ficticios](administration.md#crear-diez-perfiles-de-prueba)
+requieren desarrollo, activación explícita y el catálogo histórico de 224 actividades.
 
 ## Copiar una instalación Windows existente
 
 No ejecutes el seed ni la activación del catálogo encima de la copia como parte de esta migración. Cierra la aplicación original para impedir escrituras durante el respaldo, pero deja PostgreSQL disponible. Conserva el volumen de destino vacío y levanta únicamente `database` y `piston`.
 
-Con Node, dependencias y el cliente PostgreSQL de Windows disponibles, prepara `.local/docker.env` en PowerShell con `npm.cmd run docker:configure`. En la terminal con Docker ejecuta `docker compose build` y `docker compose up -d --wait database piston`. Confirma que el destino está vacío y que ambas terminales usan el mismo motor. Desde PowerShell:
+Confirma el origen antes de importar. En el script de datos, solo `import-local`
+y `verify-local` leen `.env` para localizar la base anterior. Las variables
+de la consola tienen prioridad; comprueba el origen sin imprimir secretos.
+Ambos comandos buscan `pg_dump` en `PG_BIN` o las rutas habituales de Windows.
+Usa la versión del origen o una posterior.
+
+Con Node 24 y dependencias (`npm ci`) en Windows, [crea los secretos](local-setup.md#crear-los-secretos-una-vez).
+En la [terminal con Docker](local-setup.md#terminal-y-motor)
+ejecuta `docker compose build app` y `docker compose up -d --wait database piston`.
+Confirma que el destino está vacío y que ambas terminales usan el mismo motor.
+Desde PowerShell, ejecuta primero la importación. **Solo si termina y verifica
+la copia**, aplica las migraciones revisadas:
 
 ```powershell
 npm.cmd run docker:import-local
+if ($LASTEXITCODE -ne 0) { throw "Revisa la importación antes de migrar" }
 npm.cmd run db:migrate
 ```
 
-Después de comprobar la copia, en la terminal con Docker:
+Si el volumen de Piston aún no tiene Python, prepáralo según
+[mantenimiento](#mantenimiento-en-docker). Después, en la terminal con Docker:
 
 ```sh
 docker compose up -d --wait
 ```
 
-Solo `import-local` y `verify-local` leen `.env` para localizar el origen nativo.
-El script de datos no exporta esas variables a Compose. El importador usa
-`PG_BIN` o las rutas habituales para `pg_dump`. Crea un respaldo en `.local/backups`, restaura mediante `pg_restore` en una transacción **solo si el destino está vacío**, compara recuentos y hashes de las filas de todas las tablas públicas con ambas sesiones en UTC y conserva el secreto de autenticación original. No borra ni detiene la base Windows. Si el origen cambia o las huellas difieren, informa del bloqueo; no sobrescribe un destino existente para reintentar.
+El importador crea un respaldo en `.local/backups`, restaura mediante `pg_restore` en una transacción **solo si el destino está vacío**, compara recuentos y hashes de las filas de todas las tablas públicas con ambas sesiones en UTC y conserva el secreto de autenticación original si está disponible. No borra ni detiene la base Windows. Si el origen cambia o las huellas difieren, informa del bloqueo; no sobrescribe un destino existente para reintentar.
 
 `node scripts/docker-data.mjs verify-local archivo.dump` compara de nuevo las dos bases sin restaurar ni copiar secretos. Las diferencias después de usar una de ellas son esperables: no hay sincronización automática.
 
 ## Respaldo y restauración
 
-Con la base Docker encendida:
+Con `database` activa, Node 24 y dependencias (`npm ci`) en el equipo,
+ejecuta desde la raíz en PowerShell (en Linux, `npm run docker:backup`).
+El script usa el [cliente Linux](local-setup.md#terminal-y-motor), ejecuta
+`pg_dump` dentro de `database` y guarda la copia en `.local/backups/`:
 
 ```powershell
 npm.cmd run docker:backup
@@ -133,13 +153,15 @@ retención y comprueba la restauración antes de depender del respaldo. No se el
 ninguna copia automáticamente. No restaures dumps de procedencia no confiable:
 pueden contener instrucciones SQL que se ejecutarán con el usuario de destino.
 
-Para restaurar, prepara **una base vacía** en otro equipo o volumen y ejecuta:
+Para restaurar con Node y dependencias, confirma la autorización y prepara
+**una base vacía** en otro equipo o volumen. Verifica el destino con `database`
+activa y `app` detenida antes de ejecutar:
 
 ```powershell
 node scripts/docker-data.mjs restore ruta/al/respaldo.dump
 ```
 
-Sin Node en el host: copia el archivo con Compose `cp` a `database:/tmp/itera.dump` y ejecuta `pg_restore -U itera -d itera --no-owner --no-privileges --exit-on-error --single-transaction /tmp/itera.dump` dentro del servicio. No restaura sobre una instalación en uso. Nunca utilices `down -v` ni elimines volúmenes para apagar el proyecto.
+Sin Node en el host: copia el archivo con Compose `cp` a `database:/tmp/itera.dump` y ejecuta `pg_restore -U itera -d itera --no-owner --no-privileges --exit-on-error --single-transaction /tmp/itera.dump` dentro del servicio. La vía manual carece de la comprobación de base vacía del script. Nunca restaures sobre una instalación en uso ni elimines volúmenes para apagar el proyecto.
 
 ### Comprobación real de restauración
 
@@ -195,57 +217,44 @@ capturas con él. No es necesario copiarlo al equipo ni publicarlo por HTTP.
 
 ## Actualización y verificación
 
-Los [atajos de mantenimiento](local-setup.md#mantenimiento-en-docker) ejecutan
-Prisma, administración y cambios del catálogo en `app`. Tras actualizar el
-repositorio, reconstruye la imagen antes de usarlos. `npm run doctor` comprueba
-la instalación en ejecución sin modificar datos.
-
-Con el entorno activo y un respaldo reciente:
+Tras actualizar el repositorio, revisa las migraciones y confirma el destino.
+Detén el seguimiento y evita escrituras durante la migración. Si `database`
+está detenida, inicia solo la base con `docker compose up -d --wait database`.
+Comprueba el [respaldo](#respaldo-y-restauración) y la autorización para migrar.
+Ejecuta cada paso solo si el anterior termina correctamente:
 
 ```powershell
-docker compose build
+docker compose build app
 docker compose run --rm --no-deps app npm run db:migrate
 docker compose up -d --wait
 docker compose exec -T app npm run doctor
 docker compose exec -T app npm run test:runner
 ```
 
-La imagen no incorpora secretos ni la base local. Las migraciones son explícitas y no se ejecutan durante el build. Los datos viven en `database-data`, los runtimes en `piston-packages` y la recuperación local en `local-mail`.
+La construcción genera Prisma y Monaco sin migrar ni incorporar secretos.
+La migración usa la imagen recién construida. Tras el arranque, `doctor`
+comprueba la instalación en ejecución y `test:runner` prueba el Piston habitual;
+revisa las [omisiones](verification.md#piston-habitual). La imagen compilada
+no recarga al editar código.
 
-La imagen compilada **no recarga al editar código**. Para editar con recarga automática dentro de Docker, consulta la [guía de desarrollo](docker-development.md).
-
-### Publicar revisiones Python
-
-Si todavía tienes las 224 actividades publicadas, consulta antes la
-[transición de edición](recorrido-python.md#instalaciones-anteriores).
-Para la edición de lógica, con la imagen ya reconstruida y Piston activo:
-
-```powershell
-npm.cmd run docker:backup
-npm.cmd run content:python -- --prepare
-npm.cmd run content:python -- --apply
-```
-
-`--prepare` crea o reutiliza borradores; `--apply` valida las referencias y
-plantillas en Piston y publica el lote de forma atómica, conservando el resto de
-lenguajes y los datos. No usar `content:replace`, seed ni reset para esta
-ampliación. Un borrador ajeno o una versión local distinta bloquean el proceso:
-resolver la discrepancia explícitamente. Procedimiento y límites:
-[recorrido Python](recorrido-python.md#preparación-y-activación).
+Actualizar la imagen conserva la edición publicada. Para publicar revisiones,
+consulta [preparación y activación](recorrido-python.md#preparación-y-activación)
+o, si aún tienes 224 actividades, la [transición de edición](recorrido-python.md#instalaciones-anteriores).
 
 ### Recorridos de navegador
 
 Prepara [el navegador y el Piston de pruebas](verification.md#navegador-en-docker).
-Para las 295 actividades de lógica, con `ITERA_E2E_LEGACY` sin definir, comprueba
+Para las 295 actividades de lógica, deja `ITERA_E2E_LEGACY` e `ITERA_E2E_PRODUCTION`
+sin definir. Desde PowerShell, comprueba con Next compilado
 cuentas, recuperación, bienvenida y proyectos con Piston real:
 
 ```powershell
 npm.cmd run docker:test:e2e -- tests/docker/http-security.spec.ts tests/docker/user-authorization.spec.ts tests/e2e/onboarding.spec.ts tests/real/projects.spec.ts --grep-invert "administración:"
 ```
 
-El script inicia su propio proyecto Compose y genera datos de prueba sin
-publicar puertos. La suite completa mezcla ediciones: `e2e/onboarding.spec.ts`
-usa lógica y `docker/python-curriculum.spec.ts` requiere la edición anterior.
+Sin filtros se ejecuta la suite Docker completa. Mezcla ediciones:
+`tests/e2e/onboarding.spec.ts` usa lógica y `tests/docker/python-curriculum.spec.ts`
+requiere la [edición anterior](verification.md#edición-histórica-de-224-actividades).
 Las suites con doble HTTP se comprueban por separado.
 
 Para comprobar únicamente cabeceras, registro, acceso y recuperación local:
@@ -254,9 +263,7 @@ Para comprobar únicamente cabeceras, registro, acceso y recuperación local:
 npm.cmd run docker:test:e2e -- tests/docker/http-security.spec.ts --repeat-each=2
 ```
 
-Los filtros se pasan a Playwright; el lanzador reserva `-c`, `--config` y
-`--output` para mantener el aislamiento. Sin filtros se ejecuta la suite
-Docker completa. El recorrido acotado crea una cuenta aleatoria, consulta su correo
+El recorrido acotado crea una cuenta aleatoria, consulta su correo
 en el contenedor de prueba y elimina únicamente esa cuenta, sus tokens y sus mensajes.
 Respeta los límites reales de autenticación mediante `Retry-After`. Las trazas y
 capturas de fallos pueden contener datos de la cuenta temporal o el enlace de

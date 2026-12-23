@@ -14,6 +14,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Preservar el trabajo ajeno, incluidos archivos sin seguimiento. Investigar cambios desconocidos antes de sobrescribirlos o eliminarlos.
 - Itera es una aplicación local y en español. No añadir IA, nube, telemetría ni servicios externos sin una decisión explícita.
 - Ejecutar comandos desde la raíz. En PowerShell usar `npm.cmd` / `npx.cmd` si los envoltorios `.ps1` están bloqueados.
+- Ejecutar Itera con Docker Compose. Confirmar [terminal y motor](docs/local-setup.md#terminal-y-motor) antes de operar. La versión compilada y el [desarrollo con recarga](docs/docker-development.md) comparten la base habitual.
 - Antes de implementar, definir qué demostrará que el cambio funciona. Revisar [operaciones sensibles](docs/code-review.md#operaciones-sensibles) antes de afectar datos, permisos o historial. Publicar contenido exige petición explícita.
 - Para ejercicios, identificar la edición en [Recorrido de Python](docs/recorrido-python.md). Distinguir las rutas actuales, el banco de «Un reto más» y los registros históricos. Verificar qué está publicado si la consulta trata de una instalación concreta.
 
@@ -29,7 +30,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Solo documentación: contrastar el contenido con el proyecto y ejecutar `npm run check:docs`.
 - Código, pruebas o configuración: usar `npm run check:quick` durante el desarrollo y `npm run check` para la entrega. Reutilizar resultados recientes si el código comprobado no cambió.
 - Antes de abrir la PR, ejecutar los recorridos E2E afectados y, si interviene la ejecución, las pruebas con Piston real. `npm test` no los incluye. Resolver regresiones y documentar bloqueos.
-- Las [pruebas E2E y con Piston real](docs/verification.md#suites-con-servicios) y el arranque temporal de Next, PostgreSQL y Docker de Itera están autorizados. No incluye restauraciones, activaciones ni sondas optativas de seguridad. Comprobar antes estado, destino y puertos. Respetar el servidor del usuario y cerrar solo lo iniciado para las pruebas, sin borrar volúmenes.
+- Las [pruebas E2E y con Piston real](docs/verification.md#suites-con-servicios) y el arranque temporal de Docker y los servicios de Itera que necesiten están autorizados. No incluye restauraciones, activaciones ni sondas optativas de seguridad. Comprobar antes estado, destino y puertos. Respetar el servidor del usuario y cerrar solo lo iniciado para las pruebas, sin borrar volúmenes.
 - Informar de aprobaciones, fallos y omisiones. Distinguir fallos previos de regresiones, justificar cambios de pruebas y comparar antes y después en optimizaciones.
 - No ejecutar `typecheck` a la vez que el build regenera Prisma; no ejecutar `lint` mientras Playwright crea o elimina resultados.
 

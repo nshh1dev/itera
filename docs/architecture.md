@@ -16,7 +16,7 @@ aloja el código, no la instalación ni los datos personales.
 | Contenido actual de Python | [Mapa público de módulos](../content/python/curriculum/), [ejercicios de las rutas](../content/python/exercises/) y [banco de entrenamiento](../content/python/training/). |
 | Compatibilidad histórica | [Identificadores, categorías y huellas](../prisma/python-archive.ts) para [reconocer la edición anterior](../prisma/python-transition.ts). No contiene fichas instalables. |
 | Persistencia | [Esquema de Prisma](../prisma/schema.prisma), [migraciones](../prisma/migrations/) y [preparación de datos](../prisma/seed.ts). |
-| Cómo arrancar o comprobar Itera | [Comandos de npm](../package.json), [scripts locales](../scripts/), [Docker](../docker/) y [pruebas](../tests/). |
+| Cómo arrancar o comprobar Itera | [Compose desde la raíz](../compose.yaml), [desarrollo](../compose.dev.yaml), [servicios](../docker/), [comandos de npm](../package.json), [scripts locales](../scripts/) y [pruebas](../tests/). |
 
 En `src/app/`, los grupos `(auth)`, `(platform)` y `(workspace)` organizan el
 código sin aparecer en la URL. Por ejemplo, `/ejercicios` abre el

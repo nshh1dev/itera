@@ -65,9 +65,9 @@ La bienvenida, los estados históricos, la transferencia de invitado y la
 continuidad desde un ejercicio se cubren en `tests/e2e/onboarding.spec.ts` y
 `tests/real/onboarding.spec.ts`. Las reglas de autorización y los borradores se
 cubren en `tests/learning/diagnostic-authorization.test.ts` y
-`tests/learning/diagnostic-rules.test.ts`. Las pruebas de navegador requieren PostgreSQL y
-autorización para iniciar el servidor.
+`tests/learning/diagnostic-rules.test.ts`. Las [pruebas de navegador](verification.md#navegador-en-docker)
+usan su propio servidor y una base temporal en Docker.
 
-Actualizar una instalación requiere la migración aditiva `npm run db:migrate`; en
-Docker, reconstruir la imagen y migrar antes de arrancar la versión nueva. No
+Para [actualizar una instalación](docker.md#actualización-y-verificación),
+reconstruir la imagen y aplicar la migración aditiva antes de arrancar la versión nueva. No
 ejecutar reset ni seed para esta actualización.

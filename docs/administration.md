@@ -2,7 +2,7 @@
 
 Con la aplicación Docker iniciada, `npm run admin -- correo@example.com` ejecuta la
 operación dentro de `app` desde la raíz del proyecto. Comprueba el correo y la
-instalación antes de conceder permisos. Consulta [Mantenimiento en Docker](local-setup.md#mantenimiento-en-docker).
+instalación antes de conceder permisos. Consulta [Mantenimiento en Docker](docker.md#mantenimiento-en-docker).
 
 ## Panel y permisos
 
@@ -123,7 +123,7 @@ vacía independiente de la instalación y la retira al terminar.
 E2E inicia su servidor y crea cuentas en la [base temporal de Docker](verification.md#navegador-en-docker).
 El contenedor usa el doble HTTP de Piston y no monta credenciales del equipo.
 El caso de diez perfiles se omite por defecto. Para comprobarlo, prepara las
-[224 fichas históricas](verification.md#edición-de-lógica) y ejecuta en PowerShell
+[224 fichas históricas](verification.md#edición-histórica-de-224-actividades) y ejecuta en PowerShell
 la prueba con cuentas ficticias nuevas. El lanzador solo habilita esta opción
 en la suite simulada con la edición histórica. El archivo de contraseñas se
 crea dentro del contenedor y desaparece al retirarlo.

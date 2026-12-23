@@ -4,7 +4,9 @@ Si es tu primera visita, empieza por [cómo se practica en Itera](../README.md#c
 
 | Quiero… | Dónde empezar |
 | --- | --- |
-| Instalar o iniciar Itera | [Instalación con Docker](local-setup.md) y [uso diario](docker.md#uso-diario). |
+| Instalar Itera | [Requisitos y primera instalación](local-setup.md). |
+| Iniciar o apagar Itera | [Terminal y motor](local-setup.md#terminal-y-motor), [uso diario](docker.md#uso-diario) y [cierre](docker.md#apagar-itera). |
+| Editar con recarga automática | [Compose Watch](docker-development.md), [cliente de Windows con WSL2](docker-development.md#edición-desde-windows-con-wsl2) y [vuelta a la versión compilada](docker-development.md#volver-a-la-versión-compilada). |
 | Entender el código | [Mapa del proyecto](architecture.md): [pantalla](architecture.md#cambiar-la-pantalla-de-rutas), [evaluación](architecture.md#revisar-una-regla-de-evaluación) o [ejercicio](architecture.md#localizar-un-ejercicio-de-python). |
 | Identificar el catálogo actual | [Recorrido de Python](recorrido-python.md) y [transición desde una edición anterior](recorrido-python.md#instalaciones-anteriores). |
 | Probar un cambio | [Verificación local](verification.md) y [pruebas con servicios](verification.md#suites-con-servicios). |
@@ -26,7 +28,8 @@ Si es tu primera visita, empieza por [cómo se practica en Itera](../README.md#c
 
 ## Instalación y operación
 
-- [Comandos habituales](local-setup.md#comandos), [Docker completo](docker.md) y [desarrollo en Docker](docker-development.md).
+- [Operación con Docker](docker.md), [mantenimiento](docker.md#mantenimiento-en-docker) y [actualizaciones](docker.md#actualización-y-verificación).
+- [Importar desde Windows](docker.md#copiar-una-instalación-windows-existente), [respaldar y restaurar](docker.md#respaldo-y-restauración) y [recuperar una contraseña](docker.md#recuperación-de-contraseña).
 - [Administración y permisos](administration.md) y [pruebas de autorización editorial](../tests/accounts/admin-authorization.test.ts).
 - [Seguridad local](security.md) y [registro seguro de fallos](operational-logging.md).
 - [Aislamiento de la ejecución](execution-sandbox.md) y [sondas optativas de seguridad de Piston](runner-security.md).

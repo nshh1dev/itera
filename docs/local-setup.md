@@ -1,84 +1,106 @@
-# Instalación y comandos
+# Instalar Itera con Docker
 
-Itera usa Docker Compose para Next.js, PostgreSQL y Piston. La versión compilada y el desarrollo comparten **http://127.0.0.1:3000** y la misma base de datos. Las pruebas con navegador usan una instalación temporal independiente.
+Itera ejecuta Next.js, PostgreSQL y Piston con Docker Compose. Para preparar la
+aplicación compilada necesitas Git, acceso a un motor Docker para contenedores
+Linux con cgroup v2 y Compose 2.20.3 o posterior (`include`). La primera
+instalación necesita internet para descargar imágenes y paquetes. Puedes hacerla sin
+instalar Node.js, PostgreSQL ni lanzadores en Windows.
 
-## Docker completo
+**Si ya tienes datos**, elige el procedimiento antes de preparar nada:
 
-### Requisitos
+- **Docker:** conserva `.local/docker.env` y los volúmenes. Elige la [terminal](#terminal-y-motor)
+  y pasa al [uso diario](docker.md#uso-diario) o a la [actualización](docker.md#actualización-y-verificación).
+- **PostgreSQL en Windows:** conserva `.env` y `.local/postgres`. Sigue la
+  [importación a un destino vacío](docker.md#copiar-una-instalación-windows-existente).
+  Las cuentas y el progreso no se copian automáticamente.
 
-- Git, Docker Engine con Compose 2.20.3 o posterior (`include`), contenedores Linux y cgroup v2. Para desarrollo con Watch usa una versión reciente de Compose.
-- Ejecuta `docker compose` en la terminal que dispone del motor. Si está en WSL2 y no usas Docker Desktop, abre [la terminal de la distribución](docker.md#uso-diario). No necesitas instalar alias, Node.js ni PostgreSQL en Windows para usar la aplicación compilada.
-
-### Primera instalación
-
-Desde la carpeta que contendrá el proyecto:
+Si aún no tienes el código, desde la carpeta que contendrá el proyecto:
 
 ```sh
 git clone https://github.com/nshh1dev/itera.git
 cd itera
 ```
 
-Sigue la [instalación nueva](docker.md#instalación-nueva) para generar `.local/docker.env`, construir la imagen y preparar la base y Python. La activación del catálogo es un paso explícito, separado de la preparación y del arranque. La primera instalación requiere conexión para descargar las imágenes y los paquetes.
+## Terminal y motor
 
-Si ya usabas Docker, conserva `.local/docker.env` y los volúmenes: [actualiza la imagen](docker.md#actualización-y-verificación) en vez de repetir la instalación. Si usabas PostgreSQL en Windows, conserva `.env` y `.local/postgres` y consulta [cómo trasladar una instalación anterior](docker.md#copiar-una-instalación-windows-existente). No hay copia automática de cuentas ni progreso.
+En cada sesión, ejecuta los comandos desde la raíz de `itera`. Usa siempre
+el motor que contiene tus volúmenes. El cliente ejecuta `docker compose`;
+el motor mantiene los contenedores y sus datos.
 
-### Uso diario
+| Entorno | Dónde ejecutar Compose |
+| --- | --- |
+| Linux o Docker Desktop con contenedores Linux | En tu terminal habitual, con el motor activo. |
+| Motor instalado en WSL2, uso diario | En la terminal de la distribución. Desde PowerShell abre `wsl -d Ubuntu-24.04` y comprueba `pwd` y `command -v docker`. Si usas systemd y el motor está parado, ejecuta `sudo systemctl start docker`. Mantén abierta la sesión. |
+| Motor en WSL2 y editor en Windows | Mantén el motor activo como en la fila anterior. Para Watch, [instala el cliente de Windows una vez y actívalo en cada consola](docker-development.md#edición-desde-windows-con-wsl2). Esa consola también sirve para el uso diario. |
 
-Desde la raíz, con el motor activo:
+Sustituye `Ubuntu-24.04` por tu distribución. Si es otra, indica su nombre en
+`.local/docker-wsl.txt` para el cliente de Windows y las herramientas Node.
+En Windows, los [scripts Node que invocan Docker](../scripts/docker-command.mjs)
+usan el cliente Linux como `root` vía `wsl.exe`, incluso con PowerShell activado.
+Necesitan Docker y Compose en esa distribución y acceso al mismo motor.
+En Linux usan `docker` del `PATH`. En PowerShell usa `npm.cmd` y `npx.cmd`
+si los envoltorios `.ps1` están bloqueados.
 
-```sh
-docker compose up -d
-docker compose ps
-# Abre http://127.0.0.1:3000 cuando app esté healthy.
-docker compose down
+Comprueba `docker compose version` y `docker info --format '{{.ID}}'`.
+Si usas dos clientes, el ID debe coincidir. Revisa el contexto y las variables
+que puedan sustituir el destino o los secretos (`DOCKER_HOST`, `DOCKER_CONTEXT`,
+`COMPOSE_FILE`, `COMPOSE_PROJECT_NAME`, `DOCKER_DB_PASSWORD`, `DOCKER_AUTH_SECRET`),
+también en un `.env` anterior. Antes de arrancar, revisa `docker ps -a`,
+`docker volume ls` y los puertos locales 3000 y 2000. Si faltan los
+[volúmenes de la instalación](docker.md#alcance) o hay otra instancia,
+detente y confirma el destino.
+
+## Primera instalación
+
+### Crear los secretos una vez
+
+Elige **una** opción en la raíz. En PowerShell:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/docker-configure.ps1
 ```
 
-El último comando es para cuando termines. Conserva los volúmenes; no añadas `-v`. Para editar con recarga automática, sigue la [guía de desarrollo](docker-development.md).
-
-### Actualizar el catálogo
-
-Para una instalación que ya usa la edición de lógica, respalda los datos y confirma que deseas publicar antes de ejecutar:
+En Linux o WSL con el motor local, sin Node en el equipo, usa tu identificador
+de usuario para poder leer el archivo privado que crea el contenedor:
 
 ```sh
-npm run content:python -- --apply
+docker run --rm --user "$(id -u):$(id -g)" --mount "type=bind,source=$(pwd),target=/app" -w /app node:24.16.0-bookworm-slim@sha256:2c87ef9bd3c6a3bd4b472b4bec2ce9d16354b0c574f736c476489d09f560a203 node scripts/docker-configure.mjs
 ```
 
-Si todavía usas las 224 actividades, el comando no las retira. Consulta la [transición desde el catálogo anterior](recorrido-python.md#instalaciones-anteriores). Si hay revisiones locales incompatibles, la operación se detiene sin sobrescribirlas.
+Con Node 24 también puedes usar `npm run docker:configure`. Las tres opciones
+conservan `.local/docker.env` si ya existe. Guarda una copia privada de ese
+archivo, excluido de Git y del contexto de construcción. No compartas la
+salida de `docker compose config`: expande las contraseñas.
 
-### Mantenimiento en Docker
+### Preparar una base nueva y Python
 
-Ejecuta los comandos npm desde la raíz con Node 24. El lanzador usa `.local/docker.env` y comprueba el destino dentro de `app`. Los dos modos comparten `database:5432/itera`. Un `.env` de Windows no selecciona la base de mantenimiento. Antes de cambiar datos o permisos confirma la instalación, el efecto solicitado y el [respaldo](#respaldos).
+En la [terminal con Compose](#terminal-y-motor), comprueba la configuración
+con `docker compose config --quiet`. Confirma que el proyecto `itera` es nuevo
+y ejecuta los pasos en orden. Si alguno falla, detente.
 
-| Operación | Requisito |
-| --- | --- |
-| `npm run doctor` | Con la aplicación iniciada, comprueba Monaco, Prisma, conexión e historial de migraciones y Python 3.12.0 en Piston. Devuelve un error si falta algún componente. |
-| `npm run admin -- correo@example.com` | Usa la aplicación activa. Concede el rol y revoca las sesiones de la cuenta. Consulta [Administración](administration.md). |
-| `npm run db:seed` y `npm run content:python -- --prepare` | Usan las fuentes de la aplicación activa y preparan borradores. |
-| `npm run db:migrate` | Aplica las migraciones de la imagen compilada en una instancia temporal de `app`. Reconstrúyela primero. Para cambios sincronizados sigue [la guía de desarrollo](docker-development.md#prisma-y-base-de-datos). |
-| `npm run runner:setup` | Requiere la imagen compilada y el servicio `piston` activo. Prepara Python en el volumen habitual. |
-| `npm run db:studio` | Requiere la imagen compilada y la base iniciada. Abre manualmente http://127.0.0.1:5555 y termina con Ctrl+C. Studio permite editar los datos. |
+```sh
+docker compose build app
+docker compose up -d --wait database piston
+docker compose run --rm --no-deps app node scripts/docker-prepare.mjs
+```
 
-Las instancias temporales de mantenimiento comparten la base habitual. Las [pruebas de navegador](verification.md#navegador-en-docker) crean su propia base. La vista previa `npm run content:python` y `content:audit` leen las fuentes del equipo con las dependencias instaladas y el cliente Prisma generado.
+El último comando aplica las migraciones, prepara borradores e instala Python
+3.12.0 en Piston. Con Node 24 en el equipo, `npm run docker:prepare` equivale
+solo a ese último paso. `--wait` espera la salud de PostgreSQL; Piston puede
+seguir arrancando. Si falta Python, consulta [mantenimiento](docker.md#mantenimiento-en-docker).
 
-## Comandos
+### Activar el catálogo y abrir Itera
 
-Para trabajar con las herramientas locales desde una instalación limpia, sigue la [preparación de las verificaciones](verification.md#verificación-local). En PowerShell usa `npm.cmd` y `npx.cmd` si los envoltorios `.ps1` están bloqueados.
+La preparación deja los ejercicios en borrador. **Solo si has decidido publicar
+el [recorrido de Python](recorrido-python.md#preparación-y-activación) en esta
+base nueva**, con Piston listo, ejecuta:
 
-| Comando | Función |
-| --- | --- |
-| `docker compose build` | Construir la imagen compilada, sin iniciar servicios. |
-| `npm run build` | Verificar la compilación local, sin iniciar Next ni PostgreSQL. |
-| `npm run db:seed:users -- --apply` | [Perfiles ficticios](administration.md) para el catálogo histórico; no usar en la edición de lógica. |
-| `npm run content:python` | Validar las fuentes de Python sin publicar. |
-| `npm run content:revisions` | Vista previa de lógica. Por compatibilidad, `-- --apply` en este comando solo prepara borradores; no publica. |
-| `npm run content:audit` | Auditar las 295 actividades de lógica, sin conexión a la base. |
-| `npm run lint` / `npm run typecheck` | Calidad estática. |
-| `npm test` | Evaluador, validación y referencias editoriales. |
-| `npm run test:e2e` | [Navegador en Docker](verification.md#navegador-en-docker) con base temporal y doble HTTP de Piston. |
-| `npm run docker:test:prepare` | Preparar Python para el Piston de pruebas. |
-| `npm run test:e2e:real` | Recorridos de navegador con el Piston de pruebas. |
-| `npm run test:runner` | Adaptador y referencias contra el Piston habitual. |
+```sh
+docker compose run --rm --no-deps app npm run content:python -- --apply
+```
 
-## Respaldos
-
-El código y la base se respaldan por separado. Conserva `.local/docker.env` y sigue la [guía de respaldo y restauración](docker.md#respaldo-y-restauración). Los respaldos contienen datos personales: guárdalos fuera de Git y en almacenamiento cifrado.
+La validación de las 295 actividades puede tardar varios minutos. Cuando
+termine correctamente, ejecuta `docker compose up -d --wait` y abre
+[http://127.0.0.1:3000](http://127.0.0.1:3000). Para cerrar y volver otro
+día sigue el [uso diario](docker.md#uso-diario). El arranque no repite la
+preparación ni la publicación.
