@@ -52,12 +52,12 @@ prefix_rule(
 prefix_rule(
     pattern = [["docker", "docker.exe"], "compose", "down", ["-v", "--volumes"]],
     decision = "prompt",
-    justification = "Para conservar cuentas y progreso usar npm run docker:stop.",
+    justification = "Para detener Itera y conservar los contenedores y sus volúmenes, usa docker compose stop.",
     match = [["docker", "compose", "down", "--volumes"]],
     not_match = [["docker", "compose", "ps"]],
 )
 prefix_rule(
     pattern = [["node", "node.exe"], "scripts/docker.mjs", "down", ["-v", "--volumes"]],
     decision = "prompt",
-    justification = "Para conservar cuentas y progreso usar npm run docker:stop.",
+    justification = "Para detener Itera y conservar los contenedores y sus volúmenes, usa node scripts/docker.mjs stop.",
 )
