@@ -10,7 +10,8 @@ No edites manualmente ni subas `src/generated/`, `public/monaco/` ni `.next/`.
 Mantén los archivos `.env` reales y el contenido de `.local/` fuera de Git.
 Para escribir planes usa solo `.local/planes/`. Conserva los datos y la
 configuración del resto de `.local/` sin editarlos manualmente.
-Tras actualizar Monaco, repite la preparación para renovar sus recursos servidos.
+Tras actualizar Monaco, [reconstruye la imagen](docker.md#actualización-y-verificación)
+para renovar los recursos servidos.
 
 Las skills de agentes y los informes de herramientas de diseño no son necesarios para
 ejecutar Itera. Las decisiones útiles se conservan en [PRODUCT.md](PRODUCT.md),
@@ -66,13 +67,14 @@ Siguiente paso:
 ## Limpieza
 
 Para limpiar residuos, retira solo resultados, capturas, registros y cachés
-identificados. No borres `.local` en bloque: contiene planes, la base nativa,
+identificados. No borres `.local` en bloque: puede contener planes, una base anterior,
 respaldos, correo de recuperación, credenciales de desarrollo y configuración
 Docker. Revisa también si contiene copias de trabajo de Git.
 
 ## Respaldos
 
-El código y la base se respaldan por separado. Usa `npm run docker:backup` y conserva
+El código y la base se respaldan por separado. Sigue la
+[guía de respaldo y restauración](docker.md#respaldo-y-restauración) y conserva
 `.local/docker.env`. Los respaldos contienen datos personales: guárdalos fuera de Git
 y en almacenamiento cifrado. Si conservas una base de Windows anterior, usa `pg_dump`
 de tu versión de PostgreSQL o copia `.local/postgres` únicamente con el clúster detenido.

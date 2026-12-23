@@ -43,7 +43,7 @@ contiene código ni concede progreso. Se escribe desde una acción autenticada a
 abrir el editor. Si se retira una ruta, su contexto deja de orientar las nuevas
 recomendaciones. El borrado de cuenta o ejercicio elimina sus contextos.
 
-Para una instalación existente, ejecutar `npm run db:migrate` antes de iniciar
+Para una instalación existente, [aplicar la migración](docker.md#actualización-y-verificación) antes de iniciar
 la aplicación con este cambio. La migración añade una tabla; no modifica
 borradores, soluciones, intentos ni finalizaciones existentes.
 

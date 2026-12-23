@@ -58,5 +58,6 @@ degradaciones de rol concurrentes. Detalles y perfiles ficticios en
 [administration.md](administration.md).
 
 La migración `20261020210000_account_management` añade el estado y el contador
-de verificaciones, sin transformar ni borrar datos existentes. En otra
-instalación, aplicar `npm run db:migrate` y regenerar Prisma antes de arrancar.
+de verificaciones, sin transformar ni borrar datos existentes. Sigue la
+[actualización en Docker](docker.md#actualización-y-verificación) para regenerar
+Prisma y aplicar la migración antes de arrancar.

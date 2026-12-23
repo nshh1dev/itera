@@ -8,7 +8,7 @@ el perfil habitual.
 Cubre páginas públicas, taller, cierre/repaso con sesión, Configuración y vistas
 administrativas de una cuenta temporal. `npm run test:workspace` incluye los
 seis recorridos de zoom, también la consulta de archivos históricos con datos
-de prueba. Consulta la [selección por edición](verification.md#edición-de-lógica)
+de prueba. Consulta la [selección histórica](verification.md#edición-histórica-de-224-actividades)
 antes de probar con un catálogo anterior.
 
 Límites: no certifica WCAG, lectores de pantalla, dispositivos físicos ni
@@ -20,7 +20,9 @@ versionan.
 El 18 de diciembre de 2026 pasaron 31 recorridos en Chromium con Docker
 compilado y los mismos 31 en desarrollo. Se usó la configuración de Docker
 con una selección local de los siguientes casos, un solo proceso de pruebas y
-el puerto de PostgreSQL abierto en loopback solo durante la verificación:
+el puerto de PostgreSQL abierto en loopback solo durante la verificación.
+El [lanzador actual](verification.md#navegador-en-docker) usa una base temporal
+sin publicar puertos. La selección de entonces fue:
 
 - 10 de `workspace-optimization.spec.ts`: lectura sin JavaScript, herramientas,
   navegación a 320 px, foco, atajos, paneles y comparación entre hitos con

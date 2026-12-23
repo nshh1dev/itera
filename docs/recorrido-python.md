@@ -27,11 +27,17 @@ recupera decisiones ya practicadas y mantiene su propio historial.
 
 ## Preparación y activación
 
-1. **Comprobar las fuentes.** `npm run content:python` valida la edición sin
-   conectarse a PostgreSQL.
-2. **Preparar borradores.** En una base Docker nueva,
-   `npm run docker:prepare` aplica las migraciones y prepara el catálogo.
-   Con la base ya migrada, `npm run db:seed` y `npm run content:python -- --prepare`
+En una base nueva, la [primera instalación](local-setup.md#primera-instalación)
+explica los requisitos de `npm run docker:prepare`, su equivalente sin Node
+en el equipo y la activación antes del primer arranque. Para actualizar una
+instalación existente, identifica la edición, confirma el destino y comprueba el
+[respaldo](docker.md#respaldo-y-restauración). El [mantenimiento](docker.md#mantenimiento-en-docker)
+ejecuta las escrituras con las fuentes de `app` activa: actualiza la imagen
+o comprueba la sincronización en desarrollo antes de continuar.
+
+1. **Comprobar las fuentes.** `npm run content:python` valida la edición con
+   las [herramientas locales](verification.md#verificación-local) sin conectarse a PostgreSQL.
+2. **Preparar borradores.** Con la base ya migrada, `npm run db:seed` y `npm run content:python -- --prepare`
    **solo preparan borradores**. Reutilizan los que coinciden y se detienen si
    encuentran uno distinto. Las rutas activas se mantienen.
 3. **Publicar con autorización explícita.** Confirma el destino. Si existe una
@@ -39,10 +45,13 @@ recupera decisiones ya practicadas y mantiene su propio historial.
    `npm run content:python -- --apply` prepara lo que falte, valida referencias
    y plantillas con Piston y vuelve a comprobar la instantánea bajo bloqueo
    antes de publicar en una transacción. Un fallo conserva la publicación
-   anterior. El lanzador ejecuta las escrituras en la aplicación Docker activa.
-   Antes del primer arranque usa el comando de la [instalación paso a paso](local-setup.md#primera-instalación).
+   anterior. Resuelve cualquier discrepancia con las revisiones locales antes de reintentar.
 4. **Verificar el recorrido.** Con una cuenta nueva, comprueba que la portada
    e Inicio conducen a A01.1 y que las cuatro rutas tienen los recuentos de la tabla.
+
+Por compatibilidad, `npm run content:revisions` muestra una vista previa y
+`npm run content:revisions -- --apply` **solo prepara borradores**. No uses
+`content:replace`, seed ni reset para publicar una revisión.
 
 ## Instalaciones anteriores
 

@@ -7,28 +7,24 @@ sin Piston, pero el botón de ejecución informa de que el sandbox está detenid
 
 ## Preparación
 
-La [primera instalación](local-setup.md#primera-instalación) prepara el
-ejecutor. Para comprobar o completar una instalación Docker existente,
-con la imagen de `app` reconstruida, desde la raíz del proyecto:
+La [primera instalación](local-setup.md#primera-instalación) prepara Python
+3.12.0 en el volumen `piston-packages`. Para iniciar solo el ejecutor de
+una instalación preparada, desde la [terminal del motor](local-setup.md#terminal-y-motor):
 
 ```sh
-docker compose up -d --wait
-npm run runner:setup
-npm run doctor
+docker compose up -d piston
 ```
 
-El comando `runner:setup` se ejecuta en una instancia temporal de `app` y
-prepara Python 3.12.0 en el Piston habitual. El navegador de pruebas usa
-un volumen distinto, preparado mediante `npm run docker:test:prepare`.
-Después, los ejercicios se ejecutan localmente. No se llama a la API
-pública de Piston ni se necesita una clave de terceros.
+Si falta Python, consulta `runner:setup` en [mantenimiento](docker.md#mantenimiento-en-docker).
+Los ejercicios se ejecutan localmente. No se llama a la API pública de
+Piston ni se necesita una clave de terceros.
 
 Las instalaciones anteriores pueden conservar Node y TypeScript en el volumen de runtimes. El
 programa del alumno sigue limitado a 3 segundos.
 
-En el modo Docker completo, la aplicación y Piston comparten la red interna de Compose:
-la app usa `http://piston:2000` y Piston se publica solo en `127.0.0.1:2000`. En el modo
-nativo, `PISTON_URL` apunta a `http://127.0.0.1:2000`.
+En ambos modos, la aplicación y Piston comparten la red interna de Compose:
+`app` usa `http://piston:2000`. Las pruebas del adaptador desde el equipo
+acceden al ejecutor habitual por `http://127.0.0.1:2000`.
 
 ## Aislamiento y límites
 
@@ -55,17 +51,9 @@ límites, en [educational-validation.md](educational-validation.md).
 
 ## Verificación real
 
-Con Docker y Piston activos:
-
-```sh
-npm run test:runner
-npm run docker:test:prepare
-npm run test:e2e:real -- projects.spec.ts --grep-invert "administración:"
-```
-
-`test:runner` ejecuta las soluciones de referencia en el Piston habitual y puede
-omitirse si está apagado. `test:e2e:real` inicia el [Piston de pruebas](verification.md#navegador-en-docker)
-y falla si falta Python. Basta preparar su volumen una vez.
+Comprueba por separado el [adaptador con el Piston habitual](verification.md#piston-habitual)
+y los [proyectos en navegador](verification.md#edición-de-lógica). Estos últimos
+requieren preparar una vez el [volumen independiente de pruebas](verification.md#navegador-en-docker).
 
 Para detener solo el sandbox:
 
@@ -73,5 +61,4 @@ Para detener solo el sandbox:
 docker compose stop piston
 ```
 
-Para detener todo el proyecto usa `docker compose down`, sin `-v`. No elimines
-volúmenes ni la base para apagar Docker.
+Para detener todo el proyecto sigue el [cierre de Itera](docker.md#apagar-itera).

@@ -28,9 +28,11 @@ concreta: la compilación depende de la máquina y de la carga.
 
 ## Repetir
 
-Requiere autorización para iniciar Docker/WSL/Piston. Usar una instalación de Piston
-ya preparada con Python, JavaScript y TypeScript. No hace falta arrancar Next,
-PostgreSQL, ejecutar setup, migrar, sembrar ni publicar el catálogo.
+Sigue las [condiciones para pruebas con servicios](verification.md#suites-con-servicios).
+La medición requiere dependencias locales y una instalación anterior de
+[Piston](execution-sandbox.md#preparación) con Python, JavaScript y TypeScript.
+Las instalaciones nuevas solo preparan Python. No hace falta arrancar Next
+ni PostgreSQL, migrar, sembrar ni publicar el catálogo.
 
 Desde la raíz, con Piston accesible en el destino local configurado:
 

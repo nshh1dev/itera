@@ -1,9 +1,12 @@
 # Verificación local
 
-Desde la raíz, con Node.js 24 y Python 3.12, ejecuta `npm ci` y después
-`npm run typecheck`. No necesitas levantar Docker, crear `.env`, conectar una
-base ni copiar Monaco: la imagen prepara el editor. Si solo vas a ejecutar
-pruebas sin pasar por tipos, genera el cliente con `npx prisma generate`.
+Desde la raíz, con Node.js 24, ejecuta `npm ci` para instalar las dependencias
+locales. Para documentación contrasta las instrucciones con el proyecto
+y ejecuta `npm run check:docs`. Para la verificación completa necesitas
+además Python 3.12 local, como en CI.
+No necesitas levantar Docker, crear `.env`, conectar una base ni copiar Monaco:
+la imagen prepara el editor. Para ejecutar pruebas que importan Prisma sin
+pasar por `npm run typecheck`, genera el cliente con `npx prisma generate`.
 Para desactivar la telemetría de Next en el equipo, define `NEXT_TELEMETRY_DISABLED=1`
 en la terminal antes de las comprobaciones; Docker y CI ya lo hacen.
 
@@ -12,6 +15,7 @@ en la terminal antes de las comprobaciones; Docker y CI ya lo hacen.
 | `npm run check:docs` | Enlaces e índice de documentación, reglas del proyecto y errores de formato del diff local y preparado. Revisar también el contenido. |
 | `npm run check:quick` | Lint, tipos, `check:docs` y una selección de pruebas de configuración, autorización editorial, catálogo, navegación, recuperación de borradores y repasos. |
 | `npm run check` | En orden, `npm run lint`, `npm run typecheck`, `npm test` con dos procesos de pruebas y `npm run build`. Se detiene al primer error. |
+| `npm run content:python` / `npm run content:audit` | Vista previa y [auditoría de las fuentes](educational-validation.md#revisión-del-catálogo) de las 295 actividades. Prepara el cliente Prisma local para la vista previa. |
 
 `npm run typecheck` ejecuta `prisma generate` y `next typegen` antes de TypeScript. Así se generan
 `next-env.d.ts` y los tipos de rutas en `.next/` incluso si nunca se ha iniciado
@@ -85,13 +89,25 @@ Piston no verifica el ejecutor.
 
 Comprobar el estado inicial, la base de destino y los puertos. Al terminar,
 cerrar solo los servicios iniciados para verificar, sin borrar volúmenes. Esta
-autorización no incluye restaurar datos, activar catálogos ni ejecutar las
-sondas optativas de seguridad.
+autorización no incluye activar catálogos, ejecutar [sondas de seguridad](runner-security.md#suite-real-explícita-y-acotada)
+(`npm run test:runner:security`) ni restaurar datos. La [restauración de prueba](docker.md#comprobación-real-de-restauración)
+(`npm run test:backup:real`) usa el servidor habitual y conserva una copia con datos reales.
+
+### Piston habitual
+
+`npm run test:runner` ejecuta el adaptador desde el equipo con las dependencias
+locales y el [Piston de Itera](execution-sandbox.md#preparación) ya activo.
+Comprueba `PISTON_URL` si conservas un `.env` anterior: desde el equipo se usa
+`http://127.0.0.1:2000` por defecto. Con `app` activa también puedes ejecutar
+`docker compose exec -T app npm run test:runner` sobre sus fuentes y el servicio
+interno. Revisa las omisiones: si falta Python o el ejecutor no responde se
+omiten pruebas. TypeScript solo está disponible en instalaciones anteriores.
 
 ### Navegador en Docker
 
-Desde la raíz, usa Node 24 y Docker con Compose 2.24.4 o posterior. En Windows
-con el motor en WSL mantén la distribución activa durante las pruebas. El
+Desde la raíz, usa Node 24 y Docker con Compose 2.24.4 o posterior. En Windows,
+el [cliente Linux de WSL](local-setup.md#terminal-y-motor) resuelve el montaje
+de resultados. Mantén activa la distribución durante las pruebas. El
 [lanzador](../scripts/docker-test.mjs) construye bajo demanda `itera-local:browser`
 con la versión de Chromium de Playwright fijada en el lockfile. La primera
 construcción necesita acceso a las descargas. No hace falta abrir la aplicación,
@@ -107,10 +123,12 @@ escribe los archivos intermedios dentro del contenedor y copia al host los
 resultados finales, incluso al fallar una prueba. Una interrupción puede impedir
 esa copia. Las trazas pueden contener enlaces de recuperación: consérvalas en privado.
 
-Antes de la primera suite real, ejecuta `npm run docker:test:prepare` para
+Antes de la primera suite de navegador con **Piston real**, ejecuta `npm run docker:test:prepare` para
 preparar Python 3.12.0 en el volumen independiente `itera-e2e-python`. El
 ejecutor conserva los límites de Piston. Las suites simuladas excluyen ese
-servicio y solo admiten el doble en `127.0.0.1:2001`.
+servicio y solo admiten el doble en `127.0.0.1:2001`. Para los recorridos de
+lógica, Docker, línea base y `test:e2e:real`, la falta de Python en ese
+volumen hace fallar la ejecución. `runner:setup` prepara otro volumen.
 
 El lanzador ejecuta `down` para su propio proyecto al terminar, también tras
 errores o una interrupción normal. Tras un cierre forzado comprueba
@@ -124,12 +142,15 @@ el archivo o la salida de `compose config`.
 | `npm run test:performance` | B01.1 de lógica: enunciado, texto en Monaco, recursos JavaScript, movimiento y tamaño del editor. |
 | `npm run test:e2e` | Doble HTTP de Piston; no ejecuta código ni verifica aislamiento. |
 | `npm run test:e2e:real` | Piston de pruebas; falla si falta Python. |
-| `npm run test:runner` | Adaptador real; se omite si Piston está detenido. |
-| `npm run docker:test:e2e` | [Selección Docker](docker.md#recorridos-de-navegador), con Piston real y Next compilado. |
-| `npm run test:e2e:logic` | Entrenamiento, cierre de rutas y ensayo independiente de transición. |
-| `npm run test:e2e:baseline` | [Mediciones por edición](#línea-base-con-docker), con Next compilado. |
-| `npm run test:runner:security` | Sondas optativas con `ITERA_RUNNER_SECURITY=1`. |
-| `npm run test:backup:real` | Restauración optativa con `ITERA_BACKUP_RESTORE=1`. |
+| `npm run docker:test:e2e` | [Selección Docker](docker.md#recorridos-de-navegador), con Piston de pruebas y Next compilado por defecto. |
+| `npm run test:e2e:logic` | Entrenamiento, cierre de rutas y [ensayo independiente de transición](#ensayo-de-instalación-y-transición). |
+| `npm run test:e2e:baseline` | [Mediciones por edición](#línea-base-con-docker), con Next compilado por defecto. |
+
+Las suites completas pueden mezclar ediciones e incluir casos de publicación
+administrativa. Elige los filtros según la edición y la autorización.
+Los filtros se pasan a Playwright; el lanzador reserva `-c`, `--config` y
+`--output` para mantener el aislamiento. La [prueba de recarga en desarrollo](docker-development.md#comprobaciones)
+se ejecuta por separado y necesita `app` en marcha con seguimiento de archivos.
 
 ### Edición de lógica
 
@@ -148,10 +169,11 @@ Los [datos del taller](../tests/support/workspace.ts) usan A01.1 y B01.1.
 Los [proyectos](project-execution.md#alcance-y-límites) usan C12.5 y C12.6.
 Solo el inventario anterior ofrece la copia entre hitos (`@inventario`);
 en lógica se comprueba la recarga del borrador y la protección de archivos.
-Las suites generales aún contienen pruebas que requieren ediciones distintas.
 
 `ITERA_E2E_PRODUCTION=1` compila Next en el contenedor antes de probar;
 `0` selecciona desarrollo. La selección del ejecutor se mantiene en ambos casos.
+
+### Edición histórica de 224 actividades
 
 Para repetir los casos históricos necesitas las dependencias de desarrollo,
 el cliente Prisma generado y la revisión `495c95c` en el historial de Git:
@@ -177,14 +199,14 @@ requiere además `ITERA_DEV_USERS=1` en la suite simulada.
 
 `ITERA_E2E_LEGACY=1` selecciona `logica-dos-parametros` en rendimiento,
 borradores, zoom y presentación (`redesign.spec.ts`), y el inventario en
-`real/projects.spec.ts`. No convierte `@aceptacion` ni los demás casos de
+`tests/real/projects.spec.ts`. No convierte `@aceptacion` ni los demás casos de
 `workspace-optimization.spec.ts` a la edición anterior. Quita la variable al
 terminar. No hay sustitución automática si falta un ejercicio.
 
 ### Probar el catálogo en Piston sin publicarlo
 
 Para revisar las 295 actividades de las rutas antes de instalarlas, prepara
-[Piston con Python](execution-sandbox.md) y ejecuta esta
+el [Piston habitual](#piston-habitual) con Python y ejecuta esta
 [prueba de las fuentes](../tests/integration/python-catalog.integration.ts)
 desde la raíz en PowerShell. No necesita PostgreSQL ni crea borradores.
 
@@ -314,12 +336,11 @@ completo. Una suite con doble HTTP no acredita aislamiento; una muestra de
 referencias no valida todo el catálogo. La validación con principiantes está
 aplazada.
 
-`tests/integration/real-runner.integration.ts` importa `server-only` mediante `piston.ts`:
-ejecutarlo con `tsx --conditions=react-server` y mantenerlo fuera de
-`tests/**/*.test.ts`. `tests/integration/runner-timing.integration.ts` mide duración real solo con
-`ITERA_RUNNER_TIMING=1` y falla si falta Piston; ejecutarlo con
-`tsx --conditions=react-server --test tests/integration/runner-timing.integration.ts`, sin
-otras suites del sandbox en paralelo.
+`tests/integration/real-runner.integration.ts` importa `server-only` mediante
+`piston.ts`: `test:runner` incluye `--conditions=react-server`. Mantenerlo
+fuera de `tests/**/*.test.ts`. La [medición de duración](runner-timing.md#repetir)
+requiere también los entornos históricos y debe ejecutarse sin otras suites
+del sandbox en paralelo.
 
 Las suites de navegador escriben en `test-results/<id>/`. No
-borrar `.local` completa: contiene la base nativa, respaldos, correo y secretos.
+borrar `.local` completa: puede contener una base anterior, respaldos, correo y secretos.

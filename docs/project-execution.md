@@ -8,8 +8,8 @@ su camino histórico.
 Las migraciones aditivas son `20261026120000_project_files` y
 `20261026130000_project_persistence`. Generar Prisma o compilar no las aplica.
 Antes de usar esta revisión con una base existente hay que respaldarla y aplicar
-las migraciones del modo de instalación elegido, sin resetear datos; consultar
-[Docker](docker.md) o el flujo nativo del [README](../README.md). La activación
+las migraciones según la [actualización en Docker](docker.md#actualización-y-verificación),
+sin resetear datos. La activación
 del currículo es otra operación explícita y requiere validar primero con Piston.
 
 ## Contrato y límites
@@ -124,15 +124,17 @@ una instalación, consulta la [transición de edición](recorrido-python.md#inst
 - [Proyectos en navegador](../tests/real/projects.spec.ts): C12.5 comprueba
   guardado y recarga, `archivo.py` protegido, pruebas propias sin progreso y
   persistencia oficial. C12.6 permite editar `reglas.py` para probar el foco,
-  la corrección tras un fallo y las copias entre pestañas. La [selección histórica](verification.md#edición-de-lógica)
+  la corrección tras un fallo y las copias entre pestañas. La [selección histórica](verification.md#edición-histórica-de-224-actividades)
   usa `logica-inventario-persistente`. El caso editorial comprueba la conservación de
   campos privados al guardar/publicar desde administración. Crea cuentas y
-  contenido temporales y los elimina al finalizar cada prueba. En Docker se
-  ejecuta con `npm run docker:test:e2e -- tests/real/projects.spec.ts` sobre la
+  contenido temporales y los elimina al finalizar cada prueba. La
+  [selección de lógica](verification.md#edición-de-lógica) excluye esa publicación.
+  Solo con autorización explícita para incluirla, usa
+  `npm run docker:test:e2e -- tests/real/projects.spec.ts` sobre la
   [base temporal del navegador](verification.md#navegador-en-docker).
-- La base nativa y la base Docker son independientes. Aplicar cambios a Docker
-  no actualiza la base nativa; no ejecutar reset ni duplicar la activación sin
-  elegir explícitamente el modo que se pretende usar.
+- Los dos modos de Docker comparten la base habitual, independiente de las
+  pruebas y de una posible [base anterior de Windows](docker.md#copiar-una-instalación-windows-existente).
+  No reinicialices datos ni repitas la activación al cambiar de modo.
 - `verifyPersistence` cubre solo la convención declarada de dos llamadas FUNCTION
   `solve(entrada)` y `solve([])` dentro de un mismo caso. No modela pipelines
   generales ni promete persistencia entre casos o envíos.

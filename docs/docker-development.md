@@ -2,27 +2,39 @@
 
 ## Dos modos, una aplicación a la vez
 
-Con la [instalación preparada](docker.md#instalación-nueva), ejecuta los comandos de Docker desde la raíz en la [terminal del motor](docker.md#uso-diario).
-
-| Modo | Comando |
-| --- | --- |
-| Uso diario, última imagen compilada | `docker compose up -d` |
-| Desarrollo, sin seguimiento | `docker compose -f compose.dev.yaml up -d --build` |
-| Desarrollo con eventos de archivos disponibles | `docker compose -f compose.dev.yaml up --build --watch` |
-
-`--watch` activa el seguimiento, **no selecciona la imagen de desarrollo**. Por eso se indica `-f compose.dev.yaml`. La versión compilada no incluye reglas de seguimiento. Si editas en una unidad de Windows con el motor dentro de WSL2, usa el [cliente de Windows](#edición-desde-windows-con-wsl2).
+Con la [instalación preparada](local-setup.md), trabaja desde la raíz. Si editas
+en una unidad de Windows con el motor en WSL2, prepara primero el
+[cliente de Windows](#edición-desde-windows-con-wsl2). Si solo dispones del
+cliente Linux en WSL, usa la [alternativa por sondeo](#alternativa-para-windows).
+En un sistema de archivos con eventos disponibles para Compose, pasa a [Watch](#compose-watch).
 
 Ambos modos usan **http://127.0.0.1:3000** y el mismo servicio `app`. Cambiar de modo reemplaza esa aplicación y conserva la base PostgreSQL, los paquetes de Piston y los correos locales. **Las acciones sobre cuentas, ejercicios y progreso afectan a la misma base Docker**. Las imágenes `itera-local:docker` e `itera-local:development` son independientes y comparten dependencias Linux, Monaco y cliente Prisma. No se ejecutan migraciones, seed ni publicación al iniciar o guardar archivos.
 
 ## Compose Watch
 
-Ejecuta `docker compose -f compose.dev.yaml up --build --watch` y espera a `Watch enabled`. Guarda un cambio en `src/`: Compose debe indicar `Syncing service "app"` y Next.js debe actualizar la página abierta. Para comprobar altas, ediciones y borrados, usa la [prueba de Chromium](#comprobaciones) desde el sistema del editor. No hace falta montar el código en `app`.
+En la [terminal elegida](local-setup.md#terminal-y-motor), usa una versión de
+Compose que admita `initial_sync` y `sync+restart`. Comprueba las reglas con
+`docker compose -f compose.dev.yaml config --quiet` y arranca con:
 
-Si ya iniciaste **desarrollo** con `up -d --build`, puedes conectar solo el seguimiento con `docker compose -f compose.dev.yaml watch --no-up`. En ese caso Ctrl+C deja los servicios activos. Antes de cambiar de modo, detén siempre Watch. Si cambió el árbol de archivos mientras no había seguimiento, vuelve a construir la imagen: `initial_sync` no garantiza que se retiren archivos borrados durante la pausa.
+```sh
+docker compose -f compose.dev.yaml up --build --watch
+```
+
+`-f compose.dev.yaml` selecciona desarrollo y `--watch` activa el seguimiento.
+La versión compilada carece de reglas de seguimiento. Espera a `Watch enabled`
+y guarda un cambio en `src/`: Compose debe indicar `Syncing service "app"` y
+Next.js debe actualizar la página abierta. Para comprobar altas, ediciones y
+borrados, usa la [prueba de Chromium](#comprobaciones) desde el sistema del editor.
+
+Si prefieres separar arranque y seguimiento, inicia desarrollo con
+`docker compose -f compose.dev.yaml up -d --build` y conecta Watch con
+`docker compose -f compose.dev.yaml watch --no-up`. Si cambió el árbol
+de archivos durante una pausa, vuelve a construir la imagen: `initial_sync`
+no garantiza que se retiren los archivos borrados durante la pausa.
 
 ## Edición desde Windows con WSL2
 
-Ejecuta **Compose en Windows** para que reciba los eventos del editor. El motor y los volúmenes siguen en Ubuntu-24.04. No necesitas Docker Desktop, SSH ni cambiar de carpeta. Si ejecutas Compose dentro de WSL mediante `wsl.exe` o un `docker.cmd` que llama a WSL, puedes ver `Watch enabled` sin que lleguen cambios: [DrvFS no reenvía los eventos de Windows a inotify](https://github.com/microsoft/WSL/issues/4739). En `/mnt/d` el cliente Linux devolvía 404 al crear archivos y seguía sirviendo una versión obsoleta después de borrarlos.
+Ejecuta **Compose en Windows** para que reciba los eventos del editor. El motor y los volúmenes siguen en tu distribución WSL2. No necesitas Node en Windows, Docker Desktop, SSH ni cambiar de carpeta. Si ejecutas Compose dentro de WSL mediante `wsl.exe` o un `docker.cmd` que llama a WSL, puedes ver `Watch enabled` sin que lleguen cambios: [DrvFS no reenvía los eventos de Windows a inotify](https://github.com/microsoft/WSL/issues/4739). En `/mnt/d` el cliente Linux devolvía 404 al crear archivos y seguía sirviendo una versión obsoleta después de borrarlos.
 
 ### Preparar el cliente una vez
 
@@ -36,9 +48,12 @@ El [script](../scripts/docker-windows.ps1) descarga por HTTPS [Docker CLI 29.10.
 
 Si esa carpeta ya existe, el instalador solo verifica los binarios. Si la descarga se interrumpe o falla la verificación, no los ejecutes. Revisa el contenido y las sumas oficiales, cierra las sesiones del cliente y renombra la carpeta incompleta antes de repetir `-InstallClient`.
 
-### Cada sesión de desarrollo
+### Cada consola de Windows
 
-Mantén abierta [la sesión de WSL con el motor](docker.md#uso-diario). Si usas otra distribución, comprueba `.local/docker-wsl.txt`. Desde una consola nueva de Windows PowerShell en la raíz:
+`-InstallClient` solo instala o verifica los binarios. Mantén abierta
+[la sesión de WSL con el motor](local-setup.md#terminal-y-motor).
+En cada consola nueva de Windows PowerShell 5.1 x64 que vaya a usar este
+cliente, ejecuta desde la raíz:
 
 ```powershell
 .\scripts\docker-windows.ps1
@@ -50,19 +65,18 @@ Confirma que aparece **`docker.exe` primero** y `windows/linux`. El script compr
 
 Para comprobar también permisos, proyecto, volúmenes y rutas de una instalación preparada, ejecuta desde **otra consola sin activar** `powershell.exe -NoProfile -File tests/integration/docker-windows.integration.ps1`. No inicia contenedores. El volumen `itera_dev-profiles` puede faltar hasta el primer arranque de desarrollo.
 
-En la consola activada inicia Watch y prueba la [recarga en Chromium](#comprobaciones):
-
-```powershell
-docker compose -f compose.dev.yaml up --build --watch
-```
-
-La CLI envía el contexto de construcción desde Windows. Watch sincroniza, por ejemplo, `D:\Proyectos\itera\src` con `/app/src`. No uses una ruta `D:\…` como origen de un montaje del motor Linux. Los comandos Node de mantenimiento y pruebas siguen usando el cliente de WSL para las rutas que resuelve el motor. Para cambiar de modo usa el mismo cliente y detén antes el seguimiento.
+En la consola activada inicia [Compose Watch](#compose-watch) o usa los
+[comandos diarios](docker.md#uso-diario). La CLI envía el contexto de construcción
+desde Windows. Watch sincroniza, por ejemplo, `D:\Proyectos\itera\src` con
+`/app/src`. No uses una ruta `D:\…` como origen de un montaje del motor Linux.
+Los comandos Node de mantenimiento y pruebas siguen usando el cliente de WSL
+para las rutas que resuelve el motor.
 
 ### Seguridad y reversión
 
 El [transporte](../scripts/DockerWslPipe.cs) crea una tubería con nombre aleatorio en el proceso de PowerShell. Windows rechaza conexiones remotas y solo admite el usuario actual. Cada conexión usa `wsl.exe` y `docker system dial-stdio` contra `/var/run/docker.sock` con el acceso de `root` de la distribución. **Da control del motor**: usa una cuenta y una copia de código de confianza. No abre puertos, no modifica el socket y no monta nada en `app`.
 
-Para volver al entorno anterior, detén Watch, comprueba `docker compose ps` y, si corresponde, usa `docker compose down` sin `-v`. Sal de esa consola con `exit`: se cierra la tubería. `PATH`, `DOCKER_HOST` y `DOCKER_CONFIG` solo cambian en ese proceso y sus hijos. En una consola nueva `Get-Command docker -All` vuelve a mostrar la resolución anterior. No se modifica `docker.cmd`, el perfil, `%USERPROFILE%\.docker` ni la configuración de WSL. Para desinstalar, con las sesiones cerradas, revisa y retira únicamente `%LOCALAPPDATA%\Programs\IteraDocker`, incluida su configuración privada. No borres los volúmenes ni `.local/docker.env`.
+Tras [cerrar la sesión](docker.md#apagar-itera), se cierra la tubería. `PATH`, `DOCKER_HOST` y `DOCKER_CONFIG` solo cambian en ese proceso y sus hijos. En una consola nueva `Get-Command docker -All` vuelve a mostrar la resolución anterior. No se modifica `docker.cmd`, el perfil, `%USERPROFILE%\.docker` ni la configuración de WSL. Para desinstalar, con las sesiones cerradas, revisa y retira únicamente `%LOCALAPPDATA%\Programs\IteraDocker`, incluida su configuración privada. No borres los volúmenes ni `.local/docker.env`.
 
 ### Alternativa para Windows
 
@@ -74,7 +88,7 @@ node scripts/docker-develop.mjs
 
 Este sincronizador inicia el mismo modo de desarrollo con Compose y sondea el contenido de los archivos cada segundo. No requiere instalar paquetes npm, exponer el motor ni montar su socket en la aplicación. Mantén la terminal abierta. No ejecutes Compose Watch a la vez.
 
-`Ctrl+C` detiene el sincronizador y deja la aplicación en marcha. Detén el seguimiento antes de cambiar de modo o apagar. El proceso comprueba el modo y dirige las copias al ID del contenedor de desarrollo. Si se interrumpe de forma abrupta y queda `.local/docker-development.lock`, comprueba que el proceso indicado ya no exista antes de retirarlo.
+El proceso comprueba el modo y dirige las copias al ID del contenedor de desarrollo. Si se interrumpe de forma abrupta y queda `.local/docker-development.lock`, comprueba que el proceso indicado ya no exista antes de retirarlo.
 
 ## Qué ocurre al guardar
 
@@ -106,18 +120,24 @@ No ejecutar `migrate reset`, `db push` ni preparar migraciones que puedan reinic
 
 ## Volver a la versión compilada
 
-Detén el seguimiento con Ctrl+C. Si usaste `up --watch` en primer plano, esto también detiene los contenedores. Para incorporar los cambios de código y volver a la versión compilada:
+Espera a que terminen las evaluaciones y pulsa Ctrl+C en la consola del
+seguimiento. Con `up --watch` también se detienen los contenedores. Con
+`watch --no-up` o el sondeo se quedan en marcha. Para terminar sin volver
+a arrancar, sigue el [cierre de Itera y de las consolas](docker.md#apagar-itera).
+
+Si hay migraciones pendientes, sigue la [actualización](docker.md#actualización-y-verificación).
+Para volver a la versión compilada con cambios solo de código, usa Compose
+sin `-f` desde la raíz y en el mismo motor. Si usaste el sondeo, vuelve a la
+terminal de WSL. Omite `build app` para recuperar la imagen compilada existente:
 
 ```sh
-docker compose build
+docker compose build app
 docker compose up -d --wait
 ```
 
-No se publica nada en GitHub. Para terminar, usa `docker compose down` sin `-v`. No apaga WSL ni elimina los volúmenes.
-
 ## Comprobaciones
 
-Con el desarrollo activo y **un solo** seguimiento en marcha, abre otra terminal en la raíz. Si editas en la unidad D: desde Windows, ejecuta la prueba en PowerShell con Node.js de Windows, no desde WSL. Comprueba que indica `win32`:
+Con el desarrollo activo y **un solo** seguimiento en marcha, abre otra terminal en la raíz. Si editas en la unidad D: desde Windows, ejecuta la prueba en PowerShell con Node.js 24 de Windows, no desde WSL. Comprueba que indica `win32`:
 
 ```sh
 node tests/integration/docker-development.integration.mjs
