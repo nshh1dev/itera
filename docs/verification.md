@@ -34,6 +34,27 @@ En una PR, GitHub Actions ejecuta las cuatro comprobaciones en entornos
 independientes y valida la estructura de la descripción. Los controles de
 [revisión y fusión](code-review.md#antes-de-fusionar) se aplican a `main`.
 
+## Dependencias y editor
+
+Compara `npm audit` y `npm audit --omit=dev` con el [bloqueo](../package-lock.json).
+Usa `npm explain` para identificar la cadena de cada aviso. La [imagen de
+producción](../docker/Dockerfile) conserva herramientas de desarrollo para
+el mantenimiento. Comprueba por separado qué código usa cada operación.
+Cuando se actualice Prisma, revisa si `@prisma/config` ya permite retirar
+la versión de Effect fijada en [package.json](../package.json).
+
+El [editor](../src/components/practice/code-editor.tsx) carga los archivos de
+`/monaco/vs` que Docker copia de `monaco-editor/min/vs`. El archivo compilado
+`editor-*.js` incluye su propia copia de DOMPurify. El ajuste de npm solo
+cambia la dependencia instalada. Comprueba la versión integrada en la imagen
+reconstruida y revisa las opciones de saneamiento en
+`node_modules/monaco-editor/esm/vs/base/browser/domSanitize.js`.
+Los avisos [de la 3.4.17](https://github.com/advisories/GHSA-qm7q-q8h9-jg8q)
+y [de la 3.4.18](https://github.com/advisories/GHSA-hrxw-jjj6-2g2j)
+requieren `SAFE_FOR_TEMPLATES`, opción que el editor actual no activa.
+Después verifica la carga, los borradores y la ejecución en los
+[recorridos de lógica](#edición-de-lógica).
+
 ## Dónde están las pruebas
 
 | En `tests/` | Qué comprueba |

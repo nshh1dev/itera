@@ -43,7 +43,13 @@ a su ruta tras entrenar. Las pruebas automáticas no acreditan ese aprendizaje.
 
 ## Mantenimiento
 
-- Revisar los avisos de dependencias de `npm ci` con el [archivo de bloqueo](../package-lock.json)
+- Comprobar la [copia de DOMPurify incluida en Monaco](verification.md#dependencias-y-editor)
+  al actualizar el editor. Con Monaco 0.58.0 sigue en 3.4.17. Para cubrir los
+  dos avisos de `SAFE_FOR_TEMPLATES` se necesita al menos la 3.5.0.
+- Migrar ESLint 9, [ya sin soporte](https://eslint.org/version-support/), cuando
+  los complementos de importaciones, JSX accesible y React admitan ESLint 10.
+  Conservar las reglas de Next y la restricción de importaciones de Prisma.
+- Al actualizar Prisma, revisar las excepciones de `overrides` con el [archivo de bloqueo](../package-lock.json)
   vigente. Identificar qué paquetes afectan a la aplicación y cuáles solo a las herramientas de desarrollo.
 - Revisar las [reglas de confirmación](code-review.md#operaciones-sensibles) del catálogo:
   aún nombran dos comandos retirados y falta cubrir `--logic` antes de `--apply` o `--prepare`.
