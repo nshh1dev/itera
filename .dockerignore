@@ -2,6 +2,8 @@
 .agents
 .codex
 .opencode
+README.md
+docs/
 .local
 .env
 .env.*
