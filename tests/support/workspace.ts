@@ -5,6 +5,12 @@ import { expect, type Page } from "@playwright/test";
 export const legacyWorkspace = process.env.ITERA_E2E_LEGACY === "1";
 export const functionSlug = legacyWorkspace ? "logica-dos-parametros" : "python-logica-b01-1";
 export const functionUrl = `/ejercicios/${functionSlug}?lenguaje=python`;
+export const functionTitle = legacyWorkspace ? "Suma dos valores de un diccionario" : "¿Cuántas plazas puede ofrecer la sala?";
+export const functionPath = legacyWorkspace ? "desde-cero" : "primeros-pasos";
+export const functionNext = legacyWorkspace ? "logica-imprimir-devolver" : "python-logica-b01-2";
+export const functionCode = legacyWorkspace
+  ? "def solve(data):\n    return data['a'] + data['b']\n"
+  : "def solve(data):\n    return 12 - data\n";
 export const firstSlug = legacyWorkspace ? "logica-dos-parametros" : "python-logica-a01-1";
 
 export async function openLearningHelp(page: Page) {

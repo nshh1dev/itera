@@ -167,8 +167,8 @@ el archivo o la salida de `compose config`.
 | `npm run test:e2e:logic` | Entrenamiento, cierre de rutas y [ensayo independiente de transición](#ensayo-de-instalación-y-transición). |
 | `npm run test:e2e:baseline` | [Mediciones por edición](#línea-base-con-docker), con Next compilado por defecto. |
 
-Las suites completas pueden mezclar ediciones e incluir casos de publicación
-administrativa. Elige los filtros según la edición y la autorización.
+Las suites completas incluyen casos de publicación administrativa o exclusivos
+de una edición. Elige los filtros según la edición y la autorización.
 Los filtros se pasan a Playwright; el lanzador reserva `-c`, `--config` y
 `--output` para mantener el aislamiento. La [prueba de recarga en desarrollo](docker-development.md#comprobaciones)
 se ejecuta por separado y necesita `app` en marcha con seguimiento de archivos.
@@ -185,6 +185,23 @@ publicación administrativa de un ejercicio de prueba.
 npm run test:workspace
 npm run test:e2e:real -- projects.spec.ts --grep-invert "administración:"
 ```
+
+Para verificar navegación, cuenta, preferencias, ayudas, borradores, dos pestañas,
+recuperación y evaluación, ejecuta desde PowerShell estas selecciones. La primera
+usa el doble HTTP y la segunda Piston real. Los filtros excluyen la publicación
+administrativa. Mantén juntos los casos de cada `flows.spec.ts`: comparten la
+sesión de registro y el historial. Ninguno requiere fichas históricas.
+
+```powershell
+node scripts/docker-test.mjs simulated 'tests/e2e/(controls|curriculum|execution-recovery|flows|help-motion|interface|learning-help|motion|plan-impeccable|ux-polish).spec.ts' --grep-invert 'administración guarda'
+node scripts/docker-test.mjs docker 'tests/(real/(dashboard|flows|onboarding)|docker/python-curriculum).spec.ts' --grep-invert 'administración'
+```
+
+Para los [diez perfiles de prueba](administration.md#verificación) establece
+`ITERA_DEV_USERS=1` solo durante `npm.cmd run test:dev-users` y
+`npm.cmd run test:e2e -- admin.spec.ts --grep "perfiles locales"`.
+La integración y el navegador usan bases independientes. No se leen las claves
+de la instalación habitual.
 
 Los [datos del taller](../tests/support/workspace.ts) usan A01.1 y B01.1.
 Los [proyectos](project-execution.md#alcance-y-límites) usan C12.5 y C12.6.
@@ -215,8 +232,11 @@ sin cambiar de rama. Guarda solo `slug`, `category` y `content` por ficha en
 El contenedor recibe el archivo en modo de solo lectura y vuelve a comprobar
 que la huella coincide con una edición conocida.
 
-Para comprobar los [diez perfiles históricos](administration.md#verificación) se
-requiere además `ITERA_DEV_USERS=1` en la suite simulada.
+Puedes repetir las dos selecciones generales y las comprobaciones de perfiles
+de la [edición de lógica](#edición-de-lógica) con `ITERA_E2E_LEGACY=1`. Los casos
+de rutas vuelven a usar la constante, sus vecinos y el centinela. Para los
+[diez perfiles históricos](administration.md#verificación) se requiere además
+`ITERA_DEV_USERS=1` tanto en la integración como en la suite simulada.
 
 `ITERA_E2E_LEGACY=1` selecciona `logica-dos-parametros` en rendimiento,
 borradores, zoom y presentación (`redesign.spec.ts`), y el inventario en

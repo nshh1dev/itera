@@ -82,7 +82,8 @@ if (suite !== "prepare") {
   run("node_modules/prisma/build/index.js", "migrate", "deploy");
   if (Object.hasOwn(integrations, suite)) {
     if (suite === "profiles") {
-      await fixtures(true);
+      if (!options.profiles) throw new Error("Los perfiles de prueba requieren ITERA_DEV_USERS=1.");
+      await fixtures(options.legacy);
       process.env.ITERA_DEV_USERS = "1";
     }
     run("--conditions=react-server", "--import", "tsx", "--test", integrations[suite as keyof typeof integrations]);

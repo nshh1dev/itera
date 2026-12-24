@@ -7,16 +7,14 @@ actividades en 49 módulos. Las tres primeras rutas enseñan a construir program
 pequeños y la cuarta ofrece profundización opcional. [Un reto más](entrenamiento.md)
 permite practicar con 124 retos y doce variantes sin alterar el avance de ruta.
 
+Los [recorridos generales](verification.md#edición-de-lógica) y los
+[perfiles de desarrollo](administration.md#crear-diez-perfiles-de-prueba) admiten
+ambas ediciones. El ensayo de transición y la [medición histórica](verification.md#línea-base-con-docker)
+siguen separados.
+
 ## Prioridades
 
-1. **Ampliar la verificación de instalaciones nuevas.** La [selección de lógica](verification.md#edición-de-lógica)
-   cubre borradores, zoom, rendimiento y proyectos. Quedan recorridos generales
-   de [navegación](../tests/e2e/ux-polish.spec.ts), [interfaz](../tests/e2e/interface.spec.ts)
-   y [flujos de cuenta](../tests/e2e/flows.spec.ts) que usan ejercicios antiguos.
-   Los [perfiles de desarrollo](administration.md#crear-diez-perfiles-de-prueba) también requieren una instalación anterior. Separar los casos que necesitan esos datos de
-   los que deben funcionar con la edición actual. Conservar las pruebas de
-   archivo, transición y [medición histórica](verification.md#línea-base-con-docker).
-2. **Revisar la claridad de los ejemplos.** Usar los
+1. **Revisar la claridad de los ejemplos.** Usar los
    [diez primeros retos](autoria-python.md#los-diez-primeros-retos) como referencia.
    Seguir por los cambios de contrato, estado y estrategia en B01, B10, C07 y D14.
    Comparar lo que se entiende con la teoría plegada y al abrirla. Registrar

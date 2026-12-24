@@ -5,12 +5,14 @@ import { mkdir, readdir, readFile, unlink } from "node:fs/promises";
 import { PrismaClient } from "../../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { actionStreamMonitor } from "./action-stream";
-import { openLearningHelp, openSimpleEditor } from "../support/workspace";
+import { functionCode, functionNext, functionPath, functionSlug, functionUrl, legacyWorkspace, openLearningHelp, openSimpleEditor } from "../support/workspace";
 
 const db=new PrismaClient({adapter:new PrismaPg({connectionString:process.env.DATABASE_URL})});
 const email=`itera-e2e-${Date.now()}@example.test`;
 const password="Itera-test-local-12345";
 const otherEmail=`other-${email}`;
+const adminEmail = `admin-${email}`;
+const otherSlug = legacyWorkspace ? "logica-dos-requisitos" : "python-logica-b01-2";
 const editorialSlug=`prueba-editorial-${Date.now()}`;
 let server:Server;
 let providerRequests=0;
@@ -32,8 +34,8 @@ test.beforeAll(async()=>{
       const source=(payload.files[1]?.content ?? payload.files[0]?.content ?? "") as string;
       if(payload.files.length===1 && payload.language!=="typescript"){res.end(JSON.stringify({run:{stdout:"",stderr:"",code:0,signal:null,status:null}}));return;}
       const input=JSON.parse(payload.stdin);
-      const correct=source.includes("data['a'] + data['b']")||source.includes("data.a + data.b");
-      const output=correct ? input.a+input.b : 999;
+      const sum = source.includes("data['a'] + data['b']") || source.includes("data.a + data.b");
+      const output = sum ? input.a + input.b : source.includes("return 12 - data") ? 12 - input : 999;
       res.end(JSON.stringify({run:{stdout:JSON.stringify(output)+"\n",stderr:"",code:0,signal:null,status:null}}));return;
     }
     res.statusCode=404;res.end("{}");
@@ -44,8 +46,9 @@ test.beforeAll(async()=>{
 test.afterAll(async()=>{
   await new Promise<void>(resolve=>server.close(()=>resolve()));
   await db.exercise.deleteMany({where:{slug:editorialSlug}});
-  await db.auditLog.deleteMany({where:{user:{email:{in:[email,otherEmail]}}}});
-  await db.user.deleteMany({where:{email:{in:[email,otherEmail]}}});
+  const accounts = { email: { in: [email, otherEmail, adminEmail] } };
+  await db.auditLog.deleteMany({where:{user:accounts}});
+  await db.user.deleteMany({where:accounts});
   for(const file of await readdir(".local/mail").catch(()=>[])){
     const content=await readFile(`.local/mail/${file}`,"utf8");
     if(content.startsWith(`Para: ${otherEmail}\n`))await unlink(`.local/mail/${file}`);
@@ -82,15 +85,15 @@ test("registro, preferencias y borrador persistente entre sesiones",async({page}
    await page.getByRole("radio",{name:/Intermedio/}).check();
    await page.getByRole("button",{name:"Guardar y empezar mi ruta"}).click();
    await expect(page).toHaveURL(/\/rutas\/pensar-en-soluciones\?lenguaje=python/);
-  await page.goto("/ejercicios/logica-dos-parametros?lenguaje=python");
+  await page.goto(functionUrl);
   await expect(page.locator(".monaco-editor")).toBeVisible();
   await openSimpleEditor(page);
-  await page.getByRole("textbox",{name:"Editor sencillo de Python"}).fill("def solve(data):\n    return data['a'] + data['b']\n");
+  await page.getByRole("textbox",{name:"Editor sencillo de Python"}).fill(functionCode);
   await expect(page.getByText("Guardado",{exact:true})).toBeVisible();
   await page.goto("/inicio");
   const next = page.getByRole("region", { name: "Tu siguiente paso", exact: true });
   await expect(next).toContainText("Práctica libre");
-  await expect(next.getByRole("link", { name: "Continuar", exact: true })).toHaveAttribute("href", "/ejercicios/logica-dos-parametros?lenguaje=python");
+  await expect(next.getByRole("link", { name: "Continuar", exact: true })).toHaveAttribute("href", functionUrl);
   await page.screenshot({path:".local/screenshots/desktop-home.png",fullPage:true});
   await page.getByRole("button",{name:"Mi cuenta",exact:true}).click();
   await page.getByRole("menuitem",{name:"Cerrar sesión",exact:true}).click();
@@ -100,19 +103,19 @@ test("registro, preferencias y borrador persistente entre sesiones",async({page}
   await page.getByLabel("Contraseña",{exact:true}).fill(password);
   await page.getByRole("button",{name:"Iniciar sesión",exact:true}).click();
   await expect(page).toHaveURL(/\/inicio/);
-  await page.goto("/ejercicios/logica-dos-parametros?lenguaje=python");
+  await next.getByRole("link", { name: "Continuar", exact: true }).click();
+  await expect(page).toHaveURL(functionUrl);
   await expect(page.getByRole("button",{name:"Usar editor avanzado",exact:true})).toBeVisible();
-  await expect(page.getByRole("textbox",{name:"Editor sencillo de Python"})).toHaveValue("def solve(data):\n    return data['a'] + data['b']\n");
+  await expect(page.getByRole("textbox",{name:"Editor sencillo de Python"})).toHaveValue(functionCode);
   authCookies=await page.context().cookies();
 });
 
 test("evaluación asíncrona, pruebas ocultas e idempotencia del progreso",async({page})=>{
   await page.context().addCookies(authCookies);
-  await page.goto("/ejercicios/logica-dos-parametros?lenguaje=python&ruta=desde-cero");
-  // La ejecución parcial sigue disponible en el protocolo, no como una segunda
-  // acción que confunda a quien está empezando.
-  const variant=await db.exerciseVariant.findFirstOrThrow({where:{language:"python",version:{published:true,exercise:{slug:"logica-dos-parametros"}}},orderBy:{version:{number:"desc"}},select:{id:true,version:{select:{title:true}}}});
-  const examples=await page.request.post("/api/executions",{headers:{origin:"http://127.0.0.1:3000"},data:{variantId:variant.id,code:"def solve(data):\n    return data['a'] + data['b']\n",mode:"examples",idempotencyKey:crypto.randomUUID()}});
+  await page.goto(`${functionUrl}&ruta=${functionPath}`);
+  // El protocolo permite probar ejemplos sin guardar progreso en ambas ediciones.
+  const variant=await db.exerciseVariant.findFirstOrThrow({where:{language:"python",version:{published:true,exercise:{slug:functionSlug}}},orderBy:{version:{number:"desc"}},select:{id:true,version:{select:{title:true}}}});
+  const examples=await page.request.post("/api/executions",{headers:{origin:"http://127.0.0.1:3000"},data:{variantId:variant.id,code:functionCode,mode:"examples",idempotencyKey:crypto.randomUUID()}});
   expect(examples.status()).toBe(202);
   const exampleId=(await examples.json()).id;
   await expect.poll(async()=>(await db.submission.findUniqueOrThrow({where:{id:exampleId}})).status).toBe("PASSED");
@@ -125,8 +128,8 @@ test("evaluación asíncrona, pruebas ocultas e idempotencia del progreso",async
   expect(hiddenCount).toBeGreaterThan(0);
   await expect(page.getByText(`${hiddenCount} de ${hiddenCount} pruebas ocultas superadas`)).toBeVisible();
   // El enlace de Resultados mantiene la ruta y el orden del recorrido de Python.
-  await expect(page.getByRole("region", { name: "Resultados de ejecución" }).getByRole("link",{name:"Siguiente ejercicio"})).toHaveAttribute("href","/ejercicios/logica-imprimir-devolver?lenguaje=python&ruta=desde-cero");
-  await expect(page.getByRole("link",{name:"Volver a la ruta"})).toHaveAttribute("href","/rutas/desde-cero?lenguaje=python");
+  await expect(page.getByRole("region", { name: "Resultados de ejecución" }).getByRole("link",{name:"Siguiente ejercicio"})).toHaveAttribute("href",`/ejercicios/${functionNext}?lenguaje=python&ruta=${functionPath}`);
+  await expect(page.getByRole("link",{name:"Volver a la ruta"})).toHaveAttribute("href",`/rutas/${functionPath}?lenguaje=python`);
   const result=await page.request.get(`/api/executions/${submission.id}`);
   const payload=await result.json();
   expect(payload.results.filter((r:{visible:boolean})=>!r.visible)).toHaveLength(hiddenCount);
@@ -161,10 +164,10 @@ test("evaluación asíncrona, pruebas ocultas e idempotencia del progreso",async
 
 test("ayudas progresivas, solución explícita y autorización administrativa",async({page})=>{
   await page.context().addCookies(authCookies);
-  const version=await db.exerciseVersion.findFirstOrThrow({where:{exercise:{slug:"logica-dos-requisitos"},published:true},orderBy:{number:"desc"}});
+  const version=await db.exerciseVersion.findFirstOrThrow({where:{exercise:{slug:otherSlug},published:true},orderBy:{number:"desc"}});
   const firstHint=version.hints[0];
   expect(firstHint.length).toBeGreaterThan(0);
-  await page.goto("/ejercicios/logica-dos-requisitos");
+  await page.goto(`/ejercicios/${otherSlug}`);
   await expect(page.getByText(firstHint,{exact:true})).toHaveCount(0);
   await page.getByRole("button",{name:"Mostrar una pista"}).click();
   await expect(page.getByText(firstHint,{exact:true})).toBeVisible();
@@ -189,40 +192,39 @@ test("ayudas progresivas, solución explícita y autorización administrativa",a
 
 test("workspace móvil conserva el código al cambiar de panel",async({page})=>{
   await page.setViewportSize({width:390,height:844});
-  await page.goto("/ejercicios/logica-dos-parametros?lenguaje=python");
+  await page.goto(functionUrl);
   await page.getByRole("button",{name:"Código",exact:true}).click();
   await openSimpleEditor(page);
-  const code = "def solve(data):\n    return data['a'] + data['b']\n";
-  await page.getByRole("textbox",{name:"Editor sencillo de Python"}).fill(code);
+  await page.getByRole("textbox",{name:"Editor sencillo de Python"}).fill(functionCode);
   await page.getByRole("button",{name:"Enunciado",exact:true}).click();
   await page.getByRole("button",{name:"Código",exact:true}).click();
-  await expect(page.getByRole("textbox",{name:"Editor sencillo de Python"})).toHaveValue(code);
+  await expect(page.getByRole("textbox",{name:"Editor sencillo de Python"})).toHaveValue(functionCode);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
   await page.screenshot({path:".local/screenshots/mobile-workspace.png",fullPage:true});
 });
 
 test("el borrador detecta cambios de otra pestaña sin sobrescribirlos",async({page,context})=>{
   await page.context().addCookies(authCookies);
-  await page.goto("/ejercicios/logica-dos-requisitos?lenguaje=python");
+  await page.goto(`/ejercicios/${otherSlug}?lenguaje=python`);
   await openSimpleEditor(page);
   const input=page.getByRole("textbox",{name:"Editor sencillo de Python"});
   await input.fill("def solve(data):\n    return data % 2 == 0\n");
   await expect(page.getByText("Guardado",{exact:true})).toBeVisible();
   const second=await context.newPage();
-  await second.goto("/ejercicios/logica-dos-requisitos?lenguaje=python");
+  await second.goto(`/ejercicios/${otherSlug}?lenguaje=python`);
   await openSimpleEditor(second);
   await input.fill("def solve(data):\n    # Primera pestaña\n    return data % 2 == 0\n");
   await expect(page.getByText("Guardado",{exact:true})).toBeVisible();
   await second.getByRole("textbox",{name:"Editor sencillo de Python"}).fill("def solve(data):\n    # Segunda pestaña\n    return False\n");
   await expect(second.getByRole("alert").filter({ hasText: "Este borrador cambió en otra pestaña" })).toBeVisible();
-  const draft=await db.draft.findFirstOrThrow({where:{user:{email},variant:{version:{exercise:{slug:"logica-dos-requisitos"}}}}});
+  const draft=await db.draft.findFirstOrThrow({where:{user:{email},variant:{version:{exercise:{slug:otherSlug}}}}});
   expect(draft.code).toContain("Primera pestaña");
   await second.close();
 });
 
 test("fallos del proveedor no crean aprobados",async({page})=>{
   await page.context().addCookies(authCookies);
-  await page.goto("/ejercicios/logica-dos-parametros?lenguaje=python");
+  await page.goto(functionUrl);
   await openSimpleEditor(page);
   await page.getByRole("textbox",{name:"Editor sencillo de Python"}).fill("def solve(data):\n    return 999\n");
   const user=await db.user.findUniqueOrThrow({where:{email}});
@@ -235,7 +237,7 @@ test("fallos del proveedor no crean aprobados",async({page})=>{
   }finally{providerOnline=true;}
   await page.getByRole("button",{name:"Comprobar solución",exact:true}).click();
   await expect(page.getByRole("heading",{name:/Primera diferencia · Comprobación 1/})).toBeVisible();
-  expect(await db.progress.count({where:{userId:user.id,exercise:{slug:"logica-dos-parametros"},language:"python",firstPassedAt:{not:null}}})).toBe(1);
+  expect(await db.progress.count({where:{userId:user.id,exercise:{slug:functionSlug},language:"python",firstPassedAt:{not:null}}})).toBe(1);
 });
 
 test("recuperación local, rechazo de roles enviados por cliente y privacidad de intentos",async({page})=>{
@@ -244,6 +246,10 @@ test("recuperación local, rechazo de roles enviados por cliente y privacidad de
   expect((await db.user.findUniqueOrThrow({where:{email:otherEmail}})).role).toBe("USER");
   const privateSubmission=await db.submission.findFirstOrThrow({where:{user:{email}}});
   expect((await page.request.get(`/api/executions/${privateSubmission.id}`)).status()).toBe(404);
+  await page.goto(`/ejercicios/${otherSlug}?lenguaje=python`);
+  await openSimpleEditor(page);
+  const variant = await db.exerciseVariant.findFirstOrThrow({ where: { version: { exercise: { slug: otherSlug }, published: true }, language: "python" }, orderBy: { version: { number: "desc" } } });
+  await expect(page.getByRole("textbox", { name: "Editor sencillo de Python" })).toHaveValue(variant.starter);
   await page.request.post("/api/auth/sign-out",{headers:{origin:"http://127.0.0.1:3000"}});
   await page.goto("/recuperar-cuenta");
   await page.getByLabel("Correo electrónico").fill(otherEmail);
@@ -267,8 +273,11 @@ test("recuperación local, rechazo de roles enviados por cliente y privacidad de
 
 test("administración guarda borradores privados y publica tras validar las referencias",async({page})=>{
   const completeAction=await actionStreamMonitor(page);
-  await db.user.update({where:{email},data:{role:"ADMIN"}});
-  await page.context().addCookies(authCookies);
+  const signup = await page.request.post("/api/auth/sign-up/email", { headers: { origin: "http://127.0.0.1:3000" }, data: { name: "Administración editorial", email: adminEmail, password } });
+  expect(signup.ok()).toBe(true);
+  const admin = await db.user.update({ where: { email: adminEmail }, data: { role: "ADMIN" } });
+  const prerequisite = await db.exerciseVersion.findFirstOrThrow({ where: { exercise: { slug: functionSlug }, published: true }, orderBy: { number: "desc" }, select: { exerciseId: true, title: true } });
+  await db.progress.create({ data: { userId: admin.id, exerciseId: prerequisite.exerciseId, language: "python", attempts: 1, firstPassedAt: new Date() } });
   await page.goto("/admin/ejercicios/nuevo");
   await page.getByLabel("Título",{exact:true}).fill("Suma editorial de prueba");
   await page.getByLabel("Identificador URL").fill(editorialSlug);
@@ -277,7 +286,7 @@ test("administración guarda borradores privados y publica tras validar las refe
   await page.getByLabel("Objetivo de aprendizaje",{exact:true}).fill(objective);
   await page.getByLabel("Conocimientos previos recomendados",{exact:true}).fill("  Usar return  \nAcceder a propiedades\n\n");
   await page.getByLabel("Qué vas a practicar",{exact:true}).fill("  Sumar dos propiedades numéricas.  \nDevolver un resultado con return.\n");
-  await page.getByLabel("Ejercicios previos (slugs)",{exact:true}).fill("logica-dos-parametros");
+  await page.getByLabel("Ejercicios previos (slugs)",{exact:true}).fill(functionSlug);
   await page.getByLabel("Tipo de actividad",{exact:true}).selectOption("INTEGRATION");
   await page.getByLabel("Enunciado",{exact:true}).fill("Recibe un objeto con a y b, y devuelve la suma de ambos valores.");
   await page.getByLabel("Pistas progresivas").fill("Necesitas combinar ambos valores.\nObtén cada propiedad por su nombre.\nUtiliza el operador de suma para combinar los valores.");
@@ -293,7 +302,7 @@ test("administración guarda borradores privados y publica tras validar las refe
   expect(firstVersion.objective).toBe(objective);
   expect(firstVersion.prerequisites).toEqual(["Usar return","Acceder a propiedades"]);
   expect(firstVersion.practiceGoals).toEqual(["Sumar dos propiedades numéricas.","Devolver un resultado con return."]);
-  expect(firstVersion.prerequisiteSlugs).toEqual(["logica-dos-parametros"]);
+  expect(firstVersion.prerequisiteSlugs).toEqual([functionSlug]);
   expect(firstVersion.activityType).toBe("INTEGRATION");
   expect((await page.request.get(`/ejercicios/${editorialSlug}`)).status()).toBe(404);
   await page.getByRole("button",{name:"Validar y publicar",exact:true}).click();
@@ -307,10 +316,9 @@ test("administración guarda borradores privados y publica tras validar las refe
   await expect(guide.getByText("Acceder a propiedades",{exact:true})).toBeVisible();
   await expect(guide.getByText("Repaso opcional",{exact:true})).toBeVisible();
   await expect(guide.getByText("Sumar dos propiedades numéricas.",{exact:true})).toBeVisible();
-  const prerequisite = await db.exerciseVersion.findFirstOrThrow({ where: { exercise: { slug: "logica-dos-parametros" }, published: true }, orderBy: { number: "desc" }, select: { title: true } });
   const previous = guide.getByRole("link", { name: prerequisite.title, exact: true });
   // Esta cuenta ya resolvió el requisito: el repaso opcional no edita su borrador.
-  const reviewHref = "/ejercicios/logica-dos-parametros?lenguaje=python&repaso=1";
+  const reviewHref = `${functionUrl}&repaso=1`;
   await expect(previous).toHaveAttribute("href", reviewHref);
   await expect(page.getByText("Sumamos tres y cinco para obtener ocho.",{exact:true})).toBeVisible();
   await expect(page.getByText("Explicación privada que no debe entregarse al cliente.",{exact:true})).toHaveCount(0);

@@ -7,9 +7,9 @@ import { integrations, pistonFor, realPiston, suites } from "./browser-suites.mj
 const [suite = "docker", ...filters] = process.argv.slice(2);
 const real = pistonFor(suite) === realPiston;
 const integration = Object.hasOwn(integrations, suite);
-const legacy = suite === "profiles" || (Object.hasOwn(suites, suite) && process.env.ITERA_E2E_LEGACY === "1");
+const legacy = (suite === "profiles" || Object.hasOwn(suites, suite)) && process.env.ITERA_E2E_LEGACY === "1";
 if (integration && filters.length) throw new Error("Las integraciones de base temporal no admiten filtros de navegador.");
-if (suite === "profiles" && process.env.ITERA_DEV_USERS !== "1") throw new Error("Los perfiles históricos requieren ITERA_DEV_USERS=1.");
+if (suite === "profiles" && process.env.ITERA_DEV_USERS !== "1") throw new Error("Los perfiles de prueba requieren ITERA_DEV_USERS=1.");
 const listing = filters.includes("--list");
 if (filters.some(arg => /^(-c|--(config|output)(=|$))/.test(arg))) {
   throw new Error("El lanzador gestiona la configuración y la carpeta de resultados de Playwright.");
@@ -51,7 +51,7 @@ async function main() {
   const file = `.local/itera-e2e-${id}.env`;
   const options = {
     filters, legacy, transition: legacy && suite === "logic" && process.env.ITERA_E2E_TRANSITION === "1",
-    profiles: legacy && suite === "simulated" && process.env.ITERA_DEV_USERS === "1",
+    profiles: (suite === "profiles" || suite === "simulated") && process.env.ITERA_DEV_USERS === "1",
     production: process.env.ITERA_E2E_PRODUCTION === "1" ||
       (process.env.ITERA_E2E_PRODUCTION !== "0" && ["docker", "baseline"].includes(suite)),
     label: process.env.ITERA_PERF_LABEL, runs: process.env.ITERA_PERF_RUNS,

@@ -6,7 +6,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { PrismaClient } from "../../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { postAuth } from "../e2e/auth-request";
-import { openSimpleEditor } from "../support/workspace";
+import { legacyWorkspace, openSimpleEditor } from "../support/workspace";
 import { languagePaths } from "../../src/lib/language-curriculum";
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
@@ -99,8 +99,9 @@ test("dashboard sin actividad y catálogo completado no confunden empezar con re
   const exercises = await db.exercise.findMany({ where: { published: true, versions: { some: { published: true } } }, select: { id: true } });
   await db.progress.createMany({ data: exercises.map(exercise => ({ userId, exerciseId: exercise.id, language: "python", firstPassedAt: new Date(), attempts: 1 })) });
   await page.reload();
-  await expect(next.getByRole("heading", { name: "Catálogo completado", exact: true })).toBeVisible();
+  await expect(next.getByRole("heading", { name: legacyWorkspace ? "Catálogo completado" : "Cuatro rutas completadas", exact: true })).toBeVisible();
   await expect(next.getByRole("link", { name: "Continuar", exact: true })).toHaveCount(0);
   await expect(next.getByRole("link", { name: "Explorar rutas", exact: true })).toBeVisible();
-  await expect(next.getByText("Puedes repasar cualquier ruta.", { exact: true })).toBeVisible();
+  if (legacyWorkspace) await expect(next.getByText("Puedes repasar cualquier ruta.", { exact: true })).toBeVisible();
+  else await expect(next.getByRole("link", { name: "Repasar por módulo" })).toHaveAttribute("href", "/rutas/un-paso-mas?lenguaje=python#path-readiness");
 });

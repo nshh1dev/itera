@@ -1,7 +1,9 @@
+import { legacyWorkspace } from "../support/workspace";
 import { test, expect } from "@playwright/test";
 
 test("la ayuda esencial y avanzada se separa sin revelar soluciones en Python", async ({ page }) => {
-  await page.goto("/ejercicios/logica-dos-parametros?lenguaje=python&ruta=desde-cero");
+  const slug = legacyWorkspace ? "logica-dos-parametros" : "python-logica-a01-2";
+  await page.goto(`/ejercicios/${slug}?lenguaje=python&ruta=desde-cero`);
   await expect(page.getByRole("button", { name: "Ejecutar ejemplos", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Comprobar solución", exact: true })).toHaveCount(1);
   const fonts = await page.evaluate(async () => {
@@ -16,7 +18,9 @@ test("la ayuda esencial y avanzada se separa sin revelar soluciones en Python", 
   const guide = help.getByRole("region", { name: "Guía de aprendizaje" });
   await expect(guide.locator(".arc-disclosure-trigger")).toHaveCount(2);
   await expect(help.getByRole("button", { name: "Glosario de Python" })).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "Condiciones del ejercicio", exact: true })).toBeVisible();
+  const conditions = page.getByRole("region", { name: "Condiciones del ejercicio", exact: true });
+  if (legacyWorkspace) await expect(conditions).toBeVisible();
+  else await expect(conditions).toHaveCount(0);
   for (const name of ["Comprender la idea", "Pistas progresivas"]) await expect(help.getByRole("button", { name, exact: true })).toHaveCount(0);
   const theory = help.getByRole("button", { name: "Teoría y objetivos", exact: true });
   await expect(theory).toHaveAttribute("aria-expanded", "false");
@@ -25,8 +29,10 @@ test("la ayuda esencial y avanzada se separa sin revelar soluciones en Python", 
   await expect(help.getByRole("button", { name: "Ver solución explicada", exact: true })).toBeVisible();
   await theory.click();
   await expect(theory).toHaveAttribute("aria-expanded", "true");
-  await expect(help.getByRole("region", { name: "Teoría y ejemplo" })).toBeVisible();
-  await expect(help.getByRole("region", { name: "Teoría y ejemplo" }).locator("pre")).not.toBeEmpty();
+  const example = help.getByRole("region", { name: "Teoría y ejemplo" });
+  await expect(example).toBeVisible();
+  if (legacyWorkspace) await expect(example.locator("pre")).not.toBeEmpty();
+  else await expect(example.locator("p")).toContainText("Para leer un libro cerrado primero hay que abrirlo.");
   await expect(help.getByRole("button", { name: "Ver solución explicada", exact: true })).toHaveAttribute("aria-expanded", "false");
   await expect(help.getByRole("button", { name: "Ver solución explicada", exact: true })).toBeVisible();
   await help.getByRole("button", { name: "Mostrar una pista", exact: true }).click();

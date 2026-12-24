@@ -64,7 +64,7 @@ Sin Node en el equipo, usa `docker compose exec -T app npm run doctor` para el
 diagnóstico y `docker compose run --rm --no-deps app npm run runner:setup`
 para preparar Python. Studio necesita la publicación de puerto que configura
 su lanzador. Los [diez perfiles ficticios](administration.md#crear-diez-perfiles-de-prueba)
-requieren desarrollo, activación explícita y el catálogo histórico de 224 actividades.
+requieren desarrollo, consentimiento explícito y una edición completa de Python (295 o 224 actividades).
 
 ## Copiar una instalación Windows existente
 
@@ -262,10 +262,10 @@ cuentas, recuperación, bienvenida y proyectos con Piston real:
 npm.cmd run docker:test:e2e -- tests/docker/http-security.spec.ts tests/docker/user-authorization.spec.ts tests/e2e/onboarding.spec.ts tests/real/projects.spec.ts --grep-invert "administración:"
 ```
 
-Sin filtros se ejecuta la suite Docker completa. Mezcla ediciones:
-`tests/e2e/onboarding.spec.ts` usa lógica y `tests/docker/python-curriculum.spec.ts`
-requiere la [edición anterior](verification.md#edición-histórica-de-224-actividades).
-Las suites con doble HTTP se comprueban por separado.
+Sin filtros la suite Docker incluye también pruebas de publicación administrativa,
+que requieren autorización. `tests/docker/python-curriculum.spec.ts` funciona con
+ambas ediciones. Para verificar los recorridos con y sin Piston, usa las
+[selecciones por edición](verification.md#edición-de-lógica).
 
 Para comprobar únicamente cabeceras, registro, acceso y recuperación local:
 

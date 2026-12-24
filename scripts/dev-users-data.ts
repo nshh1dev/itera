@@ -1,3 +1,4 @@
+import { logicSlugs } from "../content/python/curriculum/python-logic-curriculum";
 import { learningPaths } from "../src/lib/learning-paths";
 import { languagePaths } from "../src/lib/language-curriculum";
 import { pythonCurriculumSlugs } from "../src/lib/python-curriculum";
@@ -20,18 +21,39 @@ export const devProfiles: { key: string; name: string; level: Level; languages: 
 
 // El recorrido histórico de Python reubica pasos del índice común, entre
 // ellos la búsqueda lineal. Usar la misma distribución que ve el navegador.
-export function historicalProfilePaths() {
-  const catalog = pythonCurriculumSlugs.map(slug => ({ id: slug, slug }));
+export function profilePaths(legacy: boolean) {
+  const catalog = (legacy ? pythonCurriculumSlugs : logicSlugs).map(slug => ({ id: slug, slug }));
   const paths = learningPaths.map(({ slug }) => ({ slug, items: [] as { exerciseId: string }[] }));
   return languagePaths(paths, catalog, "python").map(({ slug, items }) => ({
     slug, slugs: items.map(item => item.exerciseId),
   }));
 }
 
-export function profileSlugs(profile: (typeof devProfiles)[number], language: Language, paths: { slugs: string[] }[] = learningPaths) {
+export function checkedProfilePaths(published: Set<string>, stored: { slug: string; items: { exercise: { slug: string } }[] }[], expectedLegacy?: boolean) {
+  const legacy = published.size === pythonCurriculumSlugs.length && pythonCurriculumSlugs.every(slug => published.has(slug));
+  const logic = published.size === logicSlugs.length && logicSlugs.every(slug => published.has(slug));
+  if ((!logic && !legacy) || (expectedLegacy !== undefined && legacy !== expectedLegacy)) {
+    throw new DevSeedError("Se requiere una edición completa de Python (295 o 224 actividades), sin mezclar catálogos.");
+  }
+  const paths = profilePaths(legacy);
+  function matches(expected: typeof paths) {
+    return expected.every(path => {
+      const route = stored.find(item => item.slug === path.slug);
+      return route?.items.length === path.slugs.length && route.items.every((item, i) => item.exercise.slug === path.slugs[i]);
+    });
+  }
+  // La transición conserva las relaciones antiguas. Como en el navegador,
+  // proyectar las rutas de lógica solo si se reconoce el conjunto íntegro.
+  if (!matches(paths) && !(logic && matches(profilePaths(true)))) {
+    throw new DevSeedError("Las rutas guardadas no coinciden con el recorrido de Python.");
+  }
+  return paths;
+}
+
+export function profileSlugs(profile: (typeof devProfiles)[number], language: Language, paths: { slugs: string[] }[]) {
   const offset = profile.languages.indexOf(language);
   return paths.flatMap((path, index) => {
-    const slugs = path.slugs ?? [];
+    const slugs = path.slugs;
     const fraction = Math.max(0, (profile.fractions[index] ?? 0) - offset * .1);
     return slugs.slice(0, Math.floor(slugs.length * fraction));
   });
@@ -46,8 +68,8 @@ export function assertDevelopmentDatabase(env: Record<string, string | undefined
   catch { throw new DevSeedError("DATABASE_URL debe ser una URL válida de PostgreSQL local."); }
   if (env.ITERA_TEST_ID || env.ITERA_TEST_SUITE) {
     assertTestTarget(env);
-    if (!["simulated", "profiles"].includes(env.ITERA_TEST_SUITE ?? "") || env.ITERA_E2E_LEGACY !== "1") {
-      throw new DevSeedError("Los perfiles de navegador requieren la edición histórica y el doble HTTP.");
+    if (!["simulated", "profiles"].includes(env.ITERA_TEST_SUITE ?? "") || !["0", "1"].includes(env.ITERA_E2E_LEGACY ?? "")) {
+      throw new DevSeedError("Los perfiles de navegador requieren una edición explícita y el doble HTTP.");
     }
     return url.host + url.pathname;
   }

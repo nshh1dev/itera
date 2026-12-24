@@ -6,12 +6,13 @@ import { test as base, expect, type Page } from "@playwright/test";
 import { PrismaClient } from "../../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { postAuth } from "./auth-request";
-import { openSimpleEditor } from "../support/workspace";
+import { functionSlug, legacyWorkspace, openSimpleEditor } from "../support/workspace";
 import type { ExecutionRequest } from "../../src/lib/execution-tracker";
 import { maximumExecutionBodyBytes } from "../../src/lib/execution-limits";
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
-const exerciseUrl = "/ejercicios/logica-mayor-tres?lenguaje=python";
+const exerciseSlug = legacyWorkspace ? "logica-mayor-tres" : functionSlug;
+const exerciseUrl = `/ejercicios/${exerciseSlug}?lenguaje=python`;
 let piston: Server;
 const test = base.extend<{ account: { userId: string; variantId: string } }>({
   account: async ({ page }, runTest) => {
@@ -19,7 +20,7 @@ const test = base.extend<{ account: { userId: string; variantId: string } }>({
     try {
       expect((await postAuth(page.request, "/api/auth/sign-up/email", { name: "Recuperación de intentos", email, password: "Itera-ejecucion-local-63821" })).ok()).toBe(true);
       const user = await db.user.findUniqueOrThrow({ where: { email } });
-      const exercise = await db.exercise.findUniqueOrThrow({ where: { slug: "logica-mayor-tres", published: true }, select: { versions: { where: { published: true }, orderBy: { number: "desc" }, take: 1, select: { variants: { where: { language: "python" }, select: { id: true } } } } } });
+      const exercise = await db.exercise.findUniqueOrThrow({ where: { slug: exerciseSlug, published: true }, select: { versions: { where: { published: true }, orderBy: { number: "desc" }, take: 1, select: { variants: { where: { language: "python" }, select: { id: true } } } } } });
       const variantId = exercise.versions[0].variants[0].id;
       await runTest({ userId: user.id, variantId });
     } finally { await db.user.deleteMany({ where: { email } }); }

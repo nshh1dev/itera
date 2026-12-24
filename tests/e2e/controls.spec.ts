@@ -1,3 +1,4 @@
+import { functionUrl } from "../support/workspace";
 import { mkdir } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
 
@@ -6,7 +7,7 @@ for (const theme of ["light", "dark"] as const) {
     test(`ayudas desplegables y filtros hacia abajo: ${theme}, ${width}`, async ({ page }) => {
       await page.setViewportSize({ width, height: 760 });
       await page.emulateMedia({ colorScheme: theme });
-      await page.goto("/ejercicios/logica-dos-parametros?lenguaje=python");
+      await page.goto(functionUrl);
       const hints = page.getByRole("button", { name: "Antes de empezar", exact: true });
       await hints.focus();
       await hints.press("Enter");
@@ -25,7 +26,8 @@ for (const theme of ["light", "dark"] as const) {
       await expect(theory).toBeFocused();
       await page.goto("/ejercicios");
       if (width < 768) await page.getByRole("button", { name: /^Filtros/ }).click();
-      for (const name of ["Lenguaje", "Nivel", "Categoría", "Estado", "Ordenar por"]) {
+      await expect(page.getByRole("combobox", { name: "Lenguaje" })).toHaveCount(0);
+      for (const name of ["Nivel", "Categoría", "Estado", "Ordenar por"]) {
         const select = page.getByRole("combobox", { name, exact: true });
         await select.scrollIntoViewIfNeeded();
         await select.click();

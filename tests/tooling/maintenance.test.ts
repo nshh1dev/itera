@@ -54,7 +54,7 @@ test("no se admiten otras bases, opciones de conexión ni ejecutores en app", ()
   assert.throws(() => maintenanceCommand("db:seed", [], { ...app, DATABASE_URL: host.DATABASE_URL }), /Destino incorrecto/);
 });
 
-test("los perfiles históricos requieren consentimiento y desarrollo con la base prevista", () => {
+test("los perfiles de prueba requieren consentimiento y desarrollo con la base prevista", () => {
   const env = { ...app, NODE_ENV: "development", ITERA_DEV_USERS: "1" };
   assert.equal(assertDevelopmentDatabase(env), "database:5432/itera");
   for (const patch of [{ NODE_ENV: "production" }, { ITERA_DEV_USERS: "" }, { DATABASE_URL: host.DATABASE_URL }]) {

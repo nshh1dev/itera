@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { openSimpleEditor } from "../support/workspace";
+import { functionCode, functionSlug, functionTitle, functionUrl, openSimpleEditor } from "../support/workspace";
 
 test("la cabecera de Atlas mantiene la navegación accesible", async ({ page }) => {
   await page.goto("/inicio");
@@ -49,7 +49,7 @@ test("los filtros móviles muestran la selección y se pueden quitar sin cambiar
 });
 
 test("el IDE permite ajustar paneles por teclado y colapsar los resultados", async ({ page }) => {
-  await page.goto("/ejercicios/logica-dos-parametros?lenguaje=python");
+  await page.goto(functionUrl);
   await expect(page.locator(".monaco-editor")).toBeVisible();
   await expect(page.locator(".monaco-editor-background").first()).toHaveCSS("background-color", "rgb(255, 253, 246)");
   const width = page.getByRole("separator", { name: "Ajustar ancho de los paneles" });
@@ -83,7 +83,7 @@ test("el IDE permite ajustar paneles por teclado y colapsar los resultados", asy
 });
 
 test("las opciones del editor y la confirmación conservan el código y restauran el foco", async ({ page }) => {
-  await page.goto("/ejercicios/logica-dos-parametros?lenguaje=python");
+  await page.goto(functionUrl);
   await openSimpleEditor(page);
   const editor = page.getByRole("textbox", { name: "Editor sencillo de Python" });
   const code = "def solve(data):\n    # Mi borrador\n    return 42\n";
@@ -122,18 +122,17 @@ test("las pantallas se adaptan sin desbordamientos y conservan el editor entre p
     await page.setViewportSize({ width, height: 740 });
     await page.goto("/ejercicios");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Catálogo a ${width}px`).toBeTruthy();
-    await page.goto("/ejercicios/logica-dos-parametros?lenguaje=javascript");
-    await expect(page.getByRole("heading", { name: "Calcula con dos parámetros", exact: true })).toBeVisible();
+    await page.goto(`/ejercicios/${functionSlug}?lenguaje=javascript`);
+    await expect(page.getByRole("heading", { name: functionTitle, exact: true })).toBeVisible();
     if (width < 1200) await page.getByRole("button", { name: "Código", exact: true }).click();
     await openSimpleEditor(page);
     const editor = page.getByRole("textbox", { name: "Editor sencillo de Python" });
-    const code = "def solve(data):\n    return data['a'] + data['b']\n";
-    await editor.fill(code);
+    await editor.fill(functionCode);
     if (width < 1200) {
       await page.getByRole("button", { name: "Resultados", exact: true }).click();
       await page.getByRole("button", { name: "Código", exact: true }).click();
     }
-    await expect(editor).toHaveValue(code);
+    await expect(editor).toHaveValue(functionCode);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Editor a ${width}px`).toBeTruthy();
     if (width === 320) await page.screenshot({ path: ".local/screenshots/ui-workspace-mobile.png", fullPage: true, animations: "disabled" });
   }

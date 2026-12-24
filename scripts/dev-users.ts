@@ -5,8 +5,8 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { hashPassword } from "better-auth/crypto";
 import { z } from "zod";
 import { PrismaClient, type Prisma } from "../src/generated/prisma/client";
-import { learningPaths as commonPaths } from "../src/lib/learning-paths";
-import { devProfiles, historicalProfilePaths, profileSlugs, assertDevelopmentDatabase, DevSeedError } from "./dev-users-data";
+import { validateProjectDefinition, validateProjectSolution, validateProjectSnapshot } from "../src/lib/project";
+import { devProfiles, checkedProfilePaths, profileSlugs, assertDevelopmentDatabase, DevSeedError } from "./dev-users-data";
 
 const inApp = process.env.ITERA_CONTAINER === "1" && !process.env.ITERA_TEST_ID;
 const manifestPath = inApp ? ".local/profiles/dev-users.json" : ".local/dev-users.json";
@@ -17,7 +17,6 @@ const manifestSchema = z.strictObject({
 
 async function main() {
   const identity = assertDevelopmentDatabase(process.env);
-  const learningPaths = process.env.ITERA_CONTAINER === "1" ? historicalProfilePaths() : commonPaths;
   if (!process.argv.includes("--apply")) throw new DevSeedError("Uso: npm run db:seed:users -- --apply. Requiere ITERA_DEV_USERS=1; no modifica el catálogo.");
   const database = createHash("sha256").update(identity).digest("hex");
   await mkdir(".local", { recursive: true });
@@ -45,13 +44,30 @@ async function main() {
         if (manifest.accounts.some(account => account.email === user.email && account.id !== user.id)) throw new DevSeedError("Hay un correo de prueba ocupado por otra identidad. Operación cancelada.");
       }
       if (freshManifest && existing.length) throw new DevSeedError("Ya existen perfiles, pero falta su archivo original de credenciales. No se crearán claves que no corresponden a sus contraseñas. Usa la recuperación local de cuenta.");
-      const exercises = await tx.exercise.findMany({ where: { published: true }, select: { id: true, slug: true, versions: { where: { published: true }, orderBy: { number: "desc" }, take: 1, select: { variants: { select: { id: true, language: true, starter: true, solution: true, tests: { orderBy: { order: "asc" }, select: { visible: true } } } } } } } });
-      const catalog = new Map(exercises.filter(exercise => exercise.versions.length).map(exercise => [exercise.slug, exercise]));
-      const paths = await tx.learningPath.findMany({ select: { slug: true, items: { select: { exerciseId: true } } } });
-      for (const path of learningPaths) {
-        const stored = paths.find(item => item.slug === path.slug);
-        if (!stored || path.slugs?.some(slug => !catalog.has(slug) || !stored.items.some(item => item.exerciseId === catalog.get(slug)?.id))) throw new DevSeedError("Faltan las rutas del catálogo histórico. Los perfiles de prueba no son compatibles con la edición de lógica.");
-      }
+      const exercises = await tx.exercise.findMany({ where: { published: true }, select: {
+        id: true, slug: true, versions: { where: { published: true }, orderBy: { number: "desc" }, take: 1, select: {
+          variants: { where: { language: "python" }, select: {
+            id: true, starter: true, solution: true, project: true, solutionFiles: true,
+            tests: { orderBy: { order: "asc" }, select: { visible: true } },
+          } },
+        } },
+      } });
+      const paths = await tx.learningPath.findMany({ select: { slug: true, items: {
+        orderBy: { position: "asc" }, select: { exercise: { select: { slug: true } } },
+      } } });
+      const expectedLegacy = process.env.ITERA_TEST_ID ? process.env.ITERA_E2E_LEGACY === "1" : undefined;
+      const learningPaths = checkedProfilePaths(new Set(exercises.map(entry => entry.slug)), paths, expectedLegacy);
+      const wrongCode = 'raise RuntimeError("Intento ficticio de desarrollo")';
+      const catalog = new Map(exercises.map(({ slug, id, versions }) => {
+        const variant = versions[0]?.variants[0];
+        if (!variant?.tests.some(test => test.visible)) throw new DevSeedError(`Falta una variante Python con ejemplos en ${slug}.`);
+        const project = variant.project === null ? null : validateProjectDefinition(variant.project);
+        const starter = project ? { code: "", files: project.files } : { code: variant.starter };
+        const solution = project ? { code: "", files: validateProjectSolution(project, variant.solutionFiles) } : { code: variant.solution };
+        const wrong = project ? { code: "", files: validateProjectSnapshot(project, project.files.map(file =>
+          file.path === project.entrypoint ? { ...file, content: wrongCode } : file)) } : { code: wrongCode };
+        return [slug, { id, variant, starter, solution, wrong }] as const;
+      }));
       // Escritura exclusiva antes de insertar: un fallo permite repetir sin perder las claves.
       if (freshManifest) await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + "\n", { flag: "wx", mode: 0o600 });
       const anchor = new Date(manifest.createdAt).getTime();
@@ -63,17 +79,14 @@ async function main() {
         await tx.user.create({ data: { id: account.id, email: account.email, name: profile.name, role: profile.admin ? "ADMIN" : "USER", disabledAt: profile.disabled ? new Date(anchor - 86400_000) : null, createdAt: new Date(anchor - 120 * 86400_000), preference: { create: { language: profile.languages[0], level: profile.level } }, accounts: { create: { id: `${account.id}:credential`, providerId: "credential", accountId: account.id, password: hashes.get(account.key) } } } });
         for (const language of profile.languages) {
           const solved = profileSlugs(profile, language, learningPaths);
-          const pending = profile.key === "nuevo" ? [] : learningPaths.flatMap(path => path.slugs ?? []).filter(slug => !solved.includes(slug)).slice(0, 2);
+          const pending = profile.key === "nuevo" ? [] : learningPaths.flatMap(path => path.slugs).filter(slug => !solved.includes(slug)).slice(0, 2);
           const selected = [...solved, ...pending];
           for (const [index, slug] of selected.entries()) {
             const exercise = catalog.get(slug)!;
-            const variant = exercise.versions[0].variants.find(item => item.language === language);
-            if (!variant || !variant.tests.length) throw new DevSeedError("Falta una variante publicada con pruebas para los perfiles.");
+            const { variant } = exercise;
             const solvedHere = solved.includes(slug);
             const startedAt = new Date(latest - (selected.length - index) * 3600_000);
             const finishedAt = new Date(startedAt.getTime() + 240_000);
-            // El código incorrecto falla deliberadamente en todos los casos, también en PROGRAM.
-            const wrongCode = 'raise RuntimeError("Intento ficticio de desarrollo")';
             const attempts = solvedHere ? ["failed", "examples", "passed"] as const : ["failed"] as const;
             for (const [attempt, outcome] of attempts.entries()) {
               const tests = outcome === "examples" ? variant.tests.filter(test => test.visible) : variant.tests;
@@ -81,11 +94,11 @@ async function main() {
               const passed = outcome !== "failed";
               const at = new Date(startedAt.getTime() + attempt * 60_000);
               const results: Prisma.InputJsonArray = tests.map((test, testIndex) => ({ index: testIndex, visible: test.visible, passed, status: passed ? "passed" : "runtime" }));
-              await tx.submission.create({ data: { id: `${account.id}:${variant.id}:${outcome}`, userId: account.id, variantId: variant.id, code: passed ? variant.solution : wrongCode, mode: outcome === "examples" ? "examples" : "submit", status: passed ? "PASSED" : "FAILED", idempotencyKey: `dev-v1:${variant.id}:${outcome}`, passedCount: passed ? tests.length : 0, totalCount: tests.length, results, message: "Historial sintético de desarrollo; no ejecutado en Piston.", createdAt: at, finishedAt: outcome === "passed" ? finishedAt : new Date(at.getTime() + 1000) } });
+              await tx.submission.create({ data: { id: `${account.id}:${variant.id}:${outcome}`, userId: account.id, variantId: variant.id, ...(passed ? exercise.solution : exercise.wrong), mode: outcome === "examples" ? "examples" : "submit", status: passed ? "PASSED" : "FAILED", idempotencyKey: `dev-v1:${variant.id}:${outcome}`, passedCount: passed ? tests.length : 0, totalCount: tests.length, results, message: "Historial sintético de desarrollo; no ejecutado en Piston.", createdAt: at, finishedAt: outcome === "passed" ? finishedAt : new Date(at.getTime() + 1000) } });
             }
             await tx.progress.create({ data: { userId: account.id, exerciseId: exercise.id, language, attempts: solvedHere ? 2 : 1, firstPassedAt: solvedHere ? finishedAt : null, lastAttemptAt: solvedHere ? finishedAt : new Date(startedAt.getTime() + 1000) } });
-            if (!solvedHere) await tx.draft.create({ data: { userId: account.id, variantId: variant.id, code: variant.starter, revision: 1, updatedAt: new Date(latest - 60_000) } });
-            await tx.practiceContext.create({ data: { userId: account.id, exerciseId: exercise.id, language, pathSlug: learningPaths.find(path => path.slugs?.includes(slug))?.slug, visitedAt: solvedHere ? startedAt : new Date(latest) } });
+            if (!solvedHere) await tx.draft.create({ data: { userId: account.id, variantId: variant.id, ...exercise.starter, revision: 1, updatedAt: new Date(latest - 60_000) } });
+            await tx.practiceContext.create({ data: { userId: account.id, exerciseId: exercise.id, language, pathSlug: learningPaths.find(path => path.slugs.includes(slug))?.slug, visitedAt: solvedHere ? startedAt : new Date(latest) } });
           }
         }
         await tx.auditLog.create({ data: { id: `${account.id}:seed`, userId: account.id, action: "dev.seed.v1", resource: account.email } });

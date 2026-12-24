@@ -38,7 +38,12 @@ borrado permanente en la configuración ni en el panel.
 
 ## Crear diez perfiles de prueba
 
-Estos perfiles dependen de las rutas del catálogo histórico. No son compatibles con la edición de lógica de 295 actividades. El comando no publica ni sustituye ejercicios y no se ejecuta desde el seed editorial, el arranque o el build. Si falta el catálogo esperado, aborta sin crear cuentas.
+El comando detecta la edición publicada: lógica (295 actividades) o histórica (224).
+Antes de escribir credenciales o cuentas comprueba los identificadores, el orden de las
+cuatro rutas y las variantes Python con ejemplos. Rechaza catálogos incompletos,
+mezclados o con fichas publicadas adicionales. Si la transición conservó las cuatro
+rutas históricas intactas, usa el orden de lógica que muestra el navegador.
+No publica ni sustituye ejercicios y no se ejecuta durante el arranque ni el build.
 
 Con [la aplicación en desarrollo](docker-development.md) actualizada y activa, desde
 la raíz en PowerShell:
@@ -85,10 +90,11 @@ creada tiene una marca de propiedad del seed en `AuditLog`. Una colisión de ID 
 correo sin esa marca cancela toda la transacción: nunca se adopta ni sobrescribe
 una cuenta existente. Las cuentas de prueba ya creadas se conservan **sin actualizar
 ningún dato**, incluidos los cambios de rol, estado y práctica posteriores. Si se
-añaden ejercicios al catálogo, repetir el seed no rellena historiales antiguos.
+cambia de edición, repetir el comando no traslada los historiales anteriores.
 
 Los intentos son **sintéticos**, con soluciones de referencia para aciertos y código
-que provoca un error para fallos. Llevan un mensaje explícito de desarrollo y sus
+que provoca un error para fallos. En proyectos se conservan los archivos de cada
+intento y, si está pendiente, la plantilla como borrador. Llevan un mensaje explícito de desarrollo y sus
 resultados no contienen entradas, salidas esperadas/reales ni stderr ocultos.
 No son evidencia de que Piston haya ejecutado esos programas. No se añade ninguna
 vía de ejecución simulada a la aplicación normal.
@@ -107,33 +113,37 @@ vía de ejecución simulada a la aplicación normal.
 
 ```powershell
 npm.cmd run test:admin
-node --import tsx scripts/browser-legacy.mjs
 $env:ITERA_DEV_USERS = "1"
-npm.cmd run test:dev-users
-Remove-Item Env:ITERA_DEV_USERS
+try {
+  npm.cmd run test:dev-users
+} finally {
+  Remove-Item Env:ITERA_DEV_USERS
+}
 npm.cmd run test:e2e -- tests/e2e/admin.spec.ts tests/e2e/account.spec.ts
 ```
 
 `test:admin` comprueba permisos, sesión caducada o revocada, estado obsoleto,
 último administrador y concurrencia en un esquema temporal. `test:dev-users`
-crea los perfiles sobre las 224 fichas históricas, repite la preparación y
-contrasta cuentas, historial, intentos y progreso. Cada comando inicia una base
+comprueba el rechazo de una cuenta ajena y de un catálogo incompleto, crea los
+perfiles, cambia un nombre y repite la preparación. Contrasta las credenciales,
+cuentas, historial, archivos e intentos con el progreso. Cada comando inicia una base
 vacía independiente de la instalación y la retira al terminar.
 
 E2E inicia su servidor y crea cuentas en la [base temporal de Docker](verification.md#navegador-en-docker).
 El contenedor usa el doble HTTP de Piston y no monta credenciales del equipo.
-El caso de diez perfiles se omite por defecto. Para comprobarlo, prepara las
-[224 fichas históricas](verification.md#edición-histórica-de-224-actividades) y ejecuta en PowerShell
-la prueba con cuentas ficticias nuevas. El lanzador solo habilita esta opción
-en la suite simulada con la edición histórica. El archivo de contraseñas se
-crea dentro del contenedor y desaparece al retirarlo.
+El caso de diez perfiles se omite por defecto. Para comprobar los diez accesos
+y el progreso con 295 actividades, usa PowerShell sin `ITERA_E2E_LEGACY`.
+El archivo de contraseñas se crea dentro del contenedor y desaparece al retirarlo.
 
 ```powershell
-$env:ITERA_E2E_LEGACY = "1"
 $env:ITERA_DEV_USERS = "1"
 try {
   npm.cmd run test:e2e -- admin.spec.ts --grep "perfiles locales"
 } finally {
-  Remove-Item Env:ITERA_DEV_USERS, Env:ITERA_E2E_LEGACY
+  Remove-Item Env:ITERA_DEV_USERS
 }
 ```
+
+Para repetir ambas pruebas con las [224 fichas históricas](verification.md#edición-histórica-de-224-actividades),
+prepáralas y establece también `ITERA_E2E_LEGACY=1` durante la ejecución.
+No uses las credenciales de la instalación habitual.
