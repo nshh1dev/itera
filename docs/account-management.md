@@ -24,7 +24,7 @@ el menú con identidad, Configuración y Cerrar sesión, también en el taller.
   el correo, respeta su unicidad y lo marca como no verificado. No envía enlaces
   ni demuestra la propiedad del buzón: es la política elegida para esta
   instalación local. Invalida las otras sesiones.
-- Cambiar contraseña usa Better Auth 1.7.7, con contraseña actual, nueva y
+- Cambiar contraseña usa [Better Auth](../package.json), con contraseña actual, nueva y
   confirmación en la interfaz. Admite de 10 a 128 caracteres y rechaza reutilizar
   la actual. El hook del servidor fuerza la revocación de las otras sesiones
   incluso si se invoca el endpoint directamente. Better Auth mantiene el hash
