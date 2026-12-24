@@ -45,8 +45,6 @@ a su ruta tras entrenar. Las pruebas automáticas no acreditan ese aprendizaje.
 
 - Revisar los avisos de dependencias de `npm ci` con el [archivo de bloqueo](../package-lock.json)
   vigente. Identificar qué paquetes afectan a la aplicación y cuáles solo a las herramientas de desarrollo.
-- Actualizar `actions/checkout` y `actions/setup-node` en las [comprobaciones de GitHub](../.github/workflows/checks.yml)
-  por la retirada de Node 20 en las acciones. El proyecto ya usa Node 24.
 - Revisar las [reglas de confirmación](code-review.md#operaciones-sensibles) del catálogo:
   aún nombran dos comandos retirados y falta cubrir `--logic` antes de `--apply` o `--prepare`.
 
