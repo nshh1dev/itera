@@ -3,7 +3,7 @@ import { mkdir } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
 import { PrismaClient } from "../../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { openLearningHelp, openSimpleEditor } from "../support/workspace";
+import { functionCode, functionUrl, openLearningHelp, openSimpleEditor } from "../support/workspace";
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 const email = `impeccable-${Date.now()}@example.test`;
@@ -15,19 +15,19 @@ test.afterAll(async () => {
 });
 
 test("la teoría es opcional y se pide una pista con teclado sin perder código", async ({ page }) => {
-  await page.goto("/ejercicios/logica-dos-parametros?lenguaje=python");
+  await page.goto(functionUrl);
   const hint = page.getByRole("button", { name: "Mostrar una pista", exact: true });
   await expect(page.getByRole("region", { name: "Teoría y ejemplo" })).not.toBeVisible();
   await expect(page.getByRole("heading", { name: "Tu reto", exact: true })).toBeVisible();
   await expect(hint).toBeVisible();
   await openSimpleEditor(page);
   const editor = page.getByRole("textbox", { name: "Editor sencillo de Python", exact: true });
-  await editor.fill("def solve(data):\n    return data['a'] + data['b']");
+  await editor.fill(functionCode);
   await hint.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("region", { name: "Guía de aprendizaje" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Pista 1", exact: true })).toBeVisible();
-  await expect(editor).toHaveValue(/return data\['a'\] \+ data\['b'\]/);
+  await expect(editor).toHaveValue(functionCode);
   await openLearningHelp(page);
   await expect(page.getByRole("region", { name: "Teoría y ejemplo" })).toBeVisible();
 });
@@ -87,8 +87,9 @@ test("una cuenta nueva entiende el progreso y distingue cambios pendientes de pr
   });
   expect(signup.ok(), await signup.text()).toBe(true);
   await page.goto("/progreso");
-  await expect(page.getByRole("heading", { name: "Aún no hay intentos en Python" })).toBeVisible();
-  await page.getByRole("link", { name: "Configuración", exact: true }).click();
+  await expect(page.getByText("Aún no hay intentos en Python.", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Mi cuenta", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Configuración", exact: true }).click();
   await expect(page).toHaveURL(/\/configuracion$/);
   const account = page.getByRole("region", { name: "Mi cuenta", exact: true });
   await account.getByLabel("Nombre", { exact: true }).fill("Prueba editada");
@@ -104,7 +105,7 @@ test("una cuenta nueva entiende el progreso y distingue cambios pendientes de pr
   await panel.getByRole("radio").last().check();
   await expect(panel.getByRole("status")).toHaveCount(0);
   await expect(panel.getByText("Cambios sin guardar", { exact: true })).toBeVisible();
-  await page.getByRole("navigation", { name: "Navegación principal" }).getByRole("link", { name: "Progreso", exact: true }).click();
+  await page.getByRole("navigation", { name: "Secciones", exact: true }).getByRole("link", { name: "Progreso", exact: true }).click();
   await expect(page).toHaveURL(/\/progreso$/);
 });
 
@@ -149,6 +150,7 @@ test("configuración, cierre y repaso Python conservan reflujo, teclado y progre
       await panel.screenshot({ path: `.local/screenshots/python-superficies/${section}-completo-${theme}-${width}.png`, animations: "disabled" });
     }
     await page.goto("/configuracion?seccion=seguridad");
+    await expect(page.getByRole("heading", { name: "Acceso y seguridad" })).toBeFocused();
     const password = page.getByRole("button", { name: "Cambiar contraseña", exact: true });
     await password.focus();
     await password.press("Enter");

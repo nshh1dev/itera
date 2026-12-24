@@ -1,3 +1,4 @@
+import { functionSlug, functionUrl } from "../support/workspace";
 import "dotenv/config";
 import { mkdir } from "node:fs/promises";
 import { test, expect, type BrowserContext } from "@playwright/test";
@@ -14,7 +15,7 @@ test.beforeAll(async ({ request }) => {
   expect(response.ok(), await response.text()).toBeTruthy();
   cookies = (await request.storageState()).cookies;
   const user = await db.user.findUniqueOrThrow({ where: { email } });
-  const variant = await db.exerciseVariant.findFirstOrThrow({ where: { language: "python", version: { published: true, exercise: { slug: "logica-dos-parametros" } } }, orderBy: { version: { number: "desc" } } });
+  const variant = await db.exerciseVariant.findFirstOrThrow({ where: { language: "python", version: { published: true, exercise: { slug: functionSlug } } }, orderBy: { version: { number: "desc" } } });
   await db.submission.create({ data: { userId: user.id, variantId: variant.id, mode: "examples", status: "FAILED", code: "# intento de prueba", idempotencyKey: email, passedCount: 0, totalCount: 2 } });
 });
 test.afterAll(async () => { await db.user.deleteMany({ where: { email } }); await db.$disconnect(); });
@@ -29,7 +30,7 @@ for (const { width, height, theme } of [
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ reducedMotion: "reduce", colorScheme: theme });
     await page.context().addCookies(cookies);
-    await page.goto("/ejercicios/logica-dos-parametros?lenguaje=python");
+    await page.goto(functionUrl);
     const editor = page.locator(".monaco-editor");
     await expect(editor).toBeAttached();
     await editor.evaluate(node => node.setAttribute("data-preserved", "true"));
@@ -114,7 +115,7 @@ for (const theme of ["light", "dark"] as const) {
       await context.addCookies(cookies);
       await context.addInitScript(value => localStorage.setItem("theme", value), theme);
       const page = await context.newPage();
-      await page.goto("/ejercicios/logica-dos-parametros?lenguaje=python");
+      await page.goto(functionUrl);
       await page.getByRole("button", { name: "Código", exact: true }).tap();
       await openSimpleEditor(page);
       const editor = page.getByRole("textbox", { name: "Editor sencillo de Python" });

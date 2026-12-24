@@ -3,7 +3,7 @@ import { mkdir } from "node:fs/promises";
 import { test, expect, type BrowserContext } from "@playwright/test";
 import { PrismaClient } from "../../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { openLearningHelp, openSimpleEditor } from "../support/workspace";
+import { functionSlug, functionUrl, openLearningHelp, openSimpleEditor } from "../support/workspace";
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 const email = `motion-${Date.now()}@example.test`;
@@ -56,6 +56,7 @@ test("el cierre Arc desvanece el diálogo de seguridad y devuelve el foco", asyn
   await page.context().addCookies(cookies);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/configuracion?seccion=seguridad");
+  await expect(page.getByRole("heading", { name: "Acceso y seguridad" })).toBeFocused();
   const trigger = page.getByRole("button", { name: "Cambiar contraseña", exact: true });
   await trigger.click();
   const dialog = page.getByRole("dialog", { name: "Cambiar contraseña", exact: true });
@@ -69,7 +70,7 @@ test("el cierre Arc desvanece el diálogo de seguridad y devuelve el foco", asyn
 
 test("las pistas se revelan con teclado sin ocultar la teoría ni perder el editor", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/ejercicios/logica-dos-parametros?lenguaje=python");
+  await page.goto(functionUrl);
   await expect(page.locator(".monaco-editor")).toBeVisible();
   const trigger = page.getByRole("button", { name: "Mostrar una pista", exact: true });
   await trigger.focus();
@@ -86,13 +87,14 @@ test("las pistas se revelan con teclado sin ocultar la teoría ni perder el edit
 
 test("volver de Configuración recupera el borrador del taller", async ({ page }) => {
   await page.context().addCookies(cookies);
-  await page.goto("/ejercicios/logica-dos-parametros?lenguaje=python");
+  await page.goto(functionUrl);
   await openSimpleEditor(page);
   const editor = page.getByRole("textbox", { name: "Editor sencillo de Python" });
   await editor.fill("# borrador conservado al navegar");
   await expect(page.getByText("Guardado", { exact: true })).toBeVisible();
-  await expect.poll(async () => (await db.draft.findFirst({ where: { user: { email }, variant: { language: "python", version: { exercise: { slug: "logica-dos-parametros" } } } }, select: { code: true } }))?.code).toBe("# borrador conservado al navegar");
-  const settings = page.getByRole("link", { name: "Configuración", exact: true });
+  await expect.poll(async () => (await db.draft.findFirst({ where: { user: { email }, variant: { language: "python", version: { exercise: { slug: functionSlug } } } }, select: { code: true } }))?.code).toBe("# borrador conservado al navegar");
+  await page.getByRole("button", { name: "Mi cuenta", exact: true }).press("Enter");
+  const settings = page.getByRole("menuitem", { name: "Configuración", exact: true });
   await settings.focus(); await settings.press("Enter");
   await expect(page.getByRole("heading", { level: 1, name: "Configuración" })).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -118,6 +120,7 @@ test("cambiar a movimiento reducido durante una apertura termina el diálogo sin
   await page.context().addCookies(cookies);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/configuracion?seccion=seguridad");
+  await expect(page.getByRole("heading", { name: "Acceso y seguridad" })).toBeFocused();
   const trigger = page.getByRole("button", { name: "Cambiar contraseña", exact: true });
   await trigger.click();
   const dialog = page.getByRole("dialog", { name: "Cambiar contraseña", exact: true });
@@ -131,7 +134,7 @@ test("cambiar a movimiento reducido durante una apertura termina el diálogo sin
 
 test("movimiento reducido permite abrir y cerrar sin transformaciones espaciales", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/ejercicios/logica-dos-parametros?lenguaje=python");
+  await page.goto(functionUrl);
   const trigger = page.getByRole("button", { name: "Antes de empezar", exact: true });
   await trigger.click();
   const content = page.getByRole("region", { name: "Antes de empezar", exact: true });
@@ -146,8 +149,9 @@ test("Configuración desde el menú móvil cierra el menú y abre la página", a
   await page.context().addCookies(cookies);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/inicio");
-  await page.getByRole("button", { name: "Abrir navegación", exact: true }).click();
-  await page.getByRole("dialog", { name: "Navegación de Itera" }).getByRole("link", { name: "Configuración", exact: true }).click();
+  await page.getByRole("button", { name: "Mi cuenta", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Configuración", exact: true }).click();
+  await expect(page.getByRole("menu")).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1, name: "Configuración" })).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("navigation", { name: "Secciones de configuración" })).toBeVisible();

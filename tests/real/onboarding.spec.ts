@@ -5,6 +5,7 @@ import { hashPassword } from "better-auth/crypto";
 import { test, expect, type Page } from "@playwright/test";
 import { PrismaClient } from "../../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { legacyWorkspace } from "../support/workspace";
 import { postAuth } from "../e2e/auth-request";
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
@@ -47,7 +48,10 @@ for (const [theme, width] of [["light", 1440], ["dark", 390]] as const) {
     await expect(page).toHaveURL(/\/rutas\/pensar-en-soluciones\?lenguaje=python/);
     expect((await db.user.findUniqueOrThrow({ where: { id: userId } })).onboardingStep).toBe(0);
     await page.goto("/inicio");
-    await expect(page.getByRole("region", { name: "Tu ruta", exact: true }).getByRole("heading", { name: "Conecta las ideas", exact: true })).toBeVisible();
+    const next = page.getByRole("region", { name: "Tu siguiente paso", exact: true });
+    const first = legacyWorkspace ? "python-conjunto-seguro" : "python-logica-c01-1";
+    await expect(next).toContainText("Conecta las ideas");
+    await expect(next.getByRole("link", { name: "Empezar", exact: true })).toHaveAttribute("href", `/ejercicios/${first}?lenguaje=python&ruta=pensar-en-soluciones`);
     await page.goto("/configuracion?seccion=aprendizaje");
     await expect(page.getByRole("dialog")).toHaveCount(0);
     const sections = page.getByRole("navigation", { name: "Secciones de configuración" });

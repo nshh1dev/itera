@@ -4,7 +4,7 @@ import { mkdir } from "node:fs/promises";
 import { PrismaClient } from "../../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { languageNames, type Language } from "../../src/lib/types";
-import { openSimpleEditor } from "../support/workspace";
+import { functionCode, functionSlug, functionTitle, legacyWorkspace, openSimpleEditor } from "../support/workspace";
 
 // Ejercicios reales de principio a fin: lo que escribe una persona se ejecuta en el sandbox
 // local y de ahí sale el veredicto, el progreso y la validación editorial. Sin dobles ni stubs.
@@ -14,6 +14,9 @@ const email=`itera-real-${Date.now()}@example.test`;
 const password="Itera-real-local-12345";
 const goodSlug=`prueba-real-ok-${Date.now()}`;
 const badSlug=`prueba-real-rota-${Date.now()}`;
+const solvedSlug = legacyWorkspace ? "logica-dos-requisitos" : functionSlug;
+const solvedTitle = legacyWorkspace ? "Comprueba dos requisitos simultáneos" : functionTitle;
+const failedSlug = legacyWorkspace ? "logica-vocales" : "python-logica-b01-2";
 let authCookies: Awaited<ReturnType<BrowserContext["cookies"]>>=[];
 test.describe.configure({mode:"serial"});
 
@@ -22,8 +25,9 @@ test.beforeAll(async()=>{
 });
 test.afterAll(async()=>{
   await db.exercise.deleteMany({where:{slug:{in:[goodSlug,badSlug]}}});
-  await db.auditLog.deleteMany({where:{user:{email}}});
-  await db.user.deleteMany({where:{email}});
+  const accounts = { email: { in: [email, `admin-${email}`] } };
+  await db.auditLog.deleteMany({where:{user:accounts}});
+  await db.user.deleteMany({where:accounts});
   await db.$disconnect();
 });
 
@@ -50,13 +54,15 @@ test("registro y preferencias con el ejecutor real disponible",async({page})=>{
 
 test("el sandbox real aprueba Python y guarda el progreso",async({page})=>{
   await page.context().addCookies(authCookies);
-  await solve(page,"logica-dos-requisitos","python","def solve(data):\n    return data % 3 == 0 and data % 5 == 0\n");
+  await solve(page, solvedSlug, "python", legacyWorkspace ? "def solve(data):\n    return data % 3 == 0 and data % 5 == 0\n" : functionCode);
   await page.getByRole("button",{name:"Comprobar solución",exact:true}).click();
   await expect(page.getByText("Un paso más. Ejercicio resuelto.")).toBeVisible({timeout:40000});
-  const active = await db.exerciseVersion.findFirstOrThrow({ where: { published: true, exercise: { slug: "logica-dos-requisitos" } }, orderBy: { number: "desc" }, select: { variants: { where: { language: "python" }, select: { tests: { select: { visible: true } } } } } });
+  const active = await db.exerciseVersion.findFirstOrThrow({ where: { published: true, exercise: { slug: solvedSlug } }, orderBy: { number: "desc" }, select: { variants: { where: { language: "python" }, select: { tests: { select: { visible: true } } } } } });
   const cases = active.variants[0].tests;
   const caseCount = cases.length;
   const hiddenCount = cases.filter(test => !test.visible).length;
+  expect(hiddenCount).toBeGreaterThan(0);
+  expect(caseCount).toBeGreaterThan(hiddenCount);
   await expect(page.getByText(`${caseCount} / ${caseCount} pruebas`)).toBeVisible();
   await expect(page.getByText(`${hiddenCount} de ${hiddenCount} pruebas ocultas superadas`)).toBeVisible();
   const user=await db.user.findUniqueOrThrow({where:{email}});
@@ -70,20 +76,20 @@ test("el sandbox real aprueba Python y guarda el progreso",async({page})=>{
 
 test("un resultado distinto y un bucle infinito no aprueban",async({page})=>{
   await page.context().addCookies(authCookies);
-  await solve(page,"logica-vocales","python","def solve(data):\n    return 42\n");
+  await solve(page,failedSlug,"python","def solve(data):\n    return 42\n");
   await page.getByRole("button",{name:"Comprobar solución",exact:true}).click();
   await expect(page.getByRole("heading",{name:/Primera diferencia · Comprobación 1/})).toBeVisible({timeout:40000});
   await expect(page.getByText("Resultado diferente").first()).toBeVisible();
-  await solve(page,"logica-vocales","python","def solve(data):\n    while True:\n        pass\n");
+  await solve(page,failedSlug,"python","def solve(data):\n    while True:\n        pass\n");
   await page.getByRole("button",{name:"Ejecutar ejemplos",exact:true}).click();
   await expect(page.getByText("Límite de tiempo").first()).toBeVisible({timeout:40000});
   const user=await db.user.findUniqueOrThrow({where:{email}});
-  expect(await db.progress.count({where:{userId:user.id,language:"python",exercise:{slug:"logica-vocales"},firstPassedAt:{not:null}}})).toBe(0);
+  expect(await db.progress.count({where:{userId:user.id,language:"python",exercise:{slug:failedSlug},firstPassedAt:{not:null}}})).toBe(0);
 });
 
 test("las URLs de lenguajes próximos abren Python y no crean progreso ajeno",async({page})=>{
   await page.context().addCookies(authCookies);
-  await page.goto("/ejercicios/logica-dos-requisitos?lenguaje=typescript");
+  await page.goto(`/ejercicios/${solvedSlug}?lenguaje=typescript`);
   await openSimpleEditor(page);
   await page.getByRole("textbox",{name:"Editor sencillo de Python",exact:true}).fill("def solve(data):\n    return False\n");
   await page.getByRole("button",{name:"Comprobar solución",exact:true}).click();
@@ -96,16 +102,18 @@ test("las URLs de lenguajes próximos abren Python y no crean progreso ajeno",as
 test("el progreso publica el ejercicio como resuelto en el catálogo",async({page})=>{
   await page.context().addCookies(authCookies);
   await page.goto("/ejercicios?lenguaje=python&estado=resueltos");
-  const solved = page.getByRole("link", { name: /Comprueba dos requisitos simultáneos.*Resuelto/ });
+  const solved = page.getByRole("link", { name: solvedTitle }).filter({ hasText: "Resuelto" });
   await expect(solved).toBeVisible();
-  await expect(solved).toHaveAttribute("href", "/ejercicios/logica-dos-requisitos?lenguaje=python&estado=resueltos");
+  await expect(solved).toHaveAttribute("href", `/ejercicios/${solvedSlug}?lenguaje=python&estado=resueltos`);
   await page.goto("/progreso?lenguaje=python");
-  await expect(page.getByRole("button",{name:/Comprueba dos requisitos simultáneos Resuelto/})).toBeVisible();
+  await expect(page.getByRole("button", { name: `${solvedTitle} Resuelto` })).toBeVisible();
 });
 
 test("la administración publica tras ejecutar las referencias y rechaza una referencia rota",async({page})=>{
-  await db.user.update({where:{email},data:{role:"ADMIN"}});
-  await page.context().addCookies(authCookies);
+  const adminEmail = `admin-${email}`;
+  const signup = await page.request.post("/api/auth/sign-up/email", { headers: { origin: "http://127.0.0.1:3000" }, data: { name: "Administración real", email: adminEmail, password } });
+  expect(signup.ok()).toBe(true);
+  await db.user.update({where:{email:adminEmail},data:{role:"ADMIN"}});
   await page.goto("/admin/ejercicios/nuevo");
 
   await page.getByLabel("Título",{exact:true}).fill("Suma real de prueba");

@@ -33,7 +33,7 @@ export function maintenanceCommand(operation, args, env) {
     if (args.length !== 1 || !/^[^\s@]+@[^\s@]+$/.test(args[0])) throw new Error("Uso: npm run admin -- correo@ejemplo.com");
   } else if (operation === "db:seed:users") {
     if (env.ITERA_DEV_USERS !== "1" || args.length !== 1 || args[0] !== "--apply") {
-      throw new Error("Los perfiles históricos requieren ITERA_DEV_USERS=1 y --apply en desarrollo.");
+      throw new Error("Los perfiles de prueba requieren ITERA_DEV_USERS=1 y --apply en desarrollo.");
     }
   } else if (!catalog && args.length) {
     throw new Error("Esta operación no admite argumentos adicionales.");
