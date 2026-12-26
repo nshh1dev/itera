@@ -55,7 +55,7 @@ test("Configuración agrupa la cuenta y conserva los destinos antiguos sin dupli
 test("Progreso prioriza continuidad e historial sin perder archivos, páginas o aislamiento", async t => {
   let signedIn = true;
   let userId = "cuenta";
-  let selected: Language = "python";
+  const selected = "python";
   const catalog: ExerciseCard[] = Array.from({ length: 12 }, (_, index) => ({ id: `e${index}`, slug: `reto-${index}`, title: `Reto ${index}`, description: "", category: "Listas", level: "BEGINNER", order: index, minutes: 5, runtimeMode: "FUNCTION", solved: index === 0, started: index === 1, solvedOther: false }));
   const scoped = (query: { where: { userId: string; language?: string; variant?: { language: string } } }) => {
     assert.equal(query.where.userId, userId);
@@ -139,27 +139,27 @@ test("Progreso prioriza continuidad e historial sin perder archivos, páginas o 
   try {
     const { default: ProgressPage } = await import("../../src/app/(platform)/progreso/page");
     await t.test("el lenguaje explícito y la cuenta se conservan en consultas, enlaces y archivos", async () => {
-      for (const language of ["python"] as const) {
-        selected = language; userId = `cuenta-${language}`;
-        const html = renderToStaticMarkup(await ProgressPage({ searchParams: Promise.resolve({ lenguaje: language, pagina: "2", archivo: "2", borradores: "2" }) }));
-        assert.match(html, new RegExp(`/ejercicios/reto-1\\?lenguaje=${language}&amp;ruta=bases`));
-        assert.match(html, /reto-0\?lenguaje=python&amp;repaso=1/);
-        assert.ok(html.indexOf("Retomar:") < html.indexOf("Por ruta"));
-        assert.match(html, /\/rutas\/bases\?lenguaje=python/);
-        assert.ok(html.indexOf("Por ruta") < html.indexOf("Historial por ejercicio"));
-        assert.equal((html.match(/data-history="true"/g) ?? []).length, 2);
-        assert.match(html, /Reto 10/); assert.match(html, /Reto 11/);
-        assert.doesNotMatch(html, /# conservado|# intento conservado/);
-        assert.match(html, /Actividad antigua/);
-        assert.match(html, /Actividad archivada/);
-        assert.match(html, /lenguaje=python&amp;archivo=1&amp;pagina=2&amp;borradores=2/);
-        assert.match(html, /lenguaje=python&amp;borradores=1&amp;pagina=2&amp;archivo=2/);
-        assert.match(html, /Por categoría/); assert.match(html, /data-state="closed"/);
-        assert.match(html, /cuenta como resuelto solo al superar la comprobación completa/);
-        assert.doesNotMatch(html, /por lenguaje|Próximamente/);
-      }
-      selected = "python"; userId = "cuenta-coercion";
-      const coerced = renderToStaticMarkup(await ProgressPage({ searchParams: Promise.resolve({ lenguaje: "typescript", pagina: "2", archivo: "2", borradores: "2" }) }));
+      const renderPage = async (lenguaje: Language) => renderToStaticMarkup(await ProgressPage({
+        searchParams: Promise.resolve({ lenguaje, pagina: "2", archivo: "2", borradores: "2" }),
+      }));
+      userId = "cuenta-python";
+      const html = await renderPage("python");
+      assert.match(html, /\/ejercicios\/reto-1\?lenguaje=python&amp;ruta=bases/);
+      assert.match(html, /reto-0\?lenguaje=python&amp;repaso=1/);
+      assert.match(html, /Retomar:.*Por ruta.*Historial por ejercicio/s);
+      assert.match(html, /\/rutas\/bases\?lenguaje=python/);
+      assert.equal((html.match(/data-history="true"/g) ?? []).length, 2);
+      assert.match(html, /Reto 10/); assert.match(html, /Reto 11/);
+      assert.doesNotMatch(html, /# conservado|# intento conservado/);
+      assert.match(html, /Actividad antigua/);
+      assert.match(html, /Actividad archivada/);
+      assert.match(html, /lenguaje=python&amp;archivo=1&amp;pagina=2&amp;borradores=2/);
+      assert.match(html, /lenguaje=python&amp;borradores=1&amp;pagina=2&amp;archivo=2/);
+      assert.match(html, /Por categoría/); assert.match(html, /data-state="closed"/);
+      assert.match(html, /cuenta como resuelto solo al superar la comprobación completa/);
+      assert.doesNotMatch(html, /por lenguaje|Próximamente/);
+      userId = "cuenta-coercion";
+      const coerced = await renderPage("typescript");
       assert.match(coerced, /lenguaje=python/);
       assert.doesNotMatch(coerced, /lenguaje=typescript/);
     });

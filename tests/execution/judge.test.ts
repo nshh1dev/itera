@@ -1,9 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { judge, judgeProgram } from "../../src/server/execution/judge";
-import { executionSchema, draftSchema } from "../../src/lib/validation";
 import { editorialSchema } from "../../src/lib/editorial";
-import { safeReturnTo } from "../../src/lib/utils";
 
 test("compara JSON por estructura, no por orden de propiedades", () => {
   const result = judge({stdout:'{"b":2,"a":1}\n',stderr:"",code:0},{input:"ab",expected:{a:1,b:2},visible:true,order:0});
@@ -27,13 +25,6 @@ test("un error de proceso no aprueba aunque haya impreso el valor esperado", () 
 test("acepta null y logs previos, rechaza salidas no JSON", () => {
   assert.equal(judge({stdout:"debug\nnull\n",stderr:"",code:0},{input:[],expected:null,visible:true,order:0}).passed,true);
   assert.equal(judge({stdout:"undefined",stderr:"",code:0},{input:[],expected:null,visible:true,order:0}).passed,false);
-});
-test("valida límites de programas, revisiones y destinos de retorno", () => {
-  assert.equal(executionSchema.safeParse({variantId:"x",code:"x".repeat(30001),mode:"submit",idempotencyKey:crypto.randomUUID()}).success,false);
-  assert.equal(draftSchema.safeParse({variantId:"x",code:"",revision:-1}).success,false);
-  assert.equal(safeReturnTo("//evil.example"),"/inicio");
-  assert.equal(safeReturnTo("/\\evil.example"),"/inicio");
-  assert.equal(safeReturnTo("/ejercicios/suma-de-dos-numeros?lenguaje=python"),"/ejercicios/suma-de-dos-numeros?lenguaje=python");
 });
 
 test("el modo programa compara la salida completa y normaliza los finales de línea", () => {

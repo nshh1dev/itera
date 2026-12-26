@@ -59,11 +59,6 @@ test("verifyPersistence añade un segundo proceso limpio con solve([]) y conserv
   assert.throws(() => projectExecutionFiles("typescript", [{ path: "main.TS", content: "" }], { version: 1, entrypoint: "main.TS", files: [{ path: "main.TS", content: "" }] }, "FUNCTION"));
 });
 
-test("verifyPersistence no bloquea pruebas propias independientes", () => {
-  const definition = { ...project, verifyPersistence: true, testEntrypoint: "tests.py", files: [...project.files, { path: "tests.py", content: "" }] };
-  assert.doesNotThrow(() => projectExecutionFiles("python", definition.files, definition, "tests"));
-});
-
 test("el harness legado declara require de node:assert/strict para funciones y functionBatch", () => {
   const legacy = executionFiles("typescript", "const assert = require('node:assert/strict');\nfunction solve(data: number): number { assert.equal(data, 1); return data; }", "FUNCTION");
   assert.ok(legacy[0].content.includes('declare function require(name: \\"node:assert/strict\\")'));
@@ -88,9 +83,11 @@ test("rechaza archivos internos y puntos de entrada con extensión ajena", () =>
   assert.throws(() => projectExecutionFiles("python", wrongCaseTest.files, wrongCaseTest, "tests"));
 });
 
-test("el conductor de pruebas ejecuta solo el entrypoint público configurado", () => {
+test("las pruebas propias usan el punto de entrada público incluso con persistencia", () => {
   const definition = { ...project, testEntrypoint: "test_main.py", files: [...project.files, { path: "test_main.py", content: "assert True" }] };
-  const files = projectExecutionFiles("python", definition.files, definition, "tests");
-  assert.equal(files[0].name, "test_main.py");
-  assert.ok(files.some(file => file.name === "main.py"));
+  for (const verifyPersistence of [false, true]) {
+    const files = projectExecutionFiles("python", definition.files, { ...definition, verifyPersistence }, "tests");
+    assert.equal(files[0].name, "test_main.py");
+    assert.ok(files.some(file => file.name === "main.py"));
+  }
 });

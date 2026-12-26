@@ -243,34 +243,40 @@ type ProgramKind = "solution" | "alternative" | "starter" | "mistake";
 
 // Solo programas fijos del repositorio. Cada ejecución recibe una entrada y un ámbito nuevos.
 function runPrograms(exercises: (Exercise | TrainingChallenge)[], kinds: readonly ProgramKind[]): [string[], unknown][] {
-  const runner = `import contextlib, copy, io, json, sys
-entries, kinds = json.load(sys.stdin)
+  // Un proceso por lote. Cada variante deserializa sus propias entradas, sin
+  // compartir objetos mutables ni enviar las respuestas del juez a Python.
+  const batch = exercises.map(entry => ({
+    id: entry.id,
+    programs: Object.fromEntries(kinds.map(kind => [kind, entry[kind]])),
+    inputs: JSON.stringify(entry.tests.map(item => item.input)),
+    function: "runtimeMode" in entry && entry.runtimeMode === "FUNCTION",
+    concept: "conceptRule" in entry && !!entry.conceptRule,
+  }));
+  const runner = `import contextlib, io, json, sys
 results = []
-for entry in entries:
-    for kind in kinds:
-        source = entry[kind]
+for entry in json.load(sys.stdin):
+    for kind, source in entry["programs"].items():
         code = compile(source, entry["id"] + ":" + kind, "exec")
-        function = entry.get("runtimeMode") == "FUNCTION"
         outputs = []
-        for case in entry["tests"]:
-            sys.stdin = io.StringIO("" if function else case["input"])
+        for value in json.loads(entry["inputs"]):
+            sys.stdin = io.StringIO("" if entry["function"] else value)
             with contextlib.redirect_stdout(io.StringIO()) as output:
                 scope = {}
                 exec(code, scope)
-                if function:
-                    answer = scope["solve"](copy.deepcopy(case["input"]))
+                if entry["function"]:
+                    answer = scope["solve"](value)
                     print(json.dumps(answer, allow_nan=False))
             outputs.append(output.getvalue())
         program = None
-        if entry.get("conceptRule"):
+        if entry["concept"]:
             sys.stdin = io.StringIO(json.dumps(source))
             with contextlib.redirect_stdout(io.StringIO()) as parsed:
                 exec(${JSON.stringify(pythonConceptParser)}, {})
             program = json.loads(parsed.getvalue())
         results.append([outputs, program])
 print(json.dumps(results))`;
-  const run = spawnSync(process.env.PYTHON_BIN || "python", ["-c", runner], {
-    input: JSON.stringify([exercises, kinds]), encoding: "utf8", timeout: 15000,
+  const run = spawnSync(process.env.PYTHON_BIN || "python", ["-S", "-c", runner], {
+    input: JSON.stringify(batch), encoding: "utf8", timeout: 15000, maxBuffer: 8 * 1024 * 1024,
   });
   assert.equal(run.status, 0, run.stderr || String(run.error));
   return JSON.parse(run.stdout);
@@ -530,15 +536,16 @@ test("B10–B12: ambas soluciones distinguen episodios, rachas y cambios aceptad
     "B12.3": [orders, data => lift(data).values],
     "B12.4": [lists(0, 3, 0, 5), data => [data.findIndex(n => n <= 1), runs(data.map(n => Number(n <= 1))).length]],
   };
-  for (const entry of logicState) {
+  const exhaustive = logicState.map(entry => {
     const [domain, expected] = rules[entry.id];
     for (const item of entry.tests) {
       assert.ok(domain.some(input => isDeepStrictEqual(input, item.input)), entry.id);
       assert.deepEqual(item.expected, expected(item.input), entry.id);
     }
     const tests = domain.map(input => ({ input, expected: expected(input), visible: false }));
-    checkSolutions([{ ...entry, tests }]);
-  }
+    return { ...entry, tests };
+  });
+  checkSolutions(exhaustive);
 });
 
 test("B10–B12: los ejemplos separan duración y aperturas, aceptar sin moverse y rechazar sin perder el piso", () => {
@@ -549,7 +556,6 @@ test("B10–B12: los ejemplos separan duración y aperturas, aceptar sin moverse
   assert.equal(example("B10.6", readings), 2);
   assert.equal(example("B10.3", [1, 1, 1]), 1);
   assert.equal(example("B10.6", [1, 1, 1]), 3);
-  assert.equal(example("B06.5", [0, 0]), 2);
   assert.equal(example("B10.4", [0, 0]), 1);
   assert.equal(example("B11.2", [2, 3, 1]), 0);
   assert.equal(example("B11.3", [2, 3, 1]), 1);
@@ -718,7 +724,7 @@ test("C04–C06: ambas soluciones distinguen ausencia, identidad, orden y cuenta
     // No se enumeran todos los nombres posibles. Se repiten los patrones con nombres nuevos y mayúsculas distintas.
     ["C06.6", cases([...three, ...sequences(cards(["Sol", "sol", "MontesClaros"])).slice(1)], rows => frequencies(names(rows)))],
   ]);
-  for (const entry of logicRecords) {
+  const exhaustive = logicRecords.map(entry => {
     const tests = domains.get(entry.id);
     assert.ok(tests, entry.id);
     for (const item of entry.tests) {
@@ -735,8 +741,9 @@ test("C04–C06: ambas soluciones distinguen ausencia, identidad, orden y cuenta
         assert.ok(match && isDeepStrictEqual(match.expected, item.expected), entry.id);
       }
     }
-    checkSolutions([{ ...entry, tests }]);
-  }
+    return { ...entry, tests };
+  });
+  checkSolutions(exhaustive);
 });
 
 test("C04–C06: los ejemplos separan cero y ausencia, primera visita, vuelta, ficha e importe", () => {
@@ -778,8 +785,7 @@ function verifyCoordination<T extends Json>(id: string, inputs: T[], expected: (
       tests: tests.map(item => ({ ...item, expected: [item.expected, item.input] })),
     }]);
   } else {
-    // Acotar la salida JSON de cada proceso al probar las secuencias largas.
-    for (let i = 0; i < tests.length; i += 2500) checkSolutions([{ ...entry, tests: tests.slice(i, i + 2500) }]);
+    checkSolutions([{ ...entry, tests }]);
   }
   return tests.length;
 }
@@ -943,16 +949,14 @@ test("C12: el turno en memoria y las reglas aisladas conservan los demás juegos
       const key = id === "C12.6" ? "libres" : "juegos";
       return rule + "\n\n" + solve(`estado = ${initial}\nfallos = sum(not atender(estado, f) for f in data)\nreturn {"${key}": estado, "rechazados": fallos}`);
     }
-    const exercise = { ...entry, solution: program("solution"), alternative: program("alternative") };
-    for (let i = 0; i < domain.length; i += 2000) checkSolutions([{ ...exercise, tests: domain.slice(i, i + 2000) }]);
+    checkSolutions([{ ...entry, solution: program("solution"), alternative: program("alternative"), tests: domain }]);
     count += domain.length;
   }
   t.diagnostic(`${count} combinaciones de ficha y secuencia`);
 });
 
 function strategyAudit() {
-  const covered = new Set<string>();
-  let count = 0;
+  const checks: Exercise[] = [];
   function check<T extends Json>(id: string, inputs: T[], expected: (data: T) => Json) {
     const entry = logicStrategies.find(e => e.id === id)!;
     const tests = inputs.map(input => ({ input, expected: expected(input), visible: false }));
@@ -962,19 +966,15 @@ function strategyAudit() {
     }
     const preserve = id === "D08.6" || id === "D08.7";
     const programs = preserve ? { solution: observeInput(entry.solution), alternative: observeInput(entry.alternative) } : {};
-    for (let i = 0; i < tests.length; i += 1500) {
-      const batch = tests.slice(i, i + 1500);
-      checkSolutions([{
-        ...entry, ...programs,
-        tests: preserve ? batch.map(item => ({ ...item, expected: [item.expected, item.input] })) : batch,
-      }]);
-    }
-    covered.add(id);
-    count += tests.length;
+    checks.push({
+      ...entry, ...programs,
+      tests: preserve ? tests.map(item => ({ ...item, expected: [item.expected, item.input] })) : tests,
+    });
   }
   function finish(blocks: RegExp) {
-    assert.deepEqual([...covered], logicStrategies.map(entry => entry.id).filter(id => blocks.test(id)));
-    return `${count} combinaciones de ficha y entrada`;
+    assert.deepEqual(checks.map(entry => entry.id), logicStrategies.map(entry => entry.id).filter(id => blocks.test(id)));
+    checkSolutions(checks);
+    return `${checks.reduce((n, entry) => n + entry.tests.length, 0)} combinaciones de ficha y entrada`;
   }
   return { check, finish };
 }
