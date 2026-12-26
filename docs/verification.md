@@ -21,7 +21,9 @@ como en Docker y CI.
 `npm test` descubre `tests/**/*.test.ts` y deja fuera las suites con servicios.
 Cada proceso de `npm test` ejecuta hasta cuatro archivos a la vez. En CI,
 Node reparte los archivos entre dos máquinas con `--test-shard`. El control
-`tests` exige que pasen ambos grupos. Para reproducir uno en PowerShell:
+`types` ejecuta el grupo 1/2 después de comprobar los tipos y `tests` el
+grupo 2/2 después de validar Compose. Ambos son obligatorios. Para reproducir
+un grupo en PowerShell:
 
 ```powershell
 $anterior = $env:NODE_OPTIONS
