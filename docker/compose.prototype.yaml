@@ -1,0 +1,13 @@
+# Vista de revisión: desde la raíz, docker compose -f docker/compose.prototype.yaml up --build
+# http://127.0.0.1:3102/prototipo · sin base, Piston, secretos ni volúmenes de Itera.
+name: itera-prototipo
+services:
+  preview:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: development
+    environment:
+      ITERA_PROTOTYPE: "1"
+    ports:
+      - "127.0.0.1:3102:3000"
