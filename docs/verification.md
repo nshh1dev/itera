@@ -19,6 +19,32 @@ como en Docker y CI.
 | Contenido de Python | Comprueba la [edición](recorrido-python.md), ejecuta `npm run content:audit` y `npm run content:python`. Verifica las referencias y plantillas aparte con [Piston](#catálogo-y-entrenamiento). |
 
 `npm test` descubre `tests/**/*.test.ts` y deja fuera las suites con servicios.
+Cada proceso de `npm test` ejecuta hasta cuatro archivos a la vez. En CI,
+Node reparte los archivos entre dos máquinas con `--test-shard`. El control
+`types` ejecuta el grupo 1/2 después de comprobar los tipos y `tests` el
+grupo 2/2 después de validar Compose. Ambos son obligatorios. Para reproducir
+un grupo en PowerShell:
+
+```powershell
+$anterior = $env:NODE_OPTIONS
+try {
+  $env:NODE_OPTIONS = '--test-shard=1/2' # o 2/2
+  npm.cmd test
+} finally {
+  $env:NODE_OPTIONS = $anterior
+}
+```
+
+Para comparar otros límites de concurrencia coloca la opción **antes** del patrón:
+`npx tsx --test --test-concurrency=2 "tests/**/*.test.ts"`. Después del patrón
+Node la ignora.
+
+La suite incluye las auditorías de Python. En ejercicios de un archivo las soluciones
+comparten un arranque de Python por lote, con datos y ámbito nuevos por caso.
+Los proyectos usan un proceso y un directorio por caso y variante. Al optimizar
+estas pruebas compara también las entradas evaluadas y comprueba que las
+soluciones incorrectas siguen fallando.
+
 Si ejecutas pruebas que importan Prisma antes de `typecheck`, genera el cliente
 con `npx prisma generate`. No solapes `typecheck` con el build que regenera
 Prisma, ni lint con Playwright mientras crea o retira resultados.

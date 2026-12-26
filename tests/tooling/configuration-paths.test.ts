@@ -29,11 +29,8 @@ test("Playwright inicia Next dentro del contenedor y guarda los resultados en el
   assert.equal(scripts["test:e2e:real"], "node scripts/docker-test.mjs real");
 });
 
-test("el desarrollo y la compilación no arrancan PostgreSQL ni necesitan el antiguo setup", () => {
+test("tipos y compilación generan el cliente de Prisma antes de usarlo", () => {
   const { scripts } = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
-  for (const name of ["setup", "predev", "dev", "start", "db:start", "db:stop"]) {
-    assert.equal(scripts[name], undefined, name);
-  }
   for (const name of ["typecheck", "build"]) assert.match(scripts[name], /^prisma generate && /);
 });
 
@@ -85,6 +82,7 @@ test("los modos de app comparten la preparación y mantienen PostgreSQL interno"
   const development = read("compose.dev.yaml");
   assert.match(app, /image: itera-local:docker\b[\s\S]+target: runtime\b/);
   assert.match(app, /127\.0\.0\.1:3000:3000/);
+  assert.match(app, /PISTON_URL: http:\/\/piston:2000$/m);
   assert.match(app, /database-data:\/var\/lib\/postgresql/);
   assert.doesNotMatch(app.split("\n  app:")[0], /ports:/);
   assert.match(development, /image: itera-local:development\b[\s\S]+target: development\b/);

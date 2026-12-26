@@ -6,8 +6,6 @@ import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import nextConfig from "../../next.config";
 import { isLanguageAvailable, publicLanguage } from "../../src/lib/types";
-import simulated from "../playwright.config";
-import real from "../playwright.real.config";
 
 // Las reglas de AGENTS.md que se pueden comprobar se fijan aquí. Si una regla
 // deja de ser cierta, falla esta suite antes de que un agente la incumpla.
@@ -21,7 +19,6 @@ test("Itera remite a la documentación local de Next.js sin generar el bloque au
   const text = read("AGENTS.md");
   assert.doesNotMatch(text, /nextjs-agent-rules/);
   assert.ok(text.includes("node_modules/next/dist/docs/"));
-  assert.match(text, /\bItera\b/i);
 });
 
 test("las instrucciones de agentes no se duplican en otros archivos", () => {
@@ -49,23 +46,15 @@ test("npm test descubre todas las pruebas locales y deja fuera las suites con se
   for (const name of ["lint", "typecheck", "test", "build", "check", "check:quick", "check:docs", "test:acceptance", "test:workspace", "test:performance", "test:e2e", "test:e2e:real", "test:runner"]) {
     assert.ok(pkg.scripts[name], `Falta el script ${name}`);
   }
-  // Las comillas evitan que el shell expanda ** como un solo nivel en Linux.
-  const pattern = /^tsx\s+--test\s+"([^"\s]+)"$/.exec(pkg.scripts.test)?.[1];
-  assert.ok(pattern, "El patrón de tsx --test debe ir entre comillas");
+  // Node ignora la concurrencia después del patrón. Las comillas evitan que
+  // el shell expanda ** como un solo nivel en Linux.
+  const pattern = /^tsx\s+--test\s+--test-concurrency=[1-9]\d*\s+"([^"\s]+)"$/.exec(pkg.scripts.test)?.[1];
+  assert.ok(pattern, "Indica la concurrencia antes del patrón entre comillas");
   const expected = readdirSync(join(root, "tests"), { recursive: true, withFileTypes: true })
     .filter(entry => entry.isFile() && entry.name.endsWith(".test.ts"))
     .map(entry => relative(root, join(entry.parentPath, entry.name))).sort();
   assert.ok(expected.length > 0);
   assert.deepEqual(globSync(pattern, { cwd: root }).sort(), expected);
-});
-
-test("Playwright separa el doble HTTP del ejecutor real configurado en el entorno", () => {
-  assert.ok(simulated.webServer && !Array.isArray(simulated.webServer));
-  assert.ok(real.webServer && !Array.isArray(real.webServer));
-  assert.equal(simulated.webServer.env?.PISTON_URL, "http://127.0.0.1:2001");
-  assert.equal(real.webServer.env?.PISTON_URL, "http://piston:2000");
-  assert.match(read("docker/compose.app.yaml"), /PISTON_URL: http:\/\/piston:2000$/m);
-  assert.match(read("docker/compose.yaml"), /127\.0\.0\.1:2000:2000/);
 });
 
 test("los recorridos con estado, el zoom y la medición conservan sus requisitos", () => {

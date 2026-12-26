@@ -4,8 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { isDeepStrictEqual } from "node:util";
+import { logicSlug } from "../../content/python/curriculum/python-logic-curriculum";
+import { logicSources } from "../../content/python/exercises/python-logic-edition";
 import { logicProjects } from "../../content/python/exercises/python-logic-projects";
-import { validateProjectSolution, type ProjectDefinition, type ProjectFile } from "../../src/lib/project";
+import { validateExpectedProjectFiles, validateProjectDefinition, validateProjectSolution, type ProjectDefinition, type ProjectFile } from "../../src/lib/project";
 import type { Json, TestResult } from "../../src/lib/types";
 import { projectExecutionFiles } from "../../src/server/execution/harness";
 import { judgeOwnTests, judgeProject } from "../../src/server/execution/judge";
@@ -18,26 +20,41 @@ async function execute(project: ProjectDefinition, snapshot: ProjectFile[], inpu
   const cwd = mkdtempSync(join(tmpdir(), "itera-logica-"));
   try {
     for (const file of files) writeFileSync(join(cwd, file.name), file.content);
-    const result = await runProcess(process.env.PYTHON_BIN || "python", [files[0].name], {
+    const result = await runProcess(process.env.PYTHON_BIN || "python", ["-B", "-S", files[0].name], {
       cwd, input: JSON.stringify(input), timeout: 15000, maxBuffer: 512 * 1024,
     });
     assert.ifError(result.error);
     return { code: result.status, signal: result.signal, stdout: result.stdout, stderr: result.stderr };
   } finally {
-    rmSync(cwd, { recursive: true, force: true });
+    rmSync(cwd, { recursive: true, force: true, maxRetries: 3 });
   }
 }
 
-const projects = logicProjects.filter(entry => entry.project);
+const projects = logicProjects.filter(entry => entry.project !== undefined);
 
 test("C10–C12: el conductor contrasta programas completos, archivos finales y reapertura sin filtrar casos privados", async () => {
   assert.equal(projects.length, 13);
   assert.deepEqual(projects.filter(e => e.project?.verifyPersistence).map(e => e.id), ["C11.5", "C11.6", "C12.5", "C12.6"]);
-  for (const entry of projects) {
-    assert.ok(entry.project);
-    const project = entry.project;
+  // Contrastamos la edición con las fuentes antes de ejecutar una sola vez
+  // cada referencia. Alternativa, plantilla y error mantienen su propio disco.
+  const catalog = logicSources.filter(source => source.content.variants[0].project);
+  assert.deepEqual(catalog.map(source => source.slug), projects.map(entry => logicSlug(entry.id)));
+  assert.equal(catalog.reduce((n, source) => n + source.content.variants[0].tests.length, 0), 80);
+  for (const [index, entry] of projects.entries()) {
+    const { content } = catalog[index];
+    const [variant] = content.variants;
+    assert.equal(content.runtimeMode, "FUNCTION", entry.id);
+    assert.ok(isDeepStrictEqual(variant.project, entry.project), entry.id);
+    assert.ok(isDeepStrictEqual(variant.solutionFiles, entry.solutionFiles), entry.id);
+    const project = validateProjectDefinition(variant.project);
+    assert.equal(variant.tests.length, entry.tests.length, entry.id);
+    for (const [order, fixture] of entry.tests.entries()) {
+      const stored = variant.tests[order];
+      assert.ok(isDeepStrictEqual(stored, { ...fixture, order, expectedPersistence: fixture.expectedPersistence }), entry.id);
+      if (stored.expectedFiles) validateExpectedProjectFiles(project, stored.expectedFiles);
+    }
     const programs = {
-      starter: project.files, solution: entry.solutionFiles,
+      starter: project.files, solution: variant.solutionFiles,
       alternative: entry.alternativeFiles, mistake: entry.mistakeFiles,
     };
     for (const kind of ["starter", "solution", "alternative", "mistake"] as const) {
@@ -69,13 +86,11 @@ test("C10 y C12: las pruebas propias correctas pasan y detectan la regresión de
   const withTests = projects.filter(e => e.project?.testEntrypoint);
   assert.deepEqual(withTests.map(e => e.id), ["C10.5", "C10.6", "C12.4", "C12.5"]);
   for (const entry of withTests) {
-    assert.ok(entry.project);
     for (const files of [entry.solutionFiles, entry.alternativeFiles]) {
       const result = judgeOwnTests(await execute(entry.project, files, [], true));
       assert.equal(result.status, "passed", entry.id);
       // C12.5 tiene la regla protegida; su prueba se contrasta con el defecto de C12.4.
       const source = entry.id === "C12.5" ? projects.find(e => e.id === "C12.4")! : entry;
-      assert.ok(source.project);
       const regressions = [source.mistakeFiles];
       // Cobrar de más y rechazar un pago exacto son fallos independientes.
       if (entry.id === "C10.5") regressions.push(source.project.files);
@@ -103,7 +118,6 @@ def atender(juegos, ficha):
 test("C11: las referencias consultan el recurso de apertura, no una constante igual al ejemplo", async () => {
   // Solo en la auditoría: se prepara otro manifiesto, no se edita un recurso protegido de un envío.
   for (const entry of projects.filter(e => e.project?.files.some(f => f.path === "inicial.json"))) {
-    assert.ok(entry.project);
     for (const saldo of [0, 3]) {
       const files = entry.project.files.map(f => f.path === "inicial.json" ? { ...f, content: JSON.stringify({ saldo }) } : f);
       const project = { ...entry.project, files };

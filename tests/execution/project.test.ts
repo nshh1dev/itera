@@ -79,6 +79,8 @@ test("expectedFiles permite modificar recursos editables, pero no código ni rec
   assert.deepEqual(validateExpectedProjectFiles(project, [{ path: "result.json", content: "{}" }]), [{ path: "result.json", content: "{}" }]);
   for (const file of [
     { path: "seed.txt", content: "changed" },
+    { path: "logic.py", content: "" },
+    { path: "__itera_runner.py", content: "" },
     { path: "main.py", content: "changed" },
     { path: "script.js", content: "code" },
     { path: "STORE.json", content: "wrong-case" },
@@ -100,10 +102,4 @@ test("verifyPersistence requiere FUNCTION, entradas array y expectativa para cad
   assert.throws(() => validateProjectPersistence(persistent, "PROGRAM", [], 1));
   assert.throws(() => validateProjectPersistence(persistent, "FUNCTION", [], undefined));
   assert.throws(() => validateProjectPersistence(valid, "FUNCTION", [], 1));
-});
-
-test("los artefactos esperados no pueden colisionar con el código ni usar rutas internas", () => {
-  assert.deepEqual(validateExpectedProjectFiles(valid, [{ path: "result.json", content: "{}" }]), [{ path: "result.json", content: "{}" }]);
-  assert.throws(() => validateExpectedProjectFiles(valid, [{ path: "logic.py", content: "" }]));
-  assert.throws(() => validateExpectedProjectFiles(valid, [{ path: "__itera_runner.py", content: "" }]));
 });

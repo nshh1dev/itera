@@ -1,15 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import ts from "typescript";
-import { logicSources } from "../../content/python/exercises/python-logic-edition";
 import { projects as runnerProjects } from "../support/runner-projects";
-import type { Json, RuntimeMode } from "../../src/lib/types";
 import { projectExecutionFiles } from "../../src/server/execution/harness";
 import { judgeProject } from "../../src/server/execution/judge";
-import { validateExpectedProjectFiles, validateProjectDefinition, validateProjectSolution } from "../../src/lib/project";
-import { mapLimit, processConcurrency, runProcess } from "../support/processes";
+import { validateProjectDefinition, validateProjectSolution } from "../../src/lib/project";
+import { runProcess } from "../support/processes";
 
 // El compilador real de TypeScript se invoca una vez por proyecto fijo. Los
 // casos de un mismo proyecto solo cambian la entrada estándar, así que
@@ -32,80 +31,40 @@ function typescriptDriver(driver: string, typeRoots: string, compile: boolean) {
   return ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText;
 }
 
-// Solo referencias fijas del repositorio: ejercita el conductor real y su
-// comparador, pero no Piston ni aislamiento. Nunca ejecuta código de alumnos.
-for (const language of ["python", "javascript", "typescript"] as const) {
+// Los proyectos de Python se ejecutan en la auditoría C10–C12. Para los otros
+// lenguajes solo usamos referencias sintéticas, nunca código de alumnos.
+for (const language of ["javascript", "typescript"] as const) {
   test(`el conductor de proyectos ${language} evalúa referencias y artefactos`, async () => {
-    const local = path.join(process.cwd(), ".local");
-    mkdirSync(local, { recursive: true });
-    const root = mkdtempSync(path.join(local, "harness-references-"));
-    // El paquete de Itera es ESM, pero el runtime Node de los proyectos es
-    // CommonJS. El límite de paquete queda fuera del directorio de cada caso.
-    writeFileSync(path.join(root, "package.json"), '{"type":"commonjs"}');
-    const typeRoots = path.join(root, "types");
-    mkdirSync(typeRoots);
-    let checked = 0;
+    const reference = runnerProjects[language];
+    const project = validateProjectDefinition({ ...reference.definition, files: reference.files });
+    const solution = validateProjectSolution(project, reference.files);
+    const files = projectExecutionFiles(language, solution, project, "FUNCTION", reference.contract);
+    const root = mkdtempSync(path.join(tmpdir(), "itera-references-"));
     try {
-      const synthetic = runnerProjects[language];
-      const projects = language === "python" ? logicSources.flatMap(({ slug, content }) => {
-        const [variant] = content.variants;
-        return variant.project ? [{ slug, manifest: variant.project, solutionFiles: variant.solutionFiles,
-          tests: variant.tests, runtimeMode: content.runtimeMode, contract: "" }] : [];
-      }) : [{
-        slug: language, manifest: { ...synthetic.definition, files: synthetic.files },
-        solutionFiles: synthetic.files, runtimeMode: "FUNCTION" as RuntimeMode, contract: synthetic.contract,
-        tests: [0, 3, -2].map((value, order) => ({ order, visible: true, input: { value }, expected: value * 2 + 1,
-          expectedFiles: [{ path: "result.json", content: JSON.stringify({ result: value * 2 + 1 }) }], expectedPersistence: undefined })),
-      }];
-      await mapLimit(projects, processConcurrency, async exercise => {
-        const project = validateProjectDefinition(exercise.manifest);
-        const solution = validateProjectSolution(project, exercise.solutionFiles);
-        const projectRoot = mkdtempSync(path.join(root, `${language}-project-`));
-        const cache = path.join(projectRoot, "__itera_build");
-        let compiled = false;
-        const runCase = async ([order, fixture]: [number, (typeof exercise.tests)[number]]) => {
-          const directory = mkdtempSync(path.join(projectRoot, `${language}-`));
-          try {
-            const files = projectExecutionFiles(language, solution, project, exercise.runtimeMode, exercise.contract);
-            for (const file of files) writeFileSync(path.join(directory, file.name), file.content);
-            let entrypoint = files[0].name;
-            if (language === "typescript") {
-              // El runtime de Piston transpila el conductor externo. Aquí se
-              // reproduce ese paso SOLO para código fijo del repositorio. Node
-              // invoca directamente tsc.js para evitar el wrapper .cmd de Windows.
-              entrypoint = "__itera_runner.js";
-              if (compiled) cpSync(cache, path.join(directory, "__itera_build"), { recursive: true });
-              writeFileSync(path.join(directory, entrypoint), typescriptDriver(files[0].content, typeRoots, !compiled));
-            }
-            const processResult = await runProcess(language === "python" ? process.env.PYTHON_BIN ?? "python" : process.execPath, [entrypoint], {
-              cwd: directory, input: JSON.stringify(fixture.input), timeout: 20000, maxBuffer: 512 * 1024,
-            });
-            assert.ifError(processResult.error);
-            const result = judgeProject({ stdout: processResult.stdout, stderr: processResult.stderr, code: processResult.status, signal: processResult.signal }, {
-              input: fixture.input as Json, expected: fixture.expected as Json, visible: true, order,
-              expectedFiles: fixture.expectedFiles ? validateExpectedProjectFiles(project, fixture.expectedFiles) : undefined,
-              expectedPersistence: project.verifyPersistence ? fixture.expectedPersistence as Json : undefined,
-            }, exercise.runtimeMode);
-            assert.equal(result.passed, true, `${exercise.slug}, caso ${order + 1}: ${JSON.stringify(result)}`);
-            if (language === "typescript" && !compiled) {
-              cpSync(path.join(directory, "__itera_build"), cache, { recursive: true });
-              compiled = true;
-            }
-            checked++;
-          } finally { rmSync(directory, { recursive: true, force: true }); }
-        };
-        try {
-          const cases = [...exercise.tests.entries()];
-          if (cases.length === 0) return;
-          // El primer caso compila (TypeScript) y valida el conductor completo;
-          // el resto reutiliza ese build en paralelo con otros proyectos.
-          await runCase(cases[0]);
-          await mapLimit(cases.slice(1), 2, runCase);
-        } finally {
-          rmSync(projectRoot, { recursive: true, force: true });
+      writeFileSync(path.join(root, "package.json"), '{"type":"commonjs"}');
+      const typeRoots = path.join(root, "types");
+      mkdirSync(typeRoots);
+      for (const [order, value] of [0, 3, -2].entries()) {
+        const cwd = path.join(root, String(order));
+        mkdirSync(cwd);
+        for (const file of files) writeFileSync(path.join(cwd, file.name), file.content);
+        let entrypoint = files[0].name;
+        if (language === "typescript") {
+          entrypoint = "__itera_runner.js";
+          if (order > 0) cpSync(path.join(root, "0", "__itera_build"), path.join(cwd, "__itera_build"), { recursive: true });
+          writeFileSync(path.join(cwd, entrypoint), typescriptDriver(files[0].content, typeRoots, order === 0));
         }
-      });
-      assert.equal(checked, language === "python" ? 80 : 3);
-    } finally { rmSync(root, { recursive: true, force: true }); }
+        const run = await runProcess(process.execPath, [entrypoint], {
+          cwd, input: JSON.stringify({ value }), timeout: 20000, maxBuffer: 512 * 1024,
+        });
+        assert.ifError(run.error);
+        const expected = value * 2 + 1;
+        const result = judgeProject({ stdout: run.stdout, stderr: run.stderr, signal: run.signal, code: run.status }, {
+          input: { value }, expected, visible: true, order,
+          expectedFiles: [{ path: "result.json", content: JSON.stringify({ result: expected }) }],
+        }, "FUNCTION");
+        assert.equal(result.passed, true, `${language}, caso ${order + 1}: ${JSON.stringify(result)}`);
+      }
+    } finally { rmSync(root, { recursive: true, force: true, maxRetries: 3 }); }
   });
 }

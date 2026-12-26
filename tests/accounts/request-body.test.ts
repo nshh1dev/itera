@@ -24,6 +24,7 @@ const encode = (text: string) => new TextEncoder().encode(text);
 const execution = (code: string) => ({ variantId: "v".repeat(100), diagnosticItemId: "d".repeat(100), mode: "submit", idempotencyKey: "00000000-0000-4000-8000-000000000001", code });
 
 test("admite el código máximo con UTF-8, escapes JSON y todos los metadatos", async () => {
+  assert.equal(maximumExecutionCodeLength, 30_000);
   for (const unit of ["a", "á", "漢", "🙂", "\\", '"', "\n", "\u0000", "\ud800"]) {
     const code = unit.repeat(Math.floor(maximumExecutionCodeLength / unit.length));
     const payload = execution(code);
