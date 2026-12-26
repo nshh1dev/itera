@@ -4,6 +4,7 @@ import { execFileSync } from "node:child_process";
 import { globSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import nextConfig from "../../next.config";
 import { isLanguageAvailable, publicLanguage } from "../../src/lib/types";
 import simulated from "../playwright.config";
 import real from "../playwright.real.config";
@@ -15,11 +16,12 @@ const root = fileURLToPath(new URL("../..", import.meta.url));
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 const tracked = () => execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" }).split("\0").filter(Boolean);
 
-test("AGENTS.md se mantiene breve", () => {
+test("Itera remite a la documentación local de Next.js sin generar el bloque automático", () => {
+  assert.equal(nextConfig.agentRules, false);
   const text = read("AGENTS.md");
-  const lines = text.split(/\r?\n/).length;
-  assert.ok(lines <= 90, `AGENTS.md tiene ${lines} líneas; el límite es 90`);
-  assert.ok(Buffer.byteLength(text) <= 7000, `AGENTS.md pesa ${Buffer.byteLength(text)} bytes; el límite es 7000`);
+  assert.doesNotMatch(text, /nextjs-agent-rules/);
+  assert.ok(text.includes("node_modules/next/dist/docs/"));
+  assert.match(text, /\bItera\b/i);
 });
 
 test("las instrucciones de agentes no se duplican en otros archivos", () => {

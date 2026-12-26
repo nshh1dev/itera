@@ -1,95 +1,148 @@
-# Recorrido específico de Python
+# Recorrido de Python
 
-Las instalaciones nuevas usan `logica-python-v1`: 295 actividades, 49 módulos y cuatro rutas. No hace falta instalar primero las 224 actividades de la edición anterior.
+[Crear una actividad](#autoría) · [Evaluarla](#qué-comprueba-itera) · [Un reto más](#un-reto-más) · [Publicar](#preparación-y-activación) · [Cambiar de edición](#instalaciones-anteriores)
 
-| Ruta | Actividades | Módulos | Proyecto |
-| --- | ---: | ---: | --- |
-| Desde cero | 55 | 11 | Sala de lectura |
-| Construye tus bases | 68 | 12 | Ascensor |
-| Conecta las ideas | 72 | 12 | Ludoteca |
-| Ve un paso más allá (opcional) | 100 | 14 | Expedición de rescate |
+Las instalaciones nuevas usan `logica-python-v1`, con 295 actividades en 49
+módulos. El [mapa curricular](../content/python/curriculum/python-logic-curriculum.ts)
+define el orden. El [manifiesto](../content/python/exercises/python-logic-edition.ts)
+reúne los lotes en `logicRoute` y las fuentes del instalador en `logicSources`.
+En una instalación concreta comprueba qué está publicado. Editar una ficha o
+preparar un borrador conserva lo que ven las cuentas hasta la activación.
 
-El [orden de los módulos](../content/python/curriculum/python-logic-curriculum.ts) y el [manifiesto de la edición](../content/python/exercises/python-logic-edition.ts) determinan el recorrido. No se incluyen muestras de entrenamiento. Las rutas, la navegación y el progreso usan la edición publicada, no los borradores.
+| Ruta | Actividades | Decisión que integra el proyecto |
+|---|---:|---|
+| A01–A11 · Desde cero | 55 | Sala de lectura. ¿Cabe el grupo entero si ocupa la última plaza? |
+| B01–B12 · Construye tus bases | 68 | Ascensor. ¿Qué piso se recuerda al rechazar una orden? |
+| C01–C12 · Conecta las ideas | 72 | Ludoteca. ¿Qué sigue prestado al reabrirla? |
+| D01–D14 · Ve un paso más allá | 100 | Rescate. ¿Qué cambia entre hallar la distancia mínima y contar rutas? |
 
-## Mapa de aprendizaje
+A–C enseñan a construir programas pequeños. D es opcional. Las rutas son de
+acceso libre. El diagnóstico conserva sus propios intentos y borradores.
+Orienta el inicio sin acreditar conocimientos ni completar la ruta.
+Al repasar desde cero se usa una copia temporal. Se conservan el borrador
+original, los envíos y la primera resolución, incluso tras un fallo posterior.
 
-| Tramo | Qué se aprende a decidir | Ejemplo de comprobación |
-| --- | --- | --- |
-| A01–A11 | Interpretar datos, seguir cambios y decidir en los límites. | ¿Entra el grupo si ocupa la última plaza? |
-| B01–B12 | Devolver un resultado, repetir, conservar el estado y detenerse. | ¿Qué piso queda registrado tras rechazar una orden? |
-| C01–C12 | Repartir responsabilidades, combinar reglas y conservar datos. | ¿Qué debe seguir prestado al reabrir la ludoteca? |
-| D01–D14 | Elegir una estrategia y justificar qué alternativas descartar. | ¿Por qué hallar la distancia mínima y contar rutas requieren información distinta? |
+## Autoría
 
-Las tres primeras rutas llevan a construir programas pequeños. Después de C
-se puede seguir practicando o elegir D. Para revisar la secuencia, consulta
-la [guía de autoría](autoria-python.md). El [entrenamiento](entrenamiento.md)
-recupera decisiones ya practicadas y mantiene su propio historial.
+Empieza por la decisión que deberá tomar quien aprende. «Conserva en orden los
+pedidos aceptados» deja abierta la estrategia. Pide una operación concreta
+solo cuando sea el objetivo didáctico.
+
+1. **Establece los antecedentes.** Contrasta el paso anterior y el siguiente.
+   Para cada requisito de `requires`, identifica dónde se practicó. Si el bucle
+   venía en la plantilla, acertar aporta evidencia sobre lo que faltaba completar.
+2. **Introduce una dificultad cada vez.** Al cambiar el formato de respuesta,
+   conserva una tarea conocida. Por ejemplo, al pasar de A11 a B01, primero se
+   muestran las plazas libres y luego se devuelve la misma cantidad.
+   Alterna seguir, completar, corregir, construir y aplicar en otro contexto.
+3. **Escribe la consigna en español.** Explica datos, resultado, vocabulario,
+   unidades, orden, empates, ausencias y límites cuando importen. Resuelve a
+   mano un ejemplo pequeño y cambia un dato que obligue a decidir de otra forma.
+4. **Retira el apoyo gradualmente.** Prepara teoría con otro ejemplo, tres
+   pistas para observar, relacionar y comprobar, un error común reparable y
+   una solución explicada a petición. Deja la decisión central para quien practica.
+5. **Contrasta la evaluación.** Deriva las respuestas independientemente de
+   la referencia. Prueba otra solución válida y un error plausible. La plantilla
+   editable debe ejecutarse y dejar trabajo pendiente. Documenta habilidad,
+   familia, variante, grado, modalidad y próxima aplicación.
+
+### Revisar un ejemplo
+
+Lee enunciado, plantilla y ejemplos con la teoría plegada. Si falta una regla
+necesaria, corrige la consigna. Si la regla está clara pero cuesta reconstruir
+la salida, prueba una nota breve que explique el paso decisivo. Abre después
+la teoría y comprueba qué añade. Un aviso de `content:audit` por falta de
+`explanation` indica que falta esa nota individual. Revisa la claridad antes
+de cambiar la ficha.
+
+En A03.3 se pide elegir las cajas. Con dos cajas y nueve botellas, escoger
+el menor valor acierta por casualidad. Con cinco cajas y una botella falla.
+Usa el [piloto](../content/python/exercises/python-logic-pilot.ts) y la
+[matriz de los diez primeros retos](https://github.com/nshh1dev/itera/blob/63ad2778194bb32c254d40193a5769021fdcc875/docs/autoria-python.md#los-diez-primeros-retos)
+como referencia. V01–V03 son muestras de revisión ajenas al banco.
+
+## Qué comprueba Itera
+
+- **Programa.** Lee la entrada estándar y muestra texto. El [juez](../src/server/execution/judge.ts)
+  normaliza finales de línea y espacios finales.
+- **Función.** `solve(data)` devuelve un valor JSON. Importan los tipos y el
+  orden de los arreglos. Las claves de un objeto pueden cambiar de orden.
+  Imprimir para depurar deja el retorno intacto.
+- **Casos.** Las [reglas editoriales](../src/lib/editorial-tests.ts) exigen de
+  uno a diez casos y algún ejemplo visible. Con entrada, incluye al menos tres
+  entradas distintas y un caso oculto. En un programa fijo sin entrada basta
+  un ejemplo. Las pruebas ocultas solo combinan condiciones declaradas.
+  Mantén privados datos, resultados, archivos y errores ocultos.
+- **Progreso.** Solo «Comprobar solución» con todos los casos aprobados en
+  práctica de ruta o catálogo concede progreso. Ejemplos, datos personales de
+  prueba, ayudas, diagnóstico e interrupciones quedan fuera. En Iniciación,
+  salvo proyectos, se muestran ejemplos y solo se ofrece la comprobación completa.
+- **Conceptos.** Cinco programas guiados actuales añaden una
+  [regla de la versión](../src/lib/concept-validation.ts) al envío completo.
+  El análisis se ejecuta en Piston. Distingue un concepto pendiente de un fallo
+  del ejecutor. Acepta estrategias equivalentes en los desafíos. Un retorno
+  correcto por sí solo no demuestra técnica, complejidad o ausencia de mutación.
+
+### Proyectos multarchivo
+
+Cada hito debe poder retomarse con su propia plantilla. Copiar archivos
+compatibles requiere comparar y elegir, sin transferir el aprobado. Respeta
+el [manifiesto y los archivos protegidos](../src/lib/project.ts). El juez
+compara salida, archivos esperados y, si se declara `verifyPersistence`,
+una segunda llamada a `solve([])` en otro proceso del mismo caso. Los archivos
+creados al ejecutar se descartan entre casos. Las pruebas propias no conceden progreso.
+
+## Un reto más
+
+El [banco](../content/python/training/python-training-expansion.ts) tiene 124
+retos base y doce variantes independientes de las rutas. El [selector](../src/lib/training.ts)
+exige la edición activa y los pasos requeridos resueltos. Ajustar la dificultad
+conserva los requisitos. Tras consultar una solución se busca recuperar la
+habilidad en otro contexto. Terminar permite volver al pendiente sin cambiar
+su borrador, progreso ni diagnóstico.
+
+Una variante debe cambiar una decisión y mostrar una entrada pública que
+distinga ambas respuestas. Verifica en Piston dos soluciones, la plantilla y
+un error previsto. En «Predecir» guarda la predicción como texto antes de
+ejecutar exclusivamente el programa fijo. Probar un contraejemplo deja el
+reto pendiente. Conserva el trabajo de versiones retiradas aunque ya no
+se puedan ofrecer.
 
 ## Preparación y activación
 
-En una base nueva, la [primera instalación](local-setup.md#primera-instalación)
-explica los requisitos de `npm run docker:prepare`, su equivalente sin Node
-en el equipo y la activación antes del primer arranque. Para actualizar una
-instalación existente, identifica la edición, confirma el destino y comprueba el
-[respaldo](docker.md#respaldo-y-restauración). El [mantenimiento](docker.md#mantenimiento-en-docker)
-ejecuta las escrituras con las fuentes de `app` activa: actualiza la imagen
-o comprueba la sincronización en desarrollo antes de continuar.
+Para una base nueva sigue la [instalación](docker.md#primera-instalación).
+En una existente confirma edición, destino y [respaldo](docker.md#respaldo-y-restauración).
+Las escrituras usan las fuentes de `app` activa. Actualiza la imagen o comprueba
+la sincronización antes de escribir.
 
-1. **Comprobar las fuentes.** `npm run content:python` valida la edición con
-   las [herramientas locales](verification.md#verificación-local) sin conectarse a PostgreSQL.
-2. **Preparar borradores.** Con la base ya migrada, `npm run db:seed` y `npm run content:python -- --prepare`
-   **solo preparan borradores**. Reutilizan los que coinciden y se detienen si
-   encuentran uno distinto. Las rutas activas se mantienen.
-3. **Publicar con autorización explícita.** Confirma el destino. Si existe una
-   edición anterior, revisa primero la [transición](#instalaciones-anteriores).
-   `npm run content:python -- --apply` prepara lo que falte, valida referencias
-   y plantillas con Piston y vuelve a comprobar la instantánea bajo bloqueo
-   antes de publicar en una transacción. Un fallo conserva la publicación
-   anterior. Resuelve cualquier discrepancia con las revisiones locales antes de reintentar.
-4. **Verificar el recorrido.** Con una cuenta nueva, comprueba que la portada
-   e Inicio conducen a A01.1 y que las cuatro rutas tienen los recuentos de la tabla.
+| Intención | Orden y efecto |
+|---|---|
+| Revisar fuentes | `npm run content:audit` y `npm run content:python` con [herramientas locales](verification.md). La vista previa no escribe en PostgreSQL. |
+| Probar referencias y plantillas | [Comprobación en Piston sin publicar](verification.md#catálogo-y-entrenamiento). |
+| Preparar borradores | `npm run content:python -- --prepare` reutiliza los idénticos y se detiene ante diferencias. `db:seed` y el antiguo `content:revisions -- --apply` solo preparan. |
+| Publicar con autorización explícita | `npm run content:python -- --apply` prepara lo pendiente, valida en Piston y vuelve a comprobar la instantánea bajo bloqueo antes de activar en una transacción. |
 
-Por compatibilidad, `npm run content:revisions` muestra una vista previa y
-`npm run content:revisions -- --apply` **solo prepara borradores**. No uses
-`content:replace`, seed ni reset para publicar una revisión.
+Un fallo conserva la publicación anterior, aunque pueden quedar borradores.
+Investiga discrepancias antes de reintentar. Comprueba el inicio en A01.1
+para una cuenta nueva y los recuentos por ruta. Evita el alias `content:replace`,
+que llama al mismo instalador.
 
 ## Instalaciones anteriores
 
-Las bases nativa y Docker son independientes. Los dos modos de Docker comparten datos. Antes de cambiar una instalación, identifica el destino y comprueba el [respaldo](data-and-git.md#respaldos) y la recuperación. Ningún comando de catálogo borra cuentas ni reinicia la base.
+Si hay 224 actividades publicadas, la activación ordinaria se detiene antes de
+archivarlas. Solo con autorización expresa para el cambio de edición y respaldo
+verificado usa `npm run content:python -- --logic --apply`. La
+[transición](../prisma/python-transition.ts) rechaza ediciones parciales,
+modificadas o incompatibles. El [instalador](../prisma/python-logic-install.ts)
+archiva las identidades reconocidas y conserva versiones y contenido personalizado.
 
-- Si las 224 actividades están publicadas, `--apply` puede preparar borradores, pero no retira la edición existente. Para **archivar** el recorrido anterior tras confirmar el cambio, usa `npm run content:python -- --logic --apply`. Las actividades nuevas empiezan pendientes. Se conservan las versiones, el contenido personalizado y el historial de cada cuenta. Una edición parcial o modificada impide el cambio.
-- Para una instalación sin contenido histórico, utiliza una base nueva. No uses `content:replace` ni borres volúmenes para cambiar de edición.
-- Las fuentes de las ediciones anteriores ya no se distribuyen. No se pueden reinstalar ni preparar revisiones desde el repositorio. Las [identidades y huellas](../prisma/python-archive.ts) y las [entregas reconocidas](../prisma/python-releases.ts) sirven para validar la transición, no para reconstruir los ejercicios. Retirar las fuentes no modifica lo publicado en una instalación ni el archivo personal.
+Los pasos nuevos empiezan pendientes. Intentos, aprobados y borradores previos
+siguen vinculados al ejercicio original. Solo su titular consulta las instantáneas
+multarchivo en Progreso. Conserva el trabajo recuperable de pestañas antiguas
+sin copiarlo automáticamente a otro contrato.
 
-## Archivo y conservación del trabajo
-
-El [plan de transición](../prisma/python-transition.ts) comprueba las identidades,
-versiones y huellas del catálogo anterior. Una colisión, una edición incompleta
-o un borrador incompatible detienen el cambio. La retirada usa identificadores
-verificados; un prefijo de nombre nunca basta para retirar contenido.
-
-El [instalador](../prisma/python-logic-install.ts) vuelve a comprobar la
-instantánea bajo bloqueo. En una misma transacción archiva las identidades
-anteriores con `Exercise.published = false`, publica las nuevas y actualiza las
-cuatro rutas. El archivo retira el ejercicio de la práctica en todos los lenguajes
-y conserva sus versiones. Los aprobados, intentos y borradores siguen ligados
-al ejercicio original. El contenido personalizado ajeno al lote se conserva.
-
-Al revisar la transición, comprueba en una base temporal que:
-
-- Repetir la preparación no duplica borradores. Una validación fallida o una
-  instantánea modificada conserva la publicación anterior.
-- El catálogo, las recomendaciones, el diagnóstico y el entrenamiento usan la
-  edición correcta. Una cuenta nueva empieza en A01.1. El historial antiguo
-  no completa pasos nuevos.
-- Un envío iniciado antes del cambio queda asociado al ejercicio original.
-  Una pestaña antigua conserva el trabajo recuperable sin copiarlo a otro reto.
-  Las copias de invitado siguen en el navegador.
-- Los enlaces retirados permiten volver a las rutas o consultar el archivo.
-  Solo la cuenta titular accede a sus borradores e intentos, incluidos los
-  [proyectos multarchivo](project-execution.md#consulta-de-instantáneas-históricas-python).
-
-Consulta las [simulaciones](../tests/learning/python-install.test.ts), la
-[prueba del instalador](../tests/integration/logic-install.integration.ts) y el
-[ensayo de transición con servicios](verification.md#ensayo-de-instalación-y-transición).
-Una recuperación posterior debe preservar también el trabajo nuevo.
+La [auditoría histórica](https://github.com/nshh1dev/itera/blob/63ad2778194bb32c254d40193a5769021fdcc875/docs/auditoria-logica-python.md)
+y la [progresión de 57 módulos](https://github.com/nshh1dev/itera/blob/63ad2778194bb32c254d40193a5769021fdcc875/docs/progresion-python.md)
+corresponden a las 224 actividades, incluidas las 176 del currículo común.
+Las fuentes antiguas se consultan en Git en `495c95c`. No se reinstalan con
+los comandos actuales.

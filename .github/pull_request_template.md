@@ -11,4 +11,4 @@ En optimizaciones, incluye la comparación antes y después con el mismo escenar
 
 Qué queda pendiente, qué fallos existían antes y qué decisiones requieren revisión humana.
 
-<!-- Consulta docs/code-review.md para ajustar la revisión al riesgo del cambio. -->
+<!-- Consulta docs/verification.md para elegir las comprobaciones según el cambio. -->

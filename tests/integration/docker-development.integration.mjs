@@ -23,7 +23,7 @@ async function developmentApp() {
     }
     await delay(1500);
   } while (Date.now() < deadline);
-  throw new Error("Inicia el modo de desarrollo según docs/docker-development.md.");
+  throw new Error("Inicia el modo de desarrollo según «Desarrollo con recarga» en docs/docker.md.");
 }
 
 const original = "Primera versión de desarrollo";
@@ -61,7 +61,7 @@ if (process.argv[2] !== "--browser") {
     const child = spawn(command, args, { stdio: ["ignore", "pipe", "inherit"] });
     const [[code], step] = await Promise.all([once(child, "close"), editOnHost(child.stdout, file)]);
     if (code !== 0 || step !== versions.length) {
-      throw new Error(`Falló la comprobación desde ${process.platform}. Consulta docs/docker-development.md.`);
+      throw new Error(`Falló la comprobación desde ${process.platform}. Consulta «Sincronizar cambios» en docs/docker.md.`);
     }
     if (started() !== before) throw new Error("La aplicación se reinició durante la prueba.");
     console.log("Alta, edición, restauración y borrado sin recarga manual ni reconstrucción: aprobados.");

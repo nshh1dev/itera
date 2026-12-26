@@ -2,71 +2,71 @@
 
 **Un intento más cerca.**
 
-Aprende a programar en **Python** con ejercicios y explicaciones en español. Escribe
-código en el navegador, comprueba qué resultado produce y usa las pistas para
-decidir qué cambiar en tu próximo intento.
+Aprende lógica de programación en español resolviendo problemas cortos en Python.
+Escribe código en el navegador, comprueba el resultado y usa la primera diferencia
+para decidir qué cambiar. Puedes empezar sin experiencia previa.
 
-[Cómo probar Itera](#cómo-probar-itera) · [Rutas de aprendizaje](#rutas-de-aprendizaje) · [Documentación](docs/README.md)
+[Instalar Itera](docs/docker.md) · [Volver a abrirla](docs/docker.md#uso-diario) · [Recuperar mi cuenta](docs/docker.md#recuperación-de-contraseña)
 
-> **Proyecto en desarrollo.** Por ahora, Itera se ejecuta en tu equipo. Para
-> probarla necesitas preparar el entorno local desde una terminal.
+## Cómo empezar
 
-## Cómo se practica
+Elige «Empezar a aprender» o explora el catálogo. Como invitado puedes escribir
+y guardar un borrador en este navegador. Para ejecutar Python y registrar
+tu progreso necesitas una cuenta local. Si te registras desde el taller,
+vuelves al ejercicio. El diagnóstico opcional orienta tu elección de ruta.
 
-1. **Elige un punto de partida.** Sigue una ruta a tu ritmo o busca un ejercicio
-   en el catálogo. Puedes saltar entre temas y volver a ellos cuando quieras.
-2. **Escribe tu solución.** Consulta la teoría y los ejemplos junto al editor.
-   Si te atascas, abre las pistas una a una.
-3. **Comprueba tu código.** Compara el resultado con el esperado. En los primeros
-   retos usa «Comprobar solución». Más adelante también podrás ejecutar solo los
-   ejemplos, sin marcar el ejercicio como resuelto.
-4. **Retoma tu trabajo.** Con una cuenta local puedes recuperar borradores,
-   revisar intentos anteriores y seguir tu progreso en cada ruta.
+1. Predice el resultado del ejemplo. Si te atascas, abre la teoría,
+   pide una pista o consulta la solución explicada.
+2. Pulsa «Comprobar solución» y compara las salidas. Más adelante podrás
+   ejecutar ejemplos sin completar el ejercicio.
+3. Retoma el pendiente en Inicio o repasa desde cero sin perder tu borrador.
+   Al resolver los pasos necesarios, «Un reto más» ofrece práctica adicional
+   con historial propio.
 
 ## Rutas de aprendizaje
 
-| Ruta | Qué vas a practicar |
-| --- | --- |
-| **Desde cero** | Leer datos, calcular y tomar decisiones para organizar una sala de lectura. |
-| **Construye tus bases** | Combinar funciones, bucles y listas para controlar un ascensor. |
-| **Conecta las ideas** | Coordinar datos, funciones y archivos para gestionar una ludoteca. |
-| **Ve un paso más allá** | Comparar estrategias y recorrer grafos para planificar un rescate. |
+Las instalaciones nuevas ofrecen [295 actividades en 49 módulos](docs/recorrido-python.md)
+de acceso libre.
 
-El [recorrido de Python](docs/recorrido-python.md) de las instalaciones nuevas incluye **295 actividades en 49 módulos**. La cuarta ruta es opcional.
+| Ruta | Qué vas a construir |
+|---|---|
+| Desde cero | Un control de plazas para una sala de lectura. |
+| Construye tus bases | Un ascensor que procesa órdenes y recuerda el piso. |
+| Conecta las ideas | Una ludoteca que guarda préstamos en archivos. |
+| Ve un paso más allá (opcional) | Un planificador de rutas de rescate. |
 
-## Cómo probar Itera
+## Usar Itera en tu equipo
 
-Necesitas **Git** y **Docker** con Compose y contenedores Linux. En Windows puedes
-usar Docker Desktop o el motor dentro de WSL2. La aplicación compilada no requiere
-instalar Node.js ni PostgreSQL en el equipo.
-La primera preparación requiere conexión a internet y puede tardar varios minutos
-mientras se prepara el entorno de ejecución y se comprueba el catálogo.
+Necesitas Git y Docker con Compose y contenedores Linux. La
+primera instalación requiere internet. Para volver a abrir Itera,
+ejecuta `docker compose up -d --wait` desde la raíz con el mismo motor y abre
+[Itera](http://127.0.0.1:3000). Para cerrar, usa `docker compose down` sin borrar volúmenes.
 
-**[Seguir la guía de instalación con Docker](docs/local-setup.md)**
+Itera guarda cuentas y progreso localmente. Haz un
+[respaldo](docs/docker.md#respaldo-y-restauración) antes de cambiar de instalación.
+Los borradores de invitado, las notas y el objetivo semanal dependen del navegador.
 
-En las siguientes sesiones, abre la [terminal del motor](docs/local-setup.md#terminal-y-motor)
-en la carpeta `itera` y sigue la guía de [uso diario](docs/docker.md#uso-diario).
+## Desarrollar Itera
 
-| Acción | Comando o enlace |
-| --- | --- |
-| Iniciar Itera | `docker compose up -d` |
-| Abrir la aplicación | [http://127.0.0.1:3000](http://127.0.0.1:3000) |
-| Detener Itera y conservar tus datos | `docker compose down` |
+| Tarea | Guía |
+|---|---|
+| Trabajar con recarga y mantener los datos | [Docker](docs/docker.md#desarrollo-con-recarga) |
+| Diseñar una pantalla o cambiar el taller | [Atlas](docs/DESIGN.md) |
+| Crear, revisar o publicar ejercicios | [Recorrido de Python](docs/recorrido-python.md) |
+| Probar y entregar un cambio | [Verificación](docs/verification.md) |
 
-Tu cuenta, tus borradores y tu progreso se guardan en tu equipo, sin copia en la
-nube. Antes de cambiar de equipo o de instalación, consulta la
-[guía de respaldos](docs/docker.md#respaldo-y-restauración).
+Las [páginas](src/app/) usan [componentes](src/components/). El [servidor](src/server/)
+comprueba permisos, consulta PostgreSQL mediante Prisma y delega la ejecución
+en Piston. Revisa las [fuentes educativas](content/python/) antes de publicar.
 
-## Para quienes desarrollan Itera
+## Prioridades
 
-El [mapa del proyecto](docs/architecture.md) explica cómo se conectan la interfaz,
-el servidor y los datos. Incluye tres ejemplos: cambiar la pantalla de rutas,
-revisar la evaluación de una respuesta y localizar un ejercicio de Python.
-
-- [Desarrollo en Docker](docs/docker-development.md) · [Sistema visual](docs/DESIGN.md)
-- [Ejecución de código](docs/execution-sandbox.md) · [Cómo se definen los ejercicios](docs/exercise-contract.md)
-- [Pruebas y verificación](docs/verification.md) · [Datos y Git](docs/data-and-git.md) · [Prioridades](docs/roadmap.md)
-
-Con las [herramientas locales](docs/verification.md#verificación-local) preparadas,
-`npm run check` verifica el proyecto sin iniciar servicios. Las pruebas de
-navegador y las que usan Piston se ejecutan por separado.
+- Revisar los primeros diez retos y los saltos B01, B10, C07 y D14 con
+  la teoría plegada. Probar en D14.7 si conviene explicar la salida junto al ejemplo.
+- Identificar qué decisiones necesitan más práctica antes de ampliar variantes.
+  Las [sesiones con principiantes](https://github.com/nshh1dev/itera/blob/63ad2778194bb32c254d40193a5769021fdcc875/docs/beginner-validation.md)
+  siguen aplazadas. Completar ejercicios aún no demuestra aprendizaje.
+- Al actualizar dependencias, revisar DOMPurify dentro de Monaco, los ajustes
+  de Prisma y la compatibilidad de los complementos con ESLint 10.
+- Actualizar las [reglas de confirmación](.codex/rules/itera.rules) para retirar
+  comandos antiguos y cubrir el uso de `--logic` antes de preparar o activar contenido.

@@ -7,7 +7,7 @@ import { randomUUID } from "node:crypto";
 import { availableRuntime, runCode } from "../../src/server/execution/piston";
 
 const options = {
-  skip: process.env.ITERA_RUNNER_SECURITY === "1" ? false : "Requiere autorización y ITERA_RUNNER_SECURITY=1; consulta docs/runner-security.md",
+  skip: process.env.ITERA_RUNNER_SECURITY === "1" ? false : "Requiere autorización y ITERA_RUNNER_SECURITY=1. Consulta «Piston habitual» en docs/verification.md",
   timeout: 60000,
 };
 
