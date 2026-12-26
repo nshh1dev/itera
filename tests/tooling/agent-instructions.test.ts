@@ -46,9 +46,10 @@ test("npm test descubre todas las pruebas locales y deja fuera las suites con se
   for (const name of ["lint", "typecheck", "test", "build", "check", "check:quick", "check:docs", "test:acceptance", "test:workspace", "test:performance", "test:e2e", "test:e2e:real", "test:runner"]) {
     assert.ok(pkg.scripts[name], `Falta el script ${name}`);
   }
-  // Las comillas evitan que el shell expanda ** como un solo nivel en Linux.
-  const pattern = /^tsx\s+--test\s+"([^"\s]+)"$/.exec(pkg.scripts.test)?.[1];
-  assert.ok(pattern, "El patrón de tsx --test debe ir entre comillas");
+  // Node ignora la concurrencia después del patrón. Las comillas evitan que
+  // el shell expanda ** como un solo nivel en Linux.
+  const pattern = /^tsx\s+--test\s+--test-concurrency=[1-9]\d*\s+"([^"\s]+)"$/.exec(pkg.scripts.test)?.[1];
+  assert.ok(pattern, "Indica la concurrencia antes del patrón entre comillas");
   const expected = readdirSync(join(root, "tests"), { recursive: true, withFileTypes: true })
     .filter(entry => entry.isFile() && entry.name.endsWith(".test.ts"))
     .map(entry => relative(root, join(entry.parentPath, entry.name))).sort();

@@ -19,7 +19,12 @@ como en Docker y CI.
 | Contenido de Python | Comprueba la [edición](recorrido-python.md), ejecuta `npm run content:audit` y `npm run content:python`. Verifica las referencias y plantillas aparte con [Piston](#catálogo-y-entrenamiento). |
 
 `npm test` descubre `tests/**/*.test.ts` y deja fuera las suites con servicios.
-Incluye las auditorías de Python. En ejercicios de un archivo las soluciones
+El comando local y CI ejecutan hasta cuatro archivos a la vez. Para comparar
+otros límites coloca la opción **antes** del patrón, por ejemplo:
+`npx tsx --test --test-concurrency=2 "tests/**/*.test.ts"`. Después del patrón
+Node la ignora.
+
+La suite incluye las auditorías de Python. En ejercicios de un archivo las soluciones
 comparten un arranque de Python por lote, con datos y ámbito nuevos por caso.
 Los proyectos usan un proceso y un directorio por caso y variante. Al optimizar
 estas pruebas compara también las entradas evaluadas y comprueba que las

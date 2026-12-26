@@ -55,7 +55,7 @@ jobs:
           docker compose config --quiet
           docker compose -f compose.dev.yaml config --quiet
       - run: npx prisma generate
-      - run: npm test -- --test-concurrency=2
+      - run: npm test
 
   build:
     runs-on: ubuntu-latest
