@@ -20,7 +20,7 @@ $buildxHash = '4a665d2c71f6f87a42313cb8847b8e834e2dfb1626a1b57fcdbaacf41a6c8387'
 
 function Confirm-File($path, $sha256) {
     if (!(Test-Path -LiteralPath $path -PathType Leaf) -or (Get-FileHash -Algorithm SHA256 -LiteralPath $path).Hash -ne $sha256) {
-        throw "Falta el archivo esperado o no coincide su SHA-256: $path. Consulta docs/docker-development.md."
+        throw "Falta el archivo esperado o no coincide su SHA-256: $path. Consulta 'Cliente de Windows para WSL2' en docs/docker.md."
     }
 }
 function Get-VerifiedFile($url, $path, $sha256) {

@@ -5,14 +5,26 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// Sustituye la instrucción «revisar enlaces» por una comprobación ejecutable.
 const root = fileURLToPath(new URL("../..", import.meta.url));
+const files = execFileSync("git", ["ls-files", "-z", "*.md"], { cwd: root, encoding: "utf8" }).split("\0").filter(Boolean);
 
-test("todas las guías figuran en el índice de documentación", () => {
-  const index = readFileSync(resolve(root, "docs/README.md"), "utf8");
-  const files = execFileSync("git", ["ls-files", "docs/*.md"], { cwd: root, encoding: "utf8" }).trim().split(/\r?\n/).filter(Boolean);
-  const missing = files.filter(file => file !== "docs/README.md" && !index.includes(`(${file.slice(5)})`));
+test("el README del proyecto enlaza las guías de docs", () => {
+  const readme = readFileSync(resolve(root, "README.md"), "utf8");
+  const links = new Set(Array.from(readme.matchAll(/\]\(([^)#?]+)/g), match => resolve(root, decodeURI(match[1]))));
+  const missing = files.filter(file => file.startsWith("docs/") && !links.has(resolve(root, file)));
   assert.deepEqual(missing, []);
+});
+
+test("las rutas de documentación en mensajes y plantillas siguen versionadas", () => {
+  const sources = execFileSync("git", ["ls-files", "-z", "scripts", "prisma", "tests", ".github"], { cwd: root, encoding: "utf8" });
+  const broken: string[] = [];
+  for (const source of sources.split("\0").filter(path => /\.(?:[cm]?[jt]s|ps1|md)$/.test(path))) {
+    const text = readFileSync(resolve(root, source), "utf8");
+    for (const [path] of text.matchAll(/\bdocs\/[\w./-]+\.md\b/g)) {
+      if (!files.includes(path)) broken.push(`${source} -> ${path}`);
+    }
+  }
+  assert.deepEqual(broken, []);
 });
 
 const slug = (heading: string) => {
@@ -46,7 +58,6 @@ const anchors = (file: string) => {
 };
 
 test("los enlaces relativos de la documentación resuelven", () => {
-  const files = execFileSync("git", ["ls-files", "*.md"], { cwd: root, encoding: "utf8" }).trim().split(/\r?\n/).filter(Boolean);
   const broken: string[] = [];
   const cache = new Map<string, Set<string>>();
   const anchorsFor = (file: string) => {

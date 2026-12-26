@@ -76,7 +76,7 @@ try {
         }
         console.log(`${change.deleted ? "Retirado" : "Sincronizado"}: ${change.path}`);
       }
-      if (changes.some(change => change.action === "schema")) console.log("Prisma cambió: no se aplicaron migraciones ni se regeneró el cliente. Consulta docs/docker-development.md.");
+      if (changes.some(change => change.action === "schema")) console.log("Prisma cambió: no se aplicaron migraciones ni se regeneró el cliente. Consulta «Prisma y vuelta a compilado» en docs/docker.md.");
       if (changes.some(change => change.action === "restart")) await compose(["restart", "app"]);
     }
     previous = current;
