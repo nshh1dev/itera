@@ -19,8 +19,21 @@ como en Docker y CI.
 | Contenido de Python | Comprueba la [edición](recorrido-python.md), ejecuta `npm run content:audit` y `npm run content:python`. Verifica las referencias y plantillas aparte con [Piston](#catálogo-y-entrenamiento). |
 
 `npm test` descubre `tests/**/*.test.ts` y deja fuera las suites con servicios.
-El comando local y CI ejecutan hasta cuatro archivos a la vez. Para comparar
-otros límites coloca la opción **antes** del patrón, por ejemplo:
+Cada proceso de `npm test` ejecuta hasta cuatro archivos a la vez. En CI,
+Node reparte los archivos entre dos máquinas con `--test-shard`. El control
+`tests` exige que pasen ambos grupos. Para reproducir uno en PowerShell:
+
+```powershell
+$anterior = $env:NODE_OPTIONS
+try {
+  $env:NODE_OPTIONS = '--test-shard=1/2' # o 2/2
+  npm.cmd test
+} finally {
+  $env:NODE_OPTIONS = $anterior
+}
+```
+
+Para comparar otros límites de concurrencia coloca la opción **antes** del patrón:
 `npx tsx --test --test-concurrency=2 "tests/**/*.test.ts"`. Después del patrón
 Node la ignora.
 

@@ -36,9 +36,13 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
 
-  tests:
+  suite:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -50,12 +54,25 @@ jobs:
           python-version: "3.12"
       - run: npm ci
       - name: Validar las entradas de Compose sin iniciar servicios
+        if: matrix.shard == 1
         run: |
           npm run docker:configure
           docker compose config --quiet
           docker compose -f compose.dev.yaml config --quiet
       - run: npx prisma generate
       - run: npm test
+        env:
+          NODE_OPTIONS: --test-shard=${{ matrix.shard }}/${{ strategy.job-total }}
+
+  # La regla de main exige «tests». Un grupo fallido u omitido debe bloquearla.
+  tests:
+    needs: suite
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Exigir que pasen todos los grupos
+        run: test "${{ needs.suite.result }}" = success
 
   build:
     runs-on: ubuntu-latest
