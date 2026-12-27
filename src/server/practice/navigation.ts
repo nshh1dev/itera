@@ -65,5 +65,9 @@ export async function getPracticeNavigation(userId: string | undefined, preferen
   // Una ruta completada sigue siendo la ruta actual: no ocultar su finalización
   // sustituyéndola automáticamente por otra con ejercicios pendientes.
   const overview = dashboardOverview({ catalog, paths: routesForPython, recommendation, currentPathSlug: lastPath?.pathSlug ?? learning?.path.slug });
-  return { recommendation, language, catalog, paths: routesForPython, milestone, ...overview };
+  const initialChoice = learning && recommendation?.pathSlug === learning.path.slug && !entries.some(entry => entry.date || entry.exercise.started || entry.exercise.solved);
+  const startingPoint = initialChoice && learning.declaredLevel
+    ? (learning.suggestedLevel ? "Según tu diagnóstico" : "Según el nivel que elegiste")
+    : null;
+  return { recommendation, language, catalog, paths: routesForPython, milestone, startingPoint, ...overview };
 }

@@ -1,13 +1,13 @@
 # Atlas · Sistema visual de Itera
 
-Usa `/rutas` como referencia para toda la aplicación, incluidos acceso,
+Usa `/inicio` como referencia para toda la aplicación, incluidos acceso,
 configuración, administración y estados vacíos. La idea es una guía de campo
 ilustrada. La lectura y las acciones deben seguir siendo claras al ocultar el paisaje.
 
 ## Color y tipografía
 
 - Usa los [tokens](../src/app/globals.css) en ambos temas. En claro, papel
-  crema, tinta de pino y terracota. En oscuro, fondo petróleo, texto marfil y
+  crema, tinta índigo y terracota. En oscuro, fondo índigo, texto marfil y
   albaricoque. Reserva el acento para acciones, foco, progreso y destinos activos.
   Acompaña los estados de éxito, aviso y error con texto.
 - Usa [Fraunces, Nunito y Geist Mono locales](../src/app/fonts/README.md)
@@ -16,8 +16,11 @@ ilustrada. La lectura y las acciones deben seguir siendo claras al ocultar el pa
 
 ## Composición e interacción
 
-La portada invita a probar la demo. Inicio destaca el siguiente paso. Rutas
-combina mapa e índice con enlaces equivalentes. Usa paisajes locales junto al
+La portada invita a probar la demo. Inicio distingue Rutas y Modo infinito
+con dos paisajes. Cada ilustración comparte destino con su acción de texto.
+Al volver, da acceso directo al ejercicio o reto pendiente. Muestra el objetivo
+antes de abrir el ejercicio y reserva la pregunta de reflexión para el cierre.
+Rutas combina mapa e índice con enlaces equivalentes. Usa paisajes locales junto al
 texto, índices abiertos, separadores finos y enlaces neutros que respondan al
 foco y al puntero. Evita tarjetas anidadas y explicaciones redundantes.
 
@@ -26,6 +29,11 @@ desplegables emplean `appearance: base-select` dentro de `@supports`.
 Conserva etiquetas, teclado y envío nativo de formularios. El movimiento
 responde a la interacción sin retrasar acciones, perder foco ni desmontar
 contenido en uso. Respeta los cambios de preferencia de movimiento reducido.
+
+La cabecera permite silenciar los sonidos de navegación y de cambio de tema.
+Los [efectos](../src/components/navigation-sounds.ts) se generan al actuar,
+sin descargar audio. Conserva el silencio en este navegador. Evita sonidos
+al cargar, recuperar una sesión o escribir en el editor.
 
 ## Taller
 

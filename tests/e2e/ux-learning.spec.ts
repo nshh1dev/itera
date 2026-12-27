@@ -97,7 +97,10 @@ test("el historial agrupa versiones, pagina intentos y no mezcla lenguajes ni us
   await db.submission.createMany({ data: Array.from({ length: 12 }, (_, index) => ({ userId: user.id, variantId: index % 2 ? old.id : current.id, mode: "submit", status: index === 0 ? "PASSED" as const : "FAILED" as const, code: `# intento propio ${index}`, idempotencyKey: `${prefix}-${index}`, passedCount: index === 0 ? 3 : 0, totalCount: 3, createdAt: new Date(Date.now() + index * 1000) })) });
   await db.submission.create({ data: { userId: user.id, variantId: js.id, mode: "examples", status: "PASSED", code: "// SOLO_JAVASCRIPT", idempotencyKey: `${prefix}-js`, passedCount: 2, totalCount: 2 } });
   await db.progress.create({ data: { userId: user.id, exerciseId: exercises[0].id, language: "python", firstPassedAt: new Date(), attempts: 12 } });
-  await page.goto("/progreso?lenguaje=python");
+  await page.goto("/inicio");
+  await page.getByRole("navigation", { name: "Mi cuaderno" }).getByRole("link", { name: "Historial" }).click();
+  // El diario se monta en el navegador y cambia la posición del historial.
+  await expect(page.getByRole("heading", { name: "Diario de práctica" })).toBeVisible();
   const history = page.locator(".activity-journal");
   await expect(history.locator("article")).toHaveCount(1);
   const entry = history.getByRole("button", { name: /Prueba UX 1.*Resuelto.*12 intentos/ });
@@ -110,7 +113,9 @@ test("el historial agrupa versiones, pagina intentos y no mezcla lenguajes ni us
   await history.getByRole("button", { name: /^Comprobación.*Último intento/ }).click();
   await expect(history.getByRole("code")).toHaveText("# intento propio 11");
   expect(await page.content()).not.toContain("SOLO_JAVASCRIPT");
-  await expect(page.locator("dl dd").first()).toHaveText(/1\s*\/\s*\d+/);
+  // Las dos fichas locales cuentan en su ruta, fuera del recorrido oficial.
+  await expect(page.locator(".journal-paths").getByRole("link", { name: /Ruta temporal UX/ })).toContainText("1 / 2");
+  await expect(page.locator(".journal-stats dd").first()).toHaveText(`0 / ${logicSources.length}`);
   await expect(page.getByRole("navigation", { name: "Lenguaje del progreso" })).toHaveCount(0);
   await page.screenshot({ path: ".local/screenshots/ux-progress-desktop.png", fullPage: true });
 });

@@ -144,7 +144,7 @@ test("evaluación asíncrona, pruebas ocultas e idempotencia del progreso",async
   await page.screenshot({path:".local/screenshots/workspace-light.png",fullPage:true});
   await page.getByRole("button",{name:"Cambiar tema claro u oscuro"}).click();
   await expect(page.locator("html")).toHaveClass(/dark/);
-  await expect(page.locator(".monaco-editor-background").first()).toHaveCSS("background-color","rgb(16, 39, 37)");
+  await expect(page.locator(".monaco-editor-background").first()).toHaveCSS("background-color","rgb(20, 25, 46)");
   await page.screenshot({path:".local/screenshots/workspace-dark.png",fullPage:true});
   await page.goto("/progreso");
   const solved = page.getByRole("button").filter({ hasText: variant.version.title });

@@ -184,10 +184,25 @@ test("L7 · actualizar con una pestaña abierta conserva el trabajo y separa las
   await expect.poll(() => db.progress.count({ where: { userId, firstPassedAt: { not: null }, exercise: { published: true } } })).toBe(1);
 });
 
+test("E1 · los primeros pasos que indica Inicio dan acceso al entrenamiento sin sortear al cargar", async ({ page }) => {
+  const userId = await account(page);
+  const [first, second] = logicSources;
+  const practice = page.getByRole("article", { name: "Modo infinito" });
+  await markSolved(userId, [first.slug]);
+  await page.goto("/inicio");
+  await expect(practice).toContainText("los dos primeros ejercicios de Desde cero");
+  await markSolved(userId, [second.slug]);
+  await page.reload();
+  await expect(practice.getByRole("button", { name: "Un reto más" })).toBeVisible();
+  expect(await db.trainingSession.count({ where: { userId } })).toBe(0);
+});
+
 test("E1 · entrenar, retomar y comprobar sin alterar la ruta ni compartir intentos", async ({ page, browser }) => {
   const userId = await account(page);
   const first = trainingPilot[0];
   await page.goto("/inicio");
+  const practice = page.getByRole("article", { name: "Modo infinito" });
+  await expect(practice.getByRole("link", { name: "Ver primeros pasos" })).toHaveAttribute("href", "/rutas/desde-cero?lenguaje=python");
   await expect(page.getByText("Un reto más", { exact: true })).toHaveCount(0);
   await markSolved(userId, first.requires.map(logicSlug));
   const variant = await db.exerciseVariant.findFirstOrThrow({ where: { version: { exercise: { slug: logicSlug("A04.1") } } } });
@@ -203,6 +218,7 @@ test("E1 · entrenar, retomar y comprobar sin alterar la ruta ni compartir inten
   const code = page.getByLabel("Código del reto");
   await code.fill(first.mistake);
   await page.getByRole("button", { name: "Terminar" }).click();
+  await expect(practice).toContainText(first.title);
   await page.getByRole("button", { name: "Retomar reto" }).click();
   await expect(page.getByRole("heading", { name: first.title })).toBeVisible();
   await page.evaluate(() => localStorage.clear());

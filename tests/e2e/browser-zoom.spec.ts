@@ -139,7 +139,8 @@ for (const theme of ["light", "dark"] as const) {
       await expect(review).toBeInViewport();
       await review.press("Enter");
       await expect(review).toHaveAttribute("aria-expanded", "true");
-      const reviewedModule = modulesForPath("desde-cero", "python", [{ slug: firstSlug }])[0];
+      // La edición se identifica por el conjunto de pasos, no por el primero.
+      const reviewedModule = modulesForPath("desde-cero", "python", legacyWorkspace ? undefined : logicSources)[0];
       const reviewRegion = page.getByRole("region", { name: `Repaso: ${reviewedModule.title}` });
       await expect(reviewRegion).toBeVisible();
       await expect(reviewRegion.getByText(reviewedModule.readiness[0], { exact: true })).toBeVisible();

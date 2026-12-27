@@ -1,11 +1,12 @@
 "use client";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Code2, Route, ChartNoAxesCombined, Settings2, Shield } from "lucide-react";
+import { Home, Code2, Route, ChartNoAxesCombined, Settings2, Shield, Volume2, VolumeX } from "lucide-react";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { Logo } from "./logo";
 import { ThemeToggle } from "./theme-toggle";
+import { useNavigationSounds } from "./navigation-sounds";
 import { Button } from "./ui/button";
 import { MotionRegion } from "./motion-region";
 import { AccountMenu } from "./accounts/account-menu";
@@ -29,6 +30,8 @@ function NavigationLabel({ label }: { label: string }) {
 
 export function AppShell({ children, user, workspace = false, header }: { children: React.ReactNode; user: ShellUser | null; workspace?: boolean; header?: React.ReactNode }) {
   const pathname = usePathname();
+  const sound = useNavigationSounds();
+  const soundLabel = sound.muted ? "Activar sonidos" : "Silenciar sonidos";
   const [signingOut, setSigningOut] = useState(false);
   const [logoutError, setLogoutError] = useState(false);
 
@@ -49,7 +52,7 @@ export function AppShell({ children, user, workspace = false, header }: { childr
     </Link>;
   }
 
-  return <div className="shell" data-workspace={workspace || undefined}>
+  return <div className="shell" data-workspace={workspace || undefined} onClickCapture={workspace ? undefined : sound.navigate}>
     <div className="shell-main">
       <header className="shell-topbar">
         <div className="shell-topbar-context">
@@ -60,7 +63,10 @@ export function AppShell({ children, user, workspace = false, header }: { childr
         <div className="shell-topbar-actions">
           {!workspace && user?.role === "ADMIN" && link({ href: "/admin", label: "Administración", icon: Shield })}
           {!workspace && !user && link({ href: "/configuracion", label: "Configuración", icon: Settings2 })}
-          <ThemeToggle />
+          {!workspace && <Button variant="ghost" size="icon" aria-label={soundLabel} title={soundLabel} onClick={sound.toggle}>
+            {sound.muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
+          </Button>}
+          <ThemeToggle onChange={workspace ? undefined : sound.theme} />
           {user ? <AccountMenu user={user} signingOut={signingOut} onSignOut={signOut} /> : !workspace && <Button asChild variant="outline" size="sm"><Link href="/registro">Crear cuenta</Link></Button>}
         </div>
       </header>

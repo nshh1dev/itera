@@ -162,6 +162,13 @@ test("Inicio conserva la recomendación y el progreso de Python al cambiar de cu
     await expect(next).toContainText(`${path.title} · 0 de ${exercises.length}`);
     await expect(next.getByRole("link", { name: "Continuar", exact: true })).toHaveCount(0);
     await expect(page.getByRole("region", { name: "Actividad reciente", exact: true })).toContainText("Todavía no hay actividad en Python.");
+    const journal = page.getByRole("navigation", { name: "Mi cuaderno" });
+    await journal.getByRole("link", { name: "Historial" }).press("Enter");
+    await expect(page.getByRole("heading", { name: "Historial por ejercicio" })).toBeInViewport();
+    await page.goBack();
+    await journal.getByRole("link", { name: "Favoritos" }).press("Enter");
+    await expect(page.getByRole("link", { name: "Favoritos" })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByText(/Puedes guardar una práctica/)).toBeVisible();
     const other = await db.user.findUniqueOrThrow({ where: { email: emails[1] } });
     await page.goto(review);
     const visit = () => db.practiceContext.findUnique({

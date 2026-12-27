@@ -19,9 +19,14 @@ vuelves al ejercicio. El diagnóstico opcional orienta tu elección de ruta.
    pide una pista o consulta la solución explicada.
 2. Pulsa «Comprobar solución» y compara las salidas. Más adelante podrás
    ejecutar ejemplos sin completar el ejercicio.
-3. Retoma el pendiente en Inicio o repasa desde cero sin perder tu borrador.
-   Al resolver los pasos necesarios, «Un reto más» ofrece práctica adicional
-   con historial propio.
+3. En Inicio, elige **Rutas** para avanzar paso a paso o retomar un ejercicio.
+   **Modo infinito** da acceso al entrenamiento de «Un reto más» cuando
+   hayas resuelto los pasos necesarios. Puedes silenciar la navegación
+   con el botón de sonido de la cabecera.
+
+En Inicio, **Progreso** e **Historial** muestran tu avance e intentos por
+ejercicio. **Favoritos** abre tus retos de entrenamiento guardados. El
+historial de entrenamiento se consulta aparte y no cambia el avance de Rutas.
 
 ## Rutas de aprendizaje
 
@@ -60,6 +65,10 @@ comprueba permisos, consulta PostgreSQL mediante Prisma y delega la ejecución
 en Piston. Revisa las [fuentes educativas](content/python/) antes de publicar.
 
 ## Prioridades
+
+- Revisar Inicio antes de extender el itinerario visual a Rutas. Quedan
+  pendientes el acceso al Modo infinito desde el primer día, sus filtros
+  y los favoritos de ejercicios de ruta.
 
 - Revisar con el usuario la [comparación de ediciones](docs/recorrido-python.md#revisar-un-cambio-de-catálogo)
   antes de preparar una actualización real. Queda por integrar en el taller
