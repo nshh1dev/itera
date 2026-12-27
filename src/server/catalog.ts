@@ -22,7 +22,7 @@ export async function getCatalog(userId?: string, language: Language = "python")
 async function getCatalogs(userId: string | undefined, requestedLanguages: readonly Language[]): Promise<ExerciseCard[][]> {
   const [exercises, activities] = await Promise.all([db.exercise.findMany({
     where: { published: true, versions: { some: { published: true } } }, orderBy: { order: "asc" },
-    select: { id: true, slug: true, category: true, order: true,
+    select: { id: true, slug: true, catalogEdition: true, category: true, order: true,
       versions: { where: { published: true }, orderBy: { number: "desc" }, select: { title: true, description: true, level: true, minutes: true, runtimeMode: true, practiceGoals: true, activityType: true, variants: { select: { language: true } } } },
       progress: { where: { userId: userId ?? "__guest__", language: { in: [...languages] } }, select: { language: true, firstPassedAt: true, attempts: true } },
     },
@@ -57,7 +57,7 @@ async function getCatalogs(userId: string | undefined, requestedLanguages: reado
       // Las visitas normales siguen contando a través de PracticeContext.
       const completed = active?.firstPassedAt?.toISOString();
       const continuationAt = completed ? [draft, completed].filter(Boolean).sort().at(-1) : lastActivityAt;
-      return [{ id: e.id, slug: e.slug, category: e.category, order: 0, ...metadata, solved: !!active?.firstPassedAt, started: !!lastActivityAt || (active?.attempts ?? 0) > 0, solvedOther: !!other?.firstPassedAt, lastActivityAt, lastSubmissionAt, continuationAt }];
+      return [{ id: e.id, slug: e.slug, catalogEdition: e.catalogEdition, category: e.category, order: 0, ...metadata, solved: !!active?.firstPassedAt, started: !!lastActivityAt || (active?.attempts ?? 0) > 0, solvedOther: !!other?.firstPassedAt, lastActivityAt, lastSubmissionAt, continuationAt }];
     });
     const python = language === "python" && hasPythonCurriculum(entries);
     return orderLanguageCatalog(entries, language).map((entry, order) => {
@@ -72,7 +72,7 @@ export async function getExerciseIndex(language: Language, userId?: string) {
   const exercises = await db.exercise.findMany({
     where: { published: true }, orderBy: { order: "asc" },
     select: {
-      id: true, slug: true,
+      id: true, slug: true, catalogEdition: true,
       progress: userId ? { where: { userId, language, firstPassedAt: { not: null } }, select: { id: true } } : false,
       versions: {
         where: { published: true, variants: { some: { language } } },
@@ -80,7 +80,7 @@ export async function getExerciseIndex(language: Language, userId?: string) {
       },
     },
   });
-  const entries = exercises.flatMap(({ id, slug, versions, progress }) => versions.length ? [{ id, slug, title: versions[0].title, solved: !!progress?.length }] : []);
+  const entries = exercises.flatMap(({ id, slug, catalogEdition, versions, progress }) => versions.length ? [{ id, slug, catalogEdition, title: versions[0].title, solved: !!progress?.length }] : []);
   return orderLanguageCatalog(inCurriculumOrder(entries), language);
 }
 
@@ -91,7 +91,7 @@ export async function getExercise(slug: string, language: Language, userId?: str
     select: { id: true, category: true,
       progress: userId ? { where: { userId, language, firstPassedAt: { not: null } }, select: { id: true } } : false,
       versions: { where: { published: true, variants: { some: { language } } }, orderBy: { number: "desc" }, take: 1, select: {
-        title: true, statement: true, constraints: true, hints: true, level: true, minutes: true,
+        title: true, statement: true, theory: true, constraints: true, hints: true, level: true, minutes: true,
         objective: true, prerequisites: true, practiceGoals: true, prerequisiteSlugs: true, activityType: true,
         runtimeMode: true, complexity: true, commonErrors: true,
         variants: { where: { language }, select: { id: true, starter: true, statement: true, project: true,

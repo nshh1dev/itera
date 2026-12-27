@@ -30,6 +30,7 @@
     "test:admin": "node scripts/docker-test.mjs accounts",
     "test:dev-users": "node scripts/docker-test.mjs profiles",
     "test:logic-install": "node scripts/docker-test.mjs install",
+    "test:catalog-update": "node scripts/docker-test.mjs evolution",
     "doctor": "node scripts/maintenance.mjs doctor",
     "db:migrate": "node scripts/maintenance.mjs db:migrate",
     "db:seed": "node scripts/maintenance.mjs db:seed",

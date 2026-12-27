@@ -14,6 +14,7 @@ import { ExerciseHistory } from "@/components/progress/exercise-history";
 import { Progress } from "@/components/arc/progress";
 import { Disclosure } from "@/components/arc/disclosure";
 import { ArchiveCode } from "@/components/progress/archive-code";
+import { officialCatalog } from "@/lib/language-curriculum";
 
 export const metadata = { title: "Mi progreso" };
 const landmarks = [Tent, Trees, Mountain, Flag];
@@ -43,12 +44,13 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
     getReviewActivity(user.id, language),
     getJournalActivity(user.id, language),
     db.progress.count({ where: { userId: user.id, language, firstPassedAt: { not: null }, exercise: { published: false } } }),
-    db.draft.findMany({ where: { userId: user.id, variant: { language, version: { exercise: { published: false } } } }, orderBy: [{ updatedAt: "desc" }, { id: "desc" }], skip: (archivePage - 1) * 20, take: 21, select: { id: true, variant: { select: { version: { select: { title: true } } } } } }),
-    db.submission.findMany({ where: { userId: user.id, diagnosticItemId: null, variant: { language, version: { exercise: { published: false } } } }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: (archivePage - 1) * 20, take: 21, select: { id: true, status: true, variant: { select: { version: { select: { title: true } } } } } }),
+    db.draft.findMany({ where: { userId: user.id, variant: { language, version: { exercise: { published: false } } } }, orderBy: [{ updatedAt: "desc" }, { id: "desc" }], skip: (archivePage - 1) * 20, take: 21, select: { id: true, variant: { select: { statement: true, version: { select: { title: true, statement: true, number: true } } } } } }),
+    db.submission.findMany({ where: { userId: user.id, diagnosticItemId: null, variant: { language, version: { exercise: { published: false } } } }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: (archivePage - 1) * 20, take: 21, select: { id: true, status: true, variant: { select: { statement: true, version: { select: { title: true, statement: true, number: true } } } } } }),
     db.exerciseVersion.findMany({ where: { published: true, variants: { some: { language } }, exercise: { published: true } }, distinct: ["exerciseId"], orderBy: { number: "desc" }, select: { id: true } }),
   ]);
   const historicalDrafts = await db.draft.findMany({ where: { userId: user.id, variant: { language, version: { id: { notIn: currentVersions.map(version => version.id) }, exercise: { published: true } } } }, orderBy: [{ updatedAt: "desc" }, { id: "desc" }], skip: (draftPage - 1) * 20, take: 21, select: { id: true, updatedAt: true, variant: { select: { version: { select: { title: true, number: true } } } } } });
-  const solved = catalog.filter(e => e.solved).length;
+  const official = officialCatalog(catalog);
+  const solved = official.filter(e => e.solved).length;
   const pages = Math.max(1, Math.ceil(history.length / 10));
   const page = Math.min(pages, Math.max(1, Number.parseInt(params.pagina ?? "1") || 1));
   function pageHref(parameter: "pagina" | "archivo" | "borradores", number: number) {
@@ -58,17 +60,17 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
     if (parameter !== "borradores" && params.borradores) query.set("borradores", String(draftPage));
     return `/progreso?${query}`;
   }
-  const toReview = catalog.filter(exercise => exercise.started && !exercise.solved);
-  const { helped, reviews } = getReviews(catalog, reviewActivity);
+  const toReview = official.filter(exercise => exercise.started && !exercise.solved);
+  const { helped, reviews } = getReviews(official, reviewActivity);
   return <div className="page-container journal">
     <header className="page-heading-row"><h1 className="page-title">Progreso</h1>
       <Link className="text-link" href="/progreso/entrenamiento">Historial de entrenamiento<ArrowRight size={16} /></Link>
     </header>
     <div className="journal-grid">
     <section className="journal-overview" aria-label="Resumen">
-    <Progress label="Progreso general" value={solved} max={catalog.length} />
+    <Progress label="Progreso general" value={solved} max={official.length} />
     <dl className="journal-stats">
-      <div><dt><Check/>Resueltos en {languageNames[language]}</dt><dd>{solved}<span> / {catalog.length}</span></dd></div>
+      <div><dt><Check/>Resueltos en {languageNames[language]}</dt><dd>{solved}<span> / {official.length}</span></dd></div>
       <div><dt><CircleDashed/>En progreso</dt><dd>{toReview.length}</dd></div>
       <div><dt><LifeBuoy/>Resueltos con ayuda</dt><dd>{helped}</dd></div>
     </dl>
@@ -120,11 +122,13 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
       <h2 id="archive-title" className="sr-only">Archivo del catálogo anterior</h2>
       <p className="mt-2 max-w-prose text-sm leading-7 text-muted-foreground">Tus registros anteriores se conservan y no completan los ejercicios nuevos. Resueltos en el catálogo anterior: {archivedProgress} en {languageNames[language]}. Consulta borradores e intentos archivados en páginas de 20 por tipo.</p>
       {!archivedDrafts.length && !archivedSubmissions.length && <p>No hay borradores ni intentos en esta página.</p>}
-      <div className="mt-5 flex flex-col gap-3">{archivedDrafts.slice(0, 20).map(({ id, variant: { version } }) => <Disclosure defer key={id} title={`Borrador · ${version.title} · ${languageNames[language]}`}>
+      <div className="mt-5 flex flex-col gap-3">{archivedDrafts.slice(0, 20).map(({ id, variant: { version, statement } }) => <Disclosure defer key={id} title={`Borrador · ${version.title} · ${languageNames[language]}`}>
+        <p className="text-sm">Versión {version.number} · {statement || version.statement}</p>
         <ArchiveCode type="borrador" id={id} label={`Código guardado de ${version.title}`} />
       </Disclosure>)}</div>
-      <div className="mt-5 flex flex-col gap-3">{archivedSubmissions.slice(0, 20).map(({ id, status, variant: { version } }) => <Disclosure defer key={id} title={`Intento · ${version.title} · ${languageNames[language]}`}>
+      <div className="mt-5 flex flex-col gap-3">{archivedSubmissions.slice(0, 20).map(({ id, status, variant: { version, statement } }) => <Disclosure defer key={id} title={`Intento · ${version.title} · ${languageNames[language]}`}>
         <p className="text-sm text-muted-foreground">{status === "PASSED" ? "Pruebas superadas" : status === "FAILED" ? "Pruebas no superadas" : "Sin evaluación completada"}</p>
+        <p className="text-sm">Versión {version.number} · {statement || version.statement}</p>
         <ArchiveCode type="intento" id={id} label={`Código enviado a ${version.title}`} />
       </Disclosure>)}</div>
       <ArchivePagination pageHref={pageHref} page={archivePage} more={archivedDrafts.length > 20 || archivedSubmissions.length > 20} parameter="archivo" />

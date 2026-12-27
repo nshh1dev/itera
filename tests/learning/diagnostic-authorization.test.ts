@@ -18,6 +18,7 @@ test("diagnósticos: lectura, borradores, finalización y ejecución respetan al
   const queries: Record<string, unknown>[] = [];
   let variantLanguage = "python";
   let published = true;
+  let currentVersion = true;
   type ItemWhere = { id: string; variantId: string; diagnostic: { userId: string; finishedAt: null } };
   const db = {
     $executeRaw: async () => {},
@@ -29,7 +30,7 @@ test("diagnósticos: lectura, borradores, finalización y ejecución respetan al
         if (where.id !== "diagnostico-a" || where.userId !== "cuenta-a") return null;
         return { id: where.id, language: "python", declaredLevel: "BEGINNER", finishedAt, items: [{
           id: "item-a", variantId: "variante", code, revision, submissions: [],
-          variant: { statement: "", version: { exercise: { published }, title: "Prueba", statement: "Prueba", runtimeMode: "FUNCTION" }, tests: [{ input: 1, expected: 1 }] },
+          variant: { statement: "", version: { published: currentVersion, exercise: { published }, title: "Prueba", statement: "Prueba", runtimeMode: "FUNCTION" }, tests: [{ input: 1, expected: 1 }] },
         }] };
       },
       update: async ({ where }: { where: { id: string } }) => { assert.equal(where.id, "diagnostico-a"); writes++; finishedAt = new Date(); },
@@ -152,6 +153,9 @@ test("diagnósticos: lectura, borradores, finalización y ejecución respetan al
       assert.equal((await execute()).status, 404);
       assert.equal(writes, 0);
       published = true;
+      currentVersion = false;
+      assert.match(JSON.stringify(await read("diagnostico-a")), /Diagnóstico no disponible/);
+      currentVersion = true;
       user = { id: "cuenta-b", onboardingStep: 0 };
     });
 

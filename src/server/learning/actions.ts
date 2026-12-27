@@ -6,7 +6,8 @@ import { requireUser } from "@/server/auth";
 import { db } from "@/server/db";
 import { languageSchema } from "@/lib/validation";
 import { isLanguageAvailable, levels } from "@/lib/types";
-import { logicDiagnostics, diagnosticExercises, diagnosticRecommendation, diagnosticRulesVersion } from "@/lib/learning-profile";
+import { diagnosticExercises, diagnosticRecommendation, diagnosticRulesVersion } from "@/lib/learning-profile";
+import { publishedStructure } from "@/lib/python-curriculum";
 import { getLearningSummary } from "@/server/learning/summary";
 
 const learningSchema = z.object({ language: languageSchema, level: z.enum(levels), finishOnboarding: z.boolean().optional() });
@@ -52,17 +53,20 @@ export async function startDiagnostic(input: unknown) {
   if (!isLanguageAvailable(language)) return { error: unavailableLanguageMessage };
   const profile = await db.learningProfile.findUnique({ where: { userId_language: { userId: user.id, language } } });
   if (!profile) return { error: "Guarda primero tu nivel para este lenguaje." };
-  const previous = diagnosticExercises[profile.declaredLevel];
-  const current = logicDiagnostics[profile.declaredLevel];
-  const exercises = await db.exercise.findMany({ where: { slug: { in: [...previous, ...current] }, published: true }, select: { slug: true, versions: { where: { published: true, variants: { some: { language } } }, orderBy: { number: "desc" }, take: 1, select: { variants: { where: { language }, select: { id: true, starter: true, tests: { select: { id: true } } } } } } } });
-  const logic = exercises.some(entry => current.includes(entry.slug));
-  const slugs = logic ? current : previous;
-  const rulesVersion = diagnosticRulesVersion(language, logic);
+  const catalog = await db.exercise.findMany({
+    where: { published: true, versions: { some: { published: true, variants: { some: { language } } } } },
+    select: { slug: true, catalogEdition: true },
+  });
+  const logic = publishedStructure(catalog);
+  const slugs = (logic?.diagnostics ?? diagnosticExercises)[profile.declaredLevel];
+  const exercises = await db.exercise.findMany({ where: { slug: { in: [...slugs] }, published: true }, select: { slug: true, versions: { where: { published: true, variants: { some: { language } } }, orderBy: { number: "desc" }, take: 1, select: { variants: { where: { language }, select: { id: true, starter: true, tests: { select: { id: true } } } } } } } });
+  const rulesVersion = diagnosticRulesVersion(language, !!logic);
   const variants = slugs.map(slug => exercises.find(exercise => exercise.slug === slug)?.versions[0]?.variants[0]);
   if (variants.some(variant => !variant || !variant.tests.length)) return { error: "El diagnóstico no está disponible en este catálogo. Puedes continuar sin hacerlo." };
   const diagnostic = await db.$transaction(async tx => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(742901)`;
-    const existing = await tx.diagnostic.findFirst({ where: { userId: user.id, language, declaredLevel: profile.declaredLevel, finishedAt: null, rulesVersion: logic ? 3 : { lt: 3 } }, orderBy: { createdAt: "desc" } });
+    const existing = await tx.diagnostic.findFirst({ where: { userId: user.id, language, declaredLevel: profile.declaredLevel, finishedAt: null, rulesVersion: logic ? 3 : { lt: 3 },
+      items: { every: { variantId: { in: variants.map(variant => variant!.id) } } } }, orderBy: { createdAt: "desc" } });
     if (existing) return existing;
     return tx.diagnostic.create({ data: { userId: user.id, language, declaredLevel: profile.declaredLevel, rulesVersion, items: { create: variants.map((variant, position) => ({ variantId: variant!.id, code: variant!.starter, position })) } } });
   });

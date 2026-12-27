@@ -15,7 +15,7 @@ import { editorialTestsIssue } from "@/lib/editorial-tests";
 import { validateExpectedProjectFiles, validateProjectDefinition, validateProjectPersistence, validateProjectSolution } from "@/lib/project";
 import { reportOperationalFailure } from "@/server/operational-failure";
 import { editorialPayloadBytes, maximumEditorialPayloadBytes } from "@/lib/editorial-payload";
-import { logicSlugs, logicMarker } from "../../../content/python/curriculum/python-logic-curriculum";
+import { officialSteps } from "../../../content/python/curriculum/python-logic-curriculum";
 import { managedPythonSlug } from "@/lib/python-curriculum";
 
 async function checkPrerequisites(slug: string, slugs: string[]) {
@@ -32,7 +32,7 @@ export async function saveExercise(input: unknown) {
   const parsed = schema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues.map(issue=>`${issue.path.join(".")}: ${issue.message}`).slice(0,3).join(" · ") };
   const data = parsed.data;
-  if (logicSlugs.includes(data.slug)) return { error: "Esta identidad pertenece a la edición de lógica." };
+  if (officialSteps.has(data.slug)) return { error: "Esta identidad pertenece a la edición de lógica." };
   try {
     const issue = await checkPrerequisites(data.slug, data.prerequisiteSlugs);
     if (issue) return { error: issue };
@@ -68,7 +68,7 @@ export async function publishExerciseVersion(versionId: string) {
   if (!z.string().min(1).max(100).safeParse(versionId).success) return {error:"Versión inválida."};
   const version = await db.exerciseVersion.findUnique({where:{id:versionId},include:{exercise:true,variants:{include:{tests:{orderBy:{order:"asc"}}}}}});
   if (!version || version.variants.length !== languages.length || !languages.every(language => version.variants.some(variant => variant.language === language))) return {error:"Guarda una nueva versión de Python antes de publicar."};
-  if (logicSlugs.includes(version.exercise.slug)) {
+  if (officialSteps.has(version.exercise.slug)) {
     return { error: "La edición de lógica requiere el flujo content:python." };
   }
   const metadata = publicationMetadataSchema.safeParse(version);
@@ -116,7 +116,7 @@ export async function publishExerciseVersion(versionId: string) {
     const published = await db.$transaction(async tx => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(742902)`;
       if (managedPythonSlug(version.exercise.slug) &&
-          await tx.exercise.findFirst({ where: { slug: logicMarker, published: true }, select: { id: true } })) return false;
+          await tx.exercise.findFirst({ where: { slug: { in: [...officialSteps] }, published: true }, select: { id: true } })) return false;
       await tx.exerciseVersion.update({where:{id:version.id},data:{published:true}});
       await tx.exercise.update({where:{id:version.exerciseId},data:{published:true}});
       await tx.auditLog.create({data:{userId:user.id,action:"exercise.version.published",resource:version.id}});
@@ -131,7 +131,7 @@ export async function hideExercise(id: string) {
   const user = await requireAdmin();
   if (!z.string().min(1).max(100).safeParse(id).success) return {error:"Ejercicio inválido."};
   const exercise = await db.exercise.findUnique({ where: { id }, select: { slug: true } });
-  if (exercise && logicSlugs.includes(exercise.slug)) return { error: "La edición de lógica se retira como un conjunto." };
+  if (exercise && officialSteps.has(exercise.slug)) return { error: "La edición de lógica se retira como un conjunto." };
   await db.$transaction([db.exercise.update({where:{id},data:{published:false}}),db.auditLog.create({data:{userId:user.id,action:"exercise.hidden",resource:id}})]);
   revalidatePath("/", "layout"); return {success:true};
 }

@@ -7,7 +7,7 @@ import { levelNames, publicLanguage } from "@/lib/types";
 import { learningPathLevel } from "@/lib/learning-paths";
 import { moduleForExercise } from "@/lib/learning-modules";
 import { activePathExercise } from "@/lib/practice-navigation";
-import { hasPythonCurriculum } from "@/lib/python-curriculum";
+import { hasPythonCurriculum, publishedStructure } from "@/lib/python-curriculum";
 
 export const metadata = { title: "Rutas de aprendizaje" };
 export default async function PathsPage({ searchParams }: { searchParams: Promise<{ lenguaje?: string }> }) {
@@ -19,7 +19,7 @@ export default async function PathsPage({ searchParams }: { searchParams: Promis
   const suggestedPath = recommendation ? paths.find(path => path.slug === recommendation.pathSlug)
     ?? paths.find(path => path.exercises.some(exercise => exercise.id === recommendation.exercise.id)) : undefined;
   const next = suggestedPath && activePathExercise(suggestedPath.exercises);
-  const activeModule = next && moduleForExercise(next.slug, hasPythonCurriculum(catalog) ? language : undefined);
+  const activeModule = next && moduleForExercise(next.slug, hasPythonCurriculum(catalog) ? language : undefined, publishedStructure(catalog));
   return <div className="atlas-page">
     <div className="atlas-guide">
     <header><Compass aria-hidden="true" /><h1>Rutas</h1></header>

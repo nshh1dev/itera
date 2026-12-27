@@ -8,7 +8,8 @@ import { getPracticeNavigation } from "@/server/practice/navigation";
 import { getReviewActivity, getReviews } from "@/server/progress/reviews";
 import { levelNames, languageNames, publicLanguage } from "@/lib/types";
 import { exerciseHref } from "@/lib/learning-paths";
-import { isOptionalStep } from "@/lib/language-curriculum";
+import { isOptionalStep, officialCatalog } from "@/lib/language-curriculum";
+import { publishedStructure } from "@/lib/python-curriculum";
 import { exerciseSkillSummary } from "@/lib/exercise-skills";
 import { ActivityDate } from "@/components/progress/activity-date";
 import { Button } from "@/components/ui/button";
@@ -28,11 +29,13 @@ export default async function DashboardPage() {
   </form>;
   const progressHref = `/progreso?lenguaje=${language}`;
   const complete = catalog.length > 0 && catalog.every(exercise => exercise.solved);
-  const solved = catalog.filter(exercise => exercise.solved).length;
-  const started = catalog.filter(exercise => exercise.started && !exercise.solved).length;
+  const official = officialCatalog(catalog);
+  const solved = official.filter(exercise => exercise.solved).length;
+  const started = official.filter(exercise => exercise.started && !exercise.solved).length;
   const recIndex = recommendation ? catalog.findIndex(exercise => exercise.id === recommendation.exercise.id) : -1;
-  const optional = recommendation && isOptionalStep(recommendation.exercise.slug);
-  const nextExercises = catalog.slice(recIndex + 1).filter(exercise => !exercise.solved && (optional || !isOptionalStep(exercise.slug))).slice(0, 4);
+  const structure = publishedStructure(catalog);
+  const optional = recommendation && isOptionalStep(recommendation.exercise.slug, structure);
+  const nextExercises = catalog.slice(recIndex + 1).filter(exercise => !exercise.solved && (optional || !isOptionalStep(exercise.slug, structure))).slice(0, 4);
   const route = paths.find(item => item.slug === recommendation?.pathSlug);
   const continuing = recommendation?.resume || (route && path && path.completed > 0);
 
@@ -79,7 +82,7 @@ export default async function DashboardPage() {
       <span className="home-next-meta">{review.exercise.minutes} min</span><ArrowRight aria-hidden="true" className="home-next-arrow" />
     </Link>}
     <dl className="home-stats">
-      <div><dt>Resueltos</dt><dd>{solved}<span> / {catalog.length}</span></dd></div>
+      <div><dt>Resueltos</dt><dd>{solved}<span> / {official.length}</span></dd></div>
       <div><dt>En progreso</dt><dd>{started}</dd></div>
       <div><dt>{user && path && path.total > 0
         ? <Link className="text-link" href={progressHref} aria-label={`Progreso de ${path.title}: ${path.completed} de ${path.total} ejercicios completados`}>{path.title}<ArrowUpRight aria-hidden="true" className="size-4" /></Link>

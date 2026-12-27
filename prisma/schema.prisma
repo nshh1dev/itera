@@ -64,6 +64,8 @@ model TrainingSession {
   id          String   @id @default(cuid())
   userId      String
   challengeId String
+  challengeTitle String?
+  challengeSkill String?
   version     Int
   edition     String
   // Solo la instancia actual lleva true. Las anteriores conservan su borrador.
@@ -191,6 +193,7 @@ model DiagnosticItem {
 
 model Exercise {
   id          String   @id @default(cuid())
+  catalogEdition String?
   slug        String   @unique
   category    String
   order       Int
@@ -211,6 +214,7 @@ model ExerciseVersion {
   title        String
   description  String
   statement    String
+  theory       String?
   objective    String   @default("")
   prerequisites String[] @default([])
   practiceGoals String[] @default([])
@@ -236,6 +240,8 @@ model ExerciseVariant {
   language    String
   starter     String
   solution    String
+  alternative String?
+  alternativeFiles Json?
   explanation String
   statement   String @default("")
   typeContract String @default("")

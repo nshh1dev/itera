@@ -15,8 +15,9 @@ import { moduleForExercise } from "@/lib/learning-modules";
 import { theoryForLanguage } from "@/lib/lesson-language";
 import Link from "next/link";
 import { validateProjectDefinition, validateProjectSnapshot, type ProjectFile } from "@/lib/project";
-import { languagePaths } from "@/lib/language-curriculum";
-import { activeEdition, hasPythonCurriculum, pythonCurriculumSlugs, pythonStepCategory } from "@/lib/python-curriculum";
+import { practicePaths } from "@/lib/language-curriculum";
+import { activeEdition, hasPythonCurriculum, managedPythonSlug, publishedStructure, pythonStepCategory } from "@/lib/python-curriculum";
+import { lessonText } from "@/lib/lesson-language";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Espacio de práctica" };
@@ -37,7 +38,9 @@ export default async function ExercisePage({ params, searchParams }: { params: P
   ]);
   const { catalog, recommendation } = navigation;
   const path = requestedPath ?? navigation.paths?.find(entry => entry.slug === query.ruta);
-  if (!exercise && pythonCurriculumSlugs.includes(slug) && activeEdition(catalog)) {
+  if (!exercise && managedPythonSlug(slug) && activeEdition(catalog) && await db.exercise.findFirst({
+    where: { slug, published: false, versions: { some: { published: true } } }, select: { id: true },
+  })) {
     return <main id="main-content" className="page-container">
       <h1 className="page-title">Este ejercicio pasó al archivo</h1>
       <p className="my-4">{user ? "Puedes consultar tus intentos y borradores anteriores en Progreso." : "Inicia sesión para ver tu archivo. Las copias de invitado solo se guardan en este navegador."}</p>
@@ -52,11 +55,10 @@ export default async function ExercisePage({ params, searchParams }: { params: P
   const draft = variant.drafts?.[0];
   const python = language === "python" && hasPythonCurriculum(catalog);
   const category = python ? pythonStepCategory(slug) ?? exercise.category : exercise.category;
-  const lessonModule = moduleForExercise(slug, python ? language : undefined);
-  const text = variant.statement || version.statement;
-  const [statement, theory] = lessonModule?.question ? text.split("\n\nAntes de resolver:\n") : [text];
+  const lessonModule = moduleForExercise(slug, python ? language : undefined, publishedStructure(catalog));
+  const { statement, theory } = lessonText(variant.statement || version.statement, version.theory, !!lessonModule?.question);
   const lesson = lessonModule ? { title: lessonModule.title, objective: lessonModule.objective, theory: theory ?? theoryForLanguage(lessonModule, language), example: lessonModule.examples[language] } : undefined;
-  const resolvedPath = requestedPath ? languagePaths([requestedPath], catalog, language)[0] : path;
+  const resolvedPath = requestedPath ? practicePaths([requestedPath], catalog, language)[0] : path;
   const pathSlugs = resolvedPath?.items.flatMap(item => { const entry = catalog.find(e => e.id === item.exerciseId); return entry ? [entry.slug] : []; });
   const pathSlug = pathSlugs?.includes(slug) ? path!.slug : undefined;
   const sequence = pathSlug ? pathSlugs! : catalog.map(e => e.slug);

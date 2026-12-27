@@ -6,6 +6,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { prepareLogicEdition, logicSnapshot, activateLogicEdition } from "../prisma/python-logic-install";
 import { logicSources } from "../content/python/exercises/python-logic-edition";
+import { pythonDraft } from "../prisma/python-install";
 import { trainingPilot } from "../content/python/training/python-training";
 import { trainingBank, trainingVariants } from "../content/python/training/python-training-expansion";
 import { logicSlug } from "../content/python/curriculum/python-logic-curriculum";
@@ -24,6 +25,69 @@ async function account(page: Page) {
 }
 
 test.afterAll(() => db.$disconnect());
+
+test("Fase 3 · la consigna y los ejemplos se leen sin JavaScript y las referencias quedan en el servidor", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  try {
+    const page = await context.newPage();
+    const { slug, content } = logicSources.find(entry => entry.slug === logicSlug("B10.2"))!;
+    const [variant] = content.variants;
+    for (const url of ["/ejercicios", `/ejercicios/${slug}`]) {
+      const response = await page.goto(url);
+      expect(response?.status()).toBe(200);
+      const html = (await response!.text()).replaceAll("\\\\", "\\");
+      for (const value of [variant.solution, variant.alternative, variant.explanation]) {
+        expect(html.includes(JSON.stringify(value).slice(1, -1))).toBe(false);
+      }
+      expect(html.includes("alternativeFiles") || html.includes("solutionFiles")).toBe(false);
+    }
+    const panel = page.getByRole("region", { name: "Enunciado" });
+    await expect(panel.getByRole("heading", { name: "Tu reto" })).toBeVisible();
+    await expect(panel).toContainText("Ejemplo");
+    await expect(panel).toContainText(content.title);
+    const project = logicSources.find(entry => entry.slug === logicSlug("C12.6"))!;
+    const hidden = project.content.variants[0].tests.find(item => !item.visible)!;
+    const response = await page.goto(`/ejercicios/${project.slug}`);
+    expect(response?.ok()).toBe(true);
+    const html = (await response!.text()).replaceAll('\\"', '"');
+    expect(html.includes(JSON.stringify(hidden.input))).toBe(false);
+    expect(/solutionFiles|alternativeFiles|expectedPersistence/.test(html)).toBe(false);
+  } finally { await context.close(); }
+});
+
+test("Fase 3 · una pestaña antigua solo recupera su intento y el archivo multarchivo de su titular", async ({ page, browser }) => {
+  const userId = await account(page);
+  const other = await browser.newPage();
+  await account(other);
+  const entry = logicSources.find(item => item.slug === logicSlug("C12.6"))!;
+  // Estado histórico ficticio. Esta identidad nunca se ofrece en la aplicación.
+  const data = pythonDraft({ ...entry, slug: "ensayo-" + randomUUID() }, 0);
+  const exercise = await db.exercise.create({ data, include: { versions: { include: { variants: true } } } });
+  const variant = exercise.versions[0].variants[0];
+  const files = validateProjectDefinition(variant.project).files;
+  const record = { userId, variantId: variant.id, code: "", files };
+  const draft = await db.draft.create({ data: record });
+  const idempotencyKey = randomUUID();
+  const attempt = await db.submission.create({ data: { ...record, mode: "submit", idempotencyKey } });
+  const submit = (key: string) => page.request.post("/api/executions", {
+    headers: { origin: "http://127.0.0.1:3000" },
+    data: { variantId: variant.id, files, mode: "submit", idempotencyKey: key },
+  });
+  expect(await (await submit(idempotencyKey)).json()).toEqual({ id: attempt.id });
+  expect((await submit(randomUUID())).status()).toBe(404);
+  expect(await db.submission.count({ where: { userId } })).toBe(1);
+  expect(await db.progress.count({ where: { userId } })).toBe(0);
+  for (const [kind, item] of [["intento", attempt], ["borrador", draft]] as const) {
+    const path = `/api/progreso/archivo/${item.id}?tipo=${kind}`;
+    const saved = await (await page.request.get(path)).json();
+    for (const file of files) expect(saved).toContain(file.path);
+    expect((await other.request.get(path)).status()).toBe(404);
+  }
+  await page.goto("/progreso?archivo=1");
+  await page.getByRole("button", { name: /Intento ·/ }).click();
+  await expect(page.locator("#historial-anterior")).toContainText("Versión 1");
+  await other.close();
+});
 
 async function markSolved(userId: string, slugs: string[]) {
   const exercises = await db.exercise.findMany({ where: { published: true, slug: { in: slugs } }, select: { id: true } });

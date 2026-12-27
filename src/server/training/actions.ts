@@ -34,6 +34,7 @@ async function startFresh(tx: Prisma.TransactionClient, userId: string, item: No
   await tx.trainingSession.updateMany({ where: { userId, current: true }, data: { current: null } });
   await tx.trainingSession.create({ data: {
     userId, challengeId: item.id, version: item.version, edition: trainingEdition,
+    challengeTitle: item.title, challengeSkill: item.skill,
     code: item.approach?.mode === "Predecir" ? "" : item.starter, current: true, review: !!review,
   } });
 }
@@ -120,14 +121,26 @@ export async function saveTraining(input: unknown) {
   return saved.count ? revision + 1 : null;
 }
 
-export async function trainingSolution(id: string) {
+export async function trainingConcepts(id: string) {
+  const { id: userId } = await requireUser();
+  const session = await db.trainingSession.findFirst({ where: { ...currentTraining(userId), id: z.string().parse(id) } });
+  const item = session && trainingContent(session);
+  if (!item) return [];
+  const { editions } = await import("../../../content/python/exercises/python-logic-edition");
+  const { bankConcepts } = await import("../../../prisma/python-material");
+  return bankConcepts(editions[0], item);
+}
+
+export async function trainingSolution(id: string, strategy: "reference" | "alternative" = "reference") {
   const { id: userId } = await requireUser();
   const session = await db.trainingSession.findFirst({ where: { ...currentTraining(userId), id: z.string().parse(id) } });
   const item = session && trainingContent(session);
   if (!item) return null;
+  const alternative = strategy === "alternative";
+  if (alternative && (item.approach?.mode === "Predecir" || item.alternative.trim() === item.solution.trim())) return null;
   await db.trainingSession.updateMany({
     where: { ...currentTraining(userId), id: session.id, solvedAt: null }, data: { solutionUsed: true },
   });
-  const code = item.approach?.mode === "Predecir" ? String(item.tests[0].expected) : item.solution;
+  const code = item.approach?.mode === "Predecir" ? String(item.tests[0].expected) : alternative ? item.alternative : item.solution;
   return { code, explanation: item.explanation, question: item.exitQuestion };
 }

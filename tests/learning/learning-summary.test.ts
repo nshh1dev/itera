@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import type { Level } from "../../src/lib/types";
-import { logicMarker, logicPathCopy } from "../../content/python/curriculum/python-logic-curriculum";
+import { logicMarker, logicPathCopy, logicSlugs } from "../../content/python/curriculum/python-logic-curriculum";
 import { pythonCurriculumMarker } from "../../src/lib/python-curriculum";
 import { pythonPathCopy } from "../../src/lib/python-route-copy";
 import { learningPaths } from "../../src/lib/learning-paths";
@@ -35,10 +35,10 @@ test("el resumen respeta el último diagnóstico terminado, incluso inconcluso",
         return 0;
       })[0] ?? null;
     } },
-    exercise: { findFirst: async (query: unknown) => {
+    exercise: { findMany: async (query: unknown) => {
       markerQueries += 1;
-      assert.deepEqual(query, { where: { slug: { in: [pythonCurriculumMarker, logicMarker] }, published: true, versions: { some: { published: true, variants: { some: { language: "python" } } } } }, select: { slug: true } });
-      return activePython ? { slug: logic ? logicMarker : pythonCurriculumMarker } : null;
+      assert.deepEqual(query, { where: { published: true, versions: { some: { published: true, variants: { some: { language: "python" } } } } }, select: { slug: true, catalogEdition: true } });
+      return activePython ? (logic ? logicSlugs : [pythonCurriculumMarker]).map(slug => ({ slug })) : [];
     } },
   } };
   const hooks = registerHooks({

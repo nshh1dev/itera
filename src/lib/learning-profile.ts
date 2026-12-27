@@ -1,5 +1,5 @@
 import { levels, type Language, type Level } from "./types";
-import { logicSlug } from "../../content/python/curriculum/python-logic-curriculum";
+import { logicV1 } from "../../content/python/curriculum/python-logic-curriculum";
 
 export const levelDescriptions: Record<Level, string> = {
   INITIATION: "Empieza con instrucciones, valores y variables. No necesitas conocimientos previos.",
@@ -17,12 +17,7 @@ export const diagnosticExercises: Record<Level, readonly string[]> = {
   ADVANCED: ["logica-altura", "logica-potencia", "logica-escalera"],
 };
 
-export const logicDiagnostics: Record<Level, string[]> = {
-  INITIATION: ["A01.2", "A04.3", "B01.2"].map(logicSlug),
-  BEGINNER: ["B02.3", "B05.2", "C01.2"].map(logicSlug),
-  INTERMEDIATE: ["C03.3", "C05.2", "D02.2"].map(logicSlug),
-  ADVANCED: ["D03.3", "D07.3", "D09.3"].map(logicSlug),
-};
+export const logicDiagnostics = logicV1.diagnostics;
 
 export function diagnosticRulesVersion(language: Language, logic = false) {
   if (language === "python" && logic) return 3;

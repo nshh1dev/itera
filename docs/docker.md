@@ -190,7 +190,7 @@ sus dependencias activas. Incluso las instancias temporales usan la base habitua
 | Diagnosticar | Con `app` activa usa `docker compose exec -T app npm run doctor`. Revisa Monaco, Prisma, conexión, historial de migraciones y Python. |
 | Preparar Python | Con Piston activo usa `docker compose run --rm --no-deps app npm run runner:setup`. El navegador de pruebas tiene [otro volumen](verification.md#suites-con-servicios). |
 | Primer administrador | Registra la cuenta y comprueba el correo. Con autorización y `app` activa, `npm run admin -- correo@example.com` concede el rol y revoca las sesiones. |
-| Perfiles ficticios | Crea diez cuentas con historial sintético en la base habitual. **Una tiene permisos de administración incluso al volver a compilado** y otra queda desactivada. Requiere autorización explícita, desarrollo y una edición completa de 295 o 224 actividades. Define `ITERA_DEV_USERS=1` solo para `npm run db:seed:users -- --apply`. |
+| Perfiles ficticios | Crea diez cuentas con historial sintético en la base habitual. **Una tiene permisos de administración incluso al volver a compilado** y otra queda desactivada. Requiere autorización explícita, desarrollo y una edición completa reconocida de lógica o la histórica de 224 actividades. Define `ITERA_DEV_USERS=1` solo para `npm run db:seed:users -- --apply`. |
 
 Las contraseñas de prueba están en el volumen `dev-profiles`. Consulta en privado
 `docker compose exec -T app cat .local/profiles/dev-users.json`. Repetir la

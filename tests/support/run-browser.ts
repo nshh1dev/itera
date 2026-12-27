@@ -81,6 +81,7 @@ if (suite !== "prepare") {
   await checkEmptyDatabase();
   run("node_modules/prisma/build/index.js", "migrate", "deploy");
   if (Object.hasOwn(integrations, suite)) {
+    if (suite === "evolution") await fixtures(false);
     if (suite === "profiles") {
       if (!options.profiles) throw new Error("Los perfiles de prueba requieren ITERA_DEV_USERS=1.");
       await fixtures(options.legacy);

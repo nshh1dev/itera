@@ -1,8 +1,8 @@
 import { curriculumSlug, curriculumUnits } from "./curriculum-v2";
 import type { Language } from "./types";
-import { pythonCurriculumUnits, pythonStepSlug, pythonGroupForUnit } from "./python-curriculum";
+import { pythonCurriculumUnits, pythonStepSlug, pythonGroupForUnit, publishedStructure } from "./python-curriculum";
 import { pythonModuleCopy } from "./python-route-copy";
-import { logicMarker, logicModules } from "../../content/python/curriculum/python-logic-curriculum";
+import { logicV1, type LogicStructure } from "../../content/python/curriculum/python-logic-curriculum";
 
 export type LearningModule = {
   slug: string; path: string; title: string; objective: string; theory: string;
@@ -21,15 +21,16 @@ const pythonModules: LearningModule[] = pythonCurriculumUnits.map(unit => ({
   slugs: unit.steps.map(step => pythonStepSlug(step.key)), group: pythonGroupForUnit(unit.slug),
 }));
 // En lógica la teoría y los ejemplos pertenecen a la versión de cada ejercicio.
-const modules: LearningModule[] = logicModules.map(unit => ({
+const logicBlocks = (structure: LogicStructure): LearningModule[] => structure.modules.map(unit => ({
   ...unit, readiness: [unit.question], theory: "", examples: { python: "", javascript: "", typescript: "" },
 }));
 export function modulesForPath(path: string, language?: Language, catalog: readonly { slug: string }[] = []) {
-  const python = catalog.some(entry => entry.slug === logicMarker) ? modules : pythonModules;
+  const structure = language === "python" && publishedStructure(catalog);
+  const python = structure ? logicBlocks(structure) : pythonModules;
   return (language === "python" ? python : learningModules).filter(unit => unit.path === path);
 }
-export function moduleForExercise(slug: string, language?: Language) {
-  if (language === "python") return modules.find(unit => unit.slugs.includes(slug)) ?? pythonModules.find(unit => unit.slugs.includes(slug));
+export function moduleForExercise(slug: string, language?: Language, structure = logicV1) {
+  if (language === "python") return logicBlocks(structure).find(unit => unit.slugs.includes(slug)) ?? pythonModules.find(unit => unit.slugs.includes(slug));
   return learningModules.find(unit => unit.slugs.includes(slug));
 }
 export function stepsForPath(path: string) { return modulesForPath(path).flatMap(unit => unit.slugs); }

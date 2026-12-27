@@ -10,6 +10,7 @@ test("intentos y borradores usan la identidad de sesión, nunca la enviada por e
   let curriculumActive = true;
   let exerciseSlug = "logica-saludo";
   const visits: (string | null)[] = [];
+  const consultations: string[] = [];
   const project = { version: 1, entrypoint: "main.js", files: [{ path: "main.js", content: "plantilla" }, { path: "reglas.js", content: "auxiliar" }] };
   const submittedFiles = project.files.map(file => ({ ...file, content: `privado de A: ${file.path}` }));
   const updates: { userId: string; variantId: string; revision: number }[] = [];
@@ -21,11 +22,16 @@ test("intentos y borradores usan la identidad de sesión, nunca la enviada por e
     db: {
       exerciseVariant: { findFirst: async ({ where }: { where: { id: string } }) => {
         calls++;
-        return where.id === "variante" ? { id: "variante", version: { exerciseId: "ejercicio" } } : null;
+        return where.id === "variante" ? {
+          id: "variante", language: "python", solution: "referencia privada", alternative: "segunda estrategia",
+          explanation: "explicación privada", version: { exerciseId: "ejercicio",
+            exercise: { slug: logicSlugs[1], catalogEdition: null }, prerequisiteSlugs: [logicSlugs[0]] },
+        } : null;
       } },
+      helpUsage: { upsert: async ({ create }: { create: { userId: string } }) => consultations.push(create.userId) },
       exercise: { findMany: async ({ where, select }: { where: unknown; select: unknown }) => {
         calls++;
-        assert.deepEqual(select, { id: true, slug: true });
+        assert.deepEqual(select, { id: true, slug: true, catalogEdition: true });
         assert.deepEqual(where, { published: true,
           versions: { some: { published: true, variants: { some: { language: "python" } } } } });
         if (logicSlugs.includes(exerciseSlug)) return logicSlugs.map(slug => ({ slug, id: slug === exerciseSlug ? "ejercicio" : slug }));
@@ -118,9 +124,20 @@ test("intentos y borradores usan la identidad de sesión, nunca la enviada por e
     },
   });
   try {
-    const { saveDraft, getExerciseAttempts, rememberPractice } = await import("../../src/server/practice/actions");
+    const { saveDraft, getExerciseAttempts, rememberPractice, revealSolution, practiceConcepts } = await import("../../src/server/practice/actions");
     const { GET } = await import("../../src/app/api/executions/[id]/route");
     const query = (id: string) => GET(new Request(`http://127.0.0.1:3000/api/executions/${id}`), { params: Promise.resolve({ id }) });
+
+    await t.test("consultar conceptos no registra una solución y cada estrategia requiere petición y sesión", async () => {
+      const concepts = await practiceConcepts("variante");
+      assert.equal(concepts.length, 1);
+      assert.ok(!/privada|segunda estrategia|solution|alternative|tests/.test(JSON.stringify(concepts)));
+      assert.deepEqual(consultations, []);
+      assert.equal((await revealSolution("variante", "alternative")).code, "segunda estrategia");
+      assert.equal((await revealSolution("variante")).code, "referencia privada");
+      assert.ok((await revealSolution("retirada", "alternative")).error);
+      assert.deepEqual(consultations, ["cuenta-b", "cuenta-b"]);
+    });
 
     await t.test("consultar un intento ajeno devuelve el mismo 404 que uno inexistente", async () => {
       const foreign = await query("intento-a");
@@ -209,6 +226,7 @@ test("intentos y borradores usan la identidad de sesión, nunca la enviada por e
     await t.test("sin sesión o con entradas inválidas no se consulta ni escribe en la base", async () => {
       user = null;
       const before = calls;
+      assert.ok((await revealSolution("variante", "alternative")).error);
       await rememberPractice({ variantId: "variante", language: "python", pathSlug: "desde-cero" });
       assert.equal((await query("intento-a")).status, 401);
       const draft = await saveDraft({ variantId: "variante", code: "intrusión", revision: 0 });
