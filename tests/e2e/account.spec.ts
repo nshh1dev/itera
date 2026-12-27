@@ -85,7 +85,8 @@ for (const theme of ["light", "dark"] as const) {
     await expect(page.getByRole("button", { name: "Cambiar contraseña", exact: true })).toBeFocused();
     await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
     await page.getByRole("button", { name: "Cerrar sesión", exact: true }).click();
-    await expect(page).toHaveURL(`${origin}/`);
+    await expect(page).toHaveURL("/inicio");
+    await expect(page.getByRole("link", { name: "Entrar", exact: true })).toBeVisible();
     expect(await db.session.count({ where: { userId: user.id } })).toBe(0);
     expect(await db.user.findUnique({ where: { id: user.id } })).not.toBeNull();
   });
@@ -199,7 +200,8 @@ test("desactivar conserva datos, bloquea acceso y permite reactivación solo adm
   await expect(dialog.getByRole("alert")).toContainText("No se pudo verificar");
   await dialog.getByLabel("Contraseña actual").fill(password);
   await dialog.getByRole("button", { name: "Desactivar cuenta", exact: true }).click();
-  await expect(page).toHaveURL(`${origin}/`);
+  await expect(page).toHaveURL("/inicio");
+  await expect(page.getByRole("link", { name: "Entrar", exact: true })).toBeVisible();
   expect((await db.user.findUniqueOrThrow({ where: { id: user.id } })).disabledAt).not.toBeNull();
   expect(await db.session.count({ where: { userId: user.id } })).toBe(0);
   expect(await db.draft.count({ where: { userId: user.id } })).toBe(1);

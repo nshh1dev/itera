@@ -126,12 +126,11 @@ test("comprobar como invitado conserva el ejercicio y lenguaje al pedir iniciar 
   expect(new URL(page.url()).searchParams.get("volver")).toBe(href);
 });
 
-test("desde la portada se puede escribir en un clic, registrarse y continuar con la misma ruta y código", { tag: "@aceptacion" }, async ({ page }) => {
+test("desde Inicio se puede escribir en un clic, registrarse y continuar con la misma ruta y código", { tag: "@aceptacion" }, async ({ page }) => {
   await page.goto("/");
-  const start = page.getByRole("link", { name: "Empezar a aprender", exact: true });
+  await expect(page).toHaveURL("/inicio");
+  const start = page.getByRole("link", { name: "Empezar", exact: true });
   await expect(start).toHaveAttribute("href", exerciseHref(logicSources[0].slug, "python", "desde-cero"));
-  await expect(page.getByRole("link", { name: "Explorar ejercicios", exact: true })).toHaveAttribute("href", "/ejercicios");
-  await expect(page.getByText(/Puedes escribir sin cuenta/)).toBeVisible();
   await start.press("Enter");
   await checkGuestReturn(page, logicSources[0].slug, "# Copia escrita antes de crear la cuenta\nprint('Hola')\n");
 });
@@ -168,9 +167,7 @@ async function checkGuestReturn(page: Page, slug: string, code: string) {
     expect(await db.progress.count({ where: { userId: user.id } })).toBe(0);
     expect(await db.submission.count({ where: { userId: user.id } })).toBe(0);
     await page.goto("/");
-    const resume = page.getByRole("link", { name: "Continuar", exact: true });
-    await expect(resume).toHaveAttribute("href", "/inicio");
-    await resume.click();
+    await expect(page).toHaveURL("/inicio");
     const next = page.getByRole("region", { name: "Tu siguiente paso" });
     await expect(next.getByRole("heading", { name: title, exact: true })).toBeVisible();
     await expect(next).toContainText("Objetivo de esta sesión");

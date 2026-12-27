@@ -1005,18 +1005,20 @@ test.describe("Fase 10 · continuar o repasar", () => {
     expect(await db.exercise.count({ where: { published: true } })).toBe(295);
   });
 
-  test("L8 · la portada y una cuenta recién registrada empiezan en el primer reto de lógica", async ({ page }) => {
+  test("L8 · Inicio ofrece el primer reto de lógica a invitados y cuentas nuevas", async ({ page }) => {
     const first = `/ejercicios/${logicSources[0].slug}`;
     await page.goto("/");
-    const start = page.getByRole("link", { name: "Empezar a aprender", exact: true }).first();
+    const start = page.getByRole("link", { name: "Empezar", exact: true });
     await expect(start).toHaveAttribute("href", `${first}?lenguaje=python&ruta=desde-cero`);
     await start.click();
     await expect(page.getByRole("heading", { name: logicSources[0].content.title, exact: true }).first()).toBeVisible();
     const email = `inicio-${randomUUID()}@example.test`;
     const signup = await postAuth(page.request, "/api/auth/sign-up/email", { name: "Inicio", email, password: randomUUID() });
     expect(signup.ok()).toBe(true);
-    await page.goto("/inicio");
-    await expect(page.locator(`a[href^="${first}?"]`).first()).toBeVisible();
+    await page.goto("/");
+    await expect(page).toHaveURL("/inicio");
+    await expect(page.getByRole("button", { name: "Mi cuenta", exact: true })).toBeVisible();
+    await expect(start).toHaveAttribute("href", `${first}?lenguaje=python&ruta=desde-cero`);
     expect(await db.progress.count({ where: { user: { email } } })).toBe(0);
   });
 

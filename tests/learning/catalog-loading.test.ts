@@ -13,21 +13,15 @@ test("Inicio comparte metadatos sin compartir actividad o progreso entre lenguaj
   const date = (day: number) => new Date(`2026-10-${day}T00:00:00.000Z`);
   const version = { title: "Título publicado", description: "Descripción", level: "INITIATION", minutes: 5, runtimeMode: "FUNCTION", practiceGoals: ["Practicar"], activityType: "PRACTICE", variants: languages.map(language => ({ language })) };
   const path = { id: "ruta", slug: "desde-cero", title: "Desde cero", description: "Descripción", items: [{ exerciseId: "saludo" }, { exerciseId: "signo" }] };
-  let introPath: typeof path | null = path;
-  let published: { id: string; slug: string }[] = [];
+  const retired = new Set<string>();
   const key = Symbol.for("itera:test:catalog-loading");
   const globals = globalThis as typeof globalThis & { [key: symbol]: unknown };
   globals[key] = { db: {
     exercise: { findMany: async (query: {
       where: unknown; orderBy: unknown;
-      select: { id: true; slug: true } | { versions: { where: unknown; orderBy: unknown; take: number }; progress?: { where: { userId: string; language: { in: string[] } } } };
+      select: { versions: { where: unknown; orderBy: unknown; take: number }; progress?: { where: { userId: string; language: { in: string[] } } } };
     }) => {
       catalogReads++;
-      if (!("versions" in query.select)) {
-        assert.deepEqual(query.where, { published: true, versions: { some: { published: true, variants: { some: { language: "python" } } } } });
-        assert.deepEqual(query.select, { id: true, slug: true, catalogEdition: true });
-        return published;
-      }
       if (!query.select.progress) {
         assert.deepEqual(query.where, { published: true });
         assert.deepEqual(query.select.versions.where, { published: true, variants: { some: { language: "python" } } });
@@ -53,7 +47,7 @@ test("Inicio comparte metadatos sin compartir actividad o progreso entre lenguaj
         { id: "signo", slug: "logica-signo", category: "Fundamentos", order: 1, versions: [version], progress: own ? [{ language: "typescript", firstPassedAt: null, attempts: 1 }] : [] },
         { id: "saludo", slug: "logica-saludo", category: "Fundamentos", order: 2, versions: [...(pythonRevision ? [{ ...version, title: "Revisión Python", variants: [{ language: "python" }] }] : []), version], progress: own ? [{ language: "python", firstPassedAt: date(20), attempts: 1 }] : [] },
         { id: "sin-version", slug: "sin-version", category: "Fundamentos", order: 3, versions: [], progress: [] },
-      ];
+      ].filter(item => !retired.has(item.id));
     } },
     exerciseVariant: { findMany: async (query: {
       where: { language: Language; version: unknown; OR: unknown };
@@ -77,17 +71,7 @@ test("Inicio comparte metadatos sin compartir actividad o progreso entre lenguaj
     practiceContext: { findMany: async () => visitedOther ? [
       { exerciseId: "personalizado", language: "python", visitedAt: new Date("2026-10-20T12:00:00Z") },
     ] : [] },
-    learningPath: {
-      findMany: async () => { pathReads++; return [path]; },
-      findUnique: async (query: unknown) => {
-        pathReads++;
-        assert.deepEqual(query, {
-          where: { slug: "desde-cero" },
-          select: { slug: true, items: { orderBy: { position: "asc" }, select: { exerciseId: true } } },
-        });
-        return introPath;
-      },
-    },
+    learningPath: { findMany: async () => { pathReads++; return [path]; } },
   }, getLearningSummary: async () => ({ path: { slug: "desde-cero" } }) };
   const hooks = registerHooks({
     resolve(specifier, context, next) {
@@ -107,32 +91,21 @@ test("Inicio comparte metadatos sin compartir actividad o progreso entre lenguaj
     },
   });
   try {
-    const { getIntroPractice, getPracticeNavigation } = await import("../../src/server/practice/navigation");
+    const { getPracticeNavigation } = await import("../../src/server/practice/navigation");
     const { getCatalog, getExerciseIndex } = await import("../../src/server/catalog");
-    await t.test("Portada sigue la ruta Python publicada sin leer actividad ni fijar el primer ejercicio", async () => {
-      reset();
-      published = [
-        { id: "constante", slug: "python-constante" },
-        { id: "lineas", slug: "logica-dos-lineas" },
-        { id: "saludo", slug: "logica-saludo" },
-      ];
-      assert.equal((await getIntroPractice()).href, "/ejercicios/logica-saludo?lenguaje=python&ruta=desde-cero");
-      assert.equal(catalogReads, 1);
-      assert.equal(pathReads, 1);
-      assert.deepEqual(activityReads, []);
-      published.pop();
-      assert.equal((await getIntroPractice()).href, "/ejercicios/logica-dos-lineas?lenguaje=python&ruta=desde-cero");
-    });
-    await t.test("Portada ignora pasos retirados y distingue una ruta no disponible de un catálogo vacío", async () => {
-      published = [{ id: "signo", slug: "logica-signo" }];
-      assert.equal((await getIntroPractice()).href, "/ejercicios/logica-signo?lenguaje=python&ruta=desde-cero");
-      published = [{ id: "otro", slug: "otro" }];
-      assert.deepEqual(await getIntroPractice(), { href: null, hasExercises: true });
-      introPath = null;
-      published = [{ id: "saludo", slug: "logica-saludo" }];
-      assert.deepEqual(await getIntroPractice(), { href: null, hasExercises: true });
-      published = [];
-      assert.deepEqual(await getIntroPractice(), { href: null, hasExercises: false });
+    await t.test("Inicio ignora pasos retirados y distingue la práctica libre de un catálogo vacío", async t => {
+      t.after(() => retired.clear());
+      const start = async () => (await getPracticeNavigation(undefined, "python")).recommendation;
+      retired.add("saludo");
+      const next = await start();
+      assert.equal(next?.exercise.id, "signo");
+      assert.equal(next?.pathSlug, "desde-cero");
+      retired.add("signo");
+      const free = await start();
+      assert.equal(free?.exercise.id, "personalizado");
+      assert.equal(free?.pathSlug, undefined);
+      retired.add("personalizado");
+      assert.equal(await start(), undefined);
     });
     await t.test("el índice del taller omite variantes ausentes y conserva el orden curricular y el de ejercicios propios", async () => {
       reset();
@@ -205,8 +178,11 @@ test("Inicio comparte metadatos sin compartir actividad o progreso entre lenguaj
       assert.equal(result.recommendation?.exercise.id, "saludo");
       assert.equal(result.recommendation?.resume, false);
     });
-    await t.test("un invitado lee una vez metadatos y no consulta borradores ni envíos", async () => {
+    await t.test("Inicio recomienda al invitado el primer paso publicado sin consultar borradores ni envíos", async () => {
       reset(); const result = await getPracticeNavigation(undefined, "python");
+      assert.equal(result.recommendation?.exercise.id, "saludo");
+      assert.equal(result.recommendation?.pathSlug, "desde-cero");
+      assert.equal(pathReads, 1);
       assert.equal(catalogReads, 1); assert.deepEqual(activityReads, []);
       assert.equal(result.catalog.some(entry => entry.started || entry.solved), false);
     });
