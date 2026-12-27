@@ -39,9 +39,9 @@ export function usePracticeExecution(key: string, variantId: string, solved: boo
   return { ...execution, start, passed, celebrating: passed && celebrate, dismiss: () => setCelebrate(false) };
 }
 
-export function Celebration({ open, dismiss, returnToCode, next, progress, total, inPath, skill }: {
+export function Celebration({ open, dismiss, returnToCode, next, progress, total, inPath, skill, children }: {
   open: boolean; dismiss: () => void; returnToCode: () => void; next: Continuation;
-  progress: PracticeProgress; total: number; inPath: boolean; skill: string;
+  progress: PracticeProgress; total: number; inPath: boolean; skill: string; children?: React.ReactNode;
 }) {
   const action = useRef<HTMLAnchorElement>(null);
   const leaving = useRef(false);
@@ -70,6 +70,7 @@ export function Celebration({ open, dismiss, returnToCode, next, progress, total
       <DialogClose asChild>
         <Button variant="ghost" className="mt-2 w-full"><CodeXml aria-hidden="true" />Revisar mi código</Button>
       </DialogClose>
+      {children}
     </DialogContent>
   </Dialog>;
 }

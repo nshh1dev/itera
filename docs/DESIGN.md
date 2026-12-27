@@ -47,7 +47,15 @@ Dedica todo el ancho al trabajo, sin ilustraciones ni barras laterales globales.
 En escritorio coloca el enunciado ajustable a la izquierda y código, acciones
 y resultados a la derecha. En pantallas estrechas usa pestañas y mantén
 accesibles las acciones. La teoría y las ayudas se abren a petición.
-El enunciado, sus condiciones y ejemplos se leen también sin JavaScript.
+En Rutas, el enunciado, sus condiciones y ejemplos se leen también sin JavaScript.
+
+En Rutas de lógica y en entrenamiento, «¿Qué necesito saber?» despliega cada
+concepto con un ejemplo sin abandonar el editor. Escape cierra el concepto
+abierto y devuelve el foco a su título. Separa el repaso opcional de la consulta.
+«¿Cómo se razona?» permite seguir los datos sin abrir código. Para las
+[comparaciones revisadas](recorrido-python.md#consultas-del-taller), presenta
+las dos decisiones y cuándo conviene cada una. Ver el código alternativo es
+una acción aparte. No ocultes el error común detrás de las pistas.
 
 Respeta las preferencias del editor. Al ampliar el código o cambiar de editor
 conserva el borrador. Al regresar desde Pistas o Resultados con Escape,
@@ -59,9 +67,11 @@ con la esperada y plantea una pregunta antes del detalle de línea y columna.
 Si solo falla una prueba oculta, orienta con los datos públicos del problema.
 
 En Rutas, celebra el primer aprobado de «Comprobar solución» con la habilidad
-practicada, el avance y un enlace al siguiente pendiente o al cierre. El servidor
-decide el aprobado. Las pruebas propias, los ejemplos, los casos personales,
-el repaso y los intentos recuperados quedan fuera de la celebración.
+practicada, el avance y un enlace al siguiente pendiente o al cierre. Permite
+leer el razonamiento y comparar estrategias también desde la celebración.
+Si se consultó código, sugiere practicar más adelante sin exigir otro intento.
+El servidor decide el aprobado. Las pruebas propias, los ejemplos, los casos
+personales, el repaso y los intentos recuperados quedan fuera de la celebración.
 Si el alumno sigue trabajando mientras llega la respuesta, conserva su foco.
 Mantén la continuación junto a las acciones del editor, visible al cerrar la
 ventana con Escape o «Revisar mi código», incluso con Resultados plegado.

@@ -3,6 +3,7 @@ import { expect, type Page } from "@playwright/test";
 // Elegir el catálogo explícitamente evita que un ejercicio ausente pase inadvertido
 // y que se mezclen los tiempos de instalaciones distintas.
 export const legacyWorkspace = process.env.ITERA_E2E_LEGACY === "1";
+export const conceptsTitle = legacyWorkspace ? "Antes de empezar" : "¿Qué necesito saber?";
 export const functionSlug = legacyWorkspace ? "logica-dos-parametros" : "python-logica-b01-1";
 export const functionUrl = `/ejercicios/${functionSlug}?lenguaje=python`;
 export const functionTitle = legacyWorkspace ? "Suma dos valores de un diccionario" : "¿Cuántas plazas puede ofrecer la sala?";
@@ -15,7 +16,7 @@ export const firstSlug = legacyWorkspace ? "logica-dos-parametros" : "python-log
 
 export async function openLearningHelp(page: Page) {
   await expect(page.getByRole("region", { name: "Guía de aprendizaje" })).toBeVisible();
-  const review = page.getByRole("button", { name: "Antes de empezar", exact: true });
+  const review = page.getByRole("button", { name: /^(Antes de empezar|¿Qué necesito saber\?)$/ });
   if (await review.count() && await review.getAttribute("aria-expanded") !== "true") await review.click();
   const theory = page.getByRole("button", { name: "Teoría y objetivos", exact: true });
   if (await theory.count() && await theory.getAttribute("aria-expanded") !== "true") await theory.click();

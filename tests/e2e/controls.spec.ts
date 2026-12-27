@@ -1,4 +1,4 @@
-import { functionUrl } from "../support/workspace";
+import { conceptsTitle, functionUrl } from "../support/workspace";
 import { mkdir } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
 
@@ -8,7 +8,7 @@ for (const theme of ["light", "dark"] as const) {
       await page.setViewportSize({ width, height: 760 });
       await page.emulateMedia({ colorScheme: theme });
       await page.goto(functionUrl);
-      const hints = page.getByRole("button", { name: "Antes de empezar", exact: true });
+      const hints = page.getByRole("button", { name: conceptsTitle, exact: true });
       await hints.focus();
       await hints.press("Enter");
       await expect(hints).toHaveAttribute("aria-expanded", "true");

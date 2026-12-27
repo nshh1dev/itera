@@ -1,7 +1,7 @@
 // Conserva el texto editorial. Solo convierte las etiquetas de sección conocidas
 // en encabezados y, por opción, marcas explícitas de código en línea.
 // No interpreta HTML ni cambia el contrato de ningún lenguaje.
-function inlineText(text: string, enabled: boolean) {
+export function inlineText(text: string, enabled: boolean) {
   if (!enabled) return text;
   return text.split(/(`+[^`\n]*`+)/g).map((part, index) => {
     const code = /^`([^`\n]+)`$/.exec(part);

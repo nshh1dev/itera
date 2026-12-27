@@ -3,7 +3,7 @@ import { mkdir } from "node:fs/promises";
 import { test, expect, type BrowserContext } from "@playwright/test";
 import { PrismaClient } from "../../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { functionSlug, functionUrl, openLearningHelp, openSimpleEditor } from "../support/workspace";
+import { conceptsTitle, functionSlug, functionUrl, openLearningHelp, openSimpleEditor } from "../support/workspace";
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 const email = `motion-${Date.now()}@example.test`;
@@ -135,9 +135,9 @@ test("cambiar a movimiento reducido durante una apertura termina el diálogo sin
 test("movimiento reducido permite abrir y cerrar sin transformaciones espaciales", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(functionUrl);
-  const trigger = page.getByRole("button", { name: "Antes de empezar", exact: true });
+  const trigger = page.getByRole("button", { name: conceptsTitle, exact: true });
   await trigger.click();
-  const content = page.getByRole("region", { name: "Antes de empezar", exact: true });
+  const content = page.getByRole("region", { name: conceptsTitle, exact: true });
   await expect(content).toBeVisible();
   await expect(content).toHaveCSS("transform", "none");
   await trigger.press("Enter");

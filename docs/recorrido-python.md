@@ -61,6 +61,32 @@ Usa el [piloto](../content/python/exercises/python-logic-pilot.ts) y la
 [matriz de los diez primeros retos](https://github.com/nshh1dev/itera/blob/63ad2778194bb32c254d40193a5769021fdcc875/docs/autoria-python.md#los-diez-primeros-retos)
 como referencia. V01–V03 son muestras de revisión ajenas al banco.
 
+### Consultas del taller
+
+Las [guías](../content/python/learning-guides.ts) añaden material público por
+edición e identidad de ruta o por identificador y versión del banco. No
+sustituyen el enunciado publicado ni cambian sus pruebas. Para añadir una:
+
+1. Nombra el concepto del antecedente y comprueba que su teoría se entienda
+   sola. La [consulta](../prisma/python-material.ts) incluye su primer ejemplo
+   visible. Si el resultado necesita contexto, describe el paso decisivo.
+2. Sigue un caso público sin código. En B10.2 y B10.3 el cierre cuenta como
+   cambio pero no como apertura. En T77 y T77-ambas importa si basta un puerto
+   o si hay que esperar a los dos. Sin pasos propios se solicita solo la
+   explicación narrativa oficial. En «Predecir» y «Buscar un contraejemplo»
+   usa siempre una guía propia que no entregue la respuesta.
+3. Incluye una comparación solo cuando haya dos estrategias probadas que
+   razonen de forma distinta. Explica el coste de repetir trabajo o guardar
+   datos. Una variación de comillas no la justifica. Ver el código de cualquiera
+   de las dos soluciones sí registra su consulta. Leer conceptos, razonamiento
+   o comparaciones no lo hace. El aprobado se mantiene tras consultar código.
+
+Comprueba la [muestra](../tests/learning/study-help.test.ts) y las consultas
+con `npm run test:e2e:logic -- --grep "Aprendizaje|E3 ·"`. Los [cambios de
+redacción en revisión](../content/python/exercises/python-learning-review.ts)
+no forman parte del instalador. Para llevarlos a otra entrega sigue la
+[revisión de catálogo](#revisar-un-cambio-de-catálogo).
+
 ## Qué comprueba Itera
 
 - **Programa.** Lee la entrada estándar y muestra texto. El [juez](../src/server/execution/judge.ts)
@@ -82,6 +108,13 @@ como referencia. V01–V03 son muestras de revisión ajenas al banco.
   El análisis se ejecuta en Piston. Distingue un concepto pendiente de un fallo
   del ejecutor. Acepta estrategias equivalentes en los desafíos. Un retorno
   correcto por sí solo no demuestra técnica, complejidad o ausencia de mutación.
+
+En A02.2 y A02.3 se anuncia la suma con `+`, en A03.4 la suma de dos
+valores guardados y en A05.1 la actualización a partir del valor anterior.
+A03.2 pide usar el mismo dato en dos paneles. La regla `variable` de v1
+comprueba algún uso, no la dependencia de ambos avisos. Para comprobar la
+diferencia, cambia el valor de origen de 3 a 4 en papel y predice ambos
+avisos. Endurecer la evaluación cambiaría el contrato y exigiría otra identidad.
 
 ### Proyectos multarchivo
 

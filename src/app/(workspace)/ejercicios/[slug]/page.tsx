@@ -18,6 +18,7 @@ import { validateProjectDefinition, validateProjectSnapshot, type ProjectFile } 
 import { practicePaths } from "@/lib/language-curriculum";
 import { activeEdition, hasPythonCurriculum, managedPythonSlug, publishedStructure, pythonStepCategory } from "@/lib/python-curriculum";
 import { lessonText } from "@/lib/lesson-language";
+import { routeGuide } from "../../../../../content/python/learning-guides";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Espacio de práctica" };
@@ -55,7 +56,9 @@ export default async function ExercisePage({ params, searchParams }: { params: P
   const draft = variant.drafts?.[0];
   const python = language === "python" && hasPythonCurriculum(catalog);
   const category = python ? pythonStepCategory(slug) ?? exercise.category : exercise.category;
-  const lessonModule = moduleForExercise(slug, python ? language : undefined, publishedStructure(catalog));
+  const structure = publishedStructure(catalog);
+  const lessonModule = moduleForExercise(slug, python ? language : undefined, structure);
+  const guide = python && structure?.modules.some(unit => unit.slugs.includes(slug)) ? routeGuide(structure.id, slug) : undefined;
   const { statement, theory } = lessonText(variant.statement || version.statement, version.theory, !!lessonModule?.question);
   const lesson = lessonModule ? { title: lessonModule.title, objective: lessonModule.objective, theory: theory ?? theoryForLanguage(lessonModule, language), example: lessonModule.examples[language] } : undefined;
   const resolvedPath = requestedPath ? practicePaths([requestedPath], catalog, language)[0] : path;
@@ -113,6 +116,7 @@ export default async function ExercisePage({ params, searchParams }: { params: P
   }
   const challenge = lessonModule?.slugs.at(-1) === slug && python ? lessonModule.question ?? consolidation[lessonModule.slug] : undefined;
   return <Workspace catalogSuffix={suffix} challenge={challenge} solved={solved} review={review} continuation={continuation}
+    guide={guide} hasAlternative={version._count.variants > 0} solutionUsed={exercise.solutionUsed}
     progress={progress} userId={user?.id} user={user ? { name: user.name, email: user.email, role: user.role } : null}
     slug={slug} title={version.title} category={category} level={version.level} minutes={version.minutes}
     statement={statement} objective={version.objective} prerequisites={version.prerequisites}

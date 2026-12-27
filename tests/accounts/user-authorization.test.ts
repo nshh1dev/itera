@@ -124,7 +124,7 @@ test("intentos y borradores usan la identidad de sesión, nunca la enviada por e
     },
   });
   try {
-    const { saveDraft, getExerciseAttempts, rememberPractice, revealSolution, practiceConcepts } = await import("../../src/server/practice/actions");
+    const { saveDraft, getExerciseAttempts, rememberPractice, revealSolution, practiceConcepts, practiceReasoning } = await import("../../src/server/practice/actions");
     const { GET } = await import("../../src/app/api/executions/[id]/route");
     const query = (id: string) => GET(new Request(`http://127.0.0.1:3000/api/executions/${id}`), { params: Promise.resolve({ id }) });
 
@@ -132,6 +132,9 @@ test("intentos y borradores usan la identidad de sesión, nunca la enviada por e
       const concepts = await practiceConcepts("variante");
       assert.equal(concepts.length, 1);
       assert.ok(!/privada|segunda estrategia|solution|alternative|tests/.test(JSON.stringify(concepts)));
+      const reasoning = await practiceReasoning("variante");
+      assert.ok(reasoning && !/privada|segunda estrategia|solution|alternative|tests/.test(reasoning));
+      assert.equal(await practiceReasoning("retirada"), null);
       assert.deepEqual(consultations, []);
       assert.equal((await revealSolution("variante", "alternative")).code, "segunda estrategia");
       assert.equal((await revealSolution("variante")).code, "referencia privada");

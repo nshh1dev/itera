@@ -5,6 +5,7 @@ import { db } from "@/server/db";
 import { currentTraining, trainingContent } from "@/server/training/content";
 import { trainingResult } from "@/server/execution/training";
 import { TrainingWorkspace } from "@/components/training-workspace";
+import { trainingGuide } from "../../../../content/python/learning-guides";
 
 export const metadata = { title: "Entrenamiento" };
 
@@ -25,6 +26,7 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
   const examples = predictionProgram ? [] : item.tests.filter(test => test.visible).map(({ input, expected }) => ({ input, expected }));
   return <TrainingWorkspace key={id} item={{
     id, userId, code, revision, review, favorite, title, level, task, approach, theory, runtimeMode, hints, commonError, examples, predictionProgram,
+    guide: trainingGuide(item.id, item.version), solutionUsed: !!session.solutionUsed,
     backHref: origin ? "/rutas/" + origin.slug + "?lenguaje=python" : history ?? "/inicio",
     result: await trainingResult(userId, id),
   }} />;

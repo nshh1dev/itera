@@ -1,13 +1,17 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Star } from "lucide-react";
+import { BookOpen, CircleAlert, Star } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { levelNames, type ExecutionResult, type Level, type RuntimeMode } from "@/lib/types";
 import { isTrainingPrediction } from "@/lib/practice-case";
 import type { Adjustment, TrainingApproach } from "@/lib/training";
-import { nextTraining, saveTraining, setTrainingFavorite, trainingSolution } from "@/server/training/actions";
+import { nextTraining, saveTraining, setTrainingFavorite, trainingConcepts, trainingReasoning, trainingSolution } from "@/server/training/actions";
+import type { StudyGuide } from "../../content/python/learning-guides";
+import { Disclosure } from "./arc/disclosure";
+import { Concepts, Reasoning } from "./practice/study-help";
+import { Solution } from "./practice/practice-help";
 import { Button } from "./ui/button";
 import { Statement } from "./practice/statement";
 import { Examples, type PublicExample } from "./practice/examples";
@@ -21,7 +25,7 @@ const subscribe = () => () => {};
 type Item = {
   id: string; userId: string; code: string; revision: number; review: boolean; favorite: boolean; backHref: string;
   title: string; level: Level; task: string; theory: string; runtimeMode: RuntimeMode;
-  approach?: TrainingApproach; predictionProgram?: string;
+  approach?: TrainingApproach; predictionProgram?: string; guide: StudyGuide; solutionUsed: boolean;
   hints: string[]; commonError: string; examples: PublicExample[]; result: ExecutionResult | null;
 };
 
@@ -43,7 +47,9 @@ function Workshop({ item }: { item: Item }) {
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(code === item.code);
   const [moving, transition] = useTransition();
-  const [solution, setSolution] = useState<Awaited<ReturnType<typeof trainingSolution>>>(null);
+  const [consulted, setConsulted] = useState(item.solutionUsed);
+  const passed = !execution.busy && !execution.error && execution.result?.mode === "submit" && execution.result.status === "PASSED";
+  function onConsult() { if (!passed) setConsulted(true); }
   const [hints, setHints] = useState(0);
   const [layout] = useState(() => {
     try { return JSON.parse(localStorage.getItem("itera:workspace") ?? "null"); }
@@ -150,15 +156,16 @@ function Workshop({ item }: { item: Item }) {
           <strong>{item.approach.mode}.</strong> {item.approach.prompt}
         </p>}
         {!counterexample && <Examples examples={item.examples} runtimeMode={item.runtimeMode} readableJson />}
-        <div className="mt-5 space-y-4 border-t border-border pt-4 text-sm leading-6">
-          <details><summary className="cursor-pointer font-bold">Antes de resolver</summary><p>{item.theory}</p></details>
-          {item.hints.slice(0, hints).map((hint, i) => <p key={hint}>Pista {i + 1} · {hint}</p>)}
-          {hints < 3 ? <Button size="sm" variant="outline" onClick={() => setHints(hints + 1)}>Ver pista {hints + 1}</Button> : <p>{item.commonError}</p>}
-          {solution ? <div className="space-y-3"><pre className="overflow-auto bg-editor-background p-3">{solution.code}</pre>
-            <p>{solution.explanation}</p><p className="font-bold">{solution.question}</p></div>
-            : <Button size="sm" variant="ghost" onClick={async () => {
-              try { setSolution(await trainingSolution(item.id)); } catch { setError("No se pudo consultar la solución."); }
-            }}>Ver solución explicada</Button>}
+        <div className="workspace-reference mt-5 border-t border-border leading-7 wrap-anywhere">
+          <Concepts load={() => trainingConcepts(item.id)} />
+          <Disclosure triggerClassName="help-row" title={<><BookOpen aria-hidden="true" />Antes de resolver</>}><p className="py-3">{item.theory}</p></Disclosure>
+          {item.hints.slice(0, hints).map((hint, i) => <p className="py-2" key={hint}>Pista {i + 1} · {hint}</p>)}
+          {hints < item.hints.length && <Button className="my-2" size="sm" variant="outline" onClick={() => setHints(hints + 1)}>Ver pista {hints + 1}</Button>}
+          <Disclosure triggerClassName="help-row" title={<><CircleAlert aria-hidden="true" />Revisar errores comunes</>}><p className="py-3">{item.commonError}</p></Disclosure>
+          <Reasoning guide={item.guide} load={() => trainingReasoning(item.id)}>
+            <Solution alternative request={() => trainingSolution(item.id, "alternative")} onConsult={onConsult} />
+          </Reasoning>
+          <Solution request={() => trainingSolution(item.id)} onConsult={onConsult} />
         </div>
       </section>
       <section className={`min-w-0 ${panel === "code" ? "" : "max-[1199px]:hidden"}`} aria-label="Código y resultados">
@@ -190,6 +197,7 @@ function Workshop({ item }: { item: Item }) {
         <Results result={execution.result} request={execution.request} codeChanged={execution.request?.code !== code}
           busy={execution.busy} error={execution.error} notice={execution.storageError} runtimeMode={item.runtimeMode} />
         </>}
+        {passed && consulted && <p className="p-4 text-sm leading-6">Si quieres, practica otro día la misma idea sin mirar la solución.</p>}
       </section>
     </div>
   </main>;
