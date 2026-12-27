@@ -127,12 +127,23 @@ creados al ejecutar se descartan entre casos. Las pruebas propias no conceden pr
 
 ## Un reto más
 
-El [banco](../content/python/training/python-training-expansion.ts) tiene 124
-retos base y doce variantes independientes de las rutas. El [selector](../src/lib/training.ts)
-exige la edición activa y los pasos requeridos resueltos. Ajustar la dificultad
-conserva los requisitos. Tras consultar una solución se busca recuperar la
-habilidad en otro contexto. Terminar permite volver al pendiente sin cambiar
-su borrador, progreso ni diagnóstico.
+En Modo infinito, una cuenta puede sortear las 136 fichas del
+[banco](../content/python/training/python-training-expansion.ts) desde el primer
+día. Son 124 retos base y doce variantes. La instalación histórica de 224
+ejercicios no ofrece sorteos nuevos. Los antecedentes sirven para consultar
+conceptos y ejemplos sin tener que aprobar ejercicios de Rutas.
+
+El [selector](../src/lib/training.ts) combina nivel, tema y modalidad. Dentro
+de la selección procura alternar familias y contextos, da prioridad a fichas
+sin abrir e identifica los repasos por versión. «Más fácil» y «Más difícil»
+buscan la opción más cercana según el nivel y, dentro de él, el grado de la
+decisión. Los aciertos, fallos y consultas de soluciones no fijan la dificultad.
+
+Explorar propuestas no crea sesiones ni intentos. Al confirmar se guardan
+los filtros por cuenta en el navegador y la nueva sesión en la cuenta.
+Cambiar de reto conserva el borrador anterior en el historial. Si hay una
+comprobación en curso, su resultado pertenece a la sesión original. Saltar,
+repetir y resolver dejan intactos los borradores y el progreso de Rutas.
 
 Una variante debe cambiar una decisión y mostrar una entrada pública que
 distinga ambas respuestas. Verifica en Piston dos soluciones, la plantilla y
@@ -188,7 +199,7 @@ Las sesiones nuevas guardan título y habilidad para el historial. Una versión
 retirada sin metadatos conserva el código de su titular. Los
 [conceptos del banco](../prisma/python-material.ts) apuntan a los antecedentes
 de v1 con su ejemplo público, incluso si cambia el orden publicado. Consultarlos
-no equivale a aprobar el requisito. El selector conserva sus reglas de acceso.
+no equivale a aprobar el ejercicio de origen.
 
 ## Preparación y activación
 

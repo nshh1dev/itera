@@ -1,10 +1,8 @@
-import { activeEdition } from "./python-curriculum";
-import { logicSlug } from "../../content/python/curriculum/python-logic-curriculum";
-import type { Level } from "./types";
+import { levels, type Level } from "./types";
 
 type Candidate = {
-  id: string; baseId?: string; version: number; family: string; skill: string;
-  grade: number; level: Level; requires: string[];
+  id: string; baseId?: string; version: number; family: string;
+  grade: number; level: Level; approach?: TrainingApproach;
 };
 export type TrainingApproach = {
   mode: "Resolver" | "Completar" | "Depurar" | "Buscar un contraejemplo" | "Predecir"
@@ -29,18 +27,29 @@ export function practiceOutcome(session: {
   if (firstFailed) return "failed";
 }
 
-// El catálogo se proyecta en servidor para una única cuenta y lenguaje.
-export function eligibleChallenges<T extends Candidate>(bank: T[], catalog: { slug: string; solved: boolean }[]) {
-  if (!activeEdition(catalog)) return [];
-  const solved = new Set(catalog.filter(item => item.solved).map(item => item.slug));
-  return bank.filter(item => item.requires.length && item.requires.every(id => solved.has(logicSlug(id))));
-}
+export const modes = ["Resolver", "Completar", "Depurar", "Predecir", "Buscar un contraejemplo", "Comparar soluciones", "Descomponer"] as const;
+export const topics: Record<string, string> = {
+  agrupacion: "Agrupación", arboles: "Árboles", busqueda: "Búsqueda", caminos: "Caminos", cantidades: "Cantidades",
+  copias: "Copias", decisiones: "Decisiones", elecciones: "Elecciones", estado: "Estado", extremos: "Extremos",
+  fronteras: "Fronteras", funciones: "Funciones", mapas: "Mapas", orden: "Orden", parejas: "Parejas",
+  presencia: "Presencia", pruebas: "Pruebas", rachas: "Rachas", recursion: "Recursión", redes: "Redes",
+  registros: "Registros", repeticion: "Repetición", representacion: "Representación", reservas: "Reservas",
+  secuencias: "Secuencias", seleccion: "Selección", texto: "Texto", tramos: "Tramos", turnos: "Turnos",
+};
+export type Filters = { level: Level | ""; family: string; mode: TrainingApproach["mode"] | "" };
+export const allChallenges: Filters = { level: "", family: "", mode: "" };
+export type ChallengeRef = Pick<Practice, "challengeId" | "version">;
+export type DrawSource = { userId: string; current: string | null };
 
 const context = (item: Candidate) => item.baseId ?? item.id;
-
-// Solo parejas editoriales del banco apto. Una variante puede pedir otra decisión.
+const same = (item: Candidate, ref: ChallengeRef) => item.id === ref.challengeId && item.version === ref.version;
 export function trainingVariant<T extends Candidate>(options: T[], item: T) {
   return options.find(other => other.id !== item.id && context(other) === context(item));
+}
+
+export function matchesFilters(item: Candidate, filters: Filters) {
+  return (!filters.level || filters.level === item.level) && (!filters.family || filters.family === item.family)
+    && (!filters.mode || filters.mode === (item.approach?.mode ?? "Resolver"));
 }
 
 function prefer<T>(items: T[], matches: (item: T) => boolean) {
@@ -48,102 +57,52 @@ function prefer<T>(items: T[], matches: (item: T) => boolean) {
   return preferred.length ? preferred : items;
 }
 
-function evidence(history: { item: Candidate; outcome?: Practice["outcome"] }[], grade: number) {
-  // De más reciente a más antigua. Una corrección corta la racha de esa decisión.
-  const seen = new Set<string>();
-  const passed = new Set<string>();
-  const failures = new Map<string, number[]>();
-  const wins: Candidate[] = [];
-  for (const { item, outcome } of history) {
-    if (!outcome || outcome === "assisted" || seen.has(context(item))) continue;
-    seen.add(context(item));
-    if (outcome === "passed") {
-      passed.add(item.skill);
-      if (item.grade === grade) wins.push(item);
-    } else if (item.grade <= 2 && !passed.has(item.skill)) {
-      // Fallar una combinación no identifica cuál de sus decisiones falló.
-      const grades = failures.get(item.skill) ?? [];
-      grades.push(item.grade);
-      failures.set(item.skill, grades);
-    }
-  }
-  return { wins, failures };
+// El nivel curricular ordena los conocimientos. Dentro de cada nivel se puede
+// ajustar el grado de la decisión sin salirse de los filtros elegidos.
+function difficulty(item: Candidate) {
+  return levels.indexOf(item.level) * 10 + item.grade;
 }
 
-// Dos antecedentes distintos recuperados en contextos diferentes.
-function hasBridge(item: Candidate, wins: Candidate[]) {
-  const matches = wins.map(win => item.requires.filter(id => win.requires.includes(id)));
-  const linked = matches.filter(ids => ids.length > 0);
-  return linked.length >= 2 && new Set(linked.flat()).size >= 2;
-}
-
-function automaticPool<T extends Candidate>(pool: T[], history: { item: T; outcome?: Practice["outcome"] }[], random: () => number) {
-  const last = history[0].item;
-  const same = pool.filter(item => item.grade === last.grade);
-  if (history[0].outcome === "assisted") {
-    const transfer = same.filter(item => item.skill === last.skill && context(item) !== context(last));
-    if (transfer.length) return transfer;
+export function drawChallenge<T extends Candidate>(bank: T[], filters: Filters, current: T | undefined,
+  history: ChallengeRef[], proposals: ChallengeRef[], adjustment: Adjustment, random = Math.random) {
+  let pool = bank.filter(item => matchesFilters(item, filters));
+  // La disponibilidad describe los filtros, incluso al pedir un ajuste puntual.
+  const count = pool.length;
+  const contexts = new Set(pool.map(context)).size;
+  if (adjustment !== "auto") {
+    const from = proposals.length ? bank.find(item => same(item, proposals[0])) : current;
+    if (!from) return { item: null, count, contexts, review: false };
+    const distance = (item: T) => (difficulty(item) - difficulty(from)) * (adjustment === "harder" ? 1 : -1);
+    pool = pool.filter(item => distance(item) > 0);
+    const closest = Math.min(...pool.map(distance));
+    pool = pool.filter(item => distance(item) === closest);
   }
+  if (!pool.length) return { item: null, count, contexts, review: false };
 
-  const { wins, failures } = evidence(history, last.grade);
-  const reinforce = pool.filter(item => {
-    const grades = failures.get(item.skill);
-    return grades && grades.length >= 2 && item.grade <= Math.min(...grades, last.grade);
-  });
-  const higher = pool.filter(item => item.grade === last.grade + 1);
-  const combine = higher.filter(item => item.grade === 3 && hasBridge(item, wins));
-  const challenge = wins.length >= 2 ? higher.filter(item => !combine.includes(item)) : [];
-  // Si se agotó el grado (p. ej. los ocho de estrategia), recuperar una idea
-  // anterior antes de entrar en un ciclo de repasos, sin interpretar los fallos.
-  const unseen = (item: T) => !history.some(row => row.item.id === item.id);
-  const recover = pool.filter(item => item.grade === last.grade - 1 && unseen(item));
-  const review = same.length && !same.some(unseen) && recover.length ? recover : same;
-  const consolidate = review.filter(item => !reinforce.includes(item));
-  const groups = [
-    { weight: 40, items: prefer(reinforce, item => item.grade < last.grade) },
-    { weight: 30, items: prefer(consolidate, item => !history.some(row => row.item.skill === item.skill)) },
-    { weight: 20, items: combine },
-    { weight: 10, items: challenge },
-  ].filter(group => group.items.length);
-  if (!groups.length) return higher.length ? higher : pool;
-  let ticket = random() * groups.reduce((sum, group) => sum + group.weight, 0);
-  for (const group of groups) {
-    ticket -= group.weight;
-    if (ticket < 0) return group.items;
+  // Una propuesta descartada solo afecta a esta ronda. El historial contiene
+  // una entrada por identidad y versión, de la más reciente a la más antigua.
+  const active = current && { challengeId: current.id, version: current.version };
+  const recent = [...proposals, ...(active ? [active] : []), ...history];
+  const seen = (item: T) => history.some(ref => same(item, ref)) || !!active && same(item, active);
+  if (active) pool = prefer(pool, item => !same(item, active));
+  // Con dos opciones, «Otro reto» también debe alternar si solo una es nueva.
+  if (proposals.length) pool = prefer(pool, item => !same(item, proposals[0]));
+  pool = prefer(pool, item => !proposals.some(ref => same(item, ref)));
+  pool = prefer(pool, item => !seen(item));
+  const near: T[] = [];
+  for (const ref of recent) {
+    const match = bank.find(item => same(item, ref));
+    if (match && !near.includes(match)) near.push(match);
+    if (near.length === 3) break;
   }
-  return groups[groups.length - 1].items;
-}
+  pool = prefer(pool, item => item !== near[0]);
+  pool = prefer(pool, item => !near.includes(item));
+  pool = prefer(pool, item => !near.some(other => context(other) === context(item)));
+  pool = prefer(pool, item => item.family !== near[0]?.family);
+  pool = prefer(pool, item => !near.some(other => item.family === other.family));
 
-export function chooseChallenge<T extends Candidate>(
-  bank: T[], recent: Practice[], adjustment: Adjustment, random = Math.random,
-) {
-  const history = recent.flatMap(({ challengeId, version, outcome }) => {
-    const item = bank.find(entry => entry.id === challengeId && entry.version === version);
-    return item ? [{ item, outcome }] : [];
-  });
-  const last = history[0]?.item;
-  const near = history.slice(0, 3);
-  let pool: T[];
-  if (!last) {
-    if (adjustment !== "auto") return null;
-    const first = Math.min(...bank.map(item => item.grade));
-    pool = bank.filter(item => item.grade === first);
-  } else if (adjustment !== "auto") {
-    const grade = last.grade + (adjustment === "harder" ? 1 : -1);
-    pool = bank.filter(item => item.grade === grade);
-    pool = prefer(pool, item => item.skill === last.skill);
-    pool = prefer(pool, item => item.level === last.level);
-  } else {
-    const others = bank.filter(item => item.id !== last.id && Math.abs(item.grade - last.grade) <= 1);
-    if (!others.length) return last;
-    pool = automaticPool(others, history, random);
-  }
-  if (!pool.length) return null;
-  pool = prefer(pool, item => !near.some(row => row.item.id === item.id));
-  pool = prefer(pool, item => !near.some(row => context(row.item) === context(item)));
-  pool = prefer(pool, item => !history.some(row => row.item.id === item.id));
-  pool = prefer(pool, item => !near.some(row => row.item.family === item.family));
   const pick = <U>(items: U[]) => items[Math.floor(random() * items.length)];
   const family = pick([...new Set(pool.map(item => item.family))]);
-  return pick(pool.filter(item => item.family === family));
+  const item = pick(pool.filter(item => item.family === family));
+  return { item, count, contexts, review: seen(item) };
 }

@@ -321,41 +321,204 @@ for (const id of ["T77", "T77-ambas"]) test(`Aprendizaje · ${id} conserva varia
   await button("Código y resultados").click();
   await editor.fill(item.alternative);
   await button("Comprobar solución").click();
+  await closeSuccess(page);
   await expect(page.getByText(/practica otro día la misma idea/)).toBeVisible();
   expect(await db.trainingSession.count({ where: { userId, solutionUsed: true, solvedAt: { not: null } } })).toBe(1);
   expect(await db.progress.count({ where: { userId } })).toBe(0);
 });
 
-test("E1 · los primeros pasos que indica Inicio dan acceso al entrenamiento sin sortear al cargar", async ({ page }) => {
+// Las pruebas de modalidades y variantes fijan la sesión para aislar el juez
+// del azar. La entrada real y los filtros se ejercitan sin sesiones preparadas.
+async function openItem(page: Page, userId: string, item: typeof trainingBank[number]) {
+  await db.trainingSession.updateMany({ where: { userId, current: true }, data: { current: null } });
+  await db.trainingSession.create({ data: {
+    userId, challengeId: item.id, version: item.version, edition: "logica-python-v1",
+    current: true, code: item.approach?.mode === "Predecir" ? "" : item.starter,
+  } });
+  await page.goto("/entrenamiento");
+}
+
+async function closeSuccess(page: Page) {
+  const dialog = page.getByRole("dialog", { name: "¡Lo lograste!" });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+}
+
+test("Modo infinito · sin aprobados, vista previa, filtros confirmados, cancelación y retorno al borrador", async ({ page }) => {
   const userId = await account(page);
-  const [first, second] = logicSources;
-  const practice = page.getByRole("article", { name: "Modo infinito" });
-  await markSolved(userId, [first.slug]);
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const select = (name: string) => page.getByRole("combobox", { name });
   await page.goto("/inicio");
-  await expect(practice).toContainText("los dos primeros ejercicios de Desde cero");
-  await markSolved(userId, [second.slug]);
-  await page.reload();
-  await expect(practice.getByRole("button", { name: "Un reto más" })).toBeVisible();
+  await button("Sortear reto").press("Enter");
+  await expect(page.getByText("136 opciones")).toBeVisible();
+  await page.screenshot({ path: ".local/screenshots/infinito-1440.png", fullPage: true });
+  await select("Nivel").selectOption("ADVANCED");
+  await expect(page.getByText("28 opciones")).toBeVisible();
+  await select("Tema").selectOption("arboles");
+  await expect(page.getByText(/variantes del mismo problema/)).toBeVisible();
+  const tree = await page.getByRole("heading", { level: 2 }).innerText();
+  await button("Otro reto").click();
+  await expect(page.getByRole("heading", { level: 2 })).not.toHaveText(tree);
+  await select("Modalidad").selectOption("Predecir");
+  await expect(page.getByText(/No hay retos con esta combinación/)).toBeVisible();
+  await expect(button("Empezar reto")).toHaveCount(0);
+  await button("Quitar filtros").click();
+  await expect(page.getByText("136 opciones")).toBeVisible();
+  await select("Modalidad").selectOption("Comparar soluciones");
+  await expect(page.getByText("Una sola opción")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Los nudos de la cuerda" })).toBeVisible();
+  await button("Más difícil").click();
+  await expect(page.getByText(/No hay un reto más difícil/)).toBeVisible();
+  await button("¿Qué necesito saber?").click();
+  await page.locator("summary").first().press("Enter");
+  await expect(page.getByText("Ejemplo del ejercicio previo").first()).toBeVisible();
   expect(await db.trainingSession.count({ where: { userId } })).toBe(0);
+  await button("Guardar en favoritos al empezar").click();
+  await button("Empezar reto").dblclick();
+  await button("Editor sencillo").click();
+  const code = page.getByLabel("Código del reto");
+  await code.fill("# mi primer reto");
+  await button("Otro reto").click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText(/Es el reto actual/)).toBeVisible();
+  await expect(select("Modalidad")).toHaveValue("Comparar soluciones");
+  await dialog.getByRole("button", { name: "¿Qué necesito saber?" }).click();
+  const concept = dialog.locator("summary").first();
+  await concept.press("Enter");
+  await expect(dialog.getByText("Ejemplo del ejercicio previo").first()).toBeVisible();
+  await concept.press("Escape");
+  await expect(concept).toBeFocused();
+  await expect(dialog.getByText("Ejemplo del ejercicio previo").first()).toBeHidden();
+  await button("Quitar filtros").click();
+  await expect(dialog.getByText("136 opciones")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(button("Otro reto")).toBeFocused();
+  await expect(code).toHaveValue("# mi primer reto");
+  const sessions = await db.trainingSession.findMany({ where: { userId } });
+  expect(sessions).toHaveLength(1);
+  expect(sessions[0]).toMatchObject({ favorite: true, challengeId: "T02", solutionUsed: false, code: "# mi primer reto" });
+  await button("Terminar").click();
+  await button("Retomar reto").click();
+  await button("Editor sencillo").click();
+  await expect(code).toHaveValue("# mi primer reto");
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
+  await button("Otro reto").click();
+  await expect(button("Repetir reto")).toBeVisible();
+  await select("Modalidad").selectOption("Predecir");
+  await expect(dialog.getByText("2 opciones")).toBeVisible();
+  const easy = "La foto del estante";
+  const hard = "Dos premios en una ronda";
+  if (await dialog.getByText(hard).isVisible()) {
+    await button("Más fácil").click();
+    await expect(dialog.getByText(easy)).toBeVisible();
+  }
+  await button("Más difícil").click();
+  await expect(dialog.getByText(hard)).toBeVisible();
+  await button("Más fácil").click();
+  await expect(dialog.getByText(easy)).toBeVisible();
+  await expect(select("Modalidad")).toHaveValue("Predecir");
+  await select("Tema").selectOption("estado");
+  await expect(dialog.getByText("Una sola opción")).toBeVisible();
+  await expect(dialog.getByText("La foto del estante")).toBeVisible();
+  await dialog.getByRole("button", { name: "Volver a mi reto" }).scrollIntoViewIfNeeded();
+  await expect(dialog.getByRole("heading", { name: "Otro reto" })).toBeInViewport({ ratio: 1 });
+  await expect(dialog.getByRole("button", { name: "Cerrar" })).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: ".local/screenshots/infinito-320.png" });
+  expect(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth && document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await button("Confirmar cambio").click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("La foto del estante");
+  await button("Historial").click();
+  const previous = page.getByRole("article", { name: "Los nudos de la cuerda" });
+  await expect(previous).toContainText("Saltado");
+  await previous.getByRole("button", { name: "Retomar" }).click();
+  await button("Código y resultados").click();
+  await button("Editor sencillo").click();
+  await expect(code).toHaveValue("# mi primer reto");
+  expect(await db.trainingAttempt.count({ where: { session: { userId } } })).toBe(0);
+  expect(await db.progress.count({ where: { userId } })).toBe(0);
+});
+
+test("Modo infinito · la primera propuesta no se puede confirmar desde otra cuenta", async ({ page }) => {
+  const first = await account(page);
+  await page.goto("/entrenamiento");
+  await expect(page.getByText("136 opciones")).toBeVisible();
+  await page.getByRole("combobox", { name: "Modalidad" }).selectOption("Comparar soluciones");
+  await expect(page.getByText("Una sola opción")).toBeVisible();
+  const second = await account(page);
+  await page.getByRole("button", { name: "Empezar reto" }).click();
+  await expect(page.getByText(/El reto cambió o ya no está disponible/)).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("136 opciones")).toBeVisible();
+  expect(await db.trainingSession.count({ where: { userId: { in: [first, second] } } })).toBe(0);
+});
+
+test("Modo infinito · dos pestañas y una versión retirada no reemplazan el reto confirmado", async ({ page }) => {
+  const userId = await account(page);
+  const archived = await db.trainingSession.create({ data: {
+    userId, edition: "logica-python-v1", challengeId: "T77", version: 99, current: true, code: "# versión previa",
+  } });
+  await page.goto("/inicio");
+  await page.getByRole("button", { name: "Sortear reto" }).click();
+  const other = await page.context().newPage();
+  await other.goto("/entrenamiento");
+  await expect(other.getByText("136 opciones")).toBeVisible();
+  await page.getByRole("button", { name: "Empezar reto" }).click();
+  await expect(page.getByRole("button", { name: "Terminar" })).toBeVisible();
+  await other.getByRole("button", { name: "Empezar reto" }).click();
+  await expect(other.getByText(/El reto cambió o ya no está disponible/)).toBeVisible();
+  await other.close();
+  expect(await db.trainingSession.count({ where: { userId } })).toBe(2);
+  expect(await db.trainingSession.findUnique({ where: { id: archived.id } })).toMatchObject({ current: null, code: archived.code });
+});
+
+test("Modo infinito · cambiar con una comprobación pendiente conserva el resultado en su variante", async ({ page }) => {
+  const userId = await account(page);
+  const item = trainingVariants.find(entry => entry.id === "T77-ambas")!;
+  await openItem(page, userId, item);
+  const original = await db.trainingSession.findFirstOrThrow({ where: { userId, current: true } });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await button("Editor sencillo").click();
+  await page.getByLabel("Código del reto").fill(item.solution);
+  // El servidor acepta el envío real. Retener la lectura de su resultado hasta cambiar de sesión.
+  const pending = Promise.withResolvers<void>();
+  await page.route("**/api/executions/training-*", async route => {
+    await pending.promise;
+    await route.continue().catch(() => {});
+  });
+  const accepted = page.waitForResponse(response => response.url().endsWith("/api/executions") && response.status() === 202);
+  await button("Comprobar solución").click();
+  await accepted;
+  try {
+    await button("Otro reto").click();
+    await expect(page.getByText(/La comprobación seguirá/)).toBeVisible();
+    await button("Confirmar cambio").click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  } finally { pending.resolve(); }
+  await expect.poll(() => db.trainingAttempt.count({ where: { sessionId: original.id, status: "PASSED" } })).toBe(1);
+  const current = await db.trainingSession.findFirstOrThrow({ where: { userId, current: true } });
+  expect(current.challengeId).not.toBe(item.id);
+  expect(current.solvedAt).toBeNull();
+  expect(await db.trainingSession.findUnique({ where: { id: original.id } })).toMatchObject({
+    current: null, challengeId: item.id, version: item.version, code: item.solution, solvedAt: expect.any(Date),
+  });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(current.challengeTitle!);
+  expect(await db.trainingAttempt.count({ where: { sessionId: current.id } })).toBe(0);
+  expect(await db.progress.count({ where: { userId } })).toBe(0);
 });
 
 test("E1 · entrenar, retomar y comprobar sin alterar la ruta ni compartir intentos", async ({ page, browser }) => {
   const userId = await account(page);
   const first = trainingPilot[0];
-  await page.goto("/inicio");
-  const practice = page.getByRole("article", { name: "Modo infinito" });
-  await expect(practice.getByRole("link", { name: "Ver primeros pasos" })).toHaveAttribute("href", "/rutas/desde-cero?lenguaje=python");
-  await expect(page.getByText("Un reto más", { exact: true })).toHaveCount(0);
   await markSolved(userId, first.requires.map(logicSlug));
+  const practice = page.getByRole("article", { name: "Modo infinito" });
   const variant = await db.exerciseVariant.findFirstOrThrow({ where: { version: { exercise: { slug: logicSlug("A04.1") } } } });
   const draft = await db.draft.create({ data: { userId, variantId: variant.id, code: "# ruta" } });
   const progress = await db.progress.findMany({ where: { userId }, orderBy: { id: "asc" } });
-  await page.reload();
-  await page.getByRole("button", { name: "Un reto más" }).dblclick();
+  await openItem(page, userId, first);
   await expect(page.getByRole("heading", { name: first.title })).toBeVisible();
   expect(await db.trainingSession.count({ where: { userId } })).toBe(1);
-  await page.getByRole("button", { name: "Más fácil" }).click();
-  await expect(page.getByText(/No hay otro reto compatible/)).toBeVisible();
   await page.getByRole("button", { name: "Editor sencillo" }).click();
   const code = page.getByLabel("Código del reto");
   await code.fill(first.mistake);
@@ -376,6 +539,7 @@ test("E1 · entrenar, retomar y comprobar sin alterar la ruta ni compartir inten
   expect(session.solvedAt).toBeNull();
   expect(session.solutionUsed).toBe(false);
   await page.getByRole("button", { name: "Comprobar solución" }).click();
+  await closeSuccess(page);
   await expect(page.getByText("Reto superado.")).toBeVisible();
   const attempt = await db.trainingAttempt.findFirstOrThrow({ where: { sessionId: session.id, status: "PASSED", mode: "submit" } });
   const request = { variantId: "training-" + session.id, mode: "submit", idempotencyKey: attempt.idempotencyKey, code: first.solution };
@@ -388,15 +552,7 @@ test("E1 · entrenar, retomar y comprobar sin alterar la ruta ni compartir inten
   expect((await other.request.get("/api/executions/training-" + attempt.id)).status()).toBe(404);
   expect((await other.request.post("/api/executions", { data: request, headers })).status()).toBe(404);
   await other.close();
-  await page.getByRole("button", { name: "Otro reto" }).click();
-  await expect(page.getByText(/Entrenamiento .*Repaso/)).toBeVisible();
-  await page.setViewportSize({ width: 320, height: 720 });
-  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
-  await page.getByRole("button", { name: "Código y resultados" }).click();
-  await expect(page.getByRole("button", { name: "Comprobar solución" })).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-  await markSolved(userId, trainingPilot[1].requires.map(logicSlug));
-  await page.getByRole("button", { name: "Más difícil" }).click();
+  await openItem(page, userId, trainingPilot[1]);
   await expect(page.getByRole("heading", { name: trainingPilot[1].title })).toBeVisible();
   await page.getByRole("button", { name: "Ver pista 1" }).press("Enter");
   await expect(page.getByText(trainingPilot[1].hints[0], { exact: false })).toBeVisible();
@@ -416,8 +572,7 @@ test("E4 · completar, depurar sin perder un acierto y resolver en el mismo tall
     const entry = trainingBank.find(item => item.id === id)!;
     await markSolved(userId, entry.requires.filter(step => !solved.has(step)).map(logicSlug));
     entry.requires.forEach(step => solved.add(step));
-    if (id === "T22") await page.goto("/inicio");
-    await page.getByRole("button", { name: id === "T22" ? "Un reto más" : "Otro reto" }).press("Enter");
+    await openItem(page, userId, entry);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(entry.title);
     await expect(page.getByText(`${mode}.`, { exact: true })).toBeVisible();
     await expect(page.getByText(entry.approach!.prompt)).toBeVisible();
@@ -444,6 +599,7 @@ test("E4 · completar, depurar sin perder un acierto y resolver en el mismo tall
     }
     await code.fill(entry.alternative);
     await page.getByRole("button", { name: "Comprobar solución" }).click();
+    await closeSuccess(page);
     await expect(page.getByText("Reto superado.")).toBeVisible();
   }
   expect(await db.trainingSession.count({ where: { userId, solvedAt: { not: null } } })).toBe(3);
@@ -454,9 +610,7 @@ test("E4 · distinguir dominio, coincidencia y contraejemplo sin exigir la soluc
   const userId = await account(page);
   const words = trainingBank.find(item => item.id === "T121")!;
   const visits = trainingBank.find(item => item.id === "T122")!;
-  await markSolved(userId, words.requires.map(logicSlug));
-  await page.goto("/inicio");
-  await page.getByRole("button", { name: "Un reto más" }).press("Enter");
+  await openItem(page, userId, words);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(words.title);
   await expect(page.getByText("Buscar un contraejemplo.")).toBeVisible();
   await page.getByRole("button", { name: "¿Cómo se razona?" }).click();
@@ -483,11 +637,11 @@ test("E4 · distinguir dominio, coincidencia y contraejemplo sin exigir la soluc
   await page.getByRole("button", { name: "Código y resultados" }).press("Enter");
   await expect(page.getByText("Encontraste un contraejemplo.")).toBeVisible();
   await page.getByRole("button", { name: "Comprobar solución" }).press("Enter");
+  await closeSuccess(page);
   await expect(page.getByText("Reto superado.")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-  await markSolved(userId, visits.requires.filter(step => !words.requires.includes(step)).map(logicSlug));
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.getByRole("button", { name: "Más difícil" }).click();
+  await openItem(page, userId, visits);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(visits.title);
   await page.getByRole("button", { name: "Editor sencillo" }).click();
   await code.fill('print("cbc")');
@@ -501,9 +655,7 @@ test("E4 · la predicción precede a la ejecución del programa fijo y no cambia
   const userId = await account(page);
   const photo = trainingBank.find(item => item.id === "T123")!;
   const prizes = trainingBank.find(item => item.id === "T124")!;
-  await markSolved(userId, photo.requires.map(logicSlug));
-  await page.goto("/inicio");
-  await page.getByRole("button", { name: "Un reto más" }).click();
+  await openItem(page, userId, photo);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(photo.title);
   const answer = page.getByLabel("Mi predicción");
   const submit = page.getByRole("button", { name: "Comprobar predicción" });
@@ -544,10 +696,10 @@ test("E4 · la predicción precede a la ejecución del programa fijo y no cambia
   await expect(result.locator("pre")).toHaveText(["5\n5", "8\n5"]);
   await expect(result).toContainText("Tu borrador cambió");
   await submit.click();
+  await closeSuccess(page);
   await expect(result).toContainText("Tu predicción coincide.");
   expect(await db.trainingAttempt.count({ where: { sessionId: session.id } })).toBe(2);
-  await markSolved(userId, prizes.requires.filter(step => !photo.requires.includes(step)).map(logicSlug));
-  await page.getByRole("button", { name: "Más difícil" }).click();
+  await openItem(page, userId, prizes);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(prizes.title);
   await page.setViewportSize({ width: 320, height: 720 });
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
@@ -556,6 +708,7 @@ test("E4 · la predicción precede a la ejecución del programa fijo y no cambia
   await expect(result).toBeEmpty();
   await answer.fill("10");
   await submit.press("Enter");
+  await closeSuccess(page);
   await expect(result).toContainText("Tu predicción coincide.");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   expect(await db.trainingSession.count({ where: { userId, solvedAt: { not: null } } })).toBe(2);
@@ -566,9 +719,7 @@ test("E4 · comparar y descomponer permiten otra estrategia y dejan la reflexió
   const userId = await account(page);
   for (const [id, mode] of [["T02", "Comparar soluciones"], ["T99", "Descomponer"]]) {
     const entry = trainingBank.find(item => item.id === id)!;
-    await markSolved(userId, entry.requires.map(logicSlug));
-    if (id === "T02") await page.goto("/inicio");
-    await page.getByRole("button", { name: id === "T02" ? "Un reto más" : "Más difícil" }).press("Enter");
+    await openItem(page, userId, entry);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(entry.title);
     await expect(page.getByText(`${mode}.`, { exact: true })).toBeVisible();
     await expect(page.getByText(entry.approach!.prompt)).toBeVisible();
@@ -581,6 +732,7 @@ test("E4 · comparar y descomponer permiten otra estrategia y dejan la reflexió
     await expect(page.getByText(/Primera diferencia/).first()).toBeVisible();
     await code.fill(entry.alternative);
     await submit.click();
+    await closeSuccess(page);
     await expect(page.getByText("Reto superado.")).toBeVisible();
     await page.getByRole("button", { name: "Ver solución explicada" }).press("Enter");
     await expect(page.getByText(entry.explanation)).toBeVisible();
@@ -597,12 +749,10 @@ test("E4 · comparar y descomponer permiten otra estrategia y dejan la reflexió
   expect(await db.submission.count({ where: { userId } })).toBe(0);
 });
 
-test("E3 · un acierto tras ver la solución propone la misma decisión en otro contexto", async ({ page }) => {
+test("E3 · un acierto con ayuda permite repasar sin imponer el siguiente reto", async ({ page }) => {
   const userId = await account(page);
   const first = trainingPilot[0];
-  await markSolved(userId, first.requires.map(logicSlug));
-  await page.goto("/inicio");
-  await page.getByRole("button", { name: "Un reto más" }).click();
+  await openItem(page, userId, first);
   const reasoning = page.getByRole("button", { name: "¿Cómo se razona?" });
   await reasoning.click();
   await expect(page.getByRole("region", { name: "¿Cómo se razona?" })).toContainText(first.explanation);
@@ -614,34 +764,38 @@ test("E3 · un acierto tras ver la solución propone la misma decisión en otro 
   await page.getByRole("button", { name: "Editor sencillo" }).click();
   await page.getByLabel("Código del reto").fill(first.solution);
   await page.getByRole("button", { name: "Comprobar solución" }).click();
+  const success = page.getByRole("dialog", { name: "¡Lo lograste!" });
+  await expect(success).toContainText("Practicaste");
+  await success.getByRole("button", { name: "Otro reto" }).click();
+  const preview = page.getByRole("dialog", { name: "Otro reto" });
+  await expect(preview.getByText("136 opciones")).toBeVisible();
+  await preview.getByRole("button", { name: "Volver a mi reto" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByText("Reto superado.")).toBeVisible();
   expect(await db.trainingSession.count({ where: { userId, solutionUsed: true, solvedAt: { not: null } } })).toBe(1);
-  // Ahora también existe T21, de la misma familia, pero solo T83 recupera elegir-dato.
-  await markSolved(userId, ["A01.2", "A05.3"].map(logicSlug));
-  await page.getByRole("button", { name: "Otro reto" }).click();
-  const transfer = trainingBank.find(item => item.id === "T83")!;
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(transfer.title);
-  expect(await db.trainingSession.findFirst({ where: { userId, current: true } })).toMatchObject({
-    challengeId: transfer.id, solutionUsed: false,
-  });
+  await expect(page.getByText(/practica otro día la misma idea/)).toBeVisible();
+  await page.getByRole("button", { name: "Terminar" }).click();
+  await page.getByRole("button", { name: "Sortear reto" }).click();
+  await expect(page.getByText("136 opciones")).toBeVisible();
+  expect(await db.trainingSession.count({ where: { userId } })).toBe(1);
+  await page.getByRole("button", { name: "Empezar reto" }).click();
+  await expect(page.getByRole("button", { name: "Terminar" })).toBeVisible();
+  const current = await db.trainingSession.findFirstOrThrow({ where: { userId, current: true } });
+  expect(current.challengeId).not.toBe(first.id);
+  expect(current.solutionUsed).toBe(false);
 });
 
-for (const [id, next] of [
-  ["T36-actual", "Más difícil"], ["T69-visitas", "Otro reto"],
-  ["T84-total", "Más difícil"], ["T86-cierre", "Otro reto"], ["T113-todos", "Otro reto"],
-]) {
+for (const id of ["T36-actual", "T69-visitas", "T84-total", "T86-cierre", "T113-todos"]) {
   test(`E2 · retomar ${id} conserva su regla, su borrador y sus pruebas`, async ({ page }) => {
-    await resumeVariant(page, id, next);
+    await resumeVariant(page, id);
   });
 }
 
-async function resumeVariant(page: Page, id: string, next: string) {
+async function resumeVariant(page: Page, id: string) {
   const userId = await account(page);
   const variant = trainingVariants.find(item => item.id === id)!;
   const base = trainingBank.find(item => item.id === variant.baseId)!;
-  await markSolved(userId, variant.requires.map(logicSlug));
-  await page.goto("/inicio");
-  await page.getByRole("button", { name: "Un reto más" }).click();
+  await openItem(page, userId, variant);
   const title = page.getByRole("heading", { level: 1 });
   await expect(title).toHaveText(variant.title);
   const session = await db.trainingSession.findFirstOrThrow({ where: { userId, current: true } });
@@ -658,10 +812,11 @@ async function resumeVariant(page: Page, id: string, next: string) {
   await expect(page.getByText(/Primera diferencia/).first()).toBeVisible();
   await code.fill(variant.solution);
   await page.getByRole("button", { name: "Comprobar solución" }).click();
+  await closeSuccess(page);
   await expect(page.getByText("Reto superado.")).toBeVisible();
   expect(await db.trainingAttempt.count({ where: { sessionId: session.id } })).toBe(2);
-  await markSolved(userId, base.requires.filter(id => !variant.requires.includes(id)).map(logicSlug));
-  await page.getByRole("button", { name: next }).click();
+  await page.getByRole("button", { name: "Historial" }).click();
+  await page.getByRole("button", { name: "Practicar variante · " + base.title }).click();
   await expect(title).toHaveText(base.title);
   await page.getByRole("button", { name: "Editor sencillo" }).click();
   await expect(code).toHaveValue(base.starter);
@@ -672,7 +827,9 @@ test("E1 · el cierre de ruta ofrece entrenamiento y conserva el punto de retorn
   const userId = await account(page);
   await markSolved(userId, logicSources.map(row => row.slug));
   await page.goto("/rutas/un-paso-mas?lenguaje=python");
-  await page.getByRole("button", { name: "Un reto más" }).press("Enter");
+  await page.getByRole("button", { name: "Sortear reto" }).press("Enter");
+  await page.getByRole("button", { name: "Empezar reto" }).click();
+  await expect(page.getByRole("button", { name: "Terminar" })).toBeVisible();
   await expect(page).toHaveURL(/\/entrenamiento\?origen=un-paso-mas/);
   const session = await db.trainingSession.findFirstOrThrow({ where: { userId, current: true } });
   const challenge = trainingBank.find(item => item.id === session.challengeId)!;
@@ -687,12 +844,10 @@ test("E5 · guardar, practicar una variante, recuperar el borrador y volver a in
   const userId = await account(page);
   const base = trainingBank.find(item => item.id === "T26")!;
   const variant = trainingVariants.find(item => item.baseId === base.id)!;
-  await markSolved(userId, base.requires.map(logicSlug));
-  await page.goto("/inicio");
+  await openItem(page, userId, base);
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   const link = (name: string) => page.getByRole("link", { name, exact: true });
   const editor = page.getByLabel("Código del reto");
-  await button("Un reto más").click();
   await button("Editor sencillo").click();
   await editor.fill(base.mistake);
   await button("Comprobar solución").click();
@@ -704,9 +859,6 @@ test("E5 · guardar, practicar una variante, recuperar el borrador y volver a in
   await link("Favoritos").click();
   await expect(link("Favoritos")).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("article", { name: base.title })).toBeVisible();
-  await expect(page.getByText(/Practicar variante/)).toHaveCount(0);
-  await markSolved(userId, [logicSlug("A04.2")]);
-  await page.reload();
   await button("Practicar variante · " + variant.title).click();
   await button("Editor sencillo").click();
   await expect(editor).toHaveValue(variant.starter);
@@ -718,6 +870,7 @@ test("E5 · guardar, practicar una variante, recuperar el borrador y volver a in
   await expect(editor).toHaveValue("# pendiente");
   await editor.fill(base.alternative);
   await button("Comprobar solución").click();
+  await closeSuccess(page);
   await expect(page.getByText("Reto superado.")).toBeVisible();
   await editor.fill("# después del acierto");
   await button("Historial").click();
@@ -747,7 +900,7 @@ test("E5 · guardar, practicar una variante, recuperar el borrador y volver a in
   ]);
   expect(sessions[2].review).toBe(true);
   expect(await db.submission.count({ where: { userId } })).toBe(0);
-  expect(await db.progress.count({ where: { userId } })).toBe(base.requires.length + 1);
+  expect(await db.progress.count({ where: { userId } })).toBe(0);
 });
 
 test("E5 · el historial separa cuentas, ediciones y versiones y pagina los favoritos en móvil", async ({ page, browser }) => {
