@@ -53,6 +53,20 @@ Respeta las preferencias del editor. Al ampliar el código o cambiar de editor
 conserva el borrador. Al regresar desde Pistas o Resultados con Escape,
 recupera el foco en el código. Un resultado no debe interrumpir la escritura.
 
+Los separadores admiten arrastre, flechas, Inicio y Fin. El control para ocultar
+el enunciado conserva su ancho al volver. En un fallo visible, contrasta la salida
+con la esperada y plantea una pregunta antes del detalle de línea y columna.
+Si solo falla una prueba oculta, orienta con los datos públicos del problema.
+
+En Rutas, celebra el primer aprobado de «Comprobar solución» con la habilidad
+practicada, el avance y un enlace al siguiente pendiente o al cierre. El servidor
+decide el aprobado. Las pruebas propias, los ejemplos, los casos personales,
+el repaso y los intentos recuperados quedan fuera de la celebración.
+Si el alumno sigue trabajando mientras llega la respuesta, conserva su foco.
+Mantén la continuación junto a las acciones del editor, visible al cerrar la
+ventana con Escape o «Revisar mi código», incluso con Resultados plegado.
+Las flechas de la cabecera siguen recorriendo pasos contiguos.
+
 ## Revisión
 
 Prueba ambos temas, contraste de texto de al menos 4,5 a 1, teclado, foco

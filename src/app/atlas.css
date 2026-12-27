@@ -75,9 +75,16 @@
 .shell[data-workspace] .shell-topbar-context > div { flex: 1; }
 .workspace-statement h1 { font-size: 1.8rem; letter-spacing: -.03em; line-height: 1.15; }
 .workspace-statement .challenge-sheet h2 { color: var(--primary-text); }
+.workspace-statement .learning-copy { max-width: 65ch; }
 .workspace-toolbar > span:first-of-type { font-weight: 750; }
 .workspace-actions { border-top: 1px solid var(--border-soft); }
 .workspace-actions #execution-help { flex: 1 1 12rem; line-height: 1.45; }
+.workspace-actions .workspace-next { flex: 0 1 auto; max-width: 100%; }
+.workspace-grid .panel-resizer { background: var(--surface-secondary); }
+.workspace-grid .panel-resizer:is(:hover, :focus-visible, :active) { background: var(--selection); }
+.workspace-grid .panel-resizer:is(:hover, :focus-visible, :active) svg { color: var(--primary-text); }
+.practice-celebration .dialog-body { padding: clamp(20px, 5vw, 40px); }
+.practice-celebration .arc-button { text-wrap: balance; }
 .workspace-mobile-tabs button[aria-pressed="true"] { color: var(--primary-text); font-weight: 750; }
 @media (width < 1200px) {
   /* Al desplazarse, se fijan las secciones del ejercicio, no dos barras. */
@@ -88,6 +95,7 @@
   .workspace-grid[data-wide-code="true"] > :is(.workspace-statement, .panel-resizer) { display: none; }
   .workspace-grid .workspace-actions { padding-block: 8px; }
   .workspace-actions .arc-button { font-size: .875rem; font-weight: 700; }
+  .workspace-actions .workspace-next { flex: 1 1 11rem; max-width: 28rem; }
   .workspace-grid .workspace-code { overflow-y: auto; }
   .workspace-grid .workspace-code > :not(.editor-region) { flex-shrink: 0; }
 }
@@ -95,7 +103,7 @@
   .shell[data-workspace] .design-brand { display: none; }
   .shell[data-workspace] .shell-topbar { padding-inline: 8px; }
   .shell[data-workspace] .shell-topbar-actions { gap: 0; }
-  .workspace-actions #execution-help { flex-basis: 100%; }
+  .workspace-actions #execution-help, .workspace-actions .workspace-next { flex-basis: 100%; }
 }
 
 .shell:not([data-workspace]) { container: atlas-shell / inline-size; }

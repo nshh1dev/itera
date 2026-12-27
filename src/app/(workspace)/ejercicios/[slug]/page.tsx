@@ -72,6 +72,14 @@ export default async function ExercisePage({ params, searchParams }: { params: P
   const previousSlug = previousExerciseSlug(slug, sequence);
   const previousHref = previousSlug ? exerciseHref(previousSlug, language, pathSlug) + suffix : undefined;
   const { position, total } = exercisePosition(slug, sequence);
+  // Proyección para la celebración. El cliente solo la presenta tras el aprobado
+  // del servidor. La posición en la ruta puede incluir pasos todavía pendientes.
+  const completed = new Set(catalog.filter(entry => entry.solved).map(entry => entry.slug));
+  completed.add(slug);
+  const progress = {
+    count: sequence.filter(step => completed.has(step)).length,
+    moduleComplete: !!lessonModule && lessonModule.slugs.every(step => completed.has(step)),
+  };
   const previousExercises = version.prerequisiteSlugs.flatMap(previousSlug => {
     const entry = catalog.find(item => item.slug === previousSlug);
     return entry ? [{ title: entry.title, href: exerciseHref(entry.slug, language, pathSlugs?.includes(entry.slug) ? pathSlug : undefined) + suffix + (entry.solved ? "&repaso=1" : "") }] : [];
@@ -104,5 +112,18 @@ export default async function ExercisePage({ params, searchParams }: { params: P
     }
   }
   const challenge = lessonModule?.slugs.at(-1) === slug && python ? lessonModule.question ?? consolidation[lessonModule.slug] : undefined;
-  return <Workspace catalogSuffix={suffix} challenge={challenge} solved={solved} review={review} continuation={continuation} userId={user?.id} user={user ? { name: user.name, email: user.email, role: user.role } : null} slug={slug} title={version.title} category={category} level={version.level} minutes={version.minutes} statement={statement} objective={version.objective} prerequisites={version.prerequisites} practiceGoals={version.practiceGoals} previousExercises={previousExercises} activityType={activityType} runtimeMode={version.runtimeMode} constraints={version.constraints} hints={version.hints} complexity={version.complexity} commonErrors={version.commonErrors} recentSubmissions={recentSubmissions} language={language} lesson={lesson} variantId={variant.id} starter={variant.starter} initialCode={draft?.code ?? variant.starter} project={project} initialFiles={initialFiles} previousFiles={previousFiles} previousProject={previousProject} previousStorageKey={previousVariantId ? `itera:draft:${user?.id ?? "guest"}:${previousVariantId}` : undefined} revision={draft?.revision ?? 0} examples={variant.tests as {input:Json;expected:Json;expectedFiles?:ProjectFile[];explanation:string}[]} nextHref={nextHref} previousHref={previousHref} position={position} total={total} pathSlug={pathSlug} />;
+  return <Workspace catalogSuffix={suffix} challenge={challenge} solved={solved} review={review} continuation={continuation}
+    progress={progress} userId={user?.id} user={user ? { name: user.name, email: user.email, role: user.role } : null}
+    slug={slug} title={version.title} category={category} level={version.level} minutes={version.minutes}
+    statement={statement} objective={version.objective} prerequisites={version.prerequisites}
+    practiceGoals={version.practiceGoals} previousExercises={previousExercises} activityType={activityType}
+    runtimeMode={version.runtimeMode} constraints={version.constraints} hints={version.hints}
+    complexity={version.complexity} commonErrors={version.commonErrors} recentSubmissions={recentSubmissions}
+    language={language} lesson={lesson} variantId={variant.id} starter={variant.starter}
+    initialCode={draft?.code ?? variant.starter} project={project} initialFiles={initialFiles}
+    previousFiles={previousFiles} previousProject={previousProject}
+    previousStorageKey={previousVariantId ? `itera:draft:${user?.id ?? "guest"}:${previousVariantId}` : undefined}
+    revision={draft?.revision ?? 0}
+    examples={variant.tests as {input:Json;expected:Json;expectedFiles?:ProjectFile[];explanation:string}[]}
+    nextHref={nextHref} previousHref={previousHref} position={position} total={total} pathSlug={pathSlug} />;
 }
