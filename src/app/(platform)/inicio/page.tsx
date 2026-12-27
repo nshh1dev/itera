@@ -65,15 +65,12 @@ export default async function DashboardPage() {
                 : { href: "/rutas", label: "Ver recorrido" }}
             />
             <ModeCover mode="Modo infinito"
-              note={!structure ? "Esta edición no tiene banco de entrenamiento."
-                : !user ? "Entra con tu cuenta para practicar con retos según tu avance."
-                : !training ? "Para abrir tu primer reto, completa los dos primeros ejercicios de Desde cero."
-                : training.title ? `Tu reto · ${training.title}`
-                : "Practica a tu ritmo sin cambiar el progreso de tus rutas."}
-              action={!structure ? undefined
-                : !user ? { href: personal("/inicio"), label: "Iniciar sesión" }
-                : !training ? { href: "/rutas/desde-cero?lenguaje=python", label: "Ver primeros pasos" }
-                : { submit: openTraining.bind(null, null), label: training.label }}
+              note={training?.title ? `Tu reto · ${training.title}`
+                : !structure ? "Esta edición no tiene banco de entrenamiento."
+                : !user ? "Entra con tu cuenta para practicar desde el primer día."
+                : "Prueba un reto al azar o elige nivel, tema y modalidad."}
+              action={training ? { submit: openTraining.bind(null, null), label: training.label }
+                : !user && structure ? { href: personal("/inicio"), label: "Iniciar sesión" } : undefined}
             />
           </div>
           <nav aria-label="Mi cuaderno" className={s.book}>

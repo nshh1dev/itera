@@ -125,7 +125,7 @@ añade `--list` a los filtros o `-- --list` a la orden npm sin filtros.
 | Cuentas y recuperación en compilado | `npm run docker:test:e2e -- tests/docker/http-security.spec.ts tests/docker/user-authorization.spec.ts` |
 | Conceptos, razonamiento, alternativa y consulta de código | `npm run test:e2e:logic -- --grep "Aprendizaje\|E3 ·"` |
 | Cierre de rutas y repaso | `npm run test:e2e:logic -- --grep "Fase 10"` |
-| Entrenamiento | `npm run test:e2e:logic -- --grep "E[12345] ·"` |
+| Entrenamiento | `npm run test:e2e:logic -- --grep "Modo infinito\|E[12345] ·"` |
 
 Para navegación, ayudas, configuración y evaluación, estas selecciones de
 PowerShell mantienen juntos los casos con sesión compartida de `flows.spec.ts`.

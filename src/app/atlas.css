@@ -85,6 +85,7 @@
 .workspace-grid .panel-resizer:is(:hover, :focus-visible, :active) svg { color: var(--primary-text); }
 .practice-celebration .dialog-body { padding: clamp(20px, 5vw, 40px); }
 .practice-celebration .arc-button { text-wrap: balance; }
+.training-preview .dialog-body { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
 .workspace-mobile-tabs button[aria-pressed="true"] { color: var(--primary-text); font-weight: 750; }
 @media (width < 1200px) {
   /* Al desplazarse, se fijan las secciones del ejercicio, no dos barras. */

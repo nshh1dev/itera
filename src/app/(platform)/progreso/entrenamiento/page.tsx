@@ -18,7 +18,7 @@ export default async function TrainingHistoryPage({ searchParams }: {
   const view = views.find(([key]) => key === params.vista)?.[0] ?? "historial";
   return <div className="page-container">
     <Link className="text-link" href="/progreso"><ArrowLeft size={16} />Mi progreso</Link>
-    <h1 className="page-title mt-4">Un reto más</h1>
+    <h1 className="page-title mt-4">Modo infinito</h1>
     <p className="mt-3 text-muted-foreground">Tu entrenamiento en Python se guarda aparte del avance de las rutas.</p>
     <nav aria-label="Entrenamiento" className="mt-6 flex flex-wrap gap-x-6 border-b border-border">
       {views.map(([key, name]) => <Link key={key} href={path + "?vista=" + key} aria-current={view === key ? "page" : undefined}
@@ -50,7 +50,7 @@ async function Sessions({ userId, favorites, page, work }: {
               <p className="text-sm text-muted-foreground">
                 <ActivityDate date={entry.createdAt.toISOString()} />
                 {entry.id === history.current && " · Actual"}{entry.review && " · Repaso"}
-                {" · "}{entry.solved ? "Superado" : "Pendiente"}
+                {" · "}{entry.solved ? "Superado" : entry.id === history.current ? "Pendiente" : "Saltado"}
                 {" · "}{entry.checks} {entry.checks === 1 ? "comprobación" : "comprobaciones"}
                 {entry.assisted && (entry.solved ? " · Solución consultada antes de acertar" : " · Solución consultada")}
               </p>

@@ -3,13 +3,14 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import type { ExecutionResult } from "@/lib/types";
 import { useExecution } from "./use-execution";
 
 export type Continuation = { href: string; label: string };
 export type PracticeProgress = { count: number; moduleComplete: boolean };
 
-export function usePracticeExecution(key: string, variantId: string, solved: boolean) {
-  const execution = useExecution({ key, variantId });
+export function usePracticeExecution(key: string, variantId: string, solved: boolean, initialResult?: ExecutionResult | null) {
+  const execution = useExecution({ key, variantId, initialResult });
   const [celebrate, setCelebrate] = useState(false);
   const passed = !execution.busy && !execution.error && execution.result?.mode === "submit" && execution.result.status === "PASSED";
 

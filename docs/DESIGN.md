@@ -21,6 +21,12 @@ con dos paisajes. Cada ilustración comparte destino con su acción de texto.
 Al volver, da acceso directo al ejercicio o reto pendiente. Muestra el objetivo
 antes de abrir el ejercicio y reserva la pregunta de reflexión para el cierre.
 
+En Modo infinito, muestra una propuesta con nivel, tema, modalidad y acceso
+a los conceptos previos. Agrupa los filtros y explica si hay una sola opción
+o ninguna. Desde el taller, abre la vista previa sobre el reto actual.
+Conserva el editor y los resultados hasta confirmar el cambio. Al cancelar
+con Escape, devuelve el foco a «Otro reto».
+
 Rutas combina mapa e índice con enlaces equivalentes. Dentro de una ruta,
 presenta cada módulo como una etapa abierta, con pasos numerados y enlazados
 en orden. El índice de etapas permite saltar a cualquier módulo. Distingue

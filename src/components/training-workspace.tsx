@@ -1,13 +1,13 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { BookOpen, CircleAlert, Star } from "lucide-react";
+import { BookOpen, CircleAlert, Shuffle, Star, Trophy } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { levelNames, type ExecutionResult, type Level, type RuntimeMode } from "@/lib/types";
 import { isTrainingPrediction } from "@/lib/practice-case";
-import type { Adjustment, TrainingApproach } from "@/lib/training";
-import { nextTraining, saveTraining, setTrainingFavorite, trainingConcepts, trainingReasoning, trainingSolution } from "@/server/training/actions";
+import { topics, type TrainingApproach } from "@/lib/training";
+import { saveTraining, setTrainingFavorite, trainingConcepts, trainingReasoning, trainingSolution } from "@/server/training/actions";
 import type { StudyGuide } from "../../content/python/learning-guides";
 import { Disclosure } from "./arc/disclosure";
 import { Concepts, Reasoning } from "./practice/study-help";
@@ -18,12 +18,15 @@ import { Examples, type PublicExample } from "./practice/examples";
 import { Results } from "./practice/results";
 import { DraftRecovery } from "./practice/draft-recovery";
 import { useDraftRecovery } from "./practice/use-draft-recovery";
-import { useExecution } from "./practice/use-execution";
+import { usePracticeExecution } from "./practice/practice-completion";
+import { TrainingPreview } from "./training-preview";
+import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogClose } from "./ui/dialog";
 
 const CodeEditor = dynamic(() => import("./practice/code-editor"), { ssr: false });
 const subscribe = () => () => {};
 type Item = {
   id: string; userId: string; code: string; revision: number; review: boolean; favorite: boolean; backHref: string;
+  family: string; skill: string; solved: boolean;
   title: string; level: Level; task: string; theory: string; runtimeMode: RuntimeMode;
   approach?: TrainingApproach; predictionProgram?: string; guide: StudyGuide; solutionUsed: boolean;
   hints: string[]; commonError: string; examples: PublicExample[]; result: ExecutionResult | null;
@@ -37,7 +40,11 @@ export function TrainingWorkspace({ item }: { item: Item }) {
 function Workshop({ item }: { item: Item }) {
   const router = useRouter();
   const key = `itera:training:${item.userId}:${item.id}`;
-  const execution = useExecution({ key: key + ":execution", variantId: "training-" + item.id, initialResult: item.result });
+  const execution = usePracticeExecution(key + ":execution", "training-" + item.id, item.solved, item.result);
+  const [preview, setPreview] = useState(false);
+  const confirming = useRef(false);
+  const change = useRef<HTMLButtonElement>(null);
+  const editor = useRef<HTMLElement>(null);
   const recovery = useDraftRecovery(key, { code: item.code, revision: item.revision });
   const [code, setCode] = useState(recovery.initialCode);
   const latest = useRef(code);
@@ -48,7 +55,7 @@ function Workshop({ item }: { item: Item }) {
   const [saved, setSaved] = useState(code === item.code);
   const [moving, transition] = useTransition();
   const [consulted, setConsulted] = useState(item.solutionUsed);
-  const passed = !execution.busy && !execution.error && execution.result?.mode === "submit" && execution.result.status === "PASSED";
+  const { passed } = execution;
   function onConsult() { if (!passed) setConsulted(true); }
   const [hints, setHints] = useState(0);
   const [layout] = useState(() => {
@@ -59,6 +66,8 @@ function Workshop({ item }: { item: Item }) {
   const fontSize = Number.isFinite(layout?.fontSize) ? Math.max(12, Math.min(22, layout.fontSize)) : 16;
   const [panel, setPanel] = useState<"task" | "code">("task");
   const blocked = moving || execution.busy || recovery.pending;
+  // Una vez aceptado el POST, el intento pertenece a la sesión original.
+  const canChange = !moving && !recovery.pending && (!execution.busy || !!execution.pending?.id);
   const counterexample = item.approach?.mode === "Buscar un contraejemplo";
   const { predictionProgram } = item;
 
@@ -99,11 +108,12 @@ function Workshop({ item }: { item: Item }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code, recovery.pending]);
 
-  function move(action: Adjustment | "end" | "history" | "submit" | "examples") {
-    if (blocked) return;
+  function move(action: "preview" | "end" | "history" | "submit" | "examples") {
+    if (action === "preview" ? !canChange : blocked) return;
     setError("");
     transition(async () => {
       if (!await save()) return;
+      if (action === "preview") { execution.dismiss(); setPreview(true); return; }
       if (action === "history") { router.push("/progreso/entrenamiento"); return; }
       if (action === "end") { router.push(item.backHref); return; }
       if (action === "examples" || action === "submit") {
@@ -116,18 +126,13 @@ function Workshop({ item }: { item: Item }) {
         }
         return;
       }
-      try {
-        const response = await nextTraining(item.id, action);
-        if (response.error) setError(response.error);
-        else router.refresh();
-      } catch { setError("No se pudo cambiar de reto. Recarga para comprobar el reto actual."); }
     });
   }
 
   return <main id="main-content" className="min-h-dvh">
     <header className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
       <Button size="sm" variant="ghost" disabled={blocked} onClick={() => move("end")}>Terminar</Button>
-      <span className="mr-auto text-sm font-bold">Entrenamiento · {levelNames[item.level]}{item.review && " · Repaso"}</span>
+      <span className="mr-auto text-sm font-bold">Modo infinito · {levelNames[item.level]} · {topics[item.family]} · {item.approach?.mode ?? "Resolver"}{item.review && " · Repaso"}</span>
       <div className="flex items-center gap-1">
         <form action={setTrainingFavorite.bind(null, item.id, !item.favorite)}>
           <Button type="submit" variant="ghost" size="icon" aria-pressed={item.favorite} disabled={blocked}
@@ -137,11 +142,7 @@ function Workshop({ item }: { item: Item }) {
         </form>
         <Button size="sm" variant="ghost" disabled={blocked} onClick={() => move("history")}>Historial</Button>
       </div>
-      <div className="flex flex-wrap gap-1">
-        <Button size="sm" variant="ghost" disabled={blocked} onClick={() => move("easier")}>Más fácil</Button>
-        <Button size="sm" variant="ghost" disabled={blocked} onClick={() => move("harder")}>Más difícil</Button>
-        <Button size="sm" variant="outline" disabled={blocked} onClick={() => move("auto")}>Otro reto</Button>
-      </div>
+      <Button ref={change} size="sm" variant="outline" disabled={!canChange} onClick={() => move("preview")}><Shuffle />Otro reto</Button>
     </header>
     {error && <p className="px-5 py-2 text-sm text-primary-text" role="alert">{error}</p>}
     <div className="flex gap-1 p-2 min-[1200px]:hidden">
@@ -168,7 +169,7 @@ function Workshop({ item }: { item: Item }) {
           <Solution request={() => trainingSolution(item.id)} onConsult={onConsult} />
         </div>
       </section>
-      <section className={`min-w-0 ${panel === "code" ? "" : "max-[1199px]:hidden"}`} aria-label="Código y resultados">
+      <section ref={editor} className={`min-w-0 ${panel === "code" ? "" : "max-[1199px]:hidden"}`} aria-label="Código y resultados">
         <div className="flex flex-wrap items-center gap-2 bg-surface px-4 py-1 text-sm">
           <strong>{predictionProgram ? "Python · Solo lectura" : "Python"}</strong>
           <span className="mr-auto text-xs text-muted-foreground" role="status">{saved ? "Reto guardado" : "Pendiente de guardar"}</span>
@@ -200,12 +201,41 @@ function Workshop({ item }: { item: Item }) {
         {passed && consulted && <p className="p-4 text-sm leading-6">Si quieres, practica otro día la misma idea sin mirar la solución.</p>}
       </section>
     </div>
+    <Dialog open={preview} onOpenChange={open => { if (!confirming.current) setPreview(open); }}>
+      <DialogContent className="training-preview max-w-3xl" onEscapeKeyDown={event => {
+        // El primer Escape de un ejemplo abierto lo recibe el propio concepto.
+        if (event.target instanceof Element && event.target.closest("details[open]")) event.preventDefault();
+      }} onCloseAutoFocus={event => { event.preventDefault(); change.current?.focus(); }}>
+        <DialogTitle className="section-title shrink-0 py-4 pr-14 pl-5 sm:pl-7">Otro reto</DialogTitle>
+        <div className="overflow-y-auto overscroll-contain px-5 pb-5 sm:px-7">
+          <DialogDescription className="mb-4 text-sm text-muted-foreground">
+            {execution.busy ? "La comprobación seguirá en el reto anterior. Puedes consultar el resultado en su historial." : "Explora otras propuestas antes de cambiar."}
+          </DialogDescription>
+          <TrainingPreview source={{ userId: item.userId, current: item.id }} backHref={item.backHref}
+            onConfirming={value => { confirming.current = value; }} returnToWorkshop={() => setPreview(false)} />
+        </div>
+      </DialogContent>
+    </Dialog>
+    <Dialog open={execution.celebrating} onOpenChange={open => { if (!open) execution.dismiss(); }}>
+      <DialogContent className="practice-celebration text-center wrap-anywhere" onCloseAutoFocus={event => {
+        event.preventDefault();
+        if (!preview) (editor.current?.querySelector("textarea") ?? change.current)?.focus();
+      }}>
+        <Trophy className="mx-auto mb-4 size-10 text-primary-text" aria-hidden="true" />
+        <DialogTitle className="text-3xl">¡Lo lograste!</DialogTitle>
+        <DialogDescription className="my-4">Reto superado. Practicaste {item.skill.toLocaleLowerCase("es")}.</DialogDescription>
+        {consulted && <p className="mb-4 text-sm">Si quieres, practica otro día la misma idea sin mirar la solución.</p>}
+        <Button size="lg" className="w-full" onClick={() => move("preview")}><Shuffle />Otro reto</Button>
+        <DialogClose asChild><Button variant="ghost" className="mt-2 w-full">{predictionProgram ? "Revisar mi predicción" : "Revisar mi código"}</Button></DialogClose>
+        <div className="workspace-reference"><Reasoning guide={item.guide} load={() => trainingReasoning(item.id)} /></div>
+      </DialogContent>
+    </Dialog>
   </main>;
 }
 
 function Prediction({ program, value, onChange, fontSize, blocked, onSubmit, execution }: {
   program: string; value: string; onChange: (value: string) => void; fontSize: number;
-  blocked: boolean; onSubmit: () => void; execution: ReturnType<typeof useExecution>;
+  blocked: boolean; onSubmit: () => void; execution: ReturnType<typeof usePracticeExecution>;
 }) {
   const { result, busy, error, storageError } = execution;
   const comparison = result?.results[0];

@@ -25,9 +25,11 @@ vuelves al ejercicio. El diagnóstico opcional orienta tu elección de ruta.
    celebración, el enlace para continuar queda junto a «Comprobar solución».
    Más adelante podrás ejecutar ejemplos sin completar el ejercicio.
 3. En Inicio, elige **Rutas** para avanzar paso a paso o retomar un ejercicio.
-   **Modo infinito** da acceso al entrenamiento de «Un reto más» cuando
-   hayas resuelto los pasos necesarios. Puedes silenciar la navegación
-   con el botón de sonido de la cabecera.
+   Con tu cuenta puedes **sortear un reto en Modo infinito** desde el primer
+   día. Prueba los filtros de nivel, tema y modalidad o pide algo más fácil
+   o más difícil. Al empezar se guardan los filtros en este navegador.
+   Puedes cambiar de reto sin penalización y recuperar el anterior desde
+   su historial. El botón de sonido de la cabecera silencia la navegación.
 
 En Inicio, **Progreso** e **Historial** muestran tu avance e intentos por
 ejercicio. **Favoritos** abre tus retos de entrenamiento guardados. El
@@ -78,8 +80,8 @@ en Piston. Revisa las [fuentes educativas](content/python/) antes de publicar.
 ## Prioridades
 
 - Revisar el taller desde el primer error hasta el siguiente ejercicio de
-  Rutas. Quedan pendientes el acceso al Modo infinito desde el primer día,
-  sus filtros y los favoritos de ejercicios de ruta.
+  Rutas. Quedan pendientes el seguimiento de ambos modos desde Inicio,
+  las estadísticas por habilidad y los favoritos de ejercicios de ruta.
 
 - Revisar con el usuario la [comparación de ediciones](docs/recorrido-python.md#revisar-un-cambio-de-catálogo)
   antes de preparar una actualización real. Están pendientes las [propuestas

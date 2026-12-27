@@ -2,8 +2,8 @@ import "server-only";
 import { trainingSkills } from "@/lib/training-skills";
 import { trainingVariant } from "@/lib/training";
 import { db } from "@/server/db";
-import { currentTraining, trainingContent, trainingEdition, trainingOptions } from "./content";
-import { trainingArchive } from "../../../content/python/training/python-training-expansion";
+import { currentTraining, trainingContent, trainingEdition } from "./content";
+import { trainingArchive, trainingBank } from "../../../content/python/training/python-training-expansion";
 
 const pageSize = 10;
 
@@ -13,8 +13,7 @@ function historicalMetadata(session: { challengeId: string; version: number }) {
 
 export async function trainingHistory(userId: string, favorites: boolean, requestedPage: number) {
   const where = { userId, edition: trainingEdition, ...(favorites && { favorite: true }) };
-  const [options, current, count] = await Promise.all([
-    trainingOptions(userId),
+  const [current, count] = await Promise.all([
     db.trainingSession.findFirst({ where: currentTraining(userId), select: { id: true } }),
     db.trainingSession.count({ where }),
   ]);
@@ -32,13 +31,13 @@ export async function trainingHistory(userId: string, favorites: boolean, reques
   const entries = sessions.map(session => {
     const item = trainingContent(session);
     const metadata = historicalMetadata(session) ?? item;
-    const available = item !== undefined && options.includes(item);
+    const available = item !== undefined;
     return {
       id: session.id, favorite: session.favorite, review: session.review, createdAt: session.createdAt,
       solved: !!session.solvedAt, assisted: session.solutionUsed, checks: session._count.attempts,
       title: session.challengeTitle ?? metadata?.title ?? "Reto retirado",
       skill: trainingSkills[session.challengeSkill ?? metadata?.skill ?? ""],
-      available, variant: available ? trainingVariant(options, item)?.title : undefined,
+      available, variant: available ? trainingVariant(trainingBank, item)?.title : undefined,
     };
   });
   return { entries, current: current?.id ?? null, page, pages };
