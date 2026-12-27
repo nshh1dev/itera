@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { exerciseState, nextPractice, relatedExercise, sortExercises, type PracticeEntry } from "../../src/lib/practice-navigation";
+import { activePathExercise, exerciseState, nextPractice, relatedExercise, sortExercises, type PracticeEntry } from "../../src/lib/practice-navigation";
 import type { ExerciseCard } from "../../src/lib/types";
 import { logicSlugs } from "../../content/python/curriculum/python-logic-curriculum";
 import { afterPassing, nextExerciseSlug, previousExerciseSlug } from "../../src/lib/learning-paths";
@@ -20,6 +20,20 @@ test("los estados distinguen borradores e intentos de la finalización", () => {
   assert.equal(exerciseState(exercise("a", 0)), "Sin empezar");
   assert.equal(exerciseState(exercise("a", 0, { started: true })), "En progreso");
   assert.equal(exerciseState(exercise("a", 0, { started: true, solved: true })), "Resuelto");
+});
+test("Rutas salta resueltos, retoma el último pendiente iniciado y conserva el orden al completar", () => {
+  const entries = [
+    exercise("a", 0, { solved: true, started: true, lastActivityAt: "2026-10-23" }),
+    exercise("b", 1),
+    exercise("c", 2, { started: true, lastActivityAt: "2026-10-21" }),
+    exercise("d", 3, { started: true, lastActivityAt: "2026-10-22" }),
+  ];
+  for (const index of [3, 2, 1]) {
+    assert.equal(activePathExercise(entries), entries[index]);
+    entries[index].solved = true;
+  }
+  assert.equal(activePathExercise(entries), undefined);
+  assert.equal(activePathExercise([]), undefined);
 });
 test("retomar considera todos los pendientes y prioriza la actividad, no la preferencia", () => {
   const entries: PracticeEntry[] = [

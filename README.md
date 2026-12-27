@@ -33,6 +33,12 @@ historial de entrenamiento se consulta aparte y no cambia el avance de Rutas.
 Las instalaciones nuevas ofrecen [295 actividades en 49 módulos](docs/recorrido-python.md)
 de acceso libre.
 
+Elige una ruta en el mapa o en la lista. Cada etapa muestra los ejercicios
+en orden, con su objetivo y su duración. Puedes saltar a otra etapa desde
+el índice o abrir cualquier ejercicio. «Mi ruta» te devuelve al paso que
+estabas mirando. Si tienes cuenta, «Retomar» abre el último ejercicio
+pendiente en el que guardaste código o hiciste un intento.
+
 | Ruta | Qué vas a construir |
 |---|---|
 | Desde cero | Un control de plazas para una sala de lectura. |
@@ -66,7 +72,7 @@ en Piston. Revisa las [fuentes educativas](content/python/) antes de publicar.
 
 ## Prioridades
 
-- Revisar Inicio antes de extender el itinerario visual a Rutas. Quedan
+- Revisar el itinerario de Rutas antes de actualizar el taller. Quedan
   pendientes el acceso al Modo infinito desde el primer día, sus filtros
   y los favoritos de ejercicios de ruta.
 

@@ -20,9 +20,15 @@ La portada invita a probar la demo. Inicio distingue Rutas y Modo infinito
 con dos paisajes. Cada ilustración comparte destino con su acción de texto.
 Al volver, da acceso directo al ejercicio o reto pendiente. Muestra el objetivo
 antes de abrir el ejercicio y reserva la pregunta de reflexión para el cierre.
-Rutas combina mapa e índice con enlaces equivalentes. Usa paisajes locales junto al
-texto, índices abiertos, separadores finos y enlaces neutros que respondan al
-foco y al puntero. Evita tarjetas anidadas y explicaciones redundantes.
+
+Rutas combina mapa e índice con enlaces equivalentes. Dentro de una ruta,
+presenta cada módulo como una etapa abierta, con pasos numerados y enlazados
+en orden. El índice de etapas permite saltar a cualquier módulo. Distingue
+el paso recomendado (`aria-current="step"`) del foco al regresar del taller:
+se puede explorar otro ejercicio y retomar el pendiente. Conserva el objetivo
+y los minutos junto al título y deja el reto de cierre a petición.
+Usa paisajes locales junto al texto, separadores finos y enlaces neutros que
+respondan al foco y al puntero. Evita tarjetas anidadas y explicaciones redundantes.
 
 Cuando la navegación deje de caber arriba, usa la barra inferior. Los
 desplegables emplean `appearance: base-select` dentro de `@supports`.
