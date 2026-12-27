@@ -15,8 +15,11 @@ y guardar un borrador en este navegador. Para ejecutar Python y registrar
 tu progreso necesitas una cuenta local. Si te registras desde el taller,
 vuelves al ejercicio. El diagnóstico opcional orienta tu elección de ruta.
 
-1. Predice el resultado del ejemplo. Si te atascas, abre la teoría,
-   pide una pista o consulta la solución explicada.
+1. Predice el resultado del ejemplo. En «¿Qué necesito saber?» puedes
+   repasar un concepto sin salir del reto. Abre «¿Cómo se razona?» para
+   seguir la decisión y «Otra forma de resolverlo» para comparar estrategias
+   cuando las haya. Las pistas, los errores comunes y el código de la solución
+   se consultan por separado.
 2. Pulsa «Comprobar solución» y compara las salidas. Al aprobar, puedes
    seguir con el siguiente pendiente o revisar tu código. Si cierras la
    celebración, el enlace para continuar queda junto a «Comprobar solución».
@@ -79,11 +82,14 @@ en Piston. Revisa las [fuentes educativas](content/python/) antes de publicar.
   sus filtros y los favoritos de ejercicios de ruta.
 
 - Revisar con el usuario la [comparación de ediciones](docs/recorrido-python.md#revisar-un-cambio-de-catálogo)
-  antes de preparar una actualización real. Queda por integrar en el taller
-  la consulta de conceptos y la comparación de estrategias con valor didáctico.
+  antes de preparar una actualización real. Están pendientes las [propuestas
+  de texto](content/python/exercises/python-learning-review.ts) para A01.1,
+  A01.2, A03.2, C12.5 y D14.7 y las cuatro referencias al título de A01.2.
+  Decidir si ambos avisos de A03.2 deben depender del dato en la evaluación.
 
-- Revisar los primeros diez retos y los saltos B01, B10, C07 y D14 con
-  la teoría plegada. Probar en D14.7 si conviene explicar la salida junto al ejemplo.
+- Probar los primeros diez retos y los saltos B01, B10, C07 y D14 con la teoría
+  plegada. Contrastar el cierre de la puerta y la segunda llegada a puerto
+  antes de pedir el código.
 - Identificar qué decisiones necesitan más práctica antes de ampliar variantes.
   Las [sesiones con principiantes](https://github.com/nshh1dev/itera/blob/63ad2778194bb32c254d40193a5769021fdcc875/docs/beginner-validation.md)
   siguen aplazadas. Completar ejercicios aún no demuestra aprendizaje.

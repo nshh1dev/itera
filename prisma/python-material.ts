@@ -1,4 +1,5 @@
 import { logicSlug } from "../content/python/curriculum/python-logic-curriculum";
+import { conceptNotes } from "../content/python/learning-guides";
 import { trainingBank } from "../content/python/training/python-training-expansion";
 import type { Bundle } from "./python-transition";
 
@@ -12,8 +13,10 @@ export function resolveConcepts(bundle: Bundle, slugs: readonly string[]) {
     if (!step || !source?.content.theory?.trim() || !example) {
       throw new Error(`${slug}: falta un concepto con explicación y ejemplo público.`);
     }
+    const notes = conceptNotes(bundle.release.id, slug);
     return {
       edition: bundle.release.id, slug, skill: step.skill, title: source.content.title,
+      label: notes.label ?? source.content.title, caption: notes.caption ?? source.content.objective,
       explanation: source.content.theory, example: { input: example.input, expected: example.expected },
     };
   });

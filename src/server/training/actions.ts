@@ -121,10 +121,22 @@ export async function saveTraining(input: unknown) {
   return saved.count ? revision + 1 : null;
 }
 
-export async function trainingConcepts(id: string) {
+async function currentMaterial(id: string) {
   const { id: userId } = await requireUser();
-  const session = await db.trainingSession.findFirst({ where: { ...currentTraining(userId), id: z.string().parse(id) } });
-  const item = session && trainingContent(session);
+  const session = await db.trainingSession.findFirst({ where: { ...currentTraining(userId), id: z.string().min(1).max(100).parse(id) },
+    select: { challengeId: true, version: true, edition: true } });
+  return session && trainingContent(session);
+}
+
+export async function trainingReasoning(id: string) {
+  const item = await currentMaterial(id);
+  // En estas dos modalidades la explicación de la solución contiene la respuesta.
+  if (!item || item.approach?.mode === "Predecir" || item.approach?.mode === "Buscar un contraejemplo") return null;
+  return item.explanation;
+}
+
+export async function trainingConcepts(id: string) {
+  const item = await currentMaterial(id);
   if (!item) return [];
   const { editions } = await import("../../../content/python/exercises/python-logic-edition");
   const { bankConcepts } = await import("../../../prisma/python-material");

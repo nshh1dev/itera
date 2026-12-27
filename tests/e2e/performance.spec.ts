@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
-import { functionSlug, functionUrl, legacyWorkspace } from "../support/workspace";
+import { conceptsTitle, functionSlug, functionUrl, legacyWorkspace } from "../support/workspace";
 
 test("el movimiento no multiplica suscripciones ni redimensiona el editor por fotograma", async ({ page }) => {
   await page.addInitScript(() => {
@@ -68,9 +68,9 @@ test("el movimiento no multiplica suscripciones ni redimensiona el editor por fo
   await writeFile(`.local/performance/motion-${edition}-${label}${suffix}.json`, JSON.stringify(metrics, null, 2));
   await expect(editor).toBeVisible();
   await page.emulateMedia({ reducedMotion: "reduce" });
-  const hints = page.getByRole("button", { name: "Antes de empezar", exact: true });
+  const hints = page.getByRole("button", { name: conceptsTitle, exact: true });
   await hints.click();
-  await expect(page.getByRole("region", { name: "Antes de empezar", exact: true })).toHaveCSS("height", /[1-9]/);
+  await expect(page.getByRole("region", { name: conceptsTitle, exact: true })).toHaveCSS("height", /[1-9]/);
   await hints.click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });

@@ -89,11 +89,13 @@ export async function getExercise(slug: string, language: Language, userId?: str
     // Sin versiones publicadas es un 404; sin variante para el lenguaje se ofrece volver a Rutas.
     where: { slug, published: true, versions: { some: { published: true } } },
     select: { id: true, category: true,
+      helpUsage: userId ? { where: { userId, language, kind: "solution" }, select: { id: true } } : false,
       progress: userId ? { where: { userId, language, firstPassedAt: { not: null } }, select: { id: true } } : false,
       versions: { where: { published: true, variants: { some: { language } } }, orderBy: { number: "desc" }, take: 1, select: {
         title: true, statement: true, theory: true, constraints: true, hints: true, level: true, minutes: true,
         objective: true, prerequisites: true, practiceGoals: true, prerequisiteSlugs: true, activityType: true,
         runtimeMode: true, complexity: true, commonErrors: true,
+        _count: { select: { variants: { where: { language, alternative: { not: null } } } } },
         variants: { where: { language }, select: { id: true, starter: true, statement: true, project: true,
           tests: { where: { visible: true }, orderBy: { order: "asc" }, select: { input: true, expected: true, expectedFiles: true, explanation: true } },
           drafts: userId ? { where: { userId }, select: { code: true, files: true, revision: true } } : false,
@@ -102,5 +104,6 @@ export async function getExercise(slug: string, language: Language, userId?: str
     },
   });
   if (!exercise) return null;
-  return { id: exercise.id, category: exercise.category, solved: !!exercise.progress?.length, version: exercise.versions[0] };
+  return { id: exercise.id, category: exercise.category, solved: !!exercise.progress?.length,
+    solutionUsed: !!exercise.helpUsage?.length, version: exercise.versions[0] };
 }

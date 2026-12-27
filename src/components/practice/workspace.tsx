@@ -10,7 +10,7 @@ import { exerciseHref } from "@/lib/path-navigation";
 import { exerciseConditions } from "@/lib/learning-help";
 import { sameProjectFiles } from "@/lib/project-draft-recovery";
 import type { PracticeCase } from "@/lib/practice-case";
-import { rememberPractice } from "@/server/practice/actions";
+import { practiceConcepts, practiceReasoning, rememberPractice, revealSolution } from "@/server/practice/actions";
 import { AppShell, type ShellUser } from "@/components/app-shell";
 import { ActivityList, type Activity } from "@/components/progress/activity-list";
 import { Disclosure } from "@/components/arc/disclosure";
@@ -30,7 +30,9 @@ import { ModuleLesson, type Lesson } from "./module-lesson";
 import { DraftRecovery } from "./draft-recovery";
 import { ProjectDraftRecovery } from "./project-draft-recovery";
 import { usePracticeDraft, type PracticeDraft } from "./use-practice-draft";
-import { PracticeHelp } from "./practice-help";
+import { PracticeHelp, Solution } from "./practice-help";
+import { Reasoning } from "./study-help";
+import type { StudyGuide } from "../../../content/python/learning-guides";
 import { PanelSeparator, useWorkspaceLayout, useWorkspaceNavigation, WorkspaceTabs } from "./workspace-layout";
 import { Celebration, usePracticeExecution, type Continuation, type PracticeProgress } from "./practice-completion";
 
@@ -38,6 +40,7 @@ const CodeEditor = dynamic(() => import("./code-editor"), { ssr: false, loading:
 const subscribe = () => () => {};
 type Props = PracticeDraft & {
   continuation?: Continuation; progress: PracticeProgress; catalogSuffix?: string; challenge?: string;
+  guide?: StudyGuide; hasAlternative: boolean; solutionUsed: boolean;
   solved: boolean; user: ShellUser | null; slug: string; title: string; category: string; level: Level;
   minutes: number; statement: string; objective: string; prerequisites: string[]; practiceGoals: string[];
   previousExercises: PreviousExercise[]; activityType: ActivityType; constraints: string[]; hints: string[];
@@ -73,6 +76,9 @@ function WorkspaceReady({ exercise: props }: { exercise: Props }) {
   const { code, activeFile, projectFiles, pending, saveState, displayRevision, recovery, projectRecovery, preserveGuestCode } = draft;
   const readOnly = pending || !!projectFiles.find(file => file.path === activeFile)?.readOnly;
   const [contextError, setContextError] = useState("");
+  const [consulted, setConsulted] = useState(props.solutionUsed);
+  const onConsult = () => setConsulted(true);
+  const loadReasoning = () => practiceReasoning(props.variantId);
   const saveNotice = [draft.saveNotice, contextError].filter(Boolean).join(" ");
   const { mobileTab, navigate, codePanel, resultsPanel, connectEditor, returnToCode, handleReturn } = useWorkspaceNavigation();
   const { simple, setSimple, autocomplete, setAutocomplete, fontSize, setFontSize,
@@ -140,11 +146,15 @@ function WorkspaceReady({ exercise: props }: { exercise: Props }) {
               <TabsTrigger value="tools" className="flex-1 font-bold">Herramientas</TabsTrigger>
             </TabsList>
             <TabsContent value="help" forceMount className="data-[state=inactive]:hidden">
-              <LearningGuide title={props.title} statement={props.statement} objective={props.objective} prerequisites={props.prerequisites} practiceGoals={props.practiceGoals} previousExercises={props.previousExercises} collapsibleTheory={props.language === "python"}>
+              <LearningGuide loadConcepts={props.guide ? () => practiceConcepts(props.variantId) : undefined} title={props.title} statement={props.statement} objective={props.objective} prerequisites={props.prerequisites} practiceGoals={props.practiceGoals} previousExercises={props.previousExercises} collapsibleTheory={props.language === "python"}>
                 {props.lesson && <ModuleLesson lesson={props.lesson} language={props.language} />}
                 {props.complexity.trim() && <ExerciseNotes complexity={props.complexity} commonErrors={[]} />}
               </LearningGuide>
               <PracticeHelp variantId={props.variantId} hints={props.hints} commonErrors={props.commonErrors} handleReturn={handleReturn} returnToCode={returnToCode} />
+              {props.guide && <Reasoning guide={props.guide} load={loadReasoning}>
+                {props.hasAlternative && <Solution alternative request={() => revealSolution(props.variantId, "alternative")} onConsult={onConsult} />}
+              </Reasoning>}
+              <Solution request={() => revealSolution(props.variantId)} onConsult={onConsult} />
             </TabsContent>
             <TabsContent value="tools" forceMount className="data-[state=inactive]:hidden">
               {props.userId && !props.project && <PersonalCase example={props.examples[0]} mode={props.runtimeMode}
@@ -236,7 +246,10 @@ function WorkspaceReady({ exercise: props }: { exercise: Props }) {
         </div>
       </div>
       <Celebration open={execution.celebrating} dismiss={execution.dismiss} returnToCode={returnToCode}
-        next={next} progress={props.progress} total={props.total} inPath={!!props.pathSlug} skill={props.objective.trim() || props.category} />
+        next={next} progress={props.progress} total={props.total} inPath={!!props.pathSlug} skill={props.objective.trim() || props.category}>
+        {consulted && <p className="mt-3 text-sm leading-6">Aprobado. Si quieres, vuelve otro día y prueba a resolverlo sin mirar la solución.</p>}
+        {props.guide && <div className="workspace-reference"><Reasoning guide={props.guide} load={loadReasoning} /></div>}
+      </Celebration>
     </main>
   </AppShell>;
 }

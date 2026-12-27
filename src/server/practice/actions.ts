@@ -78,18 +78,32 @@ export async function revealSolution(variantId: string, strategy: "reference" | 
   return { code: code!, explanation: variant.explanation };
 }
 
-export async function practiceConcepts(variantId: string) {
+// Resolver solo fichas oficiales de la edición publicada. El texto privado
+// de una ficha personalizada no forma parte de las consultas de aprendizaje.
+async function publishedMaterial(variantId: string) {
   const id = z.string().min(1).max(100).parse(variantId);
   const variant = await db.exerciseVariant.findFirst({
     where: { id, language: "python", version: { published: true, exercise: { published: true } } },
     select: { version: { select: { prerequisiteSlugs: true, exercise: { select: { slug: true, catalogEdition: true } } } } },
   });
-  if (!variant) return [];
+  if (!variant) return;
   const { exercise, prerequisiteSlugs } = variant.version;
   const { editions } = await import("../../../content/python/exercises/python-logic-edition");
-  const { resolveConcepts } = await import("../../../prisma/python-material");
   const bundle = editions.find(item => item.release.id === (exercise.catalogEdition ?? editions[0].release.id));
-  return bundle?.sources.some(item => item.slug === exercise.slug) ? resolveConcepts(bundle, prerequisiteSlugs) : [];
+  const source = bundle?.sources.find(item => item.slug === exercise.slug);
+  if (bundle && source) return { bundle, source, prerequisiteSlugs };
+}
+
+export async function practiceReasoning(variantId: string) {
+  const material = await publishedMaterial(variantId);
+  return material?.source.content.variants[0].explanation ?? null;
+}
+
+export async function practiceConcepts(variantId: string) {
+  const material = await publishedMaterial(variantId);
+  if (!material) return [];
+  const { resolveConcepts } = await import("../../../prisma/python-material");
+  return resolveConcepts(material.bundle, material.prerequisiteSlugs);
 }
 
 export async function rememberPractice(input: unknown) {

@@ -2,7 +2,7 @@ import { ArrowRight, CircleAlert, FileCode2, Lightbulb, Plus } from "lucide-reac
 import { useCallback, useState } from "react";
 import { uniqueHelp } from "@/lib/learning-help";
 import type { ProjectFile } from "@/lib/project";
-import { recordHint, revealSolution } from "@/server/practice/actions";
+import { recordHint } from "@/server/practice/actions";
 import { Disclosure } from "@/components/arc/disclosure";
 import { MotionReveal } from "@/components/motion-reveal";
 import { Button } from "@/components/ui/button";
@@ -49,21 +49,28 @@ export function PracticeHelp({ variantId, hints, commonErrors, handleReturn, ret
         <div className="help-errors"><ExerciseNotes complexity="" commonErrors={errors} /></div>
       </Disclosure>}
     </section>}
-    <Solution variantId={variantId} />
   </>;
 }
 
-function Solution({ variantId }: { variantId: string }) {
-  const [solution, setSolution] = useState<{ code?: string; files?: ProjectFile[]; explanation?: string; error?: string } | null>(null);
+type Material = { code?: string; files?: ProjectFile[]; explanation?: string; question?: string; error?: string };
+
+export function Solution({ request, onConsult, alternative = false }: {
+  request: () => Promise<Material | null>; onConsult: () => void; alternative?: boolean;
+}) {
+  const [solution, setSolution] = useState<Material | null>(null);
   const [busy, setBusy] = useState(false);
   async function load() {
     if (solution?.code || solution?.files || busy) return;
     setBusy(true);
-    try { setSolution(await revealSolution(variantId)); }
+    try {
+      const material = await request();
+      setSolution(material ?? { error: "Esta solución ya no está disponible. Recarga el reto." });
+      if (material?.code || material?.files) onConsult();
+    }
     catch { setSolution({ error: "No pudimos cargar la solución. Inténtalo de nuevo." }); }
     finally { setBusy(false); }
   }
-  return <Disclosure triggerClassName="help-row" title={<><FileCode2 aria-hidden="true" />Ver solución explicada</>}
+  return <Disclosure triggerClassName="help-row" title={<><FileCode2 aria-hidden="true" />{alternative ? "Ver código alternativo" : "Ver solución explicada"}</>}
     onOpenChange={open => { if (open) void load(); }}>
     <div className="py-4 wrap-anywhere">
       {busy ? <p role="status" className="text-sm text-muted-foreground">Cargando la solución…</p>
@@ -72,7 +79,7 @@ function Solution({ variantId }: { variantId: string }) {
           <Button className="mt-4" variant="secondary" onClick={() => void load()}>Reintentar</Button>
         </> : solution && <>
           <p className="mb-4 text-sm text-muted-foreground">Leerla no marca el ejercicio como resuelto.</p>
-          <p className="whitespace-pre-line text-base leading-7">{solution.explanation}</p>
+          {!alternative && <p className="whitespace-pre-line text-base leading-7">{solution.explanation}</p>}
           {(solution.files ?? [{ path: undefined, content: solution.code ?? "" }]).map(file =>
             <div key={file.path ?? "solution"} className="mt-4">
               {file.path && <h3 className="text-sm font-semibold">{file.path}</h3>}
@@ -80,6 +87,7 @@ function Solution({ variantId }: { variantId: string }) {
               <CopySolutionButton code={file.content} filename={file.path} />
             </div>
           )}
+          {solution.question && <p className="mt-3 font-bold">{solution.question}</p>}
         </>}
     </div>
   </Disclosure>;

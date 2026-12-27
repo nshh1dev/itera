@@ -1,4 +1,4 @@
-import { functionSlug, functionUrl } from "../support/workspace";
+import { conceptsTitle, functionSlug, functionUrl } from "../support/workspace";
 import "dotenv/config";
 import { mkdir } from "node:fs/promises";
 import { test, expect, type BrowserContext } from "@playwright/test";
@@ -47,7 +47,7 @@ for (const { width, height, theme } of [
     await theory.press("Enter");
     await expect(theory).toHaveAttribute("aria-expanded", "false");
     await expect(theory).toBeFocused();
-    await expect(help.getByRole("heading", { name: "Antes de empezar", exact: true })).toBeVisible();
+    await expect(help.getByRole("heading", { name: conceptsTitle, exact: true })).toBeVisible();
     await expect(solution).toHaveAttribute("aria-expanded", "false");
     const panel = page.getByRole("region", { name: "Pistas", exact: true });
     await panel.getByRole("button", { name: "Mostrar una pista" }).click();
