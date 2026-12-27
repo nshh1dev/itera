@@ -25,7 +25,7 @@ test("Inicio comparte metadatos sin compartir actividad o progreso entre lenguaj
       catalogReads++;
       if (!("versions" in query.select)) {
         assert.deepEqual(query.where, { published: true, versions: { some: { published: true, variants: { some: { language: "python" } } } } });
-        assert.deepEqual(query.select, { id: true, slug: true });
+        assert.deepEqual(query.select, { id: true, slug: true, catalogEdition: true });
         return published;
       }
       if (!query.select.progress) {

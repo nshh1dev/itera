@@ -108,6 +108,55 @@ ejecutar exclusivamente el programa fijo. Probar un contraejemplo deja el
 reto pendiente. Conserva el trabajo de versiones retiradas aunque ya no
 se puedan ofrecer.
 
+## Revisar un cambio de catálogo
+
+El identificador permanente de un módulo o ejercicio es su `slug`. Los códigos
+de la primera entrega, como `python-logica-a01-1`, conservan su valor aunque
+cambien de posición. La identidad mantiene el aprobado de cada cuenta e idioma.
+La versión de la ficha fija el texto y su variante fija plantilla, referencias,
+proyecto y pruebas. Cada intento sigue apuntando a la variante que se evaluó.
+
+1. Conserva el mapa y las fichas de la entrega anterior. En el
+   [mapa público](../content/python/curriculum/python-logic-curriculum.ts)
+   agrega a `structures` una estructura con otro `id`. Lista los identificadores
+   explícitamente en cada módulo. Revisa las cuatro rutas, sus descripciones,
+   niveles, preguntas y los tres ejercicios de diagnóstico de cada nivel.
+   La tabla numerada de v1 solo reconstruye esa entrega histórica.
+2. En los [archivos de fichas](../content/python/exercises/python-logic-edition.ts)
+   añade al final de `editions` un lote creado con
+   [`assembleEdition`](../prisma/python-transition.ts). Reutiliza sin modificar
+   las entradas intactas. Cada ficha aporta `slug`, `skill`, `category` y `content`.
+   El orden lo da el mapa. Escribe la consigna en `statement`, la explicación en
+   `theory` y los antecedentes en `prerequisiteSlugs`. Cada antecedente debe
+   aparecer antes y aportar teoría y un ejemplo visible. Conserva en la variante
+   privada la solución y, si existe, `alternative` con `alternativeFiles` para
+   proyectos. Revisa si cambia el razonamiento antes de ofrecer una comparación.
+3. Compara la consigna, la habilidad y las soluciones admitidas. Si cambia la
+   lógica o hay dudas, usa una identidad nueva y retira la anterior. Documenta
+   en `review.from` la huella anterior, en `equivalent` las revisiones aprobadas
+   por una persona y en `retire` las retiradas revisadas. La actualización de
+   una edición de lógica exige que el origen instalado coincida con esa huella.
+   Revisa las entregas intermedias por orden. Cambiar la habilidad,
+   el modo de ejecución, la regla conceptual, el contrato, los casos evaluados
+   o el proyecto requiere otra identidad incluso con revisión. Mover un paso
+   intacto conserva su versión. Fija en el archivo el resultado revisado de
+   `pythonEditionFingerprint`. Evita recalcular la huella al instalar.
+   El [ensayo con datos ficticios](../tests/support/catalog-update.ts) ilustra
+   el formato y calcula su huella solo para las pruebas.
+4. Ejecuta la auditoría, la vista previa local y las
+   [pruebas de catálogo](verification.md#catálogo-y-entrenamiento). Revisa
+   también la comparación con la instalación de destino antes de autorizar
+   escrituras. La comparación muestra los pasos que conservarían los aprobados
+   y los totales por ruta sin listar cuentas, código ni casos privados.
+
+El banco mantiene su identificador histórico y distingue cada reto por
+`challengeId` y `version`. Incrementa la versión al cambiar una variante.
+Las sesiones nuevas guardan título y habilidad para el historial. Una versión
+retirada sin metadatos conserva el código de su titular. Los
+[conceptos del banco](../prisma/python-material.ts) apuntan a los antecedentes
+de v1 con su ejemplo público, incluso si cambia el orden publicado. Consultarlos
+no equivale a aprobar el requisito. El selector conserva sus reglas de acceso.
+
 ## Preparación y activación
 
 Para una base nueva sigue la [instalación](docker.md#primera-instalación).
@@ -118,14 +167,32 @@ la sincronización antes de escribir.
 | Intención | Orden y efecto |
 |---|---|
 | Revisar fuentes | `npm run content:audit` y `npm run content:python` con [herramientas locales](verification.md). La vista previa no escribe en PostgreSQL. |
+| Comparar con la instalación | Con destino confirmado y migraciones al día, `npm run content:python -- --preview` usa una transacción de solo lectura. Revisa altas, revisiones, orden, retiradas, dependencias y conflictos. |
 | Probar referencias y plantillas | [Comprobación en Piston sin publicar](verification.md#catálogo-y-entrenamiento). |
 | Preparar borradores | `npm run content:python -- --prepare` reutiliza los idénticos y se detiene ante diferencias. `db:seed` y el antiguo `content:revisions -- --apply` solo preparan. |
 | Publicar con autorización explícita | `npm run content:python -- --apply` prepara lo pendiente, valida en Piston y vuelve a comprobar la instantánea bajo bloqueo antes de activar en una transacción. |
 
-Un fallo conserva la publicación anterior, aunque pueden quedar borradores.
-Investiga discrepancias antes de reintentar. Comprueba el inicio en A01.1
-para una cuenta nueva y los recuentos por ruta. Evita el alias `content:replace`,
-que llama al mismo instalador.
+La marca `Exercise.catalogEdition` se actualiza junto con todas las versiones
+en la misma transacción. La vista previa y la preparación dejan navegable la
+publicación anterior. La aplicación reconoce las 295 fichas antiguas sin marca
+y lee su teoría integrada. La migración agrega columnas opcionales y conserva
+los datos existentes. Una variante antigua sin alternativa sigue sin ella.
+
+Al revisar una ficha equivalente se copia el borrador por titular, incluidos
+los archivos y la fecha, sin sustituir una copia existente. Las pestañas de la
+versión retirada conservan la recuperación local. El original sigue en
+Progreso. Un intento en curso termina sobre su propia versión. Al añadir cinco
+pasos a una ruta de 55, quien ya la había terminado verá 55/60.
+
+Si falla la validación o la segunda lectura bajo bloqueo, la publicación anterior
+sigue disponible y pueden quedar borradores. Comprueba primero `--preview`.
+Ante una colisión conserva la ficha local y compara su procedencia con los
+archivos aprobados. Corrige las fuentes o elige otra identidad. Tras resolver el
+problema, repetir la preparación reutiliza los borradores idénticos. Si se perdió
+la respuesta tras confirmar la transacción, comprueba la edición y los recuentos
+antes de reintentar. Una corrección posterior requiere otra entrega revisada.
+Una [restauración](docker.md#respaldo-y-restauración) necesita autorización
+independiente y destino vacío aparte.
 
 ## Instalaciones anteriores
 

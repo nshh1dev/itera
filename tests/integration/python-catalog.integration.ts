@@ -3,8 +3,9 @@
 import "dotenv/config";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { logicRelease, logicSources } from "../../content/python/exercises/python-logic-edition";
-import { inspectPythonTransition } from "../../prisma/python-transition";
+import { editions } from "../../content/python/exercises/python-logic-edition";
+import { inspectPythonTransition, requireReviewed } from "../../prisma/python-transition";
+import { validateMaterials } from "../../prisma/python-material";
 import type { Json } from "../../src/lib/types";
 import { validateProjectDefinition, validateProjectSolution, validateExpectedProjectFiles, validateProjectPersistence } from "../../src/lib/project";
 import { availableRuntime, runCode } from "../../src/server/execution/piston";
@@ -16,9 +17,12 @@ test("catálogo Python completo en Piston, sin base de datos", {
   skip: enabled ? false : "Requiere ITERA_PYTHON_CATALOG=1 y Piston real preparado",
   timeout: 1200000,
 }, async t => {
-  inspectPythonTransition(logicRelease, logicSources, []);
-  assert.equal(logicSources.length, 295);
-  assert.equal(new Set(logicSources.map(entry => entry.slug)).size, 295);
+  const { release: logicRelease, sources: logicSources } = editions.at(-1)!;
+  validateMaterials(editions);
+  requireReviewed(inspectPythonTransition(logicRelease, logicSources, [], editions.slice(0, -1)));
+  const size = logicRelease.modules.reduce((total, unit) => total + unit.steps.length, 0);
+  assert.equal(logicSources.length, size);
+  assert.equal(new Set(logicSources.map(entry => entry.slug)).size, size);
   const runtime = await availableRuntime("python"); // Sin infraestructura falla.
   let cases = 0, projects = 0, programs = 0, concepts = 0;
   for (const entry of logicSources) await t.test(entry.slug, { timeout: 120000 }, async () => {
@@ -28,10 +32,12 @@ test("catálogo Python completo en Piston, sin base de datos", {
     const mode = version.runtimeMode ?? "FUNCTION";
     const project = variant.project ? validateProjectDefinition(variant.project) : undefined;
     const files = project ? validateProjectSolution(project, variant.solutionFiles) : undefined;
+    const alternative = project && variant.alternative ? validateProjectSolution(project, variant.alternativeFiles) : undefined;
     if (project) projects++;
     if (mode === "PROGRAM") programs++;
     if (version.conceptRule) concepts++;
     assert.equal(await checkConcept("python", variant.solution, version.conceptRule ?? ""), null, `${entry.slug}: concepto de referencia`);
+    if (variant.alternative) assert.equal(await checkConcept("python", variant.alternative, version.conceptRule ?? ""), null, `${entry.slug}: concepto de alternativa`);
     let solved = true;
     for (const fixture of variant.tests) {
       const input = fixture.input as Json;
@@ -43,6 +49,10 @@ test("catálogo Python completo en Piston, sin base de datos", {
         : mode === "PROGRAM" ? judgeProgram(output, expected) : judge(output, expected);
       const reference = evaluate(await runCode("python", runtime, variant.solution, input, mode, "", project ? { definition: project, files: files! } : undefined));
       assert.ok(reference.passed, `${entry.slug}: referencia, caso ${fixture.order + 1} (${reference.status})`);
+      if (variant.alternative) {
+        const other = evaluate(await runCode("python", runtime, variant.alternative, input, mode, "", project ? { definition: project, files: alternative! } : undefined));
+        assert.ok(other.passed, `${entry.slug}: alternativa, caso ${fixture.order + 1} (${other.status})`);
+      }
       const starter = evaluate(await runCode("python", runtime, variant.starter, input, mode, "", project ? { definition: project, files: project.files } : undefined));
       assert.ok(!["runtime", "timeout", "assertion"].includes(starter.status) && (project || !starter.error), `${entry.slug}: plantilla ejecutable, caso ${fixture.order + 1} (${starter.status})`);
       solved &&= starter.passed;

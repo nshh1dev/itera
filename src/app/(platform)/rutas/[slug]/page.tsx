@@ -17,7 +17,7 @@ import { exerciseHref, learningPaths } from "@/lib/learning-paths";
 import { Disclosure } from "@/components/arc/disclosure";
 import { activePathExercise } from "@/lib/practice-navigation";
 import { PathCompletion, PathReview } from "@/components/learning/path-review";
-import { languagePaths } from "@/lib/language-curriculum";
+import { practicePaths } from "@/lib/language-curriculum";
 import { hasPythonCurriculum } from "@/lib/python-curriculum";
 
 export default async function PathPage({ params, searchParams }: { params: Promise<{slug:string}>; searchParams: Promise<{lenguaje?:string}> }) {
@@ -29,7 +29,7 @@ export default async function PathPage({ params, searchParams }: { params: Promi
     getCatalog(user?.id, language),
   ]);
   if (!path) notFound();
-  const resolvedPath = languagePaths([path], catalog, language)[0];
+  const resolvedPath = practicePaths([path], catalog, language)[0];
   const exercises = resolvedPath.items.flatMap(item => { const exercise = catalog.find(e => e.id === item.exerciseId); return exercise ? [exercise] : []; });
   const modules = modulesForPath(slug, hasPythonCurriculum(catalog) ? language : undefined, catalog);
   const definition = learningPaths.find(path => path.slug === slug);

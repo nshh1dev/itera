@@ -1,5 +1,13 @@
 import type { Language } from "./types";
 
+export function lessonText(statement: string, theory: string | null, logic: boolean) {
+  if (!logic || theory != null) return { statement, theory };
+  const separator = "\n\nAntes de resolver:\n";
+  const position = statement.indexOf(separator);
+  return position < 0 ? { statement, theory: null } :
+    { statement: statement.slice(0, position), theory: statement.slice(position + separator.length) };
+}
+
 // Texto editorial explícito: no se eliminan frases mediante expresiones regulares
 // en el navegador. Las particularidades de cada lenguaje se enseñan por separado.
 const theory: Record<string, Record<Language, string>> = {

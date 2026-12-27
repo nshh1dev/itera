@@ -9,6 +9,16 @@ import { inspectPythonTransition, planPythonActivation, planPythonDrafts, python
 import { hasPracticeEvidence, projectPythonEdition } from "../../src/lib/python-edition";
 import { pathOptions } from "../../src/lib/path-navigation";
 import { logicSnapshot, prepareLogicEdition, activateLogicEdition } from "../../prisma/python-logic-install";
+import { baseline, extension } from "../support/catalog-update";
+import { structures } from "../../content/python/curriculum/python-logic-curriculum";
+import { originalContent } from "../../prisma/python-transition";
+import { publishedStructure } from "../../src/lib/python-curriculum";
+import { logicMilestone, practicePaths, officialCatalog } from "../../src/lib/language-curriculum";
+import { afterPassing } from "../../src/lib/learning-paths";
+import { checkedProfilePaths, profilePaths } from "../../scripts/dev-users-data";
+import { lessonText } from "../../src/lib/lesson-language";
+import { resolveConcepts, validateMaterials } from "../../prisma/python-material";
+import { compareBundles } from "../../prisma/python-comparison";
 
 type Version = VersionContent & { id: string; number: number; published: boolean };
 type Exercise = { id: string; slug: string; category: string; order: number; published: boolean; versions: Version[] };
@@ -18,11 +28,15 @@ const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value, (_key, value
 // Doble transaccional: prueba contratos del importador, no PostgreSQL ni Piston.
 function memoryDatabase() {
   let rows: Exercise[] = [];
+  let failCopy = false;
   const paths = new Map<string, string[]>();
   let next = 1000;
   const version = (data: CreateVersion): Version => clone({ ...data, id: `v${next++}`, variants: data.variants.create.map(variant => ({ ...variant, tests: variant.tests.create })) });
   const connection = () => ({
-    $executeRaw: async () => 1,
+    $executeRaw: async (sql: TemplateStringsArray) => {
+      if (failCopy && sql.join("").includes('INSERT INTO "Draft"')) throw new Error("Interrupción al copiar");
+      return 1;
+    },
     learningPath: {
       upsert: async ({ create, update }: { create: { slug: string; items: { create: { exerciseId: string }[] } }; update: unknown }) => {
         assert.deepEqual(update, {});
@@ -42,6 +56,10 @@ function memoryDatabase() {
       },
     },
     exerciseVersion: {
+      create: async ({ data }: { data: CreateVersion & { exerciseId: string } }) => {
+        const row = rows.find(item => item.id === data.exerciseId)!;
+        row.versions.unshift(version(data));
+      },
       update: async ({ where, data }: { where: { id: string }; data: Partial<Version> }) => Object.assign(rows.flatMap(row => row.versions).find(version => version.id === where.id)!, data),
       updateMany: async ({ where, data }: { where: { id: { in: string[] } }; data: Partial<Version> }) => {
         for (const version of rows.flatMap(row => row.versions)) if (where.id.in.includes(version.id)) Object.assign(version, data);
@@ -56,8 +74,127 @@ function memoryDatabase() {
       catch (error) { rows = before; throw error; }
     },
   } as unknown as PrismaClient;
-  return { db, paths, rows: () => rows };
+  return { db, paths, rows: () => rows, interrupt: (value: boolean) => { failCopy = value; } };
 }
+
+test("Fase 3 · 55/55 → 55/60 → 60/60, dos cuentas, archivo, revisiones y repetición", async () => {
+  const next = extension();
+  const releases = [baseline, next];
+  const memory = memoryDatabase();
+  const { db, paths, rows } = memory;
+  await prepareLogicEdition(db);
+  await activateLogicEdition(db, (await logicSnapshot(db)).checked);
+  const route = paths.get("desde-cero")!;
+  const ana = new Set(route);
+  const archived = rows().find(row => row.slug === next.release.review!.retire[0])!;
+  ana.add(archived.id);
+  const bea = new Set(route.slice(0, 1));
+  const attempts = rows().map(row => row.versions[0].id);
+  const published = (account: Set<string>) => rows().filter(row => row.published).map(row =>
+    ({ ...row, solved: account.has(row.id), title: row.versions.find(v => v.published)!.title }));
+  const path = { slug: "desde-cero", items: route.map(exerciseId => ({ exerciseId })) };
+  const view = (account: Set<string>) => {
+    const catalog = published(account);
+    const ids = practicePaths([path], catalog, "python")[0].items;
+    const items = ids.map(item => catalog.find(e => e.id === item.exerciseId)!);
+    return [items.filter(item => item.solved).length, items.length];
+  };
+  structures.push(next.release.structure!);
+  try {
+    assert.deepEqual(view(ana), [55, 55]);
+    assert.equal(publishedStructure([...published(ana), { slug: next.sources[0].slug }])?.id, baseline.release.id);
+    assert.equal(await prepareLogicEdition(db, releases), 8);
+    assert.equal(await prepareLogicEdition(db, releases), 0);
+    assert.deepEqual(view(ana), [55, 55]);
+    const { checked } = await logicSnapshot(db, releases);
+    assert.equal(checked.changes.retained.length, 294);
+    assert.equal(checked.changes.revised.length, 2);
+    assert.equal(checked.changes.moved.length, 294);
+    assert.equal(checked.changes.added.length, 6);
+    assert.equal(checked.changes.retired.length, 1);
+    const pending = rows().find(row => !row.published)!;
+    pending.versions[0].title += " local";
+    await assert.rejects(activateLogicEdition(db, checked, releases), /colisión/);
+    assert.deepEqual(view(ana), [55, 55]);
+    rows().find(row => row.slug === pending.slug)!.versions[0].title = pending.versions[0].title.slice(0, -6);
+    memory.interrupt(true);
+    await assert.rejects(activateLogicEdition(db, checked, releases), /Interrupción al copiar/);
+    assert.deepEqual(view(ana), [55, 55]);
+    assert.equal(rows().filter(row => row.published).length, 295);
+    memory.interrupt(false);
+    await activateLogicEdition(db, checked, releases);
+    assert.deepEqual(view(ana), [55, 60]);
+    assert.deepEqual(view(bea), [1, 60]);
+    const catalog = published(ana);
+    const structure = publishedStructure(catalog)!;
+    assert.equal(structure.modules[0].title, next.release.structure!.modules[0].title);
+    assert.equal(structure.id, next.release.id);
+    const sequence = structure.modules.filter(unit => unit.path === path.slug).flatMap(unit => unit.slugs);
+    assert.ok(afterPassing(sequence.at(-1)!, sequence, catalog, "python")?.href.includes(sequence[0]));
+    assert.equal(logicMilestone(catalog), undefined);
+    const stored = profilePaths(false).map(item => ({ slug: item.slug, items: item.slugs.map(slug => ({ exercise: { slug } })) }));
+    assert.deepEqual(checkedProfilePaths(new Set(catalog.map(row => row.slug)), stored, false, structure.id)[0].slugs, sequence);
+    for (const slug of sequence.slice(0, 5)) ana.add(catalog.find(row => row.slug === slug)!.id);
+    assert.deepEqual(view(ana), [60, 60]);
+    assert.deepEqual(view(bea), [1, 60]);
+    assert.equal(rows().find(row => row.slug === checked.changes.retired[0])!.published, false);
+    assert.ok(ana.has(archived.id));
+    assert.equal(catalog.some(item => item.id === archived.id), false);
+    assert.equal(catalog.find(row => row.slug === "ensayo-otra-logica")!.solved, false);
+    assert.ok(attempts.every(id => rows().some(row => row.versions.some(v => v.id === id))));
+    assert.equal(await prepareLogicEdition(db, releases), 0);
+    await activateLogicEdition(db, (await logicSnapshot(db, releases)).checked, releases);
+    assert.equal(rows().length, 301);
+    assert.equal(officialCatalog([...catalog, { ...catalog[0], slug: "personalizado", catalogEdition: undefined }]).length, 300);
+  } finally { structures.pop(); }
+});
+
+test("Fase 3 · una instalación original de 295 mantiene su huella y rechaza cambios sin revisar", () => {
+  const original = logicSources.map(({ slug, category, content }, i) => ({
+    id: slug, slug, category, published: true,
+    versions: [{ ...originalContent(content), id: `v${i}`, number: 1, published: true }],
+  }));
+  const old = original.map(row => ({ ...row, content: row.versions[0] }));
+  const { id, modules } = baseline.release;
+  assert.equal(pythonEditionFingerprint({ id, modules }, old), "c8a727940e4fc7a52b97ea22a37fd4b2c0578271893101cba1d52a48e50297ef");
+  assert.equal(inspectPythonTransition(baseline.release, logicSources, original).active, true);
+  const { release, sources } = extension();
+  release.review!.equivalent = [];
+  release.modules[0].steps[5].skill = "otra-habilidad";
+  release.fingerprint = pythonEditionFingerprint(release, sources);
+  const preview = inspectPythonTransition(release, sources, original, [baseline]);
+  assert.match(preview.changes.conflicts.join(" "), /otra identidad.*equivalencia/);
+  assert.throws(() => planPythonDrafts(release, sources, original, [baseline]), /otra identidad/);
+  original[0].versions[0].title += " local";
+  assert.throws(() => inspectPythonTransition(release, sources, original, [baseline]), /colisión/);
+});
+
+test("Fase 3 · una aprobación textual no puede convalidar cambios de juez ni de archivos", () => {
+  const next = extension();
+  const source = (id: string) => next.sources.find(item => item.slug === id)!.content;
+  const [plain, project] = next.release.review!.equivalent;
+  source(plain).variants[0].tests[0].expected = "otro resultado";
+  source(project).variants[0].project = { entrypoint: "otro.py" };
+  const panels = "python-logica-a03-2";
+  source(panels).conceptRule = "";
+  next.release.review!.equivalent.push(panels);
+  const diff = compareBundles(baseline, next);
+  for (const slug of [plain, project, panels]) {
+    assert.equal(diff.retained.includes(slug), false);
+    assert.ok(diff.conflicts.some(error => error.startsWith(slug) && error.includes("otra identidad")));
+  }
+});
+
+test("Fase 3 · teoría explícita, ejemplos públicos y conceptos del banco sin soluciones", () => {
+  validateMaterials([baseline]);
+  const text = "Consigna\n\nAntes de resolver:\nEste encabezado es parte de la consigna.";
+  assert.deepEqual(lessonText(text, "Teoría", true), { statement: text, theory: "Teoría" });
+  assert.equal(lessonText(text, null, true).statement, "Consigna");
+  const [concept] = resolveConcepts(baseline, [logicSources[0].slug]);
+  assert.deepEqual(Object.keys(concept.example), ["input", "expected"]);
+  assert.ok(concept.explanation && !("solution" in concept) && !("tests" in concept));
+  assert.throws(() => resolveConcepts(baseline, ["desconocido"]), /falta un concepto/);
+});
 
 // El contenido de prueba no constituye una entrega instalable. Solo el doble de
 // esta prueba reconoce su huella. El código de producción no admite excepciones.
@@ -174,6 +311,8 @@ test("L2: preparar, interrumpir y repetir conserva el recorrido, el archivo y lo
   await memory.db.exercise.create({ data: initial[0] });
   assert.deepEqual(project(), before);
   const partial = batch.inspect(memory.rows());
+  assert.equal(partial.changes.paths.reduce((total, path) => total + path.before, 0), 224);
+  assert.equal(partial.changes.retired.length, 224);
   assert.equal(partial.missing.length, 3);
   assert.throws(() => planPythonActivation(partial, partial), /incompleta/);
   for (const data of prepare().reverse()) await memory.db.exercise.create({ data });

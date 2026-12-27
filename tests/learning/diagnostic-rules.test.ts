@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { diagnosticExercises, logicDiagnostics } from "../../src/lib/learning-profile";
+import { logicSlugs } from "../../content/python/curriculum/python-logic-curriculum";
 import type { Language, Level } from "../../src/lib/types";
 
 test("las acciones fijan reglas por sesión y nunca reinterpretan un diagnóstico antiguo", async t => {
@@ -18,7 +19,10 @@ test("las acciones fijan reglas por sesión y nunca reinterpretan un diagnóstic
     learningProfile: { findUnique: async ({ where }: { where: { userId_language: { userId: string } } }) => {
       assert.equal(where.userId_language.userId, "cuenta"); return { declaredLevel: "BEGINNER" };
     } },
-    exercise: { findMany: async () => active.map(slug => ({ slug, versions: [{ variants: [{ id: slug, starter: "plantilla", tests: [{ id: "caso" }] }] }] })) },
+    exercise: { findMany: async ({ select }: { select: { catalogEdition?: boolean } }) => {
+      if (select.catalogEdition && active === logicDiagnostics.BEGINNER) return logicSlugs.map(slug => ({ slug }));
+      return active.map(slug => ({ slug, versions: [{ variants: [{ id: slug, starter: "plantilla", tests: [{ id: "caso" }] }] }] }));
+    } },
     diagnostic: {
       findFirst: async ({ where, include }: { where: { userId: string; id?: string; rulesVersion?: number | { lt: number } }; include?: { items: { include: { submissions: { where: { mode: string } } } } } }) => {
         assert.equal(where.userId, "cuenta");

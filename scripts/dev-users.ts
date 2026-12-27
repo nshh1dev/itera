@@ -7,6 +7,7 @@ import { z } from "zod";
 import { PrismaClient, type Prisma } from "../src/generated/prisma/client";
 import { validateProjectDefinition, validateProjectSolution, validateProjectSnapshot } from "../src/lib/project";
 import { devProfiles, checkedProfilePaths, profileSlugs, assertDevelopmentDatabase, DevSeedError } from "./dev-users-data";
+import { publishedStructure } from "../src/lib/python-curriculum";
 
 const inApp = process.env.ITERA_CONTAINER === "1" && !process.env.ITERA_TEST_ID;
 const manifestPath = inApp ? ".local/profiles/dev-users.json" : ".local/dev-users.json";
@@ -45,7 +46,7 @@ async function main() {
       }
       if (freshManifest && existing.length) throw new DevSeedError("Ya existen perfiles, pero falta su archivo original de credenciales. No se crearán claves que no corresponden a sus contraseñas. Usa la recuperación local de cuenta.");
       const exercises = await tx.exercise.findMany({ where: { published: true }, select: {
-        id: true, slug: true, versions: { where: { published: true }, orderBy: { number: "desc" }, take: 1, select: {
+        id: true, slug: true, catalogEdition: true, versions: { where: { published: true }, orderBy: { number: "desc" }, take: 1, select: {
           variants: { where: { language: "python" }, select: {
             id: true, starter: true, solution: true, project: true, solutionFiles: true,
             tests: { orderBy: { order: "asc" }, select: { visible: true } },
@@ -56,9 +57,10 @@ async function main() {
         orderBy: { position: "asc" }, select: { exercise: { select: { slug: true } } },
       } } });
       const expectedLegacy = process.env.ITERA_TEST_ID ? process.env.ITERA_E2E_LEGACY === "1" : undefined;
-      const learningPaths = checkedProfilePaths(new Set(exercises.map(entry => entry.slug)), paths, expectedLegacy);
+      const learningPaths = checkedProfilePaths(new Set(exercises.map(entry => entry.slug)), paths, expectedLegacy, publishedStructure(exercises)?.id);
+      const official = new Set(learningPaths.flatMap(path => path.slugs));
       const wrongCode = 'raise RuntimeError("Intento ficticio de desarrollo")';
-      const catalog = new Map(exercises.map(({ slug, id, versions }) => {
+      const catalog = new Map(exercises.filter(entry => official.has(entry.slug)).map(({ slug, id, versions }) => {
         const variant = versions[0]?.variants[0];
         if (!variant?.tests.some(test => test.visible)) throw new DevSeedError(`Falta una variante Python con ejemplos en ${slug}.`);
         const project = variant.project === null ? null : validateProjectDefinition(variant.project);

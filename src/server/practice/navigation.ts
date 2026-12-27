@@ -5,8 +5,9 @@ import { publicLanguage, type Language } from "@/lib/types";
 import { personalizedPractice } from "@/lib/practice-navigation";
 import { getLearningSummary } from "@/server/learning/summary";
 import { dashboardOverview } from "@/lib/dashboard";
-import { isOptionalStep, languagePaths, logicMilestone } from "@/lib/language-curriculum";
+import { isOptionalStep, practicePaths, logicMilestone } from "@/lib/language-curriculum";
 import { exerciseHref } from "@/lib/path-navigation";
+import { publishedStructure } from "@/lib/python-curriculum";
 
 // Misma secuencia que la ruta, sin traer títulos, versiones ni actividad a la portada.
 export async function getIntroPractice() {
@@ -17,11 +18,11 @@ export async function getIntroPractice() {
     }),
     db.exercise.findMany({
       where: { published: true, versions: { some: { published: true, variants: { some: { language: "python" } } } } },
-      select: { id: true, slug: true },
+      select: { id: true, slug: true, catalogEdition: true },
     }),
   ]);
   const byId = new Map(catalog.map(exercise => [exercise.id, exercise.slug]));
-  const route = path && languagePaths([path], catalog, "python")[0];
+  const route = path && practicePaths([path], catalog, "python")[0];
   if (route) {
     for (const item of route.items) {
       const slug = byId.get(item.exerciseId);
@@ -33,13 +34,14 @@ export async function getIntroPractice() {
 
 export async function getPracticeNavigation(userId: string | undefined, preference: Language) {
   const preferred = publicLanguage(preference);
+  const catalogPromise = getCatalog(userId, preferred);
   const [catalog, contexts, paths, learning] = await Promise.all([
-    getCatalog(userId, preferred),
+    catalogPromise,
     userId ? db.practiceContext.findMany({ where: { userId, language: preferred, exercise: { published: true } }, orderBy: { visitedAt: "desc" } }) : [],
     db.learningPath.findMany({ orderBy: { order: "asc" }, select: { id: true, slug: true, title: true, description: true, items: { orderBy: { position: "asc" }, select: { exerciseId: true } } } }),
-    userId ? getLearningSummary(userId, preferred) : null,
+    userId ? catalogPromise.then(entries => getLearningSummary(userId, preferred, entries)) : null,
   ]);
-  const routesForPython = languagePaths(paths, catalog, preferred);
+  const routesForPython = practicePaths(paths, catalog, preferred);
   const entries = catalog.map(exercise => {
     const language = preferred;
     const context = contexts.find(item => item.exerciseId === exercise.id && item.language === language);
@@ -48,10 +50,11 @@ export async function getPracticeNavigation(userId: string | undefined, preferen
   });
   const milestone = logicMilestone(catalog);
   // Terminar C no equivale a elegir la profundización. Una visita explícita a D sí.
-  const optionalChosen = entries.some(entry => isOptionalStep(entry.exercise.slug) && (entry.date || entry.exercise.started));
+  const structure = publishedStructure(catalog);
+  const optionalChosen = entries.some(entry => isOptionalStep(entry.exercise.slug, structure) && (entry.date || entry.exercise.started));
   const candidates = entries.filter(entry => {
     if (entry.date || entry.exercise.started) return true;
-    if (isOptionalStep(entry.exercise.slug)) return optionalChosen || (!milestone && learning?.path.slug === "un-paso-mas");
+    if (isOptionalStep(entry.exercise.slug, structure)) return optionalChosen || (!milestone && learning?.path.slug === "un-paso-mas");
     // Las actividades propias sin empezar siguen en el catálogo, sin ocultar el cierre.
     return !milestone;
   });

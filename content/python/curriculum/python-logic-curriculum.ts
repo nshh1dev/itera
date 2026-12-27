@@ -1,7 +1,8 @@
 import { pathOptions } from "../../../src/lib/path-navigation";
 import type { categories } from "../../../src/lib/types";
 
-// Solo estructura pública. Las fichas completas se ensamblan en ../exercises/python-logic-edition.ts.
+// Mapa histórico cerrado de v1. Los códigos de este lote son identidades permanentes.
+// Para nuevas estructuras listar slugs explícitos, sin renumerar esta tabla.
 const blocks: [string, number, typeof categories[number], string, string, string][] = [
   ["A01", 3, "Fundamentos", "Una instrucción después de otra", "Señales de salida → reparar un orden invertido → construir una secuencia corta.", "¿Cuál es la primera línea que cambia si intercambio dos órdenes?"],
   ["A02", 3, "Fundamentos", "Un mensaje o un cálculo", "Mostrar una etiqueta → distinguir una cuenta de su escritura literal → combinar etiqueta y resultado.", "¿Cuándo debería aparecer 2 + 3 y cuándo 5?"],
@@ -74,3 +75,25 @@ export const logicModules = blocks.map(([id, count, category, title, objective, 
 });
 export const logicSlugs = logicModules.flatMap(unit => unit.slugs);
 export const logicMarker = logicSlugs[0];
+
+export type LogicStructure = {
+  id: string;
+  modules: typeof logicModules;
+  paths: typeof logicPathCopy;
+  diagnostics: Record<typeof logicModules[number]["level"], string[]>;
+};
+
+export const logicV1: LogicStructure = {
+  id: "logica-python-v1", modules: logicModules, paths: logicPathCopy,
+  diagnostics: {
+    INITIATION: ["A01.2", "A04.3", "B01.2"].map(logicSlug),
+    BEGINNER: ["B02.3", "B05.2", "C01.2"].map(logicSlug),
+    INTERMEDIATE: ["C03.3", "C05.2", "D02.2"].map(logicSlug),
+    ADVANCED: ["D03.3", "D07.3", "D09.3"].map(logicSlug),
+  },
+};
+
+// Solo estructura pública. Conservar las entradas anteriores al añadir otra edición.
+export const structures: LogicStructure[] = [logicV1];
+export const stepSlugs = (structure: LogicStructure) => structure.modules.flatMap(unit => unit.slugs);
+export const officialSteps = new Set(structures.flatMap(stepSlugs));

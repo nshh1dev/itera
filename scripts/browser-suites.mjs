@@ -13,6 +13,7 @@ export const integrations = {
   accounts: "tests/integration/account-administration.integration.ts",
   profiles: "tests/integration/dev-users.integration.ts",
   install: "tests/integration/logic-install.integration.ts",
+  evolution: "tests/integration/catalog-update.integration.ts",
 };
 
 /** @param {string} suite */

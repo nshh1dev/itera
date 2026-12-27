@@ -590,4 +590,8 @@ export const trainingVariants = [
   ...secondVariants,
   ...thirdVariants,
 ];
-export const trainingBank = [...trainingPilot, ...trainingExpansion, ...secondExpansion, ...thirdExpansion, ...trainingVariants, ...counterexamples, ...predictions];
+// Mantener el lote original para identificar sesiones anteriores a la captura
+// de título y habilidad. Las revisiones se incorporan al banco activo aparte.
+const firstBank = [...trainingPilot, ...trainingExpansion, ...secondExpansion, ...thirdExpansion, ...trainingVariants, ...counterexamples, ...predictions];
+export const trainingArchive = firstBank.map(({ id, version, title, skill }) => ({ id, version, title, skill }));
+export const trainingBank = [...firstBank];

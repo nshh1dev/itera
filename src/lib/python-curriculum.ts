@@ -1,12 +1,12 @@
 import { curriculumUnits, curriculumSlug, type CurriculumUnit } from "./curriculum-v2";
 import { pythonModuleCopy } from "./python-route-copy";
 import { pythonModuleTheory } from "./python-module-theory";
-import { logicMarker, logicSlugs } from "../../content/python/curriculum/python-logic-curriculum";
+import { logicSlugs, logicV1, officialSteps, stepSlugs, structures } from "../../content/python/curriculum/python-logic-curriculum";
 
-// Cada señal se publica junto al lote completo, nunca durante su preparación.
+export type CatalogIdentity = { slug: string; catalogEdition?: string | null };
 export const pythonCurriculumMarker = "python-constante";
-export function hasPythonCurriculum(entries: readonly { slug: string }[]) {
-  return entries.some(entry => entry.slug === pythonCurriculumMarker || entry.slug === logicMarker);
+export function hasPythonCurriculum(entries: readonly CatalogIdentity[]) {
+  return !!publishedStructure(entries) || entries.some(entry => entry.slug === pythonCurriculumMarker);
 }
 
 function unit(slug: string, title: string, level: CurriculumUnit["level"], theory: string, example: string, steps: [string, string][]): CurriculumUnit {
@@ -136,7 +136,23 @@ export const pythonCurriculumUnits = sequence.map(unit => {
 export function pythonStepSlug(key: string) { return key.startsWith("python-") ? key : curriculumSlug(key); }
 export const pythonCurriculumSlugs = pythonCurriculumUnits.flatMap(unit => unit.steps.map(step => pythonStepSlug(step.key)));
 
-export function activeEdition(entries: readonly { slug: string }[], slugs = logicSlugs) {
+const unmarkedV1 = new Set(logicSlugs);
+export function publishedStructure(entries: readonly CatalogIdentity[]) {
+  // Una propuesta futura puede colisionar con contenido local. El instalador
+  // la rechazará sin impedir que se siga leyendo la edición anterior.
+  const rows = entries.filter(entry => entry.catalogEdition != null || unmarkedV1.has(entry.slug));
+  if (!rows.length) return;
+  const id = rows[0].catalogEdition ?? null;
+  const structure = structures.find(item => item.id === (id ?? logicV1.id));
+  if (!structure || rows.some(row => (row.catalogEdition ?? null) !== id) ||
+      rows.length !== stepSlugs(structure).length || !activeEdition(entries, stepSlugs(structure))) {
+    throw new Error("Publicación Python incompleta o con dos ediciones activas.");
+  }
+  return structure;
+}
+
+export function activeEdition(entries: readonly CatalogIdentity[], slugs?: string[]): boolean {
+  if (!slugs) return !!publishedStructure(entries);
   const published = new Set(entries.map(entry => entry.slug));
   if (!slugs.some(slug => published.has(slug))) return false;
   if (!slugs.every(slug => published.has(slug)) || pythonCurriculumSlugs.some(slug => published.has(slug))) {
@@ -146,7 +162,7 @@ export function activeEdition(entries: readonly { slug: string }[], slugs = logi
 }
 
 export function managedPythonSlug(slug: string) {
-  return pythonCurriculumSlugs.includes(slug) || logicSlugs.includes(slug);
+  return pythonCurriculumSlugs.includes(slug) || officialSteps.has(slug);
 }
 
 // Categorías de presentación de las instalaciones anteriores, no las de almacenamiento.

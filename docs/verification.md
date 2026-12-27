@@ -164,6 +164,15 @@ node --conditions=react-server --import tsx --test tests/integration/training-ru
 `npm run test:logic-install` comprueba en otra base temporal que preparar
 dos veces conserva los borradores y que se rechaza una instantánea obsoleta.
 
+`npm run test:catalog-update` usa PostgreSQL efímero con dos cuentas ficticias.
+Compara en modo de solo lectura, prepara revisiones, comprueba los totales
+proyectados, interrumpe la copia de borradores y verifica que el intento
+en curso y el historial del banco siguen intactos. No activa la edición.
+El cambio completo y la repetición se ensayan en memoria con
+`node --import tsx --test tests/learning/python-install.test.ts`.
+Para comprobar el HTML inicial sin JavaScript usa
+`npm run test:e2e:logic -- --grep "Fase 3"`.
+
 ### Edición histórica
 
 Con Prisma generado y la revisión `495c95c` disponible, usa

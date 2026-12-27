@@ -55,21 +55,41 @@ export async function recordHint(variantId: string, index: number) {
   await db.helpUsage.upsert({ where: { userId_exerciseId_language_kind: key }, create: key, update: {} });
 }
 
-export async function revealSolution(variantId: string) {
+export async function revealSolution(variantId: string, strategy: "reference" | "alternative" = "reference") {
   const user = await currentUser();
   if (!user) return { error: "Inicia sesión para consultar la solución y registrar tu aprendizaje." };
   if (!z.string().min(1).max(100).safeParse(variantId).success) return { error: "Ejercicio inválido." };
-  const variant = await db.exerciseVariant.findFirst({ where: { id: variantId, language: "python", version: { published: true, exercise: { published: true } } }, select: { solution: true, solutionFiles: true, project: true, explanation: true, language: true, version: { select: { exerciseId: true } } } });
+  const variant = await db.exerciseVariant.findFirst({ where: { id: variantId, language: "python", version: { published: true, exercise: { published: true } } }, select: { solution: true, solutionFiles: true, alternative: true, alternativeFiles: true, project: true, explanation: true, language: true, version: { select: { exerciseId: true } } } });
   if (!variant) return { error: "No encontramos esta solución." };
+  const alternative = strategy === "alternative";
+  const code = alternative ? variant.alternative : variant.solution;
+  const files = alternative ? variant.alternativeFiles : variant.solutionFiles;
+  if (alternative && (!code || (!variant.project && code.trim() === variant.solution.trim()) || (variant.project && !files))) {
+    return { error: "Esta versión no tiene otra solución disponible." };
+  }
   const key = { userId: user.id, exerciseId: variant.version.exerciseId, language: variant.language, kind: "solution" };
   await db.helpUsage.upsert({ where: { userId_exerciseId_language_kind: key }, create: key, update: {} });
-  if (variant.solutionFiles) {
+  if (files) {
     try {
       if (!variant.project) throw new Error();
-      return { files: validateProjectSolution(validateProjectDefinition(variant.project), variant.solutionFiles), explanation: variant.explanation };
+      return { files: validateProjectSolution(validateProjectDefinition(variant.project), files), explanation: variant.explanation };
     } catch { return { error: "La solución del proyecto no está disponible. Contacta con el equipo editorial." }; }
   }
-  return { code: variant.solution, explanation: variant.explanation };
+  return { code: code!, explanation: variant.explanation };
+}
+
+export async function practiceConcepts(variantId: string) {
+  const id = z.string().min(1).max(100).parse(variantId);
+  const variant = await db.exerciseVariant.findFirst({
+    where: { id, language: "python", version: { published: true, exercise: { published: true } } },
+    select: { version: { select: { prerequisiteSlugs: true, exercise: { select: { slug: true, catalogEdition: true } } } } },
+  });
+  if (!variant) return [];
+  const { exercise, prerequisiteSlugs } = variant.version;
+  const { editions } = await import("../../../content/python/exercises/python-logic-edition");
+  const { resolveConcepts } = await import("../../../prisma/python-material");
+  const bundle = editions.find(item => item.release.id === (exercise.catalogEdition ?? editions[0].release.id));
+  return bundle?.sources.some(item => item.slug === exercise.slug) ? resolveConcepts(bundle, prerequisiteSlugs) : [];
 }
 
 export async function rememberPractice(input: unknown) {
@@ -92,7 +112,7 @@ export async function rememberPractice(input: unknown) {
       db.exercise.findMany({
         where: { published: true,
           versions: { some: { published: true, variants: { some: { language } } } } },
-        select: { id: true, slug: true },
+        select: { id: true, slug: true, catalogEdition: true },
       }),
     ]);
     if (path && languagePaths([path], entries, language)[0].items.some(item => item.exerciseId === exerciseId)) {

@@ -1,6 +1,6 @@
-import { logicModules, logicSlug } from "../curriculum/python-logic-curriculum";
+import { logicModules, logicSlug, logicV1 } from "../curriculum/python-logic-curriculum";
 import type { VersionContent } from "../../../prisma/editorial-revision";
-import type { PythonRelease } from "../../../prisma/python-transition";
+import type { Bundle, PythonRelease } from "../../../prisma/python-transition";
 import { logicCalculations } from "./python-logic-calculations";
 import { logicCoordination } from "./python-logic-coordination";
 import { logicDecisions } from "./python-logic-decisions";
@@ -25,8 +25,8 @@ const lessons = new Map(logicRoute.map(entry => [logicSlug(entry.id), entry]));
 const units = new Map(logicModules.flatMap(unit => unit.slugs.map(slug => [slug, unit] as const)));
 
 export const logicRelease: PythonRelease = {
-  id: "logica-python-v1",
-  fingerprint: "c8a727940e4fc7a52b97ea22a37fd4b2c0578271893101cba1d52a48e50297ef",
+  id: logicV1.id, structure: logicV1,
+  fingerprint: "5c87fdfdde0605e3867625cb552eb25ae46d9c5bbb574f925d0b0223e7d4bdac",
   modules: logicModules.map(({ slug, path, slugs }) => ({
     slug, path, steps: slugs.map(slug => ({ slug, skill: lessons.get(slug)!.skill })),
   })),
@@ -38,14 +38,15 @@ export const logicSources = logicRoute.map(entry => {
   const prerequisiteSlugs = entry.requires.map(logicSlug);
   const content: VersionContent = {
     title: entry.title, description: entry.objective, objective: entry.objective,
-    statement: `${entry.task}\n\nAntes de resolver:\n${entry.theory}`,
+    statement: entry.task, theory: entry.theory,
     level, minutes: entry.minutes, activityType: entry.activityType, hints: entry.hints,
     runtimeMode: "runtimeMode" in entry ? entry.runtimeMode : "PROGRAM", conceptRule: "conceptRule" in entry ? entry.conceptRule ?? "" : "",
     prerequisiteSlugs, prerequisites: prerequisiteSlugs.map(id => lessons.get(id)!.title),
     practiceGoals: [entry.exitQuestion], commonErrors: [entry.commonError], constraints: [], complexity: "",
     variants: [{
       language: "python", starter: entry.starter, solution: entry.solution, explanation: entry.explanation,
-      ...("project" in entry && entry.project ? { project: entry.project, solutionFiles: entry.solutionFiles } : {}),
+      alternative: entry.alternative,
+      ...("project" in entry && entry.project ? { project: entry.project, solutionFiles: entry.solutionFiles, alternativeFiles: entry.alternativeFiles } : {}),
       tests: entry.tests.map((test, order) => ({
         ...test, order, expectedPersistence: "expectedPersistence" in test ? test.expectedPersistence ?? undefined : undefined,
       })),
@@ -53,3 +54,6 @@ export const logicSources = logicRoute.map(entry => {
   };
   return { slug, category, content };
 });
+
+// Conservar cada lote validado. El último es el candidato del instalador.
+export const editions: Bundle[] = [{ release: logicRelease, sources: logicSources }];

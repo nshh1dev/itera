@@ -2,12 +2,14 @@ import { levels, levelNames } from "../src/lib/types";
 import { uniqueHelp } from "../src/lib/learning-help";
 
 // Lectura de fuentes, sin base de datos, ejecución de código ni escrituras.
-import { logicSources, logicRelease } from "../content/python/exercises/python-logic-edition";
-import { inspectPythonTransition } from "../prisma/python-transition";
+import { editions } from "../content/python/exercises/python-logic-edition";
+import { validateMaterials } from "../prisma/python-material";
+import { inspectPythonTransition, requireReviewed } from "../prisma/python-transition";
 
 function pythonExercises() {
-  const sources = logicSources;
-  inspectPythonTransition(logicRelease, sources, []);
+  const { sources, release } = editions.at(-1)!;
+  requireReviewed(inspectPythonTransition(release, sources, [], editions.slice(0, -1)));
+  validateMaterials(editions);
   const exercises = sources.map(({ slug, content }) => {
     const variant = content.variants[0];
     return { ...content, slug, statement: variant.statement || content.statement, tests: variant.tests };
@@ -52,7 +54,7 @@ for (const exercise of exercises) {
     // En lógica el ejemplo trabajado pertenece a la teoría de la ficha, no a cada caso.
     withoutExampleNotes++;
   }
-  if (!exercise.statement.split("\n\nAntes de resolver:\n")[1]?.trim()) errors.push("sin teoría de la ficha");
+  if (!exercise.theory?.trim()) errors.push("sin teoría de la ficha");
   if (exercise.activityType === "PRACTICE" && /la plantilla (?:ya |prepara|devuelve|añade)|(?:corrige|completa|modifica) (?:la|el)/i.test(exercise.statement)) {
     console.log(`${exercise.slug}: revisar si la plantilla guía la resolución (aviso editorial).`);
   }

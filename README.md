@@ -61,6 +61,10 @@ en Piston. Revisa las [fuentes educativas](content/python/) antes de publicar.
 
 ## Prioridades
 
+- Revisar con el usuario la [comparación de ediciones](docs/recorrido-python.md#revisar-un-cambio-de-catálogo)
+  antes de preparar una actualización real. Queda por integrar en el taller
+  la consulta de conceptos y la comparación de estrategias con valor didáctico.
+
 - Revisar los primeros diez retos y los saltos B01, B10, C07 y D14 con
   la teoría plegada. Probar en D14.7 si conviene explicar la salida junto al ejemplo.
 - Identificar qué decisiones necesitan más práctica antes de ampliar variantes.

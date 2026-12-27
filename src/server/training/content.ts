@@ -4,6 +4,8 @@ import { eligibleChallenges } from "@/lib/training";
 import { getExerciseIndex } from "@/server/catalog";
 import { db } from "@/server/db";
 
+// Identificador histórico del banco. Una nueva estructura de Rutas no cambia
+// el espacio de nombres de las sesiones ni el par (challengeId, version).
 export const trainingEdition = "logica-python-v1";
 export const currentTraining = (userId: string) => ({ userId, current: true, edition: trainingEdition });
 
