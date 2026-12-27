@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blank, draw, initial, pending, preview, record, session, type Lesson } from "../../src/app/prototipo/model";
+import { blank, choose, draw, initial, pending, preview, proposals, proposed, record, session, type Lesson } from "../../src/app/prototipo/model";
 
 const lesson: Lesson = {
   id: "A01.1", title: "Muestra", task: "Revisar el segundo aviso", minutes: 1,
@@ -32,6 +32,18 @@ test("el pendiente salta resueltos, vuelve a los anteriores y distingue el final
   assert.equal(pending(state, "A01.1"), "B10.2");
   assert.equal(pending(state, "B10.2"), "A01.1");
   assert.equal(pending({ ...initial, work: { ...state.work, "A01.1": solved, "B10.2": solved } }), undefined);
+});
+
+test("las propuestas rotan sin abrir retos ni perder el borrador de la primera revisión", () => {
+  const previous = session.parse({ ...initial, recent: ["T77"], search: "puerta", work: { T77: { ...blank, code: "# aviso" } } });
+  const suggestion = choose(previous, "T77-ambas");
+  assert.deepEqual(proposals(suggestion), ["T77-ambas", "T77"]);
+  assert.deepEqual(suggestion.recent, ["T77"]);
+  assert.equal(draw(suggestion).next, "T81");
+  const opened = choose(suggestion, proposed(suggestion), true);
+  const returned = choose(opened, proposals(opened)[1], true);
+  assert.equal(returned.work.T77?.code, "# aviso");
+  assert.deepEqual(returned.recent, ["T77", "T77-ambas"]);
 });
 
 test("el guion separa la variante y respeta filtros incluso cuando no hay otra opción", () => {

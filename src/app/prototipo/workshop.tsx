@@ -1,16 +1,18 @@
 import { useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronRight, CircleAlert, CodeXml, Lightbulb, Minus, Play, Plus, Star, Trophy } from "lucide-react";
+import { ArrowRight, BookOpen, Check, ChevronRight, CircleAlert, CodeXml, GripVertical, Lightbulb, Minus, PanelLeftClose, PanelLeftOpen, Play, Plus, Star, Trophy } from "lucide-react";
 import CodeEditor from "@/components/practice/code-editor";
+import { usePanelSize } from "@/components/practice/use-panel-size";
 import { Dialog, Draw } from "./controls";
 import { aids, compare, Guide, hasAlternative, needs, reason, solution, Text, type Aid } from "./guide";
-import { blank, modules, pending, preview, record, skills, steps, tags, training, type Id, type Lesson, type Scenario, type Session, type Work } from "./model";
+import { blank, modules, pending, preview, record, skills, steps, tags, training, type Id, type Lessons, type Scenario, type Session, type Work } from "./model";
 import s from "./prototype.module.css";
 
-export function Workshop({ lesson, state, update, go, back }: {
-  lesson: Lesson; state: Session; update: (change: Partial<Session>) => void;
-  go: (page: Id | "rutas" | "inicio" | "explorar") => void; back: "rutas" | "explorar";
+export function Workshop({ id, lessons, state, update, go }: {
+  id: Id; lessons: Lessons; state: Session; update: (change: Partial<Session>) => void;
+  go: (page: Id | "rutas") => void;
 }) {
-  const { id, title, examples, starter, minutes } = lesson;
+  const lesson = lessons[id];
+  const { title, examples, starter, minutes } = lesson;
   const { level, mode, topic } = tags(id);
   const infinite = training(id);
   const work = state.work[id] ?? blank;
@@ -20,7 +22,9 @@ export function Workshop({ lesson, state, update, go, back }: {
   const [celebrate, setCelebrate] = useState(false);
   const [editing, setEditing] = useState(false);
   const [scenario, setScenario] = useState<Scenario>("public");
-  const [width, setWidth] = useState(43);
+  const panel = usePanelSize(43, 30, 56);
+  const [hidden, setHidden] = useState(false);
+  const panelLabel = hidden ? "Mostrar enunciado" : "Ocultar enunciado";
   const focus = useRef<{ focus(): void } | null>(null);
   const next = infinite ? undefined : pending(state, id);
   const completed = steps.filter(item => state.work[item]?.solved).length;
@@ -40,29 +44,26 @@ export function Workshop({ lesson, state, update, go, back }: {
     if (!example && outcome.kind === "correct" && !work.solved) setCelebrate(true);
   }
   const changeCode = (value: string) => save({ code: value, result: undefined });
-  const continuation = infinite ? <Draw state={state} go={page => { setCelebrate(false); go(page); }} update={update} compact /> :
+  const continuation = infinite ? <Draw state={state} lessons={lessons} open={go} update={update} compact /> :
     <button className={s.primary} onClick={() => go(next ?? "rutas")}>{next ? "Siguiente ejercicio" : "Revisar recorrido"} <ArrowRight /></button>;
   const guide = (label: Aid) => <button key={label} onClick={() => open(label)}>
     {label === needs ? <BookOpen /> : <Lightbulb />}{label}<ChevronRight />
   </button>;
   return <>
     <div className={s.context}>
-      <button className={s.link} onClick={() => go(infinite ? "inicio" : back)}><ArrowLeft /> {infinite ? "Inicio" : back === "explorar" ? "Volver a explorar" : "Ver recorrido"}</button>
       {infinite ? <>
-        <Draw state={state} go={go} update={update} />
+        <Draw state={state} lessons={lessons} open={go} update={update} />
         <button className={s.icon} aria-pressed={work.favorite} aria-label={work.favorite ? "Quitar de favoritos" : "Guardar favorito"} onClick={() => save({ favorite: !work.favorite })}><Star fill={work.favorite ? "currentColor" : "none"} /></button>
-      </> : <>
-        <span>{completed}/{steps.length} · Rutas</span>
-        <label className={s.resize}>Ancho del enunciado <input type="range" min="34" max="56" value={width} onChange={event => setWidth(event.target.valueAsNumber)} /></label>
-      </>}
+      </> : <span>{completed}/{steps.length} · Rutas</span>}
       <small>Simulación · sin ejecutar Python</small>
     </div>
     <div className={s.tabs}>
       <button aria-pressed={!editing} onClick={() => setEditing(false)}><BookOpen /> Enunciado</button>
       <button aria-pressed={editing} onClick={() => setEditing(true)}><CodeXml /> Código</button>
     </div>
-    <div className={s.workspace} data-editing={editing} style={{ gridTemplateColumns: `${width}% minmax(0,1fr)` }}>
-      <section className={s.prompt} aria-label="Enunciado">
+    <div className={s.workspace} data-editing={editing} data-hidden={hidden}
+      style={{ gridTemplateColumns: hidden ? "minmax(0,1fr)" : `${panel.value}% 1rem minmax(0,1fr)` }}>
+      <section className={s.prompt} id="enunciado" aria-label="Enunciado">
         <div className={s.line}><p className={s.eyebrow}>{id} · {level}</p><small>{minutes} min</small></div>
         <h1>{title}</h1>
         <p className={s.tags}>{topic} · {mode}{id === "T77-ambas" && " · Variante de T77"}{work.solved && " · Repaso"}</p>
@@ -75,8 +76,30 @@ export function Workshop({ lesson, state, update, go, back }: {
         <div className={s.aids}>{aids.filter(aid => aid !== needs && (aid !== compare || hasAlternative(id))).map(guide)}</div>
         {sibling && <button className={s.link} onClick={() => go(sibling)}>Comparar con {sibling} <ArrowRight /></button>}
       </section>
+      <div className={s.grip} role="separator" aria-label="Ajustar ancho del enunciado" aria-controls="enunciado"
+        aria-orientation="vertical" tabIndex={0} aria-valuemin={30} aria-valuemax={56}
+        aria-valuenow={Math.round(panel.value)} aria-valuetext={`${Math.round(panel.value)} % del ancho`}
+        onKeyDown={event => {
+          if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+          event.preventDefault();
+          panel.step(event.key === "ArrowLeft" ? -1 : 1);
+        }}
+        onPointerDown={event => event.currentTarget.setPointerCapture(event.pointerId)}
+        onPointerMove={event => {
+          const grip = event.currentTarget;
+          if (!grip.hasPointerCapture(event.pointerId)) return;
+          const grid = grip.parentElement!.getBoundingClientRect();
+          panel.move((event.clientX - grid.left - grip.offsetWidth / 2) / grid.width * 100);
+        }}
+        onLostPointerCapture={panel.finish} onPointerCancel={panel.finish}>
+        <GripVertical />
+      </div>
       <section className={s.lab} aria-label="Código y resultados">
         <div className={s.editorBar}>
+          <button className={`${s.icon} ${s.collapse}`} onClick={() => setHidden(!hidden)}
+            aria-label={panelLabel} title={panelLabel} aria-controls="enunciado" aria-expanded={!hidden}>
+            {hidden ? <PanelLeftOpen /> : <PanelLeftClose />}
+          </button>
           <b><CodeXml /> Python</b>
           <button className={s.link} onClick={() => update({ simple: !state.simple })}>{state.simple ? "Usar Monaco" : "Editor sencillo"}</button>
           <button className={s.icon} aria-label="Reducir código" disabled={state.size <= 14} onClick={() => update({ size: state.size - 2 })}><Minus /></button>

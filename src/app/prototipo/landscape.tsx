@@ -1,5 +1,19 @@
 import { useId } from "react";
 
+// Relieve de fondo de Inicio: las curvas dejan libre el centro de lectura.
+export function Foothills() {
+  return <svg aria-hidden="true" viewBox="0 0 1600 360" preserveAspectRatio="none" width="100%" height="100%" fill="currentColor">
+    <path opacity=".045" d="M0 36 168 130 239 105 435 204 591 180 739 240 815 217 968 237 1190 145 1242 170 1450 58 1600 124V360H0Z" />
+    <path opacity=".065" d="M0 134Q130 127 325 232T800 290Q1140 238 1280 214T1600 90V360H0Z" />
+    <path opacity=".08" d="M0 178Q238 266 396 280T825 333Q1108 271 1330 288L1600 182V360H0Z" />
+    {[0, 1600].map(x => <g key={x} transform={`translate(${x} 0) scale(${x ? -1 : 1} 1)`} opacity=".21">
+      <path d="M0 234Q137 253 256 318L475 360H0Z" />
+      {[[25, 76, 1.3], [77, 140, 1], [135, 212, .7], [172, 176, 1], [202, 236, .65], [272, 277, .48]].map(([left, top, scale]) =>
+        <path key={left} transform={`translate(${left} ${top}) scale(${scale})`} d="M0 0-20 46-9 42-34 86-20 81-45 130-3 121-3 158H3V121L46 130 19 81 33 86 10 42 20 46Z" />)}
+    </g>)}
+  </svg>;
+}
+
 // Dos láminas del mismo litoral: el camino de día y las islas de noche.
 export function Landscape({ night = false }: { night?: boolean }) {
   const id = useId();

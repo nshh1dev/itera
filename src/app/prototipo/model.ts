@@ -48,11 +48,21 @@ export type Filters = z.infer<typeof filters>;
 export const all: Filters = { level: "", topic: "", mode: "" };
 export const session = z.object({
   work: z.partialRecord(z.enum(ids), work), recent: z.array(z.enum(bank)),
-  filters, search: z.string(), level: z.string(), route: z.enum(steps).optional(),
+  suggestions: z.array(z.enum(bank)).optional(), filters, route: z.enum(steps).optional(),
   dark: z.boolean(), simple: z.boolean(), size: z.number(),
 });
 export type Session = z.infer<typeof session>;
-export const initial: Session = { work: {}, recent: [], filters: all, search: "", level: "", dark: false, simple: false, size: 16 };
+export const initial: Session = { work: {}, recent: [], filters: all, dark: false, simple: false, size: 16 };
+
+// Una propuesta vista no es un reto abierto. Las pestañas de la primera
+// revisión solo tienen `recent`: conservamos su orden y sus borradores.
+export const proposals = (state: Session) => state.suggestions ?? state.recent;
+export const proposed = (state: Session) => proposals(state)[0] ?? bank[0];
+
+export function choose(state: Session, id: Challenge, open = false): Session {
+  const first = (list: Challenge[]) => [id, ...list.filter(item => item !== id)];
+  return { ...state, suggestions: first(proposals(state)), recent: open ? first(state.recent) : state.recent };
+}
 
 export function pending(state: Session, after?: Step) {
   const start = after ? steps.indexOf(after) + 1 : 0;
@@ -68,8 +78,9 @@ export function matches(id: Challenge, filters: Filters) {
 // la muestra, se propone el menos reciente de los que cumplen los filtros.
 export function draw(state: Session, filters = state.filters) {
   const options = bank.filter(id => matches(id, filters));
-  const fresh = options.find(id => !state.recent.includes(id));
-  const next = fresh ?? state.recent.findLast(id => options.includes(id));
+  const seen = proposals(state);
+  const fresh = options.find(id => !seen.includes(id));
+  const next = fresh ?? seen.findLast(id => options.includes(id));
   return { next, repeat: !!next && !fresh, count: options.length };
 }
 
