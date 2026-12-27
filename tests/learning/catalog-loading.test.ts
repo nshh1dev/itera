@@ -64,7 +64,7 @@ test("Inicio comparte metadatos sin compartir actividad o progreso entre lenguaj
       const userId = query.select.drafts.where.userId;
       assert.deepEqual(query.where.version, { exercise: { published: true } });
       assert.deepEqual(query.where.OR, [{ drafts: { some: { userId } } }, { submissions: { some: { userId, diagnosticItemId: null } } }]);
-      assert.deepEqual(query.select.submissions.where, { userId, diagnosticItemId: null });
+      assert.deepEqual(query.select.submissions.where, { userId, diagnosticItemId: null, status: { in: ["PASSED", "FAILED"] } });
       assert.equal(query.select.submissions.take, 1);
       if (userId !== "cuenta") return [];
       return language === "python" ? [{ version: { exerciseId: "saludo" }, drafts: [], submissions: [{ createdAt: date(21) }] }]

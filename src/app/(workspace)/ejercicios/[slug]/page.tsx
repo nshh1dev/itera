@@ -116,7 +116,8 @@ export default async function ExercisePage({ params, searchParams }: { params: P
   }
   const challenge = lessonModule?.slugs.at(-1) === slug && python ? lessonModule.question ?? consolidation[lessonModule.slug] : undefined;
   return <Workspace catalogSuffix={suffix} challenge={challenge} solved={solved} review={review} continuation={continuation}
-    guide={guide} hasAlternative={version._count.variants > 0} solutionUsed={exercise.solutionUsed}
+    exerciseId={exercise.id} favorite={exercise.favorite}
+    guide={guide} hasAlternative={version._count.variants > 0} helpUsed={exercise.helpUsed}
     progress={progress} userId={user?.id} user={user ? { name: user.name, email: user.email, role: user.role } : null}
     slug={slug} title={version.title} category={category} level={version.level} minutes={version.minutes}
     statement={statement} objective={version.objective} prerequisites={version.prerequisites}

@@ -1,6 +1,6 @@
 import { Foothills } from "@/components/landscape";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, BookOpen, Compass, History, Star } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BookOpen, Compass, History, NotebookPen, Star } from "lucide-react";
 import { currentUser } from "@/server/auth";
 import { trainingEntry } from "@/server/training/content";
 import { openTraining } from "@/server/training/actions";
@@ -24,11 +24,11 @@ export default async function DashboardPage() {
     getPracticeNavigation(user?.id, language),
     user ? getReviewActivity(user.id, language) : null,
   ]);
-  const review = activity ? getReviews(catalog, activity).reviews[0] : undefined;
   const training = user && await trainingEntry(user.id, catalog);
   const progressHref = `/progreso?lenguaje=${language}`;
   const complete = catalog.length > 0 && catalog.every(exercise => exercise.solved);
   const official = officialCatalog(catalog);
+  const review = activity ? getReviews(official, activity).reviews[0] : undefined;
   const solved = official.filter(exercise => exercise.solved).length;
   const started = official.filter(exercise => exercise.started && !exercise.solved).length;
   const recIndex = recommendation ? catalog.findIndex(exercise => exercise.id === recommendation.exercise.id) : -1;
@@ -77,6 +77,7 @@ export default async function DashboardPage() {
             <Link href={progressHref}><BookOpen aria-hidden="true" />Progreso</Link>
             <Link href={personal(historyHref)}><History aria-hidden="true" />Historial</Link>
             <Link href={personal(favoritesHref)}><Star aria-hidden="true" />Favoritos</Link>
+            <Link href={personal(progressHref + "&apuntes=1#apuntes")}><NotebookPen aria-hidden="true" />Apuntes</Link>
           </nav>
         </div>
       </div>

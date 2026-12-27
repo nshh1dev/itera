@@ -13,6 +13,7 @@ import type { PracticeCase } from "@/lib/practice-case";
 import { practiceConcepts, practiceReasoning, rememberPractice, revealSolution } from "@/server/practice/actions";
 import { AppShell, type ShellUser } from "@/components/app-shell";
 import { ActivityList, type Activity } from "@/components/progress/activity-list";
+import { ExerciseFavorite } from "@/components/progress/exercise-favorite";
 import { Disclosure } from "@/components/arc/disclosure";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -39,8 +40,9 @@ import { Celebration, usePracticeExecution, type Continuation, type PracticeProg
 const CodeEditor = dynamic(() => import("./code-editor"), { ssr: false, loading: () => <div className="flex h-full items-center justify-center text-sm text-muted-foreground">Preparando tu editor…</div> });
 const subscribe = () => () => {};
 type Props = PracticeDraft & {
+  exerciseId: string; favorite: boolean;
   continuation?: Continuation; progress: PracticeProgress; catalogSuffix?: string; challenge?: string;
-  guide?: StudyGuide; hasAlternative: boolean; solutionUsed: boolean;
+  guide?: StudyGuide; hasAlternative: boolean; helpUsed: boolean;
   solved: boolean; user: ShellUser | null; slug: string; title: string; category: string; level: Level;
   minutes: number; statement: string; objective: string; prerequisites: string[]; practiceGoals: string[];
   previousExercises: PreviousExercise[]; activityType: ActivityType; constraints: string[]; hints: string[];
@@ -76,7 +78,7 @@ function WorkspaceReady({ exercise: props }: { exercise: Props }) {
   const { code, activeFile, projectFiles, pending, saveState, displayRevision, recovery, projectRecovery, preserveGuestCode } = draft;
   const readOnly = pending || !!projectFiles.find(file => file.path === activeFile)?.readOnly;
   const [contextError, setContextError] = useState("");
-  const [consulted, setConsulted] = useState(props.solutionUsed);
+  const [consulted, setConsulted] = useState(props.helpUsed);
   const onConsult = () => setConsulted(true);
   const loadReasoning = () => practiceReasoning(props.variantId);
   const saveNotice = [draft.saveNotice, contextError].filter(Boolean).join(" ");
@@ -89,13 +91,13 @@ function WorkspaceReady({ exercise: props }: { exercise: Props }) {
 
   // El repaso y el ejercicio comparten el seguimiento del intento. Sus borradores son independientes.
   const executionKey = `itera:execution:${props.userId ?? "guest"}:${props.variantId}`;
-  const execution = usePracticeExecution(executionKey, props.variantId, props.solved);
+  const execution = usePracticeExecution({ key: executionKey, variantId: props.variantId, userId: props.userId, solved: props.solved });
   const { result, busy, request, passed } = execution;
   const executionNotice = [busy ? execution.error : "", execution.storageError].filter(Boolean).join(" ");
   const codeChanged = !!request && (request.files ? !sameProjectFiles(request.files, projectFiles) : request.code !== code);
 
   useEffect(() => {
-    if (props.userId && !props.review) void rememberPractice({ variantId: props.variantId, language: props.language, pathSlug: props.pathSlug })
+    if (props.userId && !props.review) void rememberPractice({ expectedUserId: props.userId, variantId: props.variantId, language: props.language, pathSlug: props.pathSlug })
       .catch(() => setContextError("No se pudo guardar dónde continuar. Tu código se conserva por separado."));
   }, [props.userId, props.variantId, props.language, props.pathSlug, props.review]);
 
@@ -150,11 +152,11 @@ function WorkspaceReady({ exercise: props }: { exercise: Props }) {
                 {props.lesson && <ModuleLesson lesson={props.lesson} language={props.language} />}
                 {props.complexity.trim() && <ExerciseNotes complexity={props.complexity} commonErrors={[]} />}
               </LearningGuide>
-              <PracticeHelp variantId={props.variantId} hints={props.hints} commonErrors={props.commonErrors} handleReturn={handleReturn} returnToCode={returnToCode} />
+              <PracticeHelp variantId={props.variantId} userId={props.userId} hints={props.hints} commonErrors={props.commonErrors} onConsult={onConsult} handleReturn={handleReturn} returnToCode={returnToCode} />
               {props.guide && <Reasoning guide={props.guide} load={loadReasoning}>
-                {props.hasAlternative && <Solution alternative request={() => revealSolution(props.variantId, "alternative")} onConsult={onConsult} />}
+                {props.hasAlternative && <Solution alternative request={() => revealSolution(props.variantId, props.userId, "alternative")} onConsult={onConsult} />}
               </Reasoning>}
-              <Solution request={() => revealSolution(props.variantId)} onConsult={onConsult} />
+              <Solution request={() => revealSolution(props.variantId, props.userId)} onConsult={onConsult} />
             </TabsContent>
             <TabsContent value="tools" forceMount className="data-[state=inactive]:hidden">
               {props.userId && !props.project && <PersonalCase example={props.examples[0]} mode={props.runtimeMode}
@@ -247,7 +249,7 @@ function WorkspaceReady({ exercise: props }: { exercise: Props }) {
       </div>
       <Celebration open={execution.celebrating} dismiss={execution.dismiss} returnToCode={returnToCode}
         next={next} progress={props.progress} total={props.total} inPath={!!props.pathSlug} skill={props.objective.trim() || props.category}>
-        {consulted && <p className="mt-3 text-sm leading-6">Aprobado. Si quieres, vuelve otro día y prueba a resolverlo sin mirar la solución.</p>}
+        {consulted && <p className="mt-3 text-sm leading-6">Como usaste una ayuda, Progreso puede sugerirte un repaso al cabo de un día. Si quieres, vuelve otro día y prueba sin ayuda.</p>}
         {props.guide && <div className="workspace-reference"><Reasoning guide={props.guide} load={loadReasoning} /></div>}
       </Celebration>
     </main>
@@ -262,7 +264,11 @@ const Challenge = memo(function Challenge({ exercise: props }: { exercise: Props
       <span className="font-semibold">{props.activityType === "PRACTICE" || props.activityType === "INTEGRATION" ? "Desafío independiente" : activityNames[props.activityType]}</span>
       <span className="ml-auto flex items-center gap-1.5"><Clock3 className="size-3.5" />{props.minutes} min orientativos</span>
     </div>
-    <h1>{props.title}</h1>
+    <div className="flex items-start justify-between gap-2">
+      <h1>{props.title}</h1>
+      {props.userId && <ExerciseFavorite userId={props.userId} exerciseId={props.exerciseId}
+        language={props.language} title={props.title} favorite={props.favorite} />}
+    </div>
     <h2 className="mt-5 text-base font-bold">Tu reto</h2>
     <Statement text={props.statement} editorialHeadings={props.language === "python"} inlineCode={props.language === "python"} />
     {conditions.length > 0 && <section className="mt-5" aria-label="Condiciones del ejercicio"><h3 className="text-sm font-semibold">Condiciones</h3><ul className="mt-2 list-disc space-y-1 pl-4 text-base leading-7 text-muted-foreground">{conditions.map(constraint => <li key={constraint}>{constraint}</li>)}</ul></section>}

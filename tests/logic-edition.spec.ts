@@ -235,6 +235,7 @@ test("Aprendizaje · explorar la puerta no consulta código; la alternativa y el
   await button("Comprobar solución").click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("vuelve otro día");
+  await expect(dialog).toContainText("Progreso puede sugerirte un repaso al cabo de un día");
   await dialog.getByRole("button", { name: "Otra forma de resolverlo" }).click();
   await expect(dialog.getByText(/inicio de cada tramo de unos/)).toBeVisible();
   await dialog.getByRole("button", { name: "¿Cómo se razona?" }).click();
@@ -312,7 +313,8 @@ for (const id of ["T77", "T77-ambas"]) test(`Aprendizaje · ${id} conserva varia
   await expect(failure).toHaveText(before);
   const editor = page.getByLabel("Código del reto");
   await expect(editor).toHaveValue(item.mistake);
-  expect(await db.trainingSession.findMany({ where: { userId } })).toEqual([session]);
+  // La apertura queda en el historial, las consultas no cambian la práctica.
+  expect(await db.trainingSession.findMany({ where: { userId } })).toEqual([{ ...session, openedAt: expect.any(Date) }]);
   expect(await db.trainingAttempt.count({ where: { sessionId: session.id } })).toBe(1);
   expect(await db.progress.count({ where: { userId } })).toBe(0);
   await button("Enunciado").click();
@@ -766,6 +768,7 @@ test("E3 · un acierto con ayuda permite repasar sin imponer el siguiente reto",
   await page.getByRole("button", { name: "Comprobar solución" }).click();
   const success = page.getByRole("dialog", { name: "¡Lo lograste!" });
   await expect(success).toContainText("Practicaste");
+  await expect(success).toContainText("Progreso puede sugerirte un repaso al cabo de un día");
   await success.getByRole("button", { name: "Otro reto" }).click();
   const preview = page.getByRole("dialog", { name: "Otro reto" });
   await expect(preview.getByText("136 opciones")).toBeVisible();
@@ -877,6 +880,8 @@ test("E5 · guardar, practicar una variante, recuperar el borrador y volver a in
   await link("Por habilidad").click();
   await expect(page.getByRole("heading", { name: "Comparar cantidades" })).toBeVisible();
   await expect(page.getByText(/1 práctica ·/)).toBeVisible();
+  await expect(page.getByText("1 acierto · 1 fallo")).toBeVisible();
+  await expect(page.getByText(/Sin consultar la solución: 1 · Con solución: 0/)).toBeVisible();
   await expect(page.getByText(variant.title)).toHaveCount(0);
   await link("Favoritos").click();
   await expect(link("Favoritos")).toHaveAttribute("aria-current", "page");
@@ -884,6 +889,9 @@ test("E5 · guardar, practicar una variante, recuperar el borrador y volver a in
   await expect(page.locator("pre")).toHaveCount(0);
   await link("Ver mi trabajo").click();
   await expect(page.locator("pre")).toHaveText([base.alternative, "# después del acierto"]);
+  await page.getByRole("button", { name: /Comprobación · Sin superar/ }).click();
+  await expect(page.getByRole("progressbar", { name: "Pruebas superadas" })).toBeVisible();
+  await expect(page.locator("pre")).toHaveText([base.alternative, "# después del acierto", base.mistake]);
   await button("Volver a intentar").click();
   await button("Editor sencillo").click();
   await expect(editor).toHaveValue(base.starter);

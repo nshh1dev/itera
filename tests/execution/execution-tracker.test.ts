@@ -30,6 +30,34 @@ test("persiste clave y contenido antes del POST y no admite otro código o modo 
   assert.equal(tracker.getSnapshot().pending?.id, "intento");
 });
 
+test("el POST recuperado conserva la cuenta del taller cuando otra pestaña cambia de sesión", async () => {
+  const sent: { account: string | null; body: string }[] = [];
+  const { options, values } = fixture(async (_url, init) => {
+    if (init?.method !== "POST") return json(done);
+    sent.push({ account: new Headers(init.headers).get("X-Itera-Account"), body: String(init.body) });
+    if (sent.length === 1) throw new TypeError("Sin respuesta");
+    if (sent.length === 2) return json({ error: "Tu sesión cambió. Vuelve a entrar en tu cuenta." }, 401);
+    return json({ id: done.id }, 202);
+  });
+  const workshop = { ...options, userId: "cuenta" };
+  const first = createExecutionTracker(workshop);
+  first.start("print(1)", "submit");
+  await first.step();
+  const restored = createExecutionTracker(workshop);
+  await restored.step();
+  assert.match(restored.getSnapshot().error, /Tu sesión cambió/);
+  assert.equal(restored.start("otra solución", "submit"), false);
+  assert.equal(values.has(key), true);
+  // Al volver a la cuenta, se recupera el intento original, no otra reserva.
+  await restored.step();
+  assert.equal(sent[0].account, "cuenta");
+  assert.deepEqual(sent, [sent[0], sent[0], sent[0]]);
+  assert.equal(restored.getSnapshot().pending?.id, done.id);
+  await restored.step();
+  assert.equal(restored.getSnapshot().result?.id, done.id);
+  assert.equal(values.has(key), false);
+});
+
 test("E4.3 · la predicción se fija antes del envío y se recupera sin código ni otra respuesta", async () => {
   const bodies: string[] = [];
   const { options, values } = fixture(async (_url, init) => {

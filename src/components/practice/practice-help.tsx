@@ -10,11 +10,11 @@ import { CopySolutionButton } from "./copy-solution-button";
 import { ExerciseNotes } from "./exercise-notes";
 
 type Props = {
-  variantId: string; hints: string[]; commonErrors: string[];
+  variantId: string; userId?: string; hints: string[]; commonErrors: string[]; onConsult: () => void;
   handleReturn: React.KeyboardEventHandler; returnToCode: () => void;
 };
 
-export function PracticeHelp({ variantId, hints, commonErrors, handleReturn, returnToCode }: Props) {
+export function PracticeHelp({ variantId, userId, hints, commonErrors, handleReturn, returnToCode, onConsult }: Props) {
   const errors = uniqueHelp(commonErrors, hints);
   const [hintCount, setHintCount] = useState(0);
   const [hintError, setHintError] = useState("");
@@ -22,7 +22,10 @@ export function PracticeHelp({ variantId, hints, commonErrors, handleReturn, ret
   const focusLastHint = useCallback((heading: HTMLHeadingElement | null) => heading?.focus(), []);
   function revealHint() {
     setHintCount(hintCount + 1);
-    recordHint(variantId, hintCount).catch(() => setHintError("No se pudo registrar el uso de la pista."));
+    onConsult();
+    if (userId) recordHint(variantId, hintCount, userId)
+      .then(error => setHintError(error ?? ""))
+      .catch(() => setHintError("No se pudo registrar el uso de la pista."));
   }
   return <>
     {(hints.length > 0 || errors.length > 0) && <section aria-label="Pistas" onKeyDown={handleReturn}>

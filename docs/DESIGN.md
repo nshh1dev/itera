@@ -21,6 +21,15 @@ con dos paisajes. Cada ilustración comparte destino con su acción de texto.
 Al volver, da acceso directo al ejercicio o reto pendiente. Muestra el objetivo
 antes de abrir el ejercicio y reserva la pregunta de reflexión para el cierre.
 
+El cuaderno de Inicio da acceso a Progreso, Historial, Favoritos y Apuntes.
+En Progreso, acompaña el porcentaje de Rutas con el número de ejercicios
+resueltos y el siguiente paso. Modo infinito muestra prácticas superadas,
+en curso y saltadas. Usa texto junto a cada barra de aciertos y fallos.
+En la línea temporal identifica el modo y la fecha. En Favoritos agrupa
+las estrellas por modo. Mantén la estrella fuera del enlace del ejercicio
+para que se pueda guardar sin abrirlo. Consulta las
+[reglas del seguimiento](recorrido-python.md#seguimiento).
+
 En Modo infinito, muestra una propuesta con nivel, tema, modalidad y acceso
 a los conceptos previos. Agrupa los filtros y explica si hay una sola opción
 o ninguna. Desde el taller, abre la vista previa sobre el reto actual.

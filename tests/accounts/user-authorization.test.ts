@@ -124,7 +124,7 @@ test("intentos y borradores usan la identidad de sesión, nunca la enviada por e
     },
   });
   try {
-    const { saveDraft, getExerciseAttempts, rememberPractice, revealSolution, practiceConcepts, practiceReasoning } = await import("../../src/server/practice/actions");
+    const { saveDraft, getExerciseAttempts, rememberPractice, recordHint, revealSolution, practiceConcepts, practiceReasoning } = await import("../../src/server/practice/actions");
     const { GET } = await import("../../src/app/api/executions/[id]/route");
     const query = (id: string) => GET(new Request(`http://127.0.0.1:3000/api/executions/${id}`), { params: Promise.resolve({ id }) });
 
@@ -136,9 +136,9 @@ test("intentos y borradores usan la identidad de sesión, nunca la enviada por e
       assert.ok(reasoning && !/privada|segunda estrategia|solution|alternative|tests/.test(reasoning));
       assert.equal(await practiceReasoning("retirada"), null);
       assert.deepEqual(consultations, []);
-      assert.equal((await revealSolution("variante", "alternative")).code, "segunda estrategia");
-      assert.equal((await revealSolution("variante")).code, "referencia privada");
-      assert.ok((await revealSolution("retirada", "alternative")).error);
+      assert.equal((await revealSolution("variante", "cuenta-b", "alternative")).code, "segunda estrategia");
+      assert.equal((await revealSolution("variante", "cuenta-b")).code, "referencia privada");
+      assert.ok((await revealSolution("retirada", "cuenta-b", "alternative")).error);
       assert.deepEqual(consultations, ["cuenta-b", "cuenta-b"]);
     });
 
@@ -160,8 +160,8 @@ test("intentos y borradores usan la identidad de sesión, nunca la enviada por e
 
     await t.test("el historial multarchivo conserva la instantánea propia sin exponer el manifiesto ni casos", async () => {
       projectHistory = true;
-      const input = { exerciseId: "ejercicio", language: "python", page: 1, userId: "cuenta-a" };
-      assert.deepEqual(await getExerciseAttempts(input), { entries: [], more: false });
+      const input = { exerciseId: "ejercicio", language: "python", page: 1, expectedUserId: "cuenta-a" };
+      assert.deepEqual(await getExerciseAttempts(input), { error: "Tu sesión cambió. Recarga el historial.", entries: [], more: false });
       user = { id: "cuenta-a" };
       const own = await getExerciseAttempts(input);
       assert.deepEqual(own.entries[0].files, submittedFiles);
@@ -172,17 +172,18 @@ test("intentos y borradores usan la identidad de sesión, nunca la enviada por e
     });
 
     await t.test("historial ignora un userId falsificado y no selecciona resultados de casos", async () => {
-      const input = { exerciseId: "ejercicio", language: "python", page: 1, userId: "cuenta-a" };
+      const input = { exerciseId: "ejercicio", language: "python", page: 1, userId: "cuenta-a", expectedUserId: "cuenta-b" };
       assert.deepEqual(await getExerciseAttempts(input), { entries: [], more: false });
       user = { id: "cuenta-a" };
-      const own = await getExerciseAttempts(input);
+      assert.match((await getExerciseAttempts(input)).error ?? "", /sesión cambió/);
+      const own = await getExerciseAttempts({ ...input, expectedUserId: user.id });
       assert.equal(own.entries[0]?.code, "privado de A");
       assert.equal(own.entries[0]?.createdAt, new Date(0).toISOString());
       user = { id: "cuenta-b" };
     });
 
     await t.test("una revisión ajena no permite modificar ni obtener el borrador de otra cuenta", async () => {
-      const result = await saveDraft({ userId: "cuenta-a", variantId: "variante", code: "intrusión", revision: 3 });
+      const result = await saveDraft({ userId: "cuenta-a", variantId: "variante", code: "intrusión", revision: 3 }, "cuenta-b");
       assert.deepEqual(updates.at(-1), { userId: "cuenta-b", variantId: "variante", revision: 3 });
       assert.equal("kind" in result && result.kind, "conflict");
       assert.deepEqual(drafts, [{ userId: "cuenta-a", variantId: "variante", code: "privado de A", revision: 3 }]);
@@ -191,9 +192,9 @@ test("intentos y borradores usan la identidad de sesión, nunca la enviada por e
 
     await t.test("crear y actualizar usan la sesión y preservan la concurrencia optimista", async () => {
       const input = { userId: "cuenta-a", variantId: "variante", code: "propio de B", revision: 0 };
-      assert.deepEqual(await saveDraft(input), { revision: 1 });
-      assert.deepEqual(await saveDraft({ ...input, code: "edición B", revision: 1 }), { revision: 2 });
-      const stale = await saveDraft({ ...input, code: "edición obsoleta", revision: 1 });
+      assert.deepEqual(await saveDraft(input, "cuenta-b"), { revision: 1 });
+      assert.deepEqual(await saveDraft({ ...input, code: "edición B", revision: 1 }, "cuenta-b"), { revision: 2 });
+      const stale = await saveDraft({ ...input, code: "edición obsoleta", revision: 1 }, "cuenta-b");
       assert.equal("kind" in stale && stale.kind, "conflict");
       assert.equal(drafts[0].code, "privado de A");
       assert.equal(drafts[1].userId, "cuenta-b");
@@ -206,7 +207,7 @@ test("intentos y borradores usan la identidad de sesión, nunca la enviada por e
     });
 
     await t.test("una visita valida la ruta proyectada, las rutas propias y el catálogo anterior con la identidad de sesión", async () => {
-      const visit = (pathSlug?: string) => rememberPractice({ variantId: "variante", language: "python", pathSlug, userId: "cuenta-a" });
+      const visit = (pathSlug?: string) => rememberPractice({ variantId: "variante", language: "python", pathSlug, userId: "cuenta-a", expectedUserId: "cuenta-b" });
       await visit("desde-cero"); // La proyección incorpora el saludo aunque no esté en los elementos guardados.
       await visit("primeros-pasos"); // Referencia guardada obsoleta: el saludo pertenece a Desde cero.
       await visit("inexistente");
@@ -218,7 +219,7 @@ test("intentos y borradores usan la identidad de sesión, nunca la enviada por e
       await visit("primeros-pasos");
       await visit("desde-cero");
       await visit();
-      await rememberPractice({ variantId: "retirada", language: "python", pathSlug: "desde-cero" });
+      await rememberPractice({ expectedUserId: "cuenta-b", variantId: "retirada", language: "python", pathSlug: "desde-cero" });
       assert.deepEqual(visits, ["desde-cero", null, null, "personalizada", "primeros-pasos", "primeros-pasos", null, null]);
       exerciseSlug = logicSlugs[0];
       await visit("desde-cero");
@@ -229,19 +230,24 @@ test("intentos y borradores usan la identidad de sesión, nunca la enviada por e
     await t.test("sin sesión o con entradas inválidas no se consulta ni escribe en la base", async () => {
       user = null;
       const before = calls;
-      assert.ok((await revealSolution("variante", "alternative")).error);
+      assert.ok((await revealSolution("variante", "cuenta-b", "alternative")).error);
       await rememberPractice({ variantId: "variante", language: "python", pathSlug: "desde-cero" });
       assert.equal((await query("intento-a")).status, 401);
-      const draft = await saveDraft({ variantId: "variante", code: "intrusión", revision: 0 });
+      const draft = await saveDraft({ variantId: "variante", code: "intrusión", revision: 0 }, "cuenta-b");
       assert.equal("kind" in draft && draft.kind, "auth");
       await assert.rejects(getExerciseAttempts({ exerciseId: "ejercicio", language: "python", page: 1 }), /sin sesión/);
       assert.equal(calls, before);
       user = { id: "cuenta-b" };
-      await rememberPractice({ variantId: "variante", language: "javascript", pathSlug: "desde-cero" });
-      await rememberPractice({ variantId: "variante", language: "python", pathSlug: "../desde-cero" });
+      await rememberPractice({ expectedUserId: "cuenta-b", variantId: "variante", language: "javascript", pathSlug: "desde-cero" });
+      await rememberPractice({ expectedUserId: "cuenta-b", variantId: "variante", language: "python", pathSlug: "../desde-cero" });
+      await rememberPractice({ expectedUserId: "cuenta-a", variantId: "variante", language: "python", pathSlug: "desde-cero" });
+      assert.match((await revealSolution("variante", "cuenta-a")).error ?? "", /sesión cambió/);
+      assert.match(await recordHint("variante", 0, "cuenta-a") ?? "", /sesión cambió/);
+      const stale = await saveDraft({ variantId: "variante", code: "anterior", revision: 2 }, "cuenta-a");
+      assert.equal("kind" in stale && stale.kind, "auth");
       assert.equal((await query("x".repeat(101))).status, 400);
-      assert.deepEqual(await getExerciseAttempts({ exerciseId: "ejercicio", language: "python", page: -1 }), { error: "No pudimos identificar el historial.", entries: [], more: false });
-      const invalid = await saveDraft({ variantId: "variante", code: "intrusión", revision: -1 });
+      assert.deepEqual(await getExerciseAttempts({ expectedUserId: "cuenta-b", exerciseId: "ejercicio", language: "python", page: -1 }), { error: "No pudimos identificar el historial.", entries: [], more: false });
+      const invalid = await saveDraft({ variantId: "variante", code: "intrusión", revision: -1 }, "cuenta-b");
       assert.equal("kind" in invalid && invalid.kind, "invalid");
       assert.equal(calls, before);
     });

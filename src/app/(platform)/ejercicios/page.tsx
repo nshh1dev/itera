@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Search, ArrowLeft, ArrowRight, X } from "lucide-react";
 import { currentUser } from "@/server/auth";
-import { getCatalog } from "@/server/catalog";
+import { favoriteIds, getCatalog } from "@/server/catalog";
+import { ExerciseFavorite } from "@/components/progress/exercise-favorite";
 import { levelNames, publicLanguage, type Level } from "@/lib/types";
 import { searchNormalize } from "@/lib/utils";
 import { ExerciseRow } from "@/components/learning/exercise-row";
@@ -19,7 +20,7 @@ export default async function ExercisesPage({ searchParams }: { searchParams: Pr
   const user = await currentUser();
   const str = (key: string) => typeof params[key] === "string" ? params[key] as string : "";
   const language = publicLanguage(str("lenguaje") || user?.preference?.language);
-  const catalog = await getCatalog(user?.id, language);
+  const [catalog, favorites] = await Promise.all([getCatalog(user?.id, language), favoriteIds(user?.id, language)]);
   const query = str("q").trim().slice(0, 100);
   const level = str("nivel");
   const category = str("categoria");
@@ -49,7 +50,10 @@ export default async function ExercisesPage({ searchParams }: { searchParams: Pr
     <MotionRegion motionKey={JSON.stringify(params)}>
     {activeFilters.length > 0 && <div role="group" className="mt-4 flex flex-wrap items-center gap-2" aria-label="Filtros activos">{activeFilters.map(filter => <Badge key={filter.key} variant="filter" asChild className="min-h-11 md:min-h-8"><Link href={removeFilter(filter.key)} aria-label={`Quitar filtro: ${filter.label}`}><span className="truncate">{filter.label}</span><X data-icon="inline-end" aria-hidden="true" /></Link></Badge>)}<Link className="px-2 py-2 text-xs text-primary-text hover:underline" href={`/ejercicios?lenguaje=${language}`}>Limpiar filtros</Link></div>}
     {filtered.length ? <div className="exercise-list">
-      {filtered.slice((page - 1) * 12, page * 12).map(e => <ExerciseRow key={e.id} exercise={e} language={language} catalogSuffix={suffix} />)}
+      {filtered.slice((page - 1) * 12, page * 12).map(e => <div key={e.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center wrap-anywhere">
+        <ExerciseRow exercise={e} language={language} catalogSuffix={suffix} />
+        {user && <ExerciseFavorite userId={user.id} exerciseId={e.id} language={language} title={e.title} favorite={favorites.has(e.id)} />}
+      </div>)}
     </div> : <div className="empty-state"><Search className="size-7 text-muted-foreground" /><h2 className="font-medium">Sin coincidencias</h2><p className="text-sm text-muted-foreground">Prueba otra búsqueda o cambia los filtros.</p><Link href={`/ejercicios?lenguaje=${language}`} className="text-link">Ver todos los ejercicios</Link></div>}
     {pages > 1 && <nav aria-label="Paginación" className="catalog-pagination">
       {page === 1 ? <Button variant="outline" disabled><ArrowLeft />Anterior</Button> : <Button variant="outline" asChild><Link href={pageLink(page - 1)}><ArrowLeft />Anterior</Link></Button>}

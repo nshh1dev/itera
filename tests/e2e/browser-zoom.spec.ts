@@ -149,9 +149,10 @@ for (const theme of ["light", "dark"] as const) {
       await expect(page.getByRole("navigation", { name: "Lenguaje de la ruta" })).toHaveCount(0);
       expect(await db.progress.count({ where: { userId: user.id } })).toBe(count);
 
-      for (const path of ["/inicio", "/progreso", "/configuracion", "/configuracion?seccion=aprendizaje", "/configuracion?seccion=seguridad"]) {
+      for (const path of ["/inicio", "/progreso", "/progreso?apuntes=1#apuntes", "/progreso/entrenamiento?vista=favoritos", "/progreso/entrenamiento?vista=habilidades", "/configuracion", "/configuracion?seccion=aprendizaje", "/configuracion?seccion=seguridad"]) {
         await page.goto(path);
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        if (path.includes("apuntes")) await expect(page.getByRole("button", { name: "Mi cuaderno" })).toHaveAttribute("aria-expanded", "true");
         await fits(page, `${theme} cuenta ${path}`);
       }
       const password = page.getByRole("button", { name: "Cambiar contraseña", exact: true });

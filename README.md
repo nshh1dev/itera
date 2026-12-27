@@ -31,9 +31,15 @@ vuelves al ejercicio. El diagnóstico opcional orienta tu elección de ruta.
    Puedes cambiar de reto sin penalización y recuperar el anterior desde
    su historial. El botón de sonido de la cabecera silencia la navegación.
 
-En Inicio, **Progreso** e **Historial** muestran tu avance e intentos por
-ejercicio. **Favoritos** abre tus retos de entrenamiento guardados. El
-historial de entrenamiento se consulta aparte y no cambia el avance de Rutas.
+En Inicio, **Progreso** muestra el avance de Rutas y, por separado, las
+prácticas de Modo infinito. Consulta los aciertos y fallos por habilidad,
+elige una meta semanal para cada modo o prueba un repaso voluntario.
+**Historial** reúne los ejercicios y las prácticas que abriste. Saltar un
+reto no suma fallos ni cambia tu ruta.
+
+Usa la estrella para guardar un ejercicio o una práctica en **Favoritos**.
+En el taller de Rutas, abre **Herramientas → Mi cuaderno** para escribir
+una nota. Desde **Apuntes** puedes buscarla en este navegador.
 
 ## Rutas de aprendizaje
 
@@ -79,9 +85,10 @@ en Piston. Revisa las [fuentes educativas](content/python/) antes de publicar.
 
 ## Prioridades
 
-- Revisar el taller desde el primer error hasta el siguiente ejercicio de
-  Rutas. Quedan pendientes el seguimiento de ambos modos desde Inicio,
-  las estadísticas por habilidad y los favoritos de ejercicios de ruta.
+- Revisar con el usuario ambos recorridos desde Inicio, el primer error,
+  el paso al siguiente ejercicio y la vuelta al trabajo guardado desde
+  Historial y Favoritos. Contrastar el seguimiento con perfiles de distinta
+  experiencia antes de comparar el rendimiento.
 
 - Revisar con el usuario la [comparación de ediciones](docs/recorrido-python.md#revisar-un-cambio-de-catálogo)
   antes de preparar una actualización real. Están pendientes las [propuestas

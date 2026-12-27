@@ -13,8 +13,10 @@ export const metadata = { title: "Modo infinito" };
 export default async function TrainingPage({ searchParams }: { searchParams: Promise<{ origen?: string; vista?: string; pagina?: string; sortear?: string }> }) {
   const { origen, vista, pagina, sortear } = await searchParams;
   const origin = pathOptions.find(path => path.slug === origen);
-  const history = origen === "historial"
-    ? `/progreso/entrenamiento?vista=${vista === "favoritos" ? "favoritos" : "historial"}&pagina=${Math.max(1, Number.parseInt(pagina ?? "1", 10) || 1)}`
+  const page = Math.max(1, Number.parseInt(pagina ?? "1", 10) || 1);
+  const history = origen === "cuaderno" ? `/progreso?lenguaje=python&pagina=${page}#history-title`
+    : origen === "historial"
+    ? `/progreso/entrenamiento?vista=${vista === "favoritos" ? "favoritos" : "historial"}&pagina=${page}`
     : undefined;
   const { id: userId } = await requireUser();
   const session = await db.trainingSession.findFirst({ where: currentTraining(userId) });

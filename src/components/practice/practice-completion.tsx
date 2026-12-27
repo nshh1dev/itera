@@ -9,8 +9,10 @@ import { useExecution } from "./use-execution";
 export type Continuation = { href: string; label: string };
 export type PracticeProgress = { count: number; moduleComplete: boolean };
 
-export function usePracticeExecution(key: string, variantId: string, solved: boolean, initialResult?: ExecutionResult | null) {
-  const execution = useExecution({ key, variantId, initialResult });
+export function usePracticeExecution({ solved, ...options }: {
+  key: string; variantId: string; userId: string | undefined; solved: boolean; initialResult?: ExecutionResult | null;
+}) {
+  const execution = useExecution(options);
   const [celebrate, setCelebrate] = useState(false);
   const passed = !execution.busy && !execution.error && execution.result?.mode === "submit" && execution.result.status === "PASSED";
 

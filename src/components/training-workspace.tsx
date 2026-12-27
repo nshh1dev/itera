@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from
 import { levelNames, type ExecutionResult, type Level, type RuntimeMode } from "@/lib/types";
 import { isTrainingPrediction } from "@/lib/practice-case";
 import { topics, type TrainingApproach } from "@/lib/training";
-import { saveTraining, setTrainingFavorite, trainingConcepts, trainingReasoning, trainingSolution } from "@/server/training/actions";
+import { rememberTraining, saveTraining, setTrainingFavorite, trainingConcepts, trainingReasoning, trainingSolution } from "@/server/training/actions";
 import type { StudyGuide } from "../../content/python/learning-guides";
 import { Disclosure } from "./arc/disclosure";
 import { Concepts, Reasoning } from "./practice/study-help";
@@ -40,7 +40,9 @@ export function TrainingWorkspace({ item }: { item: Item }) {
 function Workshop({ item }: { item: Item }) {
   const router = useRouter();
   const key = `itera:training:${item.userId}:${item.id}`;
-  const execution = usePracticeExecution(key + ":execution", "training-" + item.id, item.solved, item.result);
+  const execution = usePracticeExecution({
+    key: key + ":execution", variantId: "training-" + item.id, userId: item.userId, solved: item.solved, initialResult: item.result,
+  });
   const [preview, setPreview] = useState(false);
   const confirming = useRef(false);
   const change = useRef<HTMLButtonElement>(null);
@@ -52,6 +54,9 @@ function Workshop({ item }: { item: Item }) {
   const [revision, setRevision] = useState(item.revision);
   const saving = useRef<Promise<boolean> | null>(null);
   const [error, setError] = useState("");
+  useEffect(() => {
+    void rememberTraining(item.id).catch(() => setError("No se pudo registrar la visita. Tu borrador se guarda por separado."));
+  }, [item.id]);
   const [saved, setSaved] = useState(code === item.code);
   const [moving, transition] = useTransition();
   const [consulted, setConsulted] = useState(item.solutionUsed);
@@ -224,7 +229,7 @@ function Workshop({ item }: { item: Item }) {
         <Trophy className="mx-auto mb-4 size-10 text-primary-text" aria-hidden="true" />
         <DialogTitle className="text-3xl">¡Lo lograste!</DialogTitle>
         <DialogDescription className="my-4">Reto superado. Practicaste {item.skill.toLocaleLowerCase("es")}.</DialogDescription>
-        {consulted && <p className="mb-4 text-sm">Si quieres, practica otro día la misma idea sin mirar la solución.</p>}
+        {consulted && <p className="mb-4 text-sm">Como consultaste la solución, Progreso puede sugerirte un repaso al cabo de un día. Tú decides si lo haces.</p>}
         <Button size="lg" className="w-full" onClick={() => move("preview")}><Shuffle />Otro reto</Button>
         <DialogClose asChild><Button variant="ghost" className="mt-2 w-full">{predictionProgram ? "Revisar mi predicción" : "Revisar mi código"}</Button></DialogClose>
         <div className="workspace-reference"><Reasoning guide={item.guide} load={() => trainingReasoning(item.id)} /></div>

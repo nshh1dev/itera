@@ -69,5 +69,5 @@ export async function getPracticeNavigation(userId: string | undefined, preferen
   const startingPoint = initialChoice && learning.declaredLevel
     ? (learning.suggestedLevel ? "Según tu diagnóstico" : "Según el nivel que elegiste")
     : null;
-  return { recommendation, language, catalog, paths: routesForPython, milestone, startingPoint, ...overview };
+  return { recommendation, language, catalog, paths: routesForPython, milestone, startingPoint, contexts, ...overview };
 }

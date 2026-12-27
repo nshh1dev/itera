@@ -9,7 +9,7 @@ const emails = [`${prefix}@example.test`, `otro-${prefix}@example.test`];
 const password = "Archivo-local-12345";
 test.afterAll(async () => {
   await db.user.deleteMany({ where: { email: { in: emails } } });
-  await db.exercise.deleteMany({ where: { slug: prefix } });
+  await db.exercise.deleteMany({ where: { slug: { in: [prefix, `${prefix}-sin-abrir`] } } });
   await db.$disconnect();
 });
 
@@ -42,5 +42,20 @@ test("el historial anterior conserva el código propio sin sumar progreso nuevo 
   await expect(archive.getByLabel("Código guardado de Reto archivado de prueba")).toContainText("mi-codigo-archivado");
   expect(await page.content()).not.toContain("MARCADOR_PRIVADO_OTRA_PERSONA");
   await expect(page.locator('dl dd').first()).toHaveText(/0\s*\/\s*\d+/);
+  await db.exerciseFavorite.createMany({ data: users.map(user => ({ userId: user.id, exerciseId: exercise.id, language: "python" })) });
+  await page.goto("/progreso/entrenamiento?vista=favoritos");
+  const saved = page.getByRole("region", { name: "Rutas", exact: true });
+  await expect(saved.getByRole("link", { name: "Ver archivo" })).toBeVisible();
+  await expect(saved.getByRole("link", { name: "Reto archivado de prueba" })).toHaveCount(0);
+  await saved.getByRole("button", { name: "Quitar de favoritos: Ejercicio retirado" }).click();
+  await expect(saved.getByRole("button")).toHaveCount(0);
+  expect(await db.exerciseFavorite.findMany({ where: { exerciseId: exercise.id }, select: { userId: true } })).toEqual([{ userId: users[1].id }]);
+  await db.exercise.create({ data: {
+    slug: `${prefix}-sin-abrir`, category: "Fundamentos", order: 20001, published: false,
+    favorites: { create: { userId: users[0].id, language: "python" } },
+  } });
+  await page.reload();
+  await expect(saved.getByRole("button", { name: "Quitar de favoritos: Ejercicio retirado" })).toBeVisible();
+  await expect(saved.getByRole("link", { name: "Ver archivo" })).toHaveCount(0);
   expect((await page.request.get(`/ejercicios/${prefix}`)).status()).toBe(404);
 });

@@ -22,6 +22,7 @@ test("Inicio ofrece los dos modos y conserva el destino de las consultas privada
   }
   await expect(journal.getByRole("link", { name: "Progreso" })).toHaveAttribute("href", "/progreso?lenguaje=python");
   await expect(journal.getByRole("link", { name: "Historial" })).toHaveAttribute("href", "/iniciar-sesion?volver=%2Fprogreso%3Flenguaje%3Dpython%23history-title");
+  await expect(journal.getByRole("link", { name: "Apuntes" })).toHaveAttribute("href", "/iniciar-sesion?volver=%2Fprogreso%3Flenguaje%3Dpython%26apuntes%3D1%23apuntes");
   await page.mouse.move(0, 0);
   await page.screenshot({ path: ".local/screenshots/inicio-1280.png" });
   await page.setViewportSize({ width: 390, height: 844 });

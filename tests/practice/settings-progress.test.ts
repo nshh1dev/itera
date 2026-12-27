@@ -80,11 +80,15 @@ test("Progreso prioriza continuidad e historial sin perder archivos, páginas o 
     },
     getJournalActivity: async (id: string, language: Language) => {
       assert.equal(id, userId); assert.equal(language, selected);
-      return [];
+      return { routes: [], practices: [] };
     },
-    getHistoryGroups: async (id: string, language: Language) => {
+    getHistoryGroups: async (id: string, language: Language, items: ExerciseCard[], contexts: unknown, page: number) => {
       assert.equal(id, userId); assert.equal(language, selected);
-      return catalog.map(exercise => ({ exerciseId: exercise.id, count: 2, date: "2026-10-30", lastResult: "Ejemplos" }));
+      assert.equal(page, pageNumber);
+      const entries = items.slice((page - 1) * 10, page * 10).map(exercise => ({
+        mode: "route", exercise, date: "2026-10-30", summary: { count: 2, date: "2026-10-30", lastResult: "Ejemplos" },
+      }));
+      return { entries, checks: new Map(), page, pages: 2, training: { solved: 0, skipped: 0, pending: 0, current: null } };
     },
     db: {
       helpUsage: { findMany: async (query: Parameters<typeof scoped>[0]) => { scoped(query); return []; } },
@@ -123,14 +127,15 @@ test("Progreso prioriza continuidad e historial sin perder archivos, páginas o 
         if (specifier === "server-only") return { url: "data:text/javascript,export{}", shortCircuit: true };
         if (specifier === "@/server/db") return { url: "itera-progress:db", shortCircuit: true };
       }
-      if (parent.endsWith("/progreso/page.tsx") || parent.endsWith("/progreso/archivo/[id]/route.ts")) {
-        const targets: Record<string, string> = { "@/server/auth": "auth", "@/server/db": "db", "@/server/practice/navigation": "navigation", "@/server/progress/history": "history", "@/components/progress/exercise-history": "exercise" };
+      if (parent.endsWith("/progreso/page.tsx") || parent.endsWith("/progreso/archivo/[id]/route.ts") || parent.endsWith("/progress/timeline.tsx")) {
+        const targets: Record<string, string> = { "@/server/auth": "auth", "@/server/db": "db", "@/server/practice/navigation": "navigation", "@/server/progress/history": "history", "@/server/training/actions": "training", "./exercise-history": "exercise" };
         if (targets[specifier]) return { url: `itera-progress:${targets[specifier]}`, shortCircuit: true };
       }
       return next(specifier, context);
     },
     load(url, context, next) {
       if (!url.startsWith("itera-progress:")) return next(url, context);
+      if (url.endsWith(":training")) return { format: "module", source: "export async function reopenTraining() {}", shortCircuit: true };
       if (url.endsWith(":exercise")) return { format: "module", source: 'import {createElement} from "react"; export const ExerciseHistory = ({title}) => createElement("p", {"data-history": true}, title);', shortCircuit: true };
       const names: Record<string, string> = { auth: "currentUser", db: "db", navigation: "getPracticeNavigation", history: "getHistoryGroups,getJournalActivity" };
       return { format: "module", source: `export const {${names[url.slice("itera-progress:".length)]}} = globalThis[Symbol.for("itera:test:progress-page")];`, shortCircuit: true };

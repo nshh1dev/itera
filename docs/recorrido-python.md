@@ -152,6 +152,39 @@ ejecutar exclusivamente el programa fijo. Probar un contraejemplo deja el
 reto pendiente. Conserva el trabajo de versiones retiradas aunque ya no
 se puedan ofrecer.
 
+## Seguimiento
+
+La [regla de recuento](../src/server/progress/checks.ts) se aplica por
+cuenta. Rutas usa el ejercicio y el lenguaje; Modo infinito, la sesión de
+la edición del banco. El diagnóstico queda fuera.
+
+| Vista | Qué cuenta |
+|---|---|
+| Historial | Una entrada por ejercicio o práctica, ordenada por la última apertura registrada. Si falta, se usa la actividad guardada del ejercicio o la creación de la práctica. Se pueden consultar los envíos, también los interrumpidos. Una propuesta sin confirmar no crea una entrada. |
+| Aciertos y fallos | Cada comprobación de solución (`submit`) terminada en `PASSED` o `FAILED`. Un reenvío con la misma clave conserva el intento. Los ejemplos, pruebas propias, casos personales, saltos, interrupciones y evaluaciones en curso no suman aciertos ni fallos. |
+| Rutas | El primer aprobado de cada ejercicio oficial suma una vez. El mapa agrupa las comprobaciones por módulo. Se cuenta la ayuda si se abrió una pista o la solución antes de aprobar. Las actividades propias pueden aparecer en el historial y en su ruta. |
+| Modo infinito | Cada práctica se cuenta una vez como superada, pendiente actual o saltada. Las estadísticas por habilidad solo incluyen prácticas con comprobaciones. Distinguen si se abrió la solución antes del primer acierto y si falta el registro histórico. Corregir conserva la práctica; «Volver a intentar» crea otra. |
+| Diario | Un día local con al menos una ejecución terminada, incluidos los ejemplos. Cada modo tiene su calendario y objetivo. Una pausa de 30 minutos separa dos sesiones del diario. |
+
+Los [repasos](../src/lib/reviews.ts) son voluntarios. Se sugieren tras
+un día desde la última ejecución terminada si hubo ayuda o tres o más
+comprobaciones, y tras siete días en los demás casos. En Modo infinito
+solo se propone la práctica más reciente de cada variante si se superó
+y sigue disponible. Repetir abre una nueva desde la plantilla, sin alterar
+los filtros del sorteo. En Rutas el repaso conserva el borrador original.
+
+La estrella de Rutas pertenece a la cuenta, el ejercicio y el lenguaje.
+Se conserva entre versiones equivalentes. Si se retira la ficha se puede
+quitar la estrella. Se ofrece el archivo si hay progreso, borradores o
+envíos propios. En Modo infinito la estrella pertenece a una práctica
+concreta. Los apuntes y las metas se guardan en este navegador bajo claves
+distintas por cuenta. No se trasladan a la base.
+
+Si cambia la sesión en otra pestaña, el taller de Rutas comprueba la
+cuenta de origen antes de guardar el borrador, enviar un intento o
+registrar una ayuda. El historial hace la misma comprobación al pedir
+los intentos. Solo la sesión del servidor identifica al titular.
+
 ## Revisar un cambio de catálogo
 
 El identificador permanente de un módulo o ejercicio es su `slug`. Los códigos
