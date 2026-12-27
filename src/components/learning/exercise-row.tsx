@@ -6,16 +6,15 @@ import { exerciseHref } from "@/lib/learning-paths";
 import { exerciseState } from "@/lib/practice-navigation";
 import { exerciseSkillSummary } from "@/lib/exercise-skills";
 
-export function ExerciseRow({ exercise: e, language = "python", pathSlug, recommended = false, catalogSuffix = "" }: { exercise: ExerciseCard; language?: Language; pathSlug?: string; recommended?: boolean; catalogSuffix?: string }) {
+export function ExerciseRow({ exercise: e, language = "python", catalogSuffix = "" }: { exercise: ExerciseCard; language?: Language; catalogSuffix?: string }) {
   const summary = exerciseSkillSummary(e);
-  return <Link href={exerciseHref(e.slug, language, pathSlug) + catalogSuffix} className="list-entry exercise-row group" aria-current={recommended ? "step" : undefined} data-state={e.solved ? "done" : e.started ? "started" : "new"}>
-    {pathSlug && <span className="exercise-row-number" aria-hidden="true">{String(e.order + 1).padStart(2, "0")}</span>}
+  return <Link href={exerciseHref(e.slug, language) + catalogSuffix} className="list-entry exercise-row group" data-state={e.solved ? "done" : e.started ? "started" : "new"}>
     <span className="exercise-row-main">
       <span className="exercise-row-title">{e.title}</span>
       {summary && <span className="exercise-row-summary">{summary}</span>}
       <span className="exercise-row-mobile-meta">{levelNames[e.level]} · {e.minutes} min</span>
     </span>
-    <span className="exercise-row-state">{e.solved && <Check className="size-5 text-success-text" aria-hidden="true" />}<span className={recommended ? "exercise-row-cta" : undefined}>{recommended ? e.started ? "Continuar" : "Empezar" : exerciseState(e)}</span></span>
+    <span className="exercise-row-state">{e.solved && <Check className="size-5 text-success-text" aria-hidden="true" />}<span>{exerciseState(e)}</span></span>
     <span className="exercise-row-level">{levelNames[e.level]}</span>
     <span className="exercise-row-minutes">{e.minutes} min</span>
     <ArrowRight aria-hidden="true" className="exercise-row-arrow" />

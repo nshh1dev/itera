@@ -53,7 +53,7 @@ test("retoma el último pendiente y conserva su origen en otro navegador", async
     const other = await context.newPage();
     await other.goto("/inicio");
     await other.getByRole("region", { name: "Tu siguiente paso" }).getByRole("link", { name: "Continuar", exact: true }).click();
-    await expect(other.getByRole("link", { name: "Volver a la ruta" })).toHaveAttribute("href", `/rutas/${prefix}?lenguaje=python`);
+    await expect(other.getByRole("link", { name: "Volver a la ruta" })).toHaveAttribute("href", `/rutas/${prefix}?lenguaje=python#paso-${exercises[1].slug}`);
     await expect.poll(async () => (await db.practiceContext.findUniqueOrThrow({ where: { userId_exerciseId_language: { userId: user.id, exerciseId: exercises[1].id, language: "python" } } })).pathSlug).toBe(prefix);
     await other.goto(`/ejercicios/${exercises[1].slug}?lenguaje=python`);
     await expect.poll(async () => (await db.practiceContext.findUniqueOrThrow({ where: { userId_exerciseId_language: { userId: user.id, exerciseId: exercises[1].id, language: "python" } } })).pathSlug).toBeNull();
@@ -129,7 +129,10 @@ for (const theme of ["light", "dark"] as const) test(`jerarquía, acordeones y r
     const modules = page.locator(".route-module > div > h3 > button");
     await expect(modules.first()).toHaveAttribute("aria-expanded", "true");
     await expect(modules.nth(1)).toBeEnabled();
+    await expect(modules.nth(1)).toHaveAttribute("aria-expanded", "true");
     await modules.nth(1).focus();
+    await modules.nth(1).press("Enter");
+    await expect(modules.nth(1)).toHaveAttribute("aria-expanded", "false");
     await modules.nth(1).press("Enter");
     await expect(modules.nth(1)).toHaveAttribute("aria-expanded", "true");
     await expect(modules.first()).toHaveAttribute("aria-expanded", "true");

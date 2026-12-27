@@ -76,7 +76,9 @@ export function Workspace(props: Props) {
 function WorkspaceReady(props: Props) {
   const router = useRouter();
   const currentHref = exerciseHref(props.slug, props.language, props.pathSlug) + (props.catalogSuffix ?? "");
-  const backHref = props.pathSlug ? `/rutas/${encodeURIComponent(props.pathSlug)}?lenguaje=${props.language}` : `/ejercicios?lenguaje=${props.language}${props.catalogSuffix ?? ""}`;
+  const backHref = props.pathSlug
+    ? `/rutas/${encodeURIComponent(props.pathSlug)}?lenguaje=${props.language}#paso-${encodeURIComponent(props.slug)}`
+    : `/ejercicios?lenguaje=${props.language}${props.catalogSuffix ?? ""}`;
   const singleAction = props.level === "INITIATION" && !props.project;
   const commonErrors = uniqueHelp(props.commonErrors, props.hints);
   const storageKey = `itera:draft:${props.userId ?? "guest"}:${props.variantId}`;

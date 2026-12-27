@@ -36,19 +36,56 @@ for (const path of pathOptions) {
   test(`${path.title} mantiene todos sus pasos en orden en Python`, async ({ page }) => {
     await page.goto(`/rutas/${path.slug}?lenguaje=${language}`);
     await expect(page.getByRole("heading", { name: path.title, exact: true })).toBeVisible();
-    for (const trigger of await page.locator(".route-module > div > h3 > button").all()) if (await trigger.getAttribute("aria-expanded") !== "true") await trigger.click();
     const steps = page.locator(".route-module").getByRole("link");
     await expect(steps).toHaveCount(slugs.length);
     expect(await steps.evaluateAll(links => links.map(link => link.getAttribute("href"))))
       .toEqual(slugs.map(slug => exerciseHref(slug, language, path.slug)));
-    await expect(page.locator('.exercise-row[aria-current="step"]'))
+    const summaries = await steps.locator(".trail-meta").allTextContents();
+    expect(summaries).toEqual(exercises.map(({ content }) => `${content.description.replace(/\.$/, "")} · ${content.minutes} min`));
+    await expect(page.locator('.trail-step[aria-current="step"]'))
       .toHaveAttribute("href", exerciseHref(slugs[0], language, path.slug));
     // Acceso libre: el último reto se puede abrir sin resolver ninguno.
     await steps.last().click();
     await expect(page.getByRole("heading", { level: 1, name: exercises.at(-1)!.content.title, exact: true })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Volver a la ruta" })).toHaveAttribute("href", `/rutas/${path.slug}?lenguaje=${language}`);
+    const back = page.getByRole("link", { name: "Volver a la ruta" });
+    await expect(back).toHaveAttribute("href", `/rutas/${path.slug}?lenguaje=${language}#paso-${slugs.at(-1)}`);
+    await back.press("Enter");
+    await expect(steps.last()).toBeFocused();
+    await expect(steps.last()).toBeInViewport();
   });
 }
+
+test("se puede explorar la puerta en B10.2 y retomar el borrador de B10.3", async ({ page }) => {
+  const email = `ruta-${randomUUID()}@example.test`;
+  try {
+    expect((await postAuth(page.request, "/api/auth/sign-up/email", { name: "Prueba de ruta", email, password })).ok()).toBe(true);
+    await page.goto("/rutas/primeros-pasos?lenguaje=python");
+    await page.locator(".trail-index summary").press("Enter");
+    await page.getByRole("link", { name: /Recordar algo de la vuelta anterior/ }).press("Enter");
+    const steps = page.locator(".trail-steps");
+    const openings = steps.getByRole("link", { name: /Cuántas veces se abrió la puerta/ });
+    const changes = steps.getByRole("link", { name: /Los cambios de la puerta/ });
+    await expect(openings).toBeInViewport();
+    await openings.press("Enter");
+    await openSimpleEditor(page);
+    const editor = page.getByRole("textbox", { name: "Editor sencillo de Python" });
+    const code = "# contar aperturas";
+    await editor.fill(code);
+    await expect(page.getByText("Guardado", { exact: true })).toBeVisible();
+    const back = page.getByRole("link", { name: "Volver a la ruta" });
+    await back.press("Enter");
+    await expect(openings).toBeFocused();
+    await expect(openings).toHaveAttribute("aria-current", "step");
+    await changes.press("Enter");
+    await expect(editor).not.toHaveValue(code);
+    await back.press("Enter");
+    await expect(changes).toBeFocused();
+    await expect(openings).toHaveAttribute("aria-current", "step");
+    await openings.press("Enter");
+    await expect(editor).toHaveValue(code);
+    expect(await db.progress.count({ where: { user: { email } } })).toBe(0);
+  } finally { await db.user.deleteMany({ where: { email } }); }
+});
 
 test("Desde cero es Iniciación y comienza con un programa completo", async ({ page }) => {
   await page.goto("/rutas/desde-cero");
@@ -71,7 +108,6 @@ test("el lenguaje permanece fijo en Python y no se ofrecen otros lenguajes", asy
   await expect(page.getByRole("navigation", { name: "Lenguaje de la ruta", exact: true })).toHaveCount(0);
   await expect(page.getByText(/Próximamente/)).toHaveCount(0);
   const exerciseLink = page.locator(".route-module").getByRole("link", { name: new RegExp(exercise.title) });
-  for (const trigger of await page.locator(".route-module > div > h3 > button").all()) if (await trigger.getAttribute("aria-expanded") !== "true") await trigger.click();
   await exerciseLink.click();
   await expect(page).toHaveURL(exerciseHref(slug, "python", "desde-cero"));
   await expect(page.getByText("Lenguaje del ejercicio: Python", { exact: true })).toBeVisible();
@@ -122,7 +158,7 @@ async function checkGuestReturn(page: Page, slug: string, code: string) {
     await expect(page).toHaveURL(href);
     await openSimpleEditor(page);
     await expect(page.getByRole("textbox", { name: "Editor sencillo de Python" })).toHaveValue(code);
-    await expect(page.getByRole("link", { name: "Volver a la ruta", exact: true })).toHaveAttribute("href", "/rutas/desde-cero?lenguaje=python");
+    await expect(page.getByRole("link", { name: "Volver a la ruta", exact: true })).toHaveAttribute("href", `/rutas/desde-cero?lenguaje=python#paso-${slug}`);
     const user = await db.user.findUniqueOrThrow({ where: { email } });
     expect(user.onboardingStep).toBe(2);
     await expect.poll(async () => (await db.draft.findFirst({ where: { userId: user.id, variant: { language: "python", version: { exercise: { slug } } } } }))?.code).toBe(code);
