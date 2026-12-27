@@ -24,7 +24,7 @@ test("un programa sencillo muestra su salida una vez y distingue evaluación de 
   const result: ExecutionResult = { id: "visible", mode: "submit", status: "PASSED", passedCount: 1, totalCount: 1, results: [{ index: 1, visible: true, passed: true, status: "passed", input: "", expected: "Hola, mundo!\n", actual: "Hola, mundo!", output: "Hola, mundo!\n" }] };
   const html = renderToStaticMarkup(createElement(Results, { result, busy: false, error: "", runtimeMode: "PROGRAM" }));
   assert.equal((html.match(/Hola, mundo!/g) ?? []).length, 1);
-  assert.match(html, /Salida de tu programa.*Un paso más\. Ejercicio resuelto\./s);
+  assert.match(html, /Un paso más\. Ejercicio resuelto\..*Salida de tu programa/s);
   assert.doesNotMatch(html, /Ejemplo 1|sin entrada|Tus intentos/);
   const examples = renderToStaticMarkup(createElement(Results, { result: { ...result, mode: "examples" }, busy: false, error: "", runtimeMode: "PROGRAM" }));
   assert.match(examples, /Los ejemplos funcionan/);

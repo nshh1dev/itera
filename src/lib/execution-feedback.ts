@@ -1,4 +1,4 @@
-import { firstDifference, firstTextDifference } from "./json-diff";
+import { differingLines, firstDifference, firstTextDifference } from "./json-diff";
 import type { ExecutionResult, RuntimeMode, TestResult } from "./types";
 
 export function executionFeedback(status: string, error = "") {
@@ -20,25 +20,46 @@ export function executionFeedback(status: string, error = "") {
   return "Compara el resultado esperado con el obtenido y sigue los valores paso a paso.";
 }
 
-export function visibleDifference(test: TestResult, mode: RuntimeMode) {
+type Feedback = { detail: string; question?: string; lines?: ReturnType<typeof differingLines> };
+
+function differenceFeedback(test: TestResult, mode: RuntimeMode): Feedback | null {
   if (!test.visible || test.passed || test.status !== "wrong") return null;
   if (test.actual !== undefined && test.expected !== undefined) {
-    const diff = mode === "FUNCTION" ? firstDifference(test.expected, test.actual)
-      : typeof test.actual === "string" ? firstTextDifference(String(test.expected ?? ""), test.actual) : null;
-    if (diff) return diff.message;
+    if (mode === "FUNCTION") {
+      const diff = firstDifference(test.expected, test.actual);
+      const questions = {
+        type: "¿Qué tipo de dato debe devolver la función?",
+        length: "¿Qué elementos de la entrada deben aparecer en la lista?",
+        key: "¿Qué claves pide el enunciado para este resultado?",
+        value: "Sigue esta entrada a mano. ¿En qué paso cambia el valor que vas a devolver?",
+      };
+      if (diff) return { detail: diff.message, question: questions[diff.kind] };
+    } else if (typeof test.actual === "string") {
+      const expected = String(test.expected ?? "");
+      const diff = firstTextDifference(expected, test.actual);
+      if (diff) return {
+        lines: differingLines(expected, test.actual, diff),
+        question: "¿Qué instrucción produce esta línea de la salida?",
+        detail: diff.message,
+      };
+    }
   }
   // Los archivos se comparan literalmente, sin normalizar como la salida de consola.
   if (!test.actualFiles) return null;
   for (const file of test.expectedFiles ?? []) {
     const actual = test.actualFiles.find(item => item.path === file.path);
-    if (!actual) return `Falta el archivo «${file.path}».`;
-    if (actual.content !== file.content) return `El contenido de «${file.path}» no coincide con el esperado.`;
+    if (!actual) return { detail: `Falta el archivo «${file.path}».` };
+    if (actual.content !== file.content) return { detail: `El contenido de «${file.path}» no coincide con el esperado.`, question: "Compara también los espacios y los saltos de línea del archivo." };
   }
   const extra = test.actualFiles.find(file => !test.expectedFiles?.some(item => item.path === file.path));
-  return extra ? `No se esperaba el archivo «${extra.path}».` : null;
+  return extra ? { detail: `No se esperaba el archivo «${extra.path}».` } : null;
 }
 
-export function executionSummary(result: ExecutionResult, mode: RuntimeMode, diagnostic: boolean) {
+export function visibleDifference(test: TestResult, mode: RuntimeMode) {
+  return differenceFeedback(test, mode)?.detail ?? null;
+}
+
+export function executionSummary(result: ExecutionResult, mode: RuntimeMode, diagnostic: boolean): Feedback & { title: string } {
   if (result.status === "ERROR") return {
     title: "La evaluación se interrumpió.",
     detail: "Este intento no cuenta como incorrecto. Puedes volver a intentarlo.",
@@ -82,8 +103,8 @@ export function executionSummary(result: ExecutionResult, mode: RuntimeMode, dia
   if (!failure) return { title: "Revisa tu solución.", detail: "Compara el resultado con lo que pide la consigna." };
 
   const location = result.results.filter(test => test.visible).length > 1 ? ` · Comprobación ${failure.index}` : "";
-  const difference = visibleDifference(failure, mode);
-  if (difference) return { title: `Primera diferencia${location}`, detail: difference };
+  const difference = differenceFeedback(failure, mode);
+  if (difference) return { title: `Primera diferencia${location}`, ...difference };
   const title = failure.status === "runtime" ? "Error de Python"
     : failure.status === "timeout" ? "Límite de tiempo"
     : failure.status === "assertion" ? "Falló una aserción" : "Revisa el resultado";

@@ -701,6 +701,41 @@ test.describe("Fase 10 · continuar o repasar", () => {
     expect(await db.progress.count({ where: { user: { email } } })).toBe(0);
   });
 
+  test("el primer acierto permite revisar en móvil y no se celebra de nuevo al recargar", async ({ page }) => {
+    const userId = await account(page);
+    const [first, second] = logicSources;
+    const code = first.content.variants[0].solution;
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+    await page.goto(`/ejercicios/${first.slug}?lenguaje=python&ruta=desde-cero`);
+    const edit = page.getByRole("button", { name: "Código", exact: true });
+    await edit.click();
+    await openSimpleEditor(page);
+    const editor = page.getByRole("textbox", { name: "Editor sencillo de Python" });
+    await editor.fill(code);
+    await editor.press("Control+Enter");
+    const dialog = page.getByRole("dialog", { name: "¡Lo lograste!" });
+    await expect(dialog).toContainText("1 de 55 ejercicios de esta ruta");
+    await expect(dialog.getByRole("link")).toBeInViewport({ ratio: 1 });
+    await expect(dialog.getByRole("button", { name: "Revisar mi código" })).toBeInViewport({ ratio: 1 });
+    expect(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+    await page.screenshot({ path: ".local/screenshots/taller-acierto-movil.png" });
+    await dialog.getByRole("button", { name: "Revisar mi código" }).click();
+    await expect(editor).toBeFocused();
+    await expect(editor).toHaveValue(code);
+    const next = page.getByRole("link", { name: /Siguiente ejercicio pendiente/ });
+    await expect(next).toHaveAttribute("href", `/ejercicios/${second.slug}?lenguaje=python&ruta=desde-cero`);
+    await expect(next).toBeInViewport({ ratio: 1 });
+    await page.reload();
+    await edit.click();
+    await expect(editor).toHaveValue(code);
+    await expect(dialog).toHaveCount(0);
+    await page.getByRole("button", { name: "Comprobar solución" }).click();
+    await expect(page.getByRole("heading", { name: /Ejercicio resuelto/ })).toBeVisible();
+    await expect(dialog).toHaveCount(0);
+    expect(await db.submission.count({ where: { userId } })).toBe(2);
+  });
+
   test("el aprobado salta un resuelto y el repaso temporal devuelve al borrador de ruta", async ({ page }) => {
     const userId = await account(page);
     const [first, solved, pending] = logicSources;
@@ -711,17 +746,41 @@ test.describe("Fase 10 · continuar o repasar", () => {
     const results = page.getByRole("region", { name: "Resultados de ejecución" });
     await page.goto(href(first.slug));
     await openSimpleEditor(page);
-    await editor.fill('print("otra salida")');
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await expect(editor).toHaveValue(first.content.variants[0].starter);
     await check.click();
+    await expect(results.getByText("¿Qué instrucción produce esta línea de la salida?")).toBeInViewport({ ratio: 1 });
+    await expect(results.getByText("Tu salida: volver")).toBeInViewport({ ratio: 1 });
+    await expect(results.getByText("Se esperaba: salir")).toBeInViewport({ ratio: 1 });
+    await expect(results.getByText(/línea 2, columna 1/)).toBeVisible();
+    await page.screenshot({ path: ".local/screenshots/taller-diferencia.png" });
     await expect(results.getByText("Salida esperada").first()).toBeVisible();
     await expect(results.getByRole("link")).toHaveCount(0);
     await page.keyboard.press("Escape");
     await expect(editor).toBeFocused();
     await editor.fill(first.content.variants[0].solution);
     await check.click();
-    const next = results.getByRole("link", { name: /Siguiente ejercicio pendiente/ });
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("¡Lo lograste!");
+    await expect(dialog).toContainText(first.content.objective);
+    await expect(dialog).toContainText("2 de 55 ejercicios de esta ruta");
+    await expect(dialog.getByRole("link")).toHaveAttribute("href", href(pending.slug));
+    await expect(dialog.getByRole("link")).toBeFocused();
+    await page.screenshot({ path: ".local/screenshots/taller-acierto.png", animations: "disabled" });
+    await page.keyboard.press("Escape");
+    await expect(editor).toBeFocused();
+    const next = page.getByRole("link", { name: /Siguiente ejercicio pendiente/ });
     await expect(next).toHaveAttribute("href", href(pending.slug));
+    for (const [width, height] of [[1280, 720], [1366, 768], [1440, 1000]]) {
+      await page.setViewportSize({ width, height });
+      await expect(next).toBeInViewport({ ratio: 1 });
+      expect(await page.locator("#workspace-results").evaluate(panel => panel.scrollTop)).toBe(0);
+      await page.screenshot({ path: `.local/screenshots/taller-continuar-${width}.png`, animations: "disabled" });
+    }
     await expect(results.getByRole("link", { name: "Repasar desde cero" })).toHaveAttribute("href", `${href(first.slug)}&repaso=1`);
+    await results.getByRole("button", { name: "Contraer resultados" }).press("Enter");
+    await expect(results.getByRole("button", { name: "Expandir resultados" })).toBeVisible();
+    await expect(next).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole("link", { name: "Ejercicio siguiente" })).toHaveAttribute("href", href(solved.slug));
     await next.press("Enter");
     await expect(editor).toHaveValue(pending.content.variants[0].starter);
@@ -733,14 +792,19 @@ test.describe("Fase 10 · continuar o repasar", () => {
     await expect(editor).toHaveValue(solved.content.variants[0].starter);
     await editor.fill(solved.content.variants[0].solution);
     await check.click();
-    const back = results.getByRole("link", { name: /Volver al pendiente/ });
+    const back = page.locator(".workspace-actions").getByRole("link", { name: /Volver al pendiente/ });
     await expect(back).toHaveAttribute("href", href(pending.slug));
+    await expect(dialog).toHaveCount(0);
     await back.press("Enter");
     await expect(editor).toHaveValue("# seguir aquí");
     expect(await db.draft.count({ where: { userId, variant: { version: { exercise: { slug: solved.slug } } } } })).toBe(0);
     await editor.fill(pending.content.variants[0].solution);
     await check.click();
-    await expect(results.getByRole("link", { name: /Siguiente módulo/ })).toHaveAttribute("href", href(logicSources[3].slug));
+    await expect(dialog).toContainText("¡Módulo completado!");
+    await expect(dialog.getByRole("link", { name: /Siguiente módulo/ })).toHaveAttribute("href", href(logicSources[3].slug));
+    await dialog.getByRole("button", { name: "Cerrar", exact: true }).click();
+    await expect(editor).toBeFocused();
+    await expect(page.getByRole("link", { name: /Siguiente módulo/ })).toBeInViewport({ ratio: 1 });
     await results.getByRole("link", { name: "Repasar desde cero" }).click();
     await expect(editor).toHaveValue(pending.content.variants[0].starter);
     await editor.fill("# solo en el repaso");
@@ -764,7 +828,8 @@ test.describe("Fase 10 · continuar o repasar", () => {
     }
     const check = page.getByRole("button", { name: "Comprobar solución", exact: true });
     await check.click();
-    await page.getByRole("link", { name: /Recorrido principal completado/ }).click();
+    const dialog = page.getByRole("dialog", { name: "¡Ruta completada!" });
+    await dialog.getByRole("link", { name: /Recorrido principal completado/ }).click();
     await expect(page.getByRole("heading", { name: "Recorrido principal completado" })).toBeVisible();
     await expect(page.locator('a[href*="/ejercicios/python-logica-d"]')).toHaveCount(0);
     await page.getByRole("link", { name: /Profundización opcional/ }).click();
@@ -773,7 +838,7 @@ test.describe("Fase 10 · continuar o repasar", () => {
     await page.goto(`/ejercicios/${slugs.at(-1)}?ruta=un-paso-mas`);
     await page.getByRole("textbox", { name: "Editor sencillo de Python" }).fill(logicSources.at(-1)!.content.variants[0].solution);
     await check.click();
-    await page.getByRole("link", { name: /Cuatro rutas completadas/ }).click();
+    await dialog.getByRole("link", { name: /Cuatro rutas completadas/ }).press("Enter");
     await expect(page.getByRole("heading", { name: "Cuatro rutas completadas" })).toBeVisible();
     await page.setViewportSize({ width: 320, height: 800 });
     await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });

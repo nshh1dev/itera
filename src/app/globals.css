@@ -352,7 +352,7 @@
   .workspace-actions { position: static; }
   .workspace-main { height: calc(100dvh - 56px); min-height: 540px; }
   .workspace-mobile-tabs { display: none; }
-  .workspace-grid { display: grid; height: 100%; min-height: 0; grid-template-columns: minmax(280px, var(--statement-width, 35%)) 7px minmax(420px, 1fr); }
+  .workspace-grid { display: grid; height: 100%; min-height: 0; grid-template-columns: minmax(280px, var(--statement-width, 35%)) 12px minmax(420px, 1fr); }
   .workspace-statement { overflow-y: auto; }
   .workspace-editor-column { display: flex; min-height: 0; flex-direction: column; }
   .workspace-code { display: flex; min-height: 240px; flex: 1; flex-direction: column; }

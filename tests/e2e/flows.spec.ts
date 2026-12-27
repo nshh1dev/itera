@@ -127,8 +127,15 @@ test("evaluación asíncrona, pruebas ocultas e idempotencia del progreso",async
   const hiddenCount=await db.testCase.count({where:{variantId:submission.variantId,visible:false}});
   expect(hiddenCount).toBeGreaterThan(0);
   await expect(page.getByText(`${hiddenCount} de ${hiddenCount} pruebas ocultas superadas`)).toBeVisible();
-  // El enlace de Resultados mantiene la ruta y el orden del recorrido de Python.
-  await expect(page.getByRole("region", { name: "Resultados de ejecución" }).getByRole("link",{name:"Siguiente ejercicio"})).toHaveAttribute("href",`/ejercicios/${functionNext}?lenguaje=python&ruta=${functionPath}`);
+  const celebration = page.getByRole("dialog", { name: "¡Lo lograste!" });
+  const destination = `/ejercicios/${functionNext}?lenguaje=python&ruta=${functionPath}`;
+  await expect(celebration.getByRole("link", { name: /Siguiente ejercicio/ })).toHaveAttribute("href", destination);
+  await celebration.getByRole("button", { name: "Revisar mi código" }).click();
+  await expect(celebration).toHaveCount(0);
+  await expect.poll(() => page.locator(".monaco-editor").evaluate(node => node.contains(document.activeElement))).toBe(true);
+  const next = page.getByRole("link", { name: /Siguiente ejercicio/ });
+  await expect(next).toHaveAttribute("href", destination);
+  await expect(next).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole("link",{name:"Volver a la ruta"})).toHaveAttribute("href",`/rutas/${functionPath}?lenguaje=python#paso-${functionSlug}`);
   const result=await page.request.get(`/api/executions/${submission.id}`);
   const payload=await result.json();

@@ -62,6 +62,11 @@ test("el IDE permite ajustar paneles por teclado y colapsar los resultados", asy
   await expect.poll(async () => (await page.locator(".editor-region").boundingBox())!.width).toBeGreaterThan(editorBefore!.width);
   await page.getByRole("button", { name: "Ver enunciado" }).click();
   await expect(width).toHaveAttribute("aria-valuenow", "36");
+  await expect(width).toHaveAttribute("aria-controls", "workspace-statement");
+  await width.press("End");
+  await expect(width).toHaveAttribute("aria-valuenow", "55");
+  await width.press("Home");
+  await expect(width).toHaveAttribute("aria-valuenow", "28");
   const height = page.getByRole("separator", { name: "Ajustar altura de resultados" });
   await height.focus();
   await page.keyboard.press("ArrowUp");
@@ -118,7 +123,7 @@ test("las opciones del editor y la confirmación conservan el código y restaura
 });
 
 test("las pantallas se adaptan sin desbordamientos y conservan el editor entre paneles", async ({ page }) => {
-  for (const width of [320, 768, 1024, 1200]) {
+  for (const width of [320, 768, 1024, 1199, 1200]) {
     await page.setViewportSize({ width, height: 740 });
     await page.goto("/ejercicios");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Catálogo a ${width}px`).toBeTruthy();
@@ -131,6 +136,14 @@ test("las pantallas se adaptan sin desbordamientos y conservan el editor entre p
     if (width < 1200) {
       await page.getByRole("button", { name: "Resultados", exact: true }).click();
       await page.getByRole("button", { name: "Código", exact: true }).click();
+    }
+    if (width === 1199 || width === 1200) {
+      if (width < 1200) await page.getByRole("button", { name: "Enunciado", exact: true }).press("Enter");
+      const hint = page.getByRole("button", { name: "Mostrar una pista", exact: true });
+      await hint.press("Enter");
+      await expect(page.getByRole("heading", { name: "Pista 1", exact: true })).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(editor).toBeFocused();
     }
     await expect(editor).toHaveValue(functionCode);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Editor a ${width}px`).toBeTruthy();

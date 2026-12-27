@@ -17,8 +17,10 @@ vuelves al ejercicio. El diagnóstico opcional orienta tu elección de ruta.
 
 1. Predice el resultado del ejemplo. Si te atascas, abre la teoría,
    pide una pista o consulta la solución explicada.
-2. Pulsa «Comprobar solución» y compara las salidas. Más adelante podrás
-   ejecutar ejemplos sin completar el ejercicio.
+2. Pulsa «Comprobar solución» y compara las salidas. Al aprobar, puedes
+   seguir con el siguiente pendiente o revisar tu código. Si cierras la
+   celebración, el enlace para continuar queda junto a «Comprobar solución».
+   Más adelante podrás ejecutar ejemplos sin completar el ejercicio.
 3. En Inicio, elige **Rutas** para avanzar paso a paso o retomar un ejercicio.
    **Modo infinito** da acceso al entrenamiento de «Un reto más» cuando
    hayas resuelto los pasos necesarios. Puedes silenciar la navegación
@@ -72,9 +74,9 @@ en Piston. Revisa las [fuentes educativas](content/python/) antes de publicar.
 
 ## Prioridades
 
-- Revisar el itinerario de Rutas antes de actualizar el taller. Quedan
-  pendientes el acceso al Modo infinito desde el primer día, sus filtros
-  y los favoritos de ejercicios de ruta.
+- Revisar el taller desde el primer error hasta el siguiente ejercicio de
+  Rutas. Quedan pendientes el acceso al Modo infinito desde el primer día,
+  sus filtros y los favoritos de ejercicios de ruta.
 
 - Revisar con el usuario la [comparación de ediciones](docs/recorrido-python.md#revisar-un-cambio-de-catálogo)
   antes de preparar una actualización real. Queda por integrar en el taller
