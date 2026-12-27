@@ -27,7 +27,7 @@ export function Foothills({ coast }: { coast: boolean }) {
 // Viñetas del cuaderno: el globo del recorrido, una travesía y una constelación.
 export function Skyline({ scene }: { scene: "progreso" | "historial" | "favoritos" }) {
   const sea = scene === "historial";
-  return <svg aria-hidden="true" viewBox="0 0 420 142" fill="var(--syntax-number)">
+  return <svg aria-hidden="true" viewBox="0 0 420 142" width="210" height="71" fill="var(--syntax-number)">
     <circle cx="328" cy="101" r="38" fill="#ffae65" opacity=".72" />
     <g fill="var(--primary)" opacity=".28">
       <path d="M66 85h90q-3-8-19-7-7-21-27-10-10-2-16 10-22-1-28 7ZM274 39h77q-3-8-17-6-8-22-29-5-13-1-16 6-10-1-15 5Z" />

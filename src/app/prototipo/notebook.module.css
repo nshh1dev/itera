@@ -1,0 +1,173 @@
+.notebook {
+  max-width: clamp(62rem, 58vw, 70rem);
+  min-height: 65vh;
+  margin-inline: auto;
+  font-variant-numeric: tabular-nums;
+}
+.notebook :is(a, summary):focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; }
+.heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+.notebook .heading h1 { margin: 0; }
+.heading > div { padding-bottom: 1.25rem; }
+.heading p { margin-top: .5rem; color: var(--quiet); }
+.heading > svg { width: min(29%, 17rem); height: auto; flex: none; }
+
+/* Las dos páginas comparten los renglones, incluso si un título ocupa dos líneas. */
+.progress {
+  --fold: clamp(2rem, 4vw, 3.5rem);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: clamp(1.6rem, 4vh, 3rem);
+}
+.progress section {
+  display: grid;
+  grid-row: span 5;
+  grid-template-rows: subgrid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.progress section:first-child { padding-right: var(--fold); border-right: 1px solid var(--border); }
+.progress section + section { padding-left: var(--fold); }
+.progress h2 { display: flex; align-items: center; gap: .75rem; }
+.progress h2 svg { color: var(--primary); width: 1.65rem; height: 1.65rem; }
+.metric {
+  display: flex;
+  align-items: center;
+  gap: 1.3rem;
+  margin-block: 1.3rem;
+  color: var(--quiet);
+}
+.metric strong { display: block; color: var(--ink); font: 580 2.55rem/1.15 var(--book); letter-spacing: -.045em; }
+.dial {
+  position: relative;
+  flex: none;
+  width: clamp(6rem, 12vh, 7.5rem);
+  display: grid;
+  place-items: center;
+  color: var(--primary);
+}
+.dial svg { width: 100%; height: auto; }
+.dial b { position: absolute; font-size: 1.3rem; letter-spacing: -.04em; }
+.progress section + section .metric { flex-direction: column; align-items: start; justify-content: center; gap: .5rem; }
+.score { display: flex; align-items: baseline; gap: .8rem; font-size: 1.25rem; color: var(--ink); font-weight: 700; }
+.score strong { font-size: 4rem; color: var(--primary); line-height: 1; }
+.progress dl, .invitation { margin-bottom: 1.4rem; border-top: 1px solid var(--border); }
+.progress dl div, .invitation { display: flex; align-items: center; }
+.progress dl div { justify-content: space-between; gap: .75rem; padding-top: .75rem; }
+.progress dt { display: flex; align-items: baseline; gap: .8rem; }
+.progress dt span { font-size: .86rem; color: var(--quiet); white-space: nowrap; }
+.progress dd { font-weight: 800; white-space: nowrap; }
+.invitation { padding-top: .75rem; color: var(--quiet); }
+.progress .resume {
+  display: flex;
+  justify-content: space-between;
+  padding: .95rem 1.2rem;
+  background: var(--primary);
+  color: var(--action-ink);
+  border: 1.5px solid var(--primary);
+  font-size: 1.15rem;
+}
+.progress .resume small { display: block; margin-bottom: .25rem; font-size: .84rem; font-weight: 650; color: inherit; }
+.progress section + section .resume { background: transparent; color: var(--primary); }
+.progress section .resume:is(:hover, :focus-visible) { background: var(--ink); color: var(--background); border-color: var(--ink); }
+.practice summary { padding: 1rem 0 .5rem; color: var(--quiet); font-size: .94rem; font-weight: 700; cursor: pointer; }
+.practice a { display: flex; padding-block: .8rem; border-top: 1px solid var(--border); border-radius: 0; }
+.practice a span { font-size: 1rem; }
+.practice :is(a, summary):hover { color: var(--primary); }
+
+/* Hilo de visitas: la línea une los centros aunque cambie la altura de cada entrada. */
+.timeline { --node: 2.5rem; --gap: 1.4rem; --date: 5rem; }
+.timeline li { position: relative; }
+.timeline li:not(:only-child)::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--date) + var(--gap) + var(--node) / 2);
+  border-left: 2px dotted var(--border);
+  pointer-events: none;
+}
+.timeline li:first-child::before { top: 50%; }
+.timeline li:last-child::before { bottom: 50%; }
+.notebook .timeline a {
+  display: grid;
+  grid-template-columns: var(--date) var(--node) minmax(0, 1fr) auto auto;
+  gap: var(--gap);
+  padding-block: clamp(1rem, 2.2vh, 1.5rem);
+  padding-right: .75rem;
+  border-radius: 0;
+  font-size: .95rem;
+}
+.timeline li + li a::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto calc(var(--date) + var(--node) + 2 * var(--gap));
+  border-top: 1px solid var(--border);
+}
+.timeline time, .timeline a > small { text-align: right; }
+.timeline small { display: block; font-weight: 560; line-height: 1.45; }
+.timeline time small { margin-top: .15rem; }
+.marker {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: var(--node);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--background);
+  color: var(--quiet);
+}
+.timeline li:first-child .marker, .timeline a:is(:hover, :focus-visible) .marker {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--action-ink);
+}
+.title { font: 560 1.38rem/1.25 var(--book); letter-spacing: -.025em; }
+.title small { margin-top: .28rem; font-family: var(--font-sans, sans-serif); letter-spacing: normal; }
+.status { display: flex; align-items: center; gap: .45rem; color: var(--primary); font-size: .92rem; }
+.status[data-skipped="true"], .timeline a > svg { color: var(--quiet); }
+.timeline .status svg { width: 1rem; height: 1rem; }
+.timeline a:is(:hover, :focus-visible) { background: var(--surface); }
+.timeline a:is(:hover, :focus-visible) .title { color: var(--primary); }
+.empty { text-align: center; padding-block: 8vh; }
+.empty > svg { width: 3rem; height: 3rem; color: var(--primary); margin: 0 auto 1.25rem; }
+.empty p { color: var(--quiet); margin: .75rem auto 1.5rem; max-width: 40ch; }
+.empty a { margin: .35rem .65rem; }
+
+@media (max-width: 800px) {
+  .notebook { max-width: 38rem; }
+  .progress { display: block; }
+  .progress section { display: block; }
+  .progress section:first-child { border: none; padding: 0; }
+  .progress section + section { margin-top: 1.8rem; padding: 1.8rem 0 0; border-top: 1px solid var(--border); }
+  .metric { margin-block: 1rem; gap: .9rem; }
+  .timeline { --gap: .85rem; --date: 4.25rem; --node: 2.2rem; }
+}
+@media (max-width: 640px) {
+  .heading { position: relative; }
+  .heading > div { width: 100%; padding-bottom: .9rem; }
+  .heading p { font-size: .9rem; }
+  .heading > svg { position: absolute; top: 0; right: 0; width: min(31%, 7rem); }
+  .notebook .heading h1 { font-size: clamp(1.95rem, 9vw, 2.3rem); padding-right: 32%; }
+  .progress dt { display: block; }
+  .progress dt span { display: block; }
+  .metric strong { font-size: 2.1rem; }
+  .score strong { font-size: 3rem; }
+  .timeline { --date: 0rem; --gap: .7rem; --node: 2rem; }
+  .timeline li:not(:only-child)::before { left: calc(var(--node) / 2); }
+  .notebook .timeline a {
+    grid-template-columns: var(--node) minmax(0, 1fr) auto;
+    gap: .4rem var(--gap);
+    padding-right: 0;
+  }
+  .timeline li + li a::after { left: calc(var(--node) + var(--gap)); }
+  .timeline .marker { grid-column: 1; grid-row: 1 / 4; }
+  .timeline time, .timeline a > small { grid-column: 2; text-align: left; }
+  .timeline time small { display: inline; margin-left: .6rem; }
+  .timeline .title { grid-column: 2; font-size: 1.2rem; }
+  .timeline .status { grid-column: 2; font-size: .85rem; }
+  .timeline a > svg { grid-column: 3; grid-row: 1 / 4; }
+}

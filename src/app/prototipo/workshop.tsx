@@ -34,7 +34,12 @@ export function Workshop({ id, lessons, state, update, go }: {
   const sibling = id === "B10.2" ? "B10.3" : id === "B10.3" ? "B10.2" : undefined;
   const functions = !!examples[0].input;
   const save = (change: Partial<Work>) => update({ work: { ...state.work, [id]: { ...work, ...change } } });
+  function advance(page: Id | "rutas") {
+    play("step");
+    go(page);
+  }
   function open(aid: Aid) {
+    play("hint");
     if (aid === solution) save({ help: true });
     setCelebrate(false);
     setAid(aid);
@@ -49,7 +54,7 @@ export function Workshop({ id, lessons, state, update, go }: {
   }
   const changeCode = (value: string) => save({ code: value, result: undefined });
   const continuation = infinite ? <Draw state={state} lessons={lessons} open={go} update={update} compact /> :
-    <button className={s.primary} onClick={() => go(next ?? "rutas")}>{next ? "Siguiente ejercicio" : "Revisar recorrido"} <ArrowRight /></button>;
+    <button className={s.primary} onClick={() => advance(next ?? "rutas")}>{next ? "Siguiente ejercicio" : "Revisar recorrido"} <ArrowRight /></button>;
   const guide = (label: Aid) => <button key={label} onClick={() => open(label)}>
     {label === needs ? <BookOpen /> : <Lightbulb />}{label}<ChevronRight />
   </button>;
@@ -60,8 +65,8 @@ export function Workshop({ id, lessons, state, update, go }: {
       <small>Simulación · sin ejecutar Python</small>
     </div>
     <div className={s.tabs}>
-      <button aria-pressed={!editing} onClick={() => setEditing(false)}><BookOpen /> Enunciado</button>
-      <button aria-pressed={editing} onClick={() => setEditing(true)}><CodeXml /> Código</button>
+      <button aria-pressed={!editing} onClick={() => { if (editing) play("unfold"); setEditing(false); }}><BookOpen /> Enunciado</button>
+      <button aria-pressed={editing} onClick={() => { if (!editing) play("fold"); setEditing(true); }}><CodeXml /> Código</button>
     </div>
     <div className={s.workspace} data-editing={editing} data-hidden={hidden}
       style={{ gridTemplateColumns: hidden ? "minmax(0,1fr)" : `${panel.value}% 1rem minmax(0,1fr)` }}>
@@ -76,7 +81,7 @@ export function Workshop({ id, lessons, state, update, go }: {
           {examples.map(({ input, output }) => <div key={input}>{input && <><code>{input}</code><ArrowRight aria-label="devuelve" /></>}<code>{output}</code></div>)}
         </div>
         <div className={s.aids}>{aids.filter(aid => aid !== needs && (aid !== compare || hasAlternative(id))).map(guide)}</div>
-        {sibling && <button className={s.link} onClick={() => go(sibling)}>Comparar con {sibling} <ArrowRight /></button>}
+        {sibling && <button className={s.link} onClick={() => advance(sibling)}>Comparar con {sibling} <ArrowRight /></button>}
       </section>
       <div className={s.grip} role="separator" aria-label="Ajustar ancho del enunciado" aria-controls="enunciado"
         aria-orientation="vertical" tabIndex={0} aria-valuemin={30} aria-valuemax={56}
@@ -98,7 +103,7 @@ export function Workshop({ id, lessons, state, update, go }: {
       </div>
       <section className={s.lab} aria-label="Código y resultados">
         <div className={s.editorBar}>
-          <button className={`${s.icon} ${s.collapse}`} onClick={() => setHidden(!hidden)}
+          <button className={`${s.icon} ${s.collapse}`} onClick={() => { play(hidden ? "unfold" : "fold"); setHidden(!hidden); }}
             aria-label={panelLabel} title={panelLabel} aria-controls="enunciado" aria-expanded={!hidden}>
             {hidden ? <PanelLeftOpen /> : <PanelLeftClose />}
           </button>

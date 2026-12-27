@@ -222,6 +222,39 @@ if (process.env.ITERA_E2E_PRODUCTION === "1") {
     await expect(entries.first()).toContainText("Señales en el muelle");
   });
 
+  test("prototipo · el cuaderno conserva la composición al recargar y cambiar de tamaño", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await link(page, "Rutas").click();
+    await routeStep(page, /Señales en el muelle/).click();
+    await link(page, "Progreso").click();
+    await page.reload();
+    const routes = page.getByRole("region", { name: "Rutas" });
+    const infinite = page.getByRole("region", { name: "Modo infinito" });
+    for (const [width, height] of [[1904, 952], [1280, 720]]) {
+      await page.setViewportSize({ width, height });
+      await expect(routes.getByRole("link", { name: /Siguiente ejercicio/ })).toBeInViewport({ ratio: 1 });
+      await expect(infinite.getByRole("link", { name: /Ver propuesta/ })).toBeInViewport({ ratio: 1 });
+      const left = (await routes.boundingBox())!;
+      const right = (await infinite.boundingBox())!;
+      expect(left.x + left.width).toBeLessThanOrEqual(right.x + 1);
+    }
+    await link(page, "Historial").click();
+    await page.reload();
+    const history = page.getByRole("list", { name: "Ejercicios por última visita" });
+    const row = history.getByRole("link");
+    await expect(row).toBeInViewport({ ratio: 1 });
+    expect((await row.boundingBox())!.width).toBeGreaterThan((await history.boundingBox())!.width * .9);
+    await page.setViewportSize({ width: 320, height: 700 });
+    await expect(row).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await link(page, "Progreso").click();
+    await expect(routes.getByText("0 %")).toBeVisible();
+    const title = page.getByRole("heading", { name: "Mi progreso" });
+    expect(await title.evaluate(h => h.clientHeight / parseFloat(getComputedStyle(h).lineHeight))).toBeLessThan(1.1);
+    expect((await routes.boundingBox())!.y).toBeLessThan((await infinite.boundingBox())!.y);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+
   test("prototipo · silenciar detiene los efectos, persiste al recargar y no bloquea acciones", async ({ page }) => {
     const contexts = await page.evaluateHandle(() => {
       const calls: AudioContext[] = [];
@@ -232,11 +265,25 @@ if (process.env.ITERA_E2E_PRODUCTION === "1") {
       };
       return calls;
     });
-    await link(page, "Modo infinito").click();
-    const count = await contexts.evaluate(calls => calls.length);
-    expect(count).toBeGreaterThan(0);
+    let count = 0;
+    async function expectEffect() {
+      const next = await contexts.evaluate(calls => calls.length);
+      expect(next).toBeGreaterThan(count);
+      count = next;
+    }
+    await link(page, "Progreso").press("Enter");
+    await expectEffect();
+    await routeStep(page, /Siguiente ejercicio/).click();
+    await expectEffect();
+    await button(page, "¿Qué necesito saber?").press("Enter");
+    await expectEffect();
+    await page.keyboard.press("Escape");
+    await button(page, "Ocultar enunciado").click();
+    await expectEffect();
     await button(page, "Silenciar sonidos").press("Enter");
     await expect.poll(() => contexts.evaluate(calls => calls[0].state)).toBe("closed");
+    await button(page, "Mostrar enunciado").click();
+    await link(page, "Modo infinito").click();
     await button(page, "Guardar favorito").click();
     await button(page, "Otro reto").click();
     await confirmChange(page).click();

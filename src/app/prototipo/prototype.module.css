@@ -133,7 +133,7 @@ html:has(.root[data-night="true"]) {
 .trail ol { position: relative; }
 .trail ol::before { content: ""; position: absolute; inset: 25% auto 25% 1.2rem; border-left: 2px dashed var(--border); }
 .trail li, .saved li { display: flex; align-items: center; gap: .5rem; }
-.trail a, .saved a, .practice a { display: flex; position: relative; justify-content: start; flex: 1; min-width: 0; padding: .8rem 0; gap: 1rem; }
+.trail a, .saved a { display: flex; position: relative; justify-content: start; flex: 1; min-width: 0; padding: .8rem 0; gap: 1rem; }
 .trail button[aria-pressed="false"] { color: var(--quiet); }
 .trail .stop { display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%; color: var(--ink); border: 1px solid var(--border); background: var(--elevated); }
 .trail a[aria-current="step"] .stop, .trail .enter { background: var(--primary); color: var(--action-ink); border-color: var(--primary); }
@@ -142,44 +142,20 @@ html:has(.root[data-night="true"]) {
 .name small { display: block; margin-top: .2rem; font-weight: 580; }
 .trail a:is([aria-current="step"], :hover, :focus-visible) .name, .notebook a:is(:hover, :focus-visible) .name { color: var(--primary); }
 .trail a[aria-current="step"] .name { font-size: 1.28rem; }
-/* Cuaderno: resumen de cada modo, últimas visitas y selección personal. */
+/* Favoritos */
 .notebook { max-width: 64rem; margin: 0 auto; min-height: 65vh; }
 .heading { display: flex; align-items: end; justify-content: space-between; border-bottom: 1px solid var(--border); gap: 1rem; }
 .heading > div { margin-bottom: 1.55rem; }
 .heading h1 { margin: 0; }
-.heading p, .caption, .invitation, .empty p { color: var(--quiet); margin-top: .65rem; }
-.heading > svg { flex: none; width: 39%; }
+.empty p { color: var(--quiet); margin-top: .65rem; }
+.heading > svg { flex: none; width: 39%; height: auto; }
 .notebook h2 { display: flex; gap: .7rem; align-items: center; }
 .notebook h2 svg { width: 1.65rem; height: 1.65rem; color: var(--primary); }
-.progress { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 2.25rem; }
-.progress section:first-child { padding-right: min(5vw, 4rem); border-right: 1px solid var(--border); }
-.progress section + section { padding-left: min(5vw, 4rem); }
-.metric { margin-top: 1rem; font-size: 1.07rem; }
-.metric strong { font-size: 1.85rem; margin-right: .12rem; }
-.meter, .caption { min-height: 2rem; display: flex; align-items: center; margin-top: .4rem; }
-.meter { gap: 1rem; color: var(--primary); }
-.meter progress { flex: 1; width: 0; height: .8rem; border: 0; border-radius: 1rem; appearance: none; overflow: hidden; background: var(--border); }
-.meter progress::-webkit-progress-bar { background: var(--border); }
-.meter progress::-webkit-progress-value { background: var(--primary); border-radius: 1rem; }
-.meter progress::-moz-progress-bar { background: var(--primary); border-radius: 1rem; }
-.progress dl, .invitation { min-height: 5rem; margin: 1rem 0; }
-.progress dl div { min-height: 2.5rem; display: flex; gap: .6rem; align-items: center; justify-content: space-between; }
-.progress dd { font-weight: 800; }
-.progress .resume { display: flex; justify-content: space-between; font-size: 1.22rem; color: var(--primary); border-radius: 0; padding: 1.2rem 0 .8rem; border-top: 1px solid var(--border); }
-.resume:hover { text-decoration: underline; text-underline-offset: .22rem; }
-.resume small { display: block; margin-bottom: .35rem; font-weight: 630; }
-.practice summary { color: var(--quiet); padding: .55rem 0; cursor: pointer; font-weight: 720; }
-.practice .name { font-size: 1rem; }
-.timeline li, .saved li { border-bottom: 1px solid var(--border); }
-.timeline a { display: grid; grid-template-columns: 5rem 2.7rem 1fr auto auto; gap: 1.25rem; padding: 1.15rem 0; font-size: .94rem; }
-.timeline time { text-align: center; }
-.timeline time small { display: block; font-weight: 590; margin-top: .25rem; }
-.marker { display: grid; place-items: center; height: 2.7rem; border-radius: 50%; background: var(--selection); color: var(--primary); }
-.status { display: inline-flex; align-items: center; gap: .4rem; color: var(--primary); }
+.saved li { border-bottom: 1px solid var(--border); }
 .saved section { margin-top: 2.15rem; }
 .saved h2 { margin-bottom: .6rem; font-size: 1.65rem; }
 .saved a { padding-block: 1rem; }
-.saved a > svg, .timeline a > svg, .practice a > svg { color: var(--quiet); }
+.saved a > svg { color: var(--quiet); }
 .empty { text-align: center; padding: 8vh 0; }
 .empty > svg { margin: 0 auto 1rem; width: 3rem; height: 3rem; color: var(--primary); }
 .empty h2 { justify-content: center; }
@@ -293,12 +269,6 @@ html:has(.root[data-night="true"]) {
   .covers, .spread { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
   .spread { min-height: 0; }
   .hills { opacity: .45; }
-  .progress { grid-template-columns: minmax(0, 1fr); margin-top: 1.5rem; }
-  .progress section:first-child { border: none; padding-right: 0; }
-  .progress section + section { border-top: 1px solid var(--border); margin-top: 1.2rem; padding: 1.5rem 0 0; }
-  .metric { margin-top: .5rem; }
-  .progress dl, .invitation { margin: .55rem 0; min-height: 0; }
-  .timeline a { gap: .65rem; }
   .heading h1 { margin-bottom: 0; }
   .heading > div { margin-bottom: 1rem; }
   .illustration, .previewArt { height: clamp(8rem, 34vw, 13rem); aspect-ratio: auto; border-radius: .9rem; }
@@ -314,13 +284,6 @@ html:has(.root[data-night="true"]) {
   .heading { position: relative; display: block; }
   .heading > svg { display: block; margin-left: auto; width: 55%; }
   .heading > div { margin-bottom: 0; }
-  .timeline a { grid-template-columns: 3.6rem 1fr auto; gap: .5rem .75rem; font-size: .86rem; }
-  .timeline a > :first-child { grid-row: 1 / 3; }
-  .timeline a > svg { grid-column: 3; grid-row: 1 / 3; }
-  .timeline .marker { display: none; }
-  .timeline .name { font-size: 1rem; }
-  .timeline .status { grid-column: 2; }
-  .timeline .name small { line-height: 1.5; }
   .header .book a { padding: .3rem; min-height: 2rem; }
   .preview .eyebrow { font-size: .75rem; letter-spacing: .07em; }
   .preview p:not(.eyebrow) { font-size: 1rem; }

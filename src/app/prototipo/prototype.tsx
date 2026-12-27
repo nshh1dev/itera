@@ -1,6 +1,6 @@
 "use client";
 
-import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { ArrowRight, BookOpen, Check, ChevronRight, CodeXml, Compass, History, Infinity as InfinityIcon, Map, Moon, Star, Sun, Volume2, VolumeX } from "lucide-react";
 import { Foothills, Landscape } from "./landscape";
 import { Draw, Favorite } from "./controls";
@@ -58,12 +58,11 @@ function Header({ screen, dark, toggle, muted, toggleSound }: {
 
 function Home({ lessons, state, step, completed }: View & { step?: Step; completed: number }) {
   const current = proposals(state)[0];
-  const play = useContext(Sound);
   return <>
     <p className={s.eyebrow}><Compass /> Cuaderno de Python</p>
     <h1>¿Qué quieres hacer hoy?</h1>
     <div className={s.covers}>
-      <a className={s.cover} href="#rutas" onClick={() => play("cover")} aria-labelledby="routes-title" aria-describedby="routes-note">
+      <a className={s.cover} href="#rutas" aria-labelledby="routes-title" aria-describedby="routes-note">
         <div className={s.art}><Landscape /></div>
         <div className={s.coverText}>
           <div className={s.line}><h2 id="routes-title">Rutas</h2><small>{completed} de {steps.length} superados</small></div>
@@ -73,7 +72,7 @@ function Home({ lessons, state, step, completed }: View & { step?: Step; complet
           <span className={s.enter}>{state.route ? "Ver mi recorrido" : "Ver recorrido"} <ArrowRight /></span>
         </div>
       </a>
-      <a className={s.cover} href="#infinito" onClick={() => play("cover")} aria-labelledby="infinite-title" aria-describedby="infinite-note">
+      <a className={s.cover} href="#infinito" aria-labelledby="infinite-title" aria-describedby="infinite-note">
         <div className={s.art}><Landscape night /></div>
         <div className={s.coverText}>
           <h2 id="infinite-title">Modo infinito</h2>
@@ -182,14 +181,29 @@ export function Prototype({ lessons }: { lessons: Lessons }) {
   const step = state.route && !state.work[state.route]?.solved ? state.route : pending(state, state.route);
   const completed = steps.filter(id => state.work[id]?.solved).length;
   const view = { lessons, state };
-  return <div className={s.root} data-night={state.dark} data-workshop={!!id}>
-    <Header screen={screen} dark={state.dark} toggle={() => update({ dark: !state.dark })}
+  const sound = state.muted ? () => {} : play;
+  // Solo al activar un enlace o desplegable: nunca al montar, recargar o restaurar.
+  function navigationSound(event: MouseEvent) {
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || !(event.target instanceof Element)) return;
+    const details = event.target.closest("summary")?.closest("details");
+    if (details) return sound(details.open ? "fold" : "unfold");
+    const target = event.target.closest<HTMLAnchorElement>('a[href^="#"]')?.hash.slice(1);
+    if (!target || target === screen) return;
+    if (ids.some(id => id === target)) sound("step");
+    else if (screen === "inicio" && (target === "rutas" || target === "infinito")) sound("cover");
+    else sound("page");
+  }
+  return <div className={s.root} data-night={state.dark} data-workshop={!!id} onClick={navigationSound}>
+    <Header screen={screen} dark={state.dark} toggle={() => {
+      sound(state.dark ? "day" : "night");
+      update({ dark: !state.dark });
+    }}
       muted={state.muted} toggleSound={() => {
         if (state.muted) play("check"); else stop();
         update({ muted: !state.muted });
       }} />
     <main id="main-content" tabIndex={-1} className={id ? s.desk : s.page}>
-      <Sound value={state.muted ? () => {} : play}>
+      <Sound value={sound}>
         {volatile && <p role="alert">El navegador no permite guardar la muestra. Al recargar se perderán los cambios.</p>}
         {!id && <div className={s.hills}><Foothills coast={screen === "infinito" || screen === "historial"} /></div>}
         {screen === "inicio" && <Home {...view} step={step} completed={completed} />}
