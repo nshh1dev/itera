@@ -25,7 +25,10 @@ test("Inicio ofrece los dos modos y conserva el destino de las consultas privada
   const routes = page.getByRole("article", { name: "Rutas" });
   const practice = page.getByRole("article", { name: "Modo infinito" });
   const journal = page.getByRole("navigation", { name: "Mi cuaderno" });
-  await expect(routes.getByRole("link")).toHaveAttribute("href", "/rutas");
+  await expect(routes.getByRole("link", { name: "Empezar" })).toHaveAttribute("href", /\/ejercicios\/[^?]+\?lenguaje=python&ruta=desde-cero$/);
+  await expect(journal.getByRole("link")).toHaveText(["Historial", "Favoritos", "Apuntes"]);
+  await expect(page.getByRole("navigation", { name: "Secciones" }).getByRole("link")).toHaveText(["Inicio", "Rutas", "Progreso"]);
+  await expect(page.locator('a[href="/ejercicios"], a[href^="/ejercicios?"]')).toHaveCount(0);
   await expect(routes).toBeInViewport({ ratio: 1 });
   await expect(practice).toBeInViewport({ ratio: 1 });
   await routes.hover();
@@ -34,10 +37,9 @@ test("Inicio ofrece los dos modos y conserva el destino de las consultas privada
     await expect(practice).toContainText("Esta edición no tiene banco");
     await expect(practice.getByRole("link")).toHaveCount(0);
   } else {
-    await expect(practice.getByRole("link", { name: "Iniciar sesión" })).toHaveAttribute("href", "/iniciar-sesion?volver=%2Finicio");
+    await expect(practice.getByRole("link", { name: "Iniciar sesión" })).toHaveAttribute("href", "/iniciar-sesion?volver=%2Fentrenamiento%3Fsortear%3D1");
     await expect(page.getByText(/Localizar la instrucción que produce un mensaje equivocado/)).toBeVisible();
   }
-  await expect(journal.getByRole("link", { name: "Progreso" })).toHaveAttribute("href", "/progreso?lenguaje=python");
   await expect(journal.getByRole("link", { name: "Historial" })).toHaveAttribute("href", "/iniciar-sesion?volver=%2Fprogreso%3Flenguaje%3Dpython%23history-title");
   await expect(journal.getByRole("link", { name: "Apuntes" })).toHaveAttribute("href", "/iniciar-sesion?volver=%2Fprogreso%3Flenguaje%3Dpython%26apuntes%3D1%23apuntes");
   await page.mouse.move(0, 0);
@@ -53,6 +55,20 @@ test("Inicio ofrece los dos modos y conserva el destino de las consultas privada
   await expect(favorites).toBeInViewport();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/iniciar-sesion\?volver=%2Fprogreso%2Fentrenamiento%3Fvista%3Dfavoritos$/);
+});
+
+test("tocar la ilustración abre la misma acción que el texto de cada tarjeta", async ({ browser, baseURL }) => {
+  const page = await browser.newPage({ baseURL, hasTouch: true, viewport: { width: 390, height: 844 } });
+  try {
+    for (const mode of legacyWorkspace ? ["Rutas"] : ["Rutas", "Modo infinito"]) {
+      await page.goto("/inicio");
+      const cover = page.getByRole("article", { name: mode });
+      const href = await cover.getByRole("link").getAttribute("href");
+      expect(href).toBeTruthy();
+      await cover.tap({ position: { x: 100, y: 40 } });
+      await expect(page).toHaveURL(href!);
+    }
+  } finally { await page.close(); }
 });
 
 test("los sonidos responden al teclado y respetan el silencio tras recargar", async ({ page }) => {
@@ -79,7 +95,7 @@ test("los sonidos responden al teclado y respetan el silencio tras recargar", as
   await page.reload();
   await expect(unmute).toBeVisible();
   await theme.press("Enter");
-  await page.getByRole("link", { name: "Ver recorrido" }).press("Enter");
+  await page.getByRole("navigation", { name: "Secciones" }).getByRole("link", { name: "Rutas", exact: true }).press("Enter");
   await expect(page).toHaveURL(/\/rutas$/);
   expect(await tones()).toBe(0);
   await unmute.press("Enter");

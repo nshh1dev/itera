@@ -9,7 +9,7 @@ para decidir qué cambiar. Puedes empezar sin experiencia previa.
 ## Cómo empezar
 
 Itera abre directamente en **Inicio**. Pulsa «Empezar» para abrir el primer
-reto o «Ver recorrido» para elegir una ruta. Como invitado puedes escribir y
+reto o elige **Rutas** en la navegación para explorar las etapas. Como invitado puedes escribir y
 guardar un borrador en este navegador. Para ejecutar Python y registrar
 tu progreso necesitas una cuenta local. Si te registras desde el taller,
 vuelves al ejercicio. El diagnóstico opcional orienta tu elección de ruta.
@@ -30,11 +30,15 @@ vuelves al ejercicio. El diagnóstico opcional orienta tu elección de ruta.
    Puedes cambiar de reto sin penalización y recuperar el anterior desde
    su historial. El botón de sonido de la cabecera silencia la navegación.
 
-En Inicio, **Progreso** muestra el avance de Rutas y, por separado, las
+En la navegación, **Progreso** muestra el avance de Rutas y, por separado, las
 prácticas de Modo infinito. Consulta los aciertos y fallos por habilidad,
 elige una meta semanal para cada modo o prueba un repaso voluntario.
 **Historial** reúne los ejercicios y las prácticas que abriste. Saltar un
 reto no suma fallos ni cambia tu ruta.
+
+Los marcadores del antiguo listado de Ejercicios llevan a **Rutas**. Allí
+puedes desplegar **Ejercicios sin ruta** cuando haya fichas independientes.
+Los enlaces a talleres siguen abriendo el ejercicio correspondiente.
 
 Usa la estrella para guardar un ejercicio o una práctica en **Favoritos**.
 En el taller de Rutas, abre **Herramientas → Mi cuaderno** para escribir
@@ -83,10 +87,6 @@ comprueba permisos, consulta PostgreSQL mediante Prisma y delega la ejecución
 en Piston. Revisa las [fuentes educativas](content/python/) antes de publicar.
 
 ## Prioridades
-
-- Revisar la distribución de Inicio antes de retirar el listado de Ejercicios.
-  Acordar adónde llevar los marcadores de `/ejercicios` y cómo encontrar las
-  fichas que están fuera de las rutas. Conservar los enlaces a cada taller.
 
 - Revisar con el usuario ambos recorridos desde Inicio, el primer error,
   el paso al siguiente ejercicio y la vuelta al trabajo guardado desde

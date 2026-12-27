@@ -170,7 +170,7 @@ async function checkGuestReturn(page: Page, slug: string, code: string) {
     await expect(page).toHaveURL("/inicio");
     const next = page.getByRole("region", { name: "Tu siguiente paso" });
     await expect(next.getByRole("heading", { name: title, exact: true })).toBeVisible();
-    await expect(next).toContainText("Objetivo de esta sesión");
+    await expect(next.getByRole("article", { name: "Rutas" })).toContainText(logicSources.find(entry => entry.slug === slug)!.content.description);
     await expect(next).toContainText("En progreso");
     await expect(next.getByRole("link", { name: "Continuar", exact: true })).toHaveAttribute("href", href);
     const previous = await db.practiceContext.findFirstOrThrow({ where: practice });

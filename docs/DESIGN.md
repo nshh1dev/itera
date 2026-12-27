@@ -22,7 +22,15 @@ Modo infinito. Cada ilustración comparte destino con su acción de texto.
 Al volver, da acceso directo al ejercicio o reto pendiente. Muestra el objetivo
 antes de abrir el ejercicio y reserva la pregunta de reflexión para el cierre.
 
-El cuaderno de Inicio da acceso a Progreso, Historial, Favoritos y Apuntes.
+Mantén Inicio, Rutas y Progreso en la navegación. Cada tarjeta de Inicio
+ofrece una acción directa para empezar o retomar la práctica. Debajo,
+el cuaderno da acceso a Historial, Favoritos y Apuntes. Reserva las cifras
+y los repasos para Progreso. Evita repetir el siguiente ejercicio.
+
+Los marcadores de `/ejercicios` llevan a Rutas. Muestra las fichas publicadas
+sin ruta en un desplegable independiente, solo cuando existan. Mantén
+`/ejercicios/[slug]` para los talleres y conserva el enlace de vuelta.
+
 En Progreso, acompaña el porcentaje de Rutas con el número de ejercicios
 resueltos y el siguiente paso. Modo infinito muestra prácticas superadas,
 en curso y saltadas. Usa texto junto a cada barra de aciertos y fallos.

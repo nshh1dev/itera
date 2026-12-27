@@ -24,27 +24,23 @@ test("la navegación móvil inferior navega sin cajón ni desbordamiento", async
   await page.goto("/inicio");
   const bottomnav = page.getByRole("navigation", { name: "Navegación principal" });
   await expect(bottomnav).toBeVisible();
-  await bottomnav.getByRole("link", { name: "Ejercicios", exact: true }).click();
-  await expect(page).toHaveURL(/\/ejercicios$/);
-  await expect(bottomnav.getByRole("link", { name: "Ejercicios", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(bottomnav.getByRole("link")).toHaveText(["Inicio", "Rutas", "Progreso"]);
+  await bottomnav.getByRole("link", { name: "Rutas", exact: true }).click();
+  await expect(page).toHaveURL(/\/rutas$/);
+  await expect(bottomnav.getByRole("link", { name: "Rutas", exact: true })).toHaveAttribute("aria-current", "page");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
   await page.goBack();
   await expect(page).toHaveURL(/\/inicio$/);
 });
 
-test("los filtros móviles muestran la selección y se pueden quitar sin cambiar de lenguaje", async ({ page }) => {
+test("un marcador antiguo lleva a Rutas en móvil y conserva Python", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/ejercicios?lenguaje=javascript");
-  await expect(page.getByLabel("Nivel", { exact: true })).not.toBeVisible();
-  await page.getByRole("button", { name: "Filtros", exact: true }).click();
-  await expect(page.getByLabel("Lenguaje", { exact: true })).toHaveCount(0);
-  await page.getByLabel("Nivel", { exact: true }).selectOption("ADVANCED");
-  await expect(page).toHaveURL(/nivel=ADVANCED/);
-  await expect(page.getByRole("link", { name: "Quitar filtro: Avanzado", exact: true })).toBeVisible();
-  await expect(page.getByLabel("Lenguaje", { exact: true })).toHaveCount(0);
-  await page.getByRole("link", { name: "Quitar filtro: Avanzado", exact: true }).click();
-  await expect(page.getByRole("link", { name: "Quitar filtro: Avanzado", exact: true })).toHaveCount(0);
-  await expect(page.getByLabel("Lenguaje", { exact: true })).toHaveCount(0);
+  await page.goto("/ejercicios?lenguaje=javascript&nivel=ADVANCED&pagina=2");
+  await expect(page).toHaveURL(/\/rutas\?/);
+  await expect(page.getByRole("heading", { name: "Rutas", exact: true })).toBeVisible();
+  await expect(page.locator(".path-index-entry").first()).toHaveAttribute("href", /lenguaje=python$/);
+  await expect(page.getByRole("searchbox")).toHaveCount(0);
+  await expect(page.getByRole("combobox")).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
 });
 
@@ -125,8 +121,8 @@ test("las opciones del editor y la confirmación conservan el código y restaura
 test("las pantallas se adaptan sin desbordamientos y conservan el editor entre paneles", async ({ page }) => {
   for (const width of [320, 768, 1024, 1199, 1200]) {
     await page.setViewportSize({ width, height: 740 });
-    await page.goto("/ejercicios");
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Catálogo a ${width}px`).toBeTruthy();
+    await page.goto("/rutas");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Rutas a ${width}px`).toBeTruthy();
     await page.goto(`/ejercicios/${functionSlug}?lenguaje=javascript`);
     await expect(page.getByRole("heading", { name: functionTitle, exact: true })).toBeVisible();
     if (width < 1200) await page.getByRole("button", { name: "Código", exact: true }).click();
@@ -159,7 +155,6 @@ test("las pantallas se adaptan sin desbordamientos y conservan el editor entre p
 test("las superficies y listas mantienen su jerarquía en ambos temas y tamaños", async ({ page }) => {
   const screens = [
     { path: "/inicio", title: undefined, name: "home" },
-    { path: "/ejercicios", title: "Ejercicios", name: "catalog" },
     { path: "/rutas", title: "Rutas", name: "paths" },
     { path: "/rutas/desde-cero", title: "Desde cero", name: "path" },
   ];

@@ -41,7 +41,7 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
   const archivePage = archiveNumber(params.archivo);
   const draftPage = archiveNumber(params.borradores);
   const navigation = getPracticeNavigation(user.id, language);
-  const [{ catalog, recommendation, paths }, history, reviewActivity, activity, archivedProgress, archivedDrafts, archivedSubmissions, currentVersions] = await Promise.all([
+  const [{ catalog, recommendation, paths, contexts }, history, reviewActivity, activity, archivedProgress, archivedDrafts, archivedSubmissions, currentVersions] = await Promise.all([
     navigation,
     navigation.then(({ catalog, contexts }) => getHistoryGroups(user.id, language, catalog, contexts, archiveNumber(params.pagina))),
     getReviewActivity(user.id, language),
@@ -111,6 +111,16 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
       <Link className="text-link text-sm" href="/progreso/entrenamiento">Historial de entrenamiento<ArrowRight size={16} /></Link>
     </section>
     </div>
+    {toReview.length > 0 && <Disclosure title={`En progreso (${toReview.length})`} className="progress-section progress-disclosure">
+      {toReview.map(exercise => {
+        const origin = contexts.find(context => context.exerciseId === exercise.id)?.pathSlug;
+        const route = paths.find(path => path.slug === origin && path.items.some(item => item.exerciseId === exercise.id));
+        return <Link key={exercise.id} className="flex items-center justify-between gap-3 border-b py-3 hover:text-primary-text"
+          href={exerciseHref(exercise.slug, language, route?.slug)} prefetch={false}>
+          {exercise.title}<ArrowRight className="size-5 shrink-0" aria-hidden="true" />
+        </Link>;
+      })}
+    </Disclosure>}
     <section className="journal-paths progress-section" aria-labelledby="by-route-title">
       <h2 id="by-route-title" className="progress-section-title">Por ruta</h2>
       {paths.map((path, index) => {
@@ -141,14 +151,13 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
       <p className="max-w-prose text-sm text-muted-foreground">Última apertura conocida de cada ejercicio y práctica. Solo las comprobaciones completas cuentan como aciertos o fallos. Saltar o interrumpir un reto no suma fallos.</p>
       {history.entries.length ? <><Timeline history={history} language={language} userId={user.id} />
       {pages > 1 && <nav aria-label="Paginación del historial" className="mt-4 flex flex-wrap items-center justify-between gap-3">{page > 1 ? <Link className="text-link" href={pageHref("pagina", page - 1)}>Anterior</Link> : <span />}<span className="text-muted-foreground">{page} de {pages}</span>{page < pages && <Link className="text-link" href={pageHref("pagina", page + 1)}>Siguiente</Link>}</nav>}</>
-      : <div className="progress-empty"><p>{toReview.length ? "Tienes borradores guardados, sin intentos todavía." : `Aún no hay intentos en ${languageNames[language]}.`}</p>{!recommendation && <Link href={`/ejercicios?lenguaje=${language}${toReview.length ? "&estado=en-progreso" : ""}`} className="progress-text-link">{toReview.length ? "Retomar un borrador" : "Explorar ejercicios"}<ArrowRight className="size-5" aria-hidden="true" /></Link>}</div>}
+      : <div className="progress-empty"><p>{toReview.length ? "Tienes borradores guardados, sin intentos todavía." : `Aún no hay intentos en ${languageNames[language]}.`}</p>{!recommendation && <Link href="/rutas" className="progress-text-link">Explorar rutas<ArrowRight className="size-5" aria-hidden="true" /></Link>}</div>}
     </section>
     <PracticeJournal userId={user.id} language={language} exercises={catalog.map(({ slug, title, solved }) => ({ slug, title, solved }))}
       activity={activity} notesOpen={params.apuntes === "1"} />
 
     <Disclosure title="Por categoría" className="progress-section progress-disclosure"><div className="progress-rows">{[...new Set(catalog.map(e => e.category))].map(category => { const items = catalog.filter(e => e.category === category); const done = items.filter(e => e.solved).length; return <div className="progress-row" key={category}><span className="progress-row-name-static">{category}</span><span className="progress-row-count">{done} / {items.length}</span><Progress label={category} value={done} max={items.length} /></div>; })}</div></Disclosure>
     <p className="progress-note">Un ejercicio cuenta como resuelto solo al superar la comprobación completa.</p>
-    {toReview.length > 0 && <p className="progress-retake"><Link href={`/ejercicios?lenguaje=${language}&estado=en-progreso`} className="progress-text-link">Ver los {toReview.length} ejercicios en progreso<ArrowRight className="size-5" aria-hidden="true" /></Link></p>}
     {(historicalDrafts.length > 0 || draftPage > 1) && <Disclosure key={`drafts-${user.id}-${draftPage}`} defaultOpen={!!params.borradores} title="Borradores de versiones anteriores" className="mt-10">
       <p className="text-sm leading-6 text-muted-foreground">Borradores históricos en {languageNames[language]}, en páginas de 20. Puedes copiar su código para consultarlo; no reemplazan el borrador de la versión actual.</p>
       {!historicalDrafts.length && <p>No hay borradores en esta página.</p>}

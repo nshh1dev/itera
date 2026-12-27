@@ -171,16 +171,10 @@ test("navegación y escritura en los dos editores", { tag: "@linea-base" }, asyn
         } finally { await direct.close(); }
       }
       await page.goto("/inicio");
-      for (const [name, target] of [["rutas", ".path-index-entry"], ["ejercicios", ".exercise-list a"], ["progreso", ".progress-next a"]]) {
+      for (const [name, target] of [["rutas", ".path-index-entry"], ["progreso", ".progress-next a"]]) {
         const start = await click(page.locator(`.design-nav a[href="/${name}"]`));
         await ready(page, target);
         samples[name] = await sample(page, start, undefined, `/${name}`);
-        if (name === "ejercicios") {
-          const before = await page.evaluate(() => performance.timeOrigin + performance.now());
-          await page.locator("#level").selectOption("INITIATION");
-          await ready(page, '[aria-label="Filtros activos"] a');
-          samples.filtro = await sample(page, before);
-        }
       }
       const response = await page.request.get("/progreso");
       expect(response.ok()).toBeTruthy();

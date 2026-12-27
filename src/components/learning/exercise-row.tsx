@@ -6,9 +6,9 @@ import { exerciseHref } from "@/lib/learning-paths";
 import { exerciseState } from "@/lib/practice-navigation";
 import { exerciseSkillSummary } from "@/lib/exercise-skills";
 
-export function ExerciseRow({ exercise: e, language = "python", catalogSuffix = "" }: { exercise: ExerciseCard; language?: Language; catalogSuffix?: string }) {
+export function ExerciseRow({ exercise: e, language = "python" }: { exercise: ExerciseCard; language?: Language }) {
   const summary = exerciseSkillSummary(e);
-  return <Link href={exerciseHref(e.slug, language) + catalogSuffix} className="list-entry exercise-row group" data-state={e.solved ? "done" : e.started ? "started" : "new"}>
+  return <Link href={exerciseHref(e.slug, language)} id={`paso-${e.slug}`} prefetch={false} className="list-entry exercise-row" data-state={e.solved ? "done" : e.started ? "started" : "new"}>
     <span className="exercise-row-main">
       <span className="exercise-row-title">{e.title}</span>
       {summary && <span className="exercise-row-summary">{summary}</span>}

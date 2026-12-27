@@ -41,7 +41,7 @@ const CodeEditor = dynamic(() => import("./code-editor"), { ssr: false, loading:
 const subscribe = () => () => {};
 type Props = PracticeDraft & {
   exerciseId: string; favorite: boolean;
-  continuation?: Continuation; progress: PracticeProgress; catalogSuffix?: string; challenge?: string;
+  continuation?: Continuation; progress: PracticeProgress; challenge?: string;
   guide?: StudyGuide; hasAlternative: boolean; helpUsed: boolean;
   solved: boolean; user: ShellUser | null; slug: string; title: string; category: string; level: Level;
   minutes: number; statement: string; objective: string; prerequisites: string[]; practiceGoals: string[];
@@ -68,11 +68,11 @@ export function Workspace(props: Props) {
 
 function WorkspaceReady({ exercise: props }: { exercise: Props }) {
   const router = useRouter();
-  const currentHref = exerciseHref(props.slug, props.language, props.pathSlug) + (props.catalogSuffix ?? "");
+  const currentHref = exerciseHref(props.slug, props.language, props.pathSlug);
   const backHref = props.pathSlug
     ? `/rutas/${encodeURIComponent(props.pathSlug)}?lenguaje=${props.language}#paso-${encodeURIComponent(props.slug)}`
-    : `/ejercicios?lenguaje=${props.language}${props.catalogSuffix ?? ""}`;
-  const next = props.continuation ?? { href: backHref, label: props.pathSlug ? "Ver mi ruta" : "Ver ejercicios" };
+    : `/rutas?lenguaje=${props.language}&desde=${encodeURIComponent(props.slug)}`;
+  const next = props.continuation ?? { href: backHref, label: props.pathSlug ? "Ver mi ruta" : "Ver rutas" };
   const singleAction = props.level === "INITIATION" && !props.project;
   const draft = usePracticeDraft(props);
   const { code, activeFile, projectFiles, pending, saveState, displayRevision, recovery, projectRecovery, preserveGuestCode } = draft;
@@ -113,7 +113,7 @@ function WorkspaceReady({ exercise: props }: { exercise: Props }) {
 
   return <AppShell user={props.user} workspace header={
     <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-      <Link href={backHref} className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground hover:text-foreground" aria-label={props.pathSlug ? "Volver a la ruta" : "Volver a ejercicios"}><ArrowLeft className="size-4" /><span className="hidden sm:inline">{props.pathSlug ? "Mi ruta" : "Ejercicios"}</span></Link>
+      <Link href={backHref} className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground hover:text-foreground" aria-label={props.pathSlug ? "Volver a la ruta" : "Volver a Rutas"}><ArrowLeft className="size-4" /><span className="hidden sm:inline">{props.pathSlug ? "Mi ruta" : "Rutas"}</span></Link>
       <ChevronRight className="hidden size-3 shrink-0 text-muted-foreground sm:block" /><span className="min-w-0 flex-1 truncate text-sm font-medium" title={props.title}>{props.title}</span>
       <div className="ml-auto flex shrink-0 items-center gap-1">
         {props.pathSlug && props.position > 0 && <span className="px-1 text-xs tabular-nums text-muted-foreground"><span className="sr-only">Ejercicio </span>{props.position} de {props.total}</span>}

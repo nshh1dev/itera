@@ -9,7 +9,7 @@ export function ActivityList({ entries, compact = false }: { entries: Activity[]
     <span className="mb-1 flex size-9 items-center justify-center rounded-lg bg-surface-secondary"><Clock3 className="size-4 text-muted-foreground" aria-hidden="true" /></span>
     <p className="text-sm">Todavía no hay actividad.</p>
     <p className="text-xs leading-6 text-muted-foreground">Tus ejecuciones y comprobaciones aparecerán aquí.</p>
-    <Link href="/ejercicios" className="text-link mt-1 text-xs">Elegir un ejercicio</Link>
+    <Link href="/rutas" className="text-link mt-1 text-xs">Explorar rutas</Link>
   </div>;
   return <ul className={compact ? "flex flex-col gap-1" : "flex max-w-4xl flex-col gap-2"}>{entries.map(item => {
     const solved = item.status === "PASSED" && item.mode === "submit";

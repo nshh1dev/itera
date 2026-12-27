@@ -5,8 +5,8 @@
   font-display: swap;
 }
 /* Títulos e índices */
-.atlas-brand, .home-stats dd, .home-next-number,
-.auth-context h2, .home-section-heading h2, .progress-section-title,
+.atlas-brand,
+.auth-context h2, .progress-section-title,
 .settings-section h2, .page-container > section > h2,
 .workspace-statement h1, [role="dialog"] h2 { font-family: var(--book); font-weight: 520; }
 .page-title, .auth-main h1 {
@@ -17,17 +17,12 @@
 .atlas-brand > span:first-child { border-radius: 50%; }
 .panorama { display: block; width: 100%; aspect-ratio: 600/340; }
 .auth-context .panorama { max-height: 240px; }
-.catalog-filter-bar { border-top-width: 1px; }
 .page-container, .auth-main { overflow-wrap: anywhere; }
-.catalog-layout { margin-top: 24px; grid-template-columns: minmax(0,1fr); }
-.catalog-page .exercise-row-title { font: 520 1.3rem/1.25 var(--book); }
-.catalog-page .exercise-row { min-height: 80px; }
-.catalog-page .exercise-row[data-state="done"] .exercise-row-state { color: var(--success-text); }
-.catalog-page .exercise-row[data-state="started"] .exercise-row-state { color: var(--primary-text); }
+.exercise-row-title { font: 520 1.3rem/1.25 var(--book); }
+.exercise-row { min-height: 80px; }
+.exercise-row[data-state="done"] .exercise-row-state { color: var(--success-text); }
+.exercise-row[data-state="started"] .exercise-row-state { color: var(--primary-text); }
 .page-container .field, .auth-main .field { border-radius: 6px; }
-@media (max-width: 767px) {
-  .home-stats { margin-top: 24px; gap: 18px; }
-}
 
 /* Cuaderno de progreso */
 .journal .segmented-control { margin: 0; }
@@ -135,9 +130,7 @@
   .shell-topbar-actions > a.arc-button { flex-shrink: 1; padding: 8px 12px; }
 }
 @container atlas-shell (width < 15rem) {
-  .shell-bottomnav { grid-template-columns: repeat(2, 1fr); }
-  .shell-bottomnav-link { flex-direction: row; gap: 6px; min-height: 44px; }
-  .shell-content { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
+  .shell-bottomnav-link { font-size: .75rem; overflow-wrap: anywhere; }
 }
 
 .design-nav .shell-nav-link { font-size: 1rem; }
