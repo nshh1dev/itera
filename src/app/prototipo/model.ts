@@ -39,7 +39,7 @@ export type Result = z.infer<typeof result>;
 const work = z.object({
   code: z.string().optional(), output: z.string().optional(), result: result.optional(),
   attempts: z.number(), errors: z.number(), solved: z.boolean(), help: z.boolean(),
-  solvedWithHelp: z.boolean().optional(), favorite: z.boolean(),
+  solvedWithHelp: z.boolean().optional(), favorite: z.boolean(), openedAt: z.number().nonnegative().max(8.64e15).nullish().catch(undefined),
 });
 export type Work = z.infer<typeof work>;
 export const blank: Work = { attempts: 0, errors: 0, solved: false, help: false, favorite: false };
@@ -49,10 +49,18 @@ export const all: Filters = { level: "", topic: "", mode: "" };
 export const session = z.object({
   work: z.partialRecord(z.enum(ids), work), recent: z.array(z.enum(bank)),
   suggestions: z.array(z.enum(bank)).optional(), filters, route: z.enum(steps).optional(),
-  dark: z.boolean(), simple: z.boolean(), size: z.number(),
+  dark: z.boolean(), muted: z.boolean().default(false), simple: z.boolean(), size: z.number(),
+}).transform(state => {
+  // Antes solo se guardaba el último paso abierto si no había borrador.
+  // null = visita sin fecha, incluso después de cambiar de paso.
+  const { route, work } = state;
+  if (route && work[route]?.openedAt === undefined) {
+    work[route] = { ...blank, ...work[route], openedAt: null };
+  }
+  return state;
 });
 export type Session = z.infer<typeof session>;
-export const initial: Session = { work: {}, recent: [], filters: all, dark: false, simple: false, size: 16 };
+export const initial: Session = { work: {}, recent: [], filters: all, dark: false, muted: false, simple: false, size: 16 };
 
 // Una propuesta vista no es un reto abierto. Las pestañas de la primera
 // revisión solo tienen `recent`: conservamos su orden y sus borradores.
@@ -62,6 +70,23 @@ export const proposed = (state: Session) => proposals(state)[0] ?? bank[0];
 export function choose(state: Session, id: Challenge, open = false): Session {
   const first = (list: Challenge[]) => [id, ...list.filter(item => item !== id)];
   return { ...state, suggestions: first(proposals(state)), recent: open ? first(state.recent) : state.recent };
+}
+
+export function openLesson(state: Session, id: Id, openedAt: number): Session {
+  const work = { ...state.work, [id]: { ...(state.work[id] ?? blank), openedAt } };
+  return { ...(training(id) ? choose(state, id, true) : { ...state, route: id }), work };
+}
+
+// Las primeras muestras no guardaban fechas. Conservamos los retos abiertos
+// y las huellas del taller, pero una estrella por sí sola no es una visita.
+export function visits(state: Session): Id[] {
+  const routes = steps.filter(id => {
+    const work = state.work[id];
+    return work?.openedAt !== undefined || work?.code !== undefined ||
+      work?.output !== undefined || work?.attempts || work?.result || work?.help;
+  });
+  const time = (id: Id) => state.work[id]?.openedAt ?? 0;
+  return [...state.recent, ...routes].sort((a, b) => time(b) - time(a));
 }
 
 export function pending(state: Session, after?: Step) {

@@ -1,8 +1,9 @@
-import { useRef, useState } from "react";
-import { ArrowRight, BookOpen, Check, ChevronRight, CircleAlert, CodeXml, GripVertical, Lightbulb, Minus, PanelLeftClose, PanelLeftOpen, Play, Plus, Star, Trophy } from "lucide-react";
+import { useContext, useRef, useState } from "react";
+import { ArrowRight, BookOpen, Check, ChevronRight, CircleAlert, CodeXml, GripVertical, Lightbulb, Minus, PanelLeftClose, PanelLeftOpen, Play, Plus, Trophy } from "lucide-react";
 import CodeEditor from "@/components/practice/code-editor";
 import { usePanelSize } from "@/components/practice/use-panel-size";
-import { Dialog, Draw } from "./controls";
+import { Dialog, Draw, Favorite } from "./controls";
+import { Sound } from "./sound";
 import { aids, compare, Guide, hasAlternative, needs, reason, solution, Text, type Aid } from "./guide";
 import { blank, modules, pending, preview, record, skills, steps, tags, training, type Id, type Lessons, type Scenario, type Session, type Work } from "./model";
 import s from "./prototype.module.css";
@@ -11,6 +12,7 @@ export function Workshop({ id, lessons, state, update, go }: {
   id: Id; lessons: Lessons; state: Session; update: (change: Partial<Session>) => void;
   go: (page: Id | "rutas") => void;
 }) {
+  const play = useContext(Sound);
   const lesson = lessons[id];
   const { title, examples, starter, minutes } = lesson;
   const { level, mode, topic } = tags(id);
@@ -41,7 +43,9 @@ export function Workshop({ id, lessons, state, update, go }: {
     const outcome = preview(lesson, work, scenario, example);
     save(record(work, outcome));
     if (scenario !== "public") setScenario("public");
-    if (!example && outcome.kind === "correct" && !work.solved) setCelebrate(true);
+    const celebrate = !example && outcome.kind === "correct" && !work.solved;
+    if (celebrate) setCelebrate(true);
+    play(celebrate ? "win" : outcome.kind === "correct" ? "check" : "retry");
   }
   const changeCode = (value: string) => save({ code: value, result: undefined });
   const continuation = infinite ? <Draw state={state} lessons={lessons} open={go} update={update} compact /> :
@@ -51,10 +55,8 @@ export function Workshop({ id, lessons, state, update, go }: {
   </button>;
   return <>
     <div className={s.context}>
-      {infinite ? <>
-        <Draw state={state} lessons={lessons} open={go} update={update} />
-        <button className={s.icon} aria-pressed={work.favorite} aria-label={work.favorite ? "Quitar de favoritos" : "Guardar favorito"} onClick={() => save({ favorite: !work.favorite })}><Star fill={work.favorite ? "currentColor" : "none"} /></button>
-      </> : <span>{completed}/{steps.length} · Rutas</span>}
+      {infinite ? <Draw state={state} lessons={lessons} open={go} update={update} /> : <span>{completed}/{steps.length} · Rutas</span>}
+      <Favorite id={id} state={state} update={update} />
       <small>Simulación · sin ejecutar Python</small>
     </div>
     <div className={s.tabs}>

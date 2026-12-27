@@ -1,7 +1,17 @@
 import { useId } from "react";
 
-// Relieve de fondo de Inicio: las curvas dejan libre el centro de lectura.
-export function Foothills() {
+// Dos horizontes de fondo. Los detalles más contrastados quedan en los márgenes.
+export function Foothills({ coast }: { coast: boolean }) {
+  if (coast) return <svg aria-hidden="true" viewBox="0 0 1600 360" preserveAspectRatio="none" width="100%" height="100%" fill="currentColor">
+    <path opacity=".065" d="M0 82 115 117 231 197 337 159 478 211 548 218 662 259 939 289 1103 211 1264 191 1412 83 1478 109 1600 66V360H0Z" />
+    <path opacity=".08" d="M0 152Q61 152 180 239L521 263Q802 232 1043 267L1356 234 1510 133 1600 158V360H0Z" />
+    <g opacity=".22">
+      <path d="M0 238 116 268 206 316 331 360H0ZM1350 360 1422 308 1500 288 1600 207V360Z" />
+      <path d="m59 266 15-140h30l14 152Zm10-144v-7h40v7Zm0-37 20-19 19 19Zm7 3h5v24h-5Zm22 0h5v24h-5Z" />
+      <path opacity=".4" d="m112 94 322-64v107Z" />
+    </g>
+    <path fill="none" stroke="currentColor" strokeWidth="3" opacity=".15" d="M261 289h144m37 0h44m604 29h106m-828 13h241m670-67h63m-148 65h93" />
+  </svg>;
   return <svg aria-hidden="true" viewBox="0 0 1600 360" preserveAspectRatio="none" width="100%" height="100%" fill="currentColor">
     <path opacity=".045" d="M0 36 168 130 239 105 435 204 591 180 739 240 815 217 968 237 1190 145 1242 170 1450 58 1600 124V360H0Z" />
     <path opacity=".065" d="M0 134Q130 127 325 232T800 290Q1140 238 1280 214T1600 90V360H0Z" />
@@ -11,6 +21,37 @@ export function Foothills() {
       {[[25, 76, 1.3], [77, 140, 1], [135, 212, .7], [172, 176, 1], [202, 236, .65], [272, 277, .48]].map(([left, top, scale]) =>
         <path key={left} transform={`translate(${left} ${top}) scale(${scale})`} d="M0 0-20 46-9 42-34 86-20 81-45 130-3 121-3 158H3V121L46 130 19 81 33 86 10 42 20 46Z" />)}
     </g>)}
+  </svg>;
+}
+
+// Viñetas del cuaderno: el globo del recorrido, una travesía y una constelación.
+export function Skyline({ scene }: { scene: "progreso" | "historial" | "favoritos" }) {
+  const sea = scene === "historial";
+  return <svg aria-hidden="true" viewBox="0 0 420 142" fill="var(--syntax-number)">
+    <circle cx="328" cy="101" r="38" fill="#ffae65" opacity=".72" />
+    <g fill="var(--primary)" opacity=".28">
+      <path d="M66 85h90q-3-8-19-7-7-21-27-10-10-2-16 10-22-1-28 7ZM274 39h77q-3-8-17-6-8-22-29-5-13-1-16 6-10-1-15 5Z" />
+    </g>
+    <path opacity=".27" d="m34 142 89-41 21 8 47-24 67 30 40-20 27 10 24-13 71 41v9Z" />
+    <path opacity=".48" d="m94 142 68-24 66 9 84-18 19 5 48-16 41 25v19Z" />
+    <path fill="var(--primary)" opacity=".76" d="M0 142q85-27 159-9t178-8q40-14 83-11v28Z" />
+    {sea ? <>
+      <path fill="var(--background)" d="M74 142h346v-19l-275 1Z" />
+      <path fill="var(--ink)" d="M166 113h114l-21 12h-75ZM221 31h3v80h-3Z" />
+      <path fill="#e96b3c" d="M215 37q-10 38-56 69h56Zm11-5 28 7-28 6Z" />
+      <path fill="#ffbc68" d="m229 50 45 56h-45Z" />
+      <path stroke="currentColor" opacity=".6" strokeWidth="2" d="M124 137h61m18-5h34m67 4h80m-60-7h26" />
+    </> : scene === "progreso" ? <g transform="translate(207 5)">
+      <path fill="#d9552d" d="M-10 77C-80 8-7-19 26 14Q52 41 10 77Z" />
+      <path fill="#ffb762" d="M-6 77C-45 34-18 1 0 3 22 4 39 43 6 77Z" />
+      <path fill="#ffe4b0" d="M-2 77Q-14 28 0 3 12 28 2 77Z" />
+      <path stroke="var(--ink)" fill="var(--ink)" d="m-10 78 4 9h12l4-9ZM-6 91H6l-2 8h-8Z" />
+    </g> : <>
+      <path d="m82 47 98-16 29 36 61-9 38 26" fill="none" stroke="var(--primary)" strokeWidth="2" strokeDasharray="4 5" />
+      {[[82, 47, .65], [180, 31, 1.3], [209, 67, .55], [270, 58, .9], [308, 84, .5]].map(([x, y, scale]) =>
+        <path key={x} transform={`translate(${x} ${y}) scale(${scale})`} fill="var(--primary)" d="M0-20 6-6 21-5 10 5 13 20 0 12-13 20-10 5-21-5-6-6Z" />)}
+    </>}
+    <path d="M354 66q6-1 9 6 1-8 10-9m-47-10q7-1 10 5 3-8 10-7" fill="none" stroke="var(--ink)" strokeLinecap="round" strokeWidth="2.5" />
   </svg>;
 }
 

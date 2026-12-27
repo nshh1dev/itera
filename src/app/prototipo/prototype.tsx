@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowRight, BookOpen, Check, ChevronRight, CodeXml, Compass, History, Infinity as InfinityIcon, Map, Moon, Star, Sun } from "lucide-react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ArrowRight, BookOpen, Check, ChevronRight, CodeXml, Compass, History, Infinity as InfinityIcon, Map, Moon, Star, Sun, Volume2, VolumeX } from "lucide-react";
 import { Foothills, Landscape } from "./landscape";
-import { Draw } from "./controls";
+import { Draw, Favorite } from "./controls";
+import { Notebook } from "./notebook";
+import { Sound, useSoundEffects } from "./sound";
 import { Text } from "./guide";
-import { blank, choose, ids, initial, modules, pending, proposals, proposed, session, skills, steps, tags, training, type Id, type Lessons, type Session, type Step } from "./model";
+import { choose, ids, initial, modules, openLesson, pending, proposals, proposed, session, skills, steps, tags, training, type Id, type Lessons, type Session, type Step } from "./model";
 import { Workshop } from "./workshop";
 import s from "./prototype.module.css";
 
@@ -23,14 +25,16 @@ function restore() {
     return session.parse(JSON.parse(sessionStorage.getItem(storageKey) ?? "null"));
   } catch { return { ...initial, dark: window.matchMedia("(prefers-color-scheme: dark)").matches }; }
 }
-function visit(state: Session, screen: Screen): Session {
+function visit(state: Session, screen: Screen, now: number): Session {
   if (screen === "infinito") return choose(state, proposed(state));
   const id = ids.find(id => id === screen);
-  if (!id) return state;
-  return training(id) ? choose(state, id, true) : { ...state, route: id };
+  return id ? openLesson(state, id, now) : state;
 }
 
-function Header({ screen, dark, toggle }: { screen: Screen; dark: boolean; toggle: () => void }) {
+function Header({ screen, dark, toggle, muted, toggleSound }: {
+  screen: Screen; dark: boolean; toggle: () => void; muted: boolean; toggleSound: () => void;
+}) {
+  const soundLabel = muted ? "Activar sonidos" : "Silenciar sonidos";
   const lesson = ids.find(id => id === screen);
   const routes = screen === "rutas" || (lesson && !training(lesson));
   const infinite = screen === "infinito" || (lesson && training(lesson));
@@ -45,18 +49,21 @@ function Header({ screen, dark, toggle }: { screen: Screen; dark: boolean; toggl
       <a href="#historial" aria-current={screen === "historial" ? "page" : undefined}><History />Historial</a>
       <a href="#favoritos" aria-current={screen === "favoritos" ? "page" : undefined}><Star />Favoritos</a>
     </nav>
-    <button className={s.icon} aria-label={dark ? "Usar tema claro" : "Usar tema oscuro"} onClick={toggle}>{dark ? <Sun /> : <Moon />}</button>
+    <div className={s.preferences}>
+      <button className={s.icon} aria-label={soundLabel} title={soundLabel} onClick={toggleSound}>{muted ? <VolumeX /> : <Volume2 />}</button>
+      <button className={s.icon} aria-label={dark ? "Usar tema claro" : "Usar tema oscuro"} onClick={toggle}>{dark ? <Sun /> : <Moon />}</button>
+    </div>
   </header>;
 }
 
 function Home({ lessons, state, step, completed }: View & { step?: Step; completed: number }) {
   const current = proposals(state)[0];
+  const play = useContext(Sound);
   return <>
-    <div className={s.hills}><Foothills /></div>
     <p className={s.eyebrow}><Compass /> Cuaderno de Python</p>
     <h1>¿Qué quieres hacer hoy?</h1>
     <div className={s.covers}>
-      <a className={s.cover} href="#rutas" aria-labelledby="routes-title" aria-describedby="routes-note">
+      <a className={s.cover} href="#rutas" onClick={() => play("cover")} aria-labelledby="routes-title" aria-describedby="routes-note">
         <div className={s.art}><Landscape /></div>
         <div className={s.coverText}>
           <div className={s.line}><h2 id="routes-title">Rutas</h2><small>{completed} de {steps.length} superados</small></div>
@@ -66,7 +73,7 @@ function Home({ lessons, state, step, completed }: View & { step?: Step; complet
           <span className={s.enter}>{state.route ? "Ver mi recorrido" : "Ver recorrido"} <ArrowRight /></span>
         </div>
       </a>
-      <a className={s.cover} href="#infinito" aria-labelledby="infinite-title" aria-describedby="infinite-note">
+      <a className={s.cover} href="#infinito" onClick={() => play("cover")} aria-labelledby="infinite-title" aria-describedby="infinite-note">
         <div className={s.art}><Landscape night /></div>
         <div className={s.coverText}>
           <h2 id="infinite-title">Modo infinito</h2>
@@ -78,7 +85,9 @@ function Home({ lessons, state, step, completed }: View & { step?: Step; complet
   </>;
 }
 
-function RouteMap({ lessons, state, step, completed }: View & { step?: Step; completed: number }) {
+function RouteMap({ lessons, state, step, completed, update }: View & {
+  step?: Step; completed: number; update: (change: Partial<Session>) => void;
+}) {
   return <div className={s.spread}>
     <div>
       <p className={s.eyebrow}><Map /> Rutas · Python</p>
@@ -100,6 +109,7 @@ function RouteMap({ lessons, state, step, completed }: View & { step?: Step; com
               <span className={s.name}>{lessons[id].title}<small>{skills[id]} · {lessons[id].minutes} min</small></span>
               {active ? <span className={s.enter}>{started || completed ? "Continuar" : "Empezar"}<ArrowRight /></span> : <ChevronRight />}
             </a>
+            <Favorite id={id} title={lessons[id].title} state={state} update={update} />
           </li>;
         })}</ol>
       </section>)}
@@ -117,7 +127,10 @@ function Preview({ state, lessons, update }: View & { update: (change: Partial<S
     <div className={s.previewArt}><Landscape night={id !== "T81"} /></div>
     <section className={s.preview}>
       <div aria-live="polite">
-        <p className={s.eyebrow}><InfinityIcon /> Modo infinito · {done ? "Resuelto" : resume ? "En curso" : "Vista previa"}</p>
+        <div className={s.line}>
+          <p className={s.eyebrow}><InfinityIcon /> Modo infinito · {done ? "Resuelto" : resume ? "En curso" : "Vista previa"}</p>
+          <Favorite id={id} state={state} update={update} />
+        </div>
         <h1>{title}</h1>
         <p className={s.meta}>{level} · {topic} · {mode} · {minutes} min</p>
         <Text value={task.split("\n\n")[0]} />
@@ -130,45 +143,19 @@ function Preview({ state, lessons, update }: View & { update: (change: Partial<S
   </div>;
 }
 
-function Notebook({ state, lessons, screen, completed }: View & { screen: Screen; completed: number }) {
-  const history = state.recent.filter(id => screen !== "favoritos" || state.work[id]?.favorite);
-  const progress = screen === "progreso";
-  return <div className={s.spread}>
-    <div>
-      <p className={s.eyebrow}>Cuaderno de Python</p>
-      <h1>{progress ? "Mi progreso" : screen === "historial" ? "Historial" : "Favoritos"}</h1>
-      {progress && <p>Rutas · {completed} de {steps.length} ejercicios superados</p>}
-      <div className={s.illustration}><Landscape night={!progress} /></div>
-    </div>
-    <section className={s.journal}>
-      <h2>Modo infinito</h2>
-      {history.map(id => {
-        const work = state.work[id] ?? blank;
-        const status = work.solved ? "Resuelto" : id === proposed(state) ? "En curso" : "Saltado";
-        const help = work.solved ? work.solvedWithHelp ? " · Con solución consultada" : " · Sin consultar la solución" : "";
-        return <a key={id} id={`lesson-${id}`} href={`#${id}`}>
-          <span className={s.name}>{progress ? skills[id] : lessons[id].title}
-            <small>{progress ? `${work.attempts} intentos · ${work.errors} fallos${help}` : `${status} · ${tags(id).level}`}</small>
-          </span>
-          {work.favorite && <Star fill="currentColor" aria-label="Favorito" />}<ChevronRight />
-        </a>;
-      })}
-      {!history.length && <p>{screen === "favoritos" ? "Marca la estrella en un reto para encontrarlo aquí." : "Aún no has empezado ningún reto."}</p>}
-    </section>
-  </div>;
-}
-
 export function Prototype({ lessons }: { lessons: Lessons }) {
   const [screen, setScreen] = useState<Screen>("inicio");
   const [state, setState] = useState<Session>();
   const [volatile, setVolatile] = useState(false);
   const lastLesson = useRef<Id | null>(null);
+  const { play, stop } = useSoundEffects();
   useEffect(() => {
     function navigate() {
       // El enlace global «Saltar al contenido» no es una pantalla de la muestra.
       if (location.hash === "#main-content" && document.querySelector(`.${s.root}`)) return;
       const page = currentPage();
-      setState(previous => visit(previous ?? restore(), page));
+      const now = Date.now();
+      setState(previous => visit(previous ?? restore(), page, now));
       setScreen(page);
     }
     navigate();
@@ -196,14 +183,22 @@ export function Prototype({ lessons }: { lessons: Lessons }) {
   const completed = steps.filter(id => state.work[id]?.solved).length;
   const view = { lessons, state };
   return <div className={s.root} data-night={state.dark} data-workshop={!!id}>
-    <Header screen={screen} dark={state.dark} toggle={() => update({ dark: !state.dark })} />
+    <Header screen={screen} dark={state.dark} toggle={() => update({ dark: !state.dark })}
+      muted={state.muted} toggleSound={() => {
+        if (state.muted) play("check"); else stop();
+        update({ muted: !state.muted });
+      }} />
     <main id="main-content" tabIndex={-1} className={id ? s.desk : s.page}>
-      {volatile && <p role="alert">El navegador no permite guardar la muestra. Al recargar se perderán los cambios.</p>}
-      {screen === "inicio" && <Home {...view} step={step} completed={completed} />}
-      {screen === "rutas" && <RouteMap {...view} step={step} completed={completed} />}
-      {screen === "infinito" && <Preview {...view} update={update} />}
-      {(screen === "progreso" || screen === "historial" || screen === "favoritos") && <Notebook {...view} screen={screen} completed={completed} />}
-      {id && <Workshop key={id} id={id} {...view} update={update} go={go} />}
+      <Sound value={state.muted ? () => {} : play}>
+        {volatile && <p role="alert">El navegador no permite guardar la muestra. Al recargar se perderán los cambios.</p>}
+        {!id && <div className={s.hills}><Foothills coast={screen === "infinito" || screen === "historial"} /></div>}
+        {screen === "inicio" && <Home {...view} step={step} completed={completed} />}
+        {screen === "rutas" && <RouteMap {...view} step={step} completed={completed} update={update} />}
+        {screen === "infinito" && <Preview {...view} update={update} />}
+        {(screen === "progreso" || screen === "historial" || screen === "favoritos") &&
+          <Notebook {...view} screen={screen} step={step} completed={completed} update={update} />}
+        {id && <Workshop key={id} id={id} {...view} update={update} go={go} />}
+      </Sound>
       {!id && <footer>Prototipo local · Sorteo, evaluación y progreso simulados. {volatile ? "Sin guardado." : "Solo se guarda en esta pestaña."}</footer>}
     </main>
   </div>;

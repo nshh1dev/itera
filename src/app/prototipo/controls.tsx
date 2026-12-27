@@ -1,7 +1,22 @@
-import { useLayoutEffect, useId, useRef, useState, type ReactNode } from "react";
-import { RotateCcw, Shuffle, X } from "lucide-react";
-import { all, choose, draw, proposals, proposed, tags, type Challenge, type Filters, type Lessons, type Session } from "./model";
+import { useContext, useLayoutEffect, useId, useRef, useState, type ReactNode } from "react";
+import { RotateCcw, Shuffle, Star, X } from "lucide-react";
+import { all, blank, choose, draw, proposals, proposed, tags, type Challenge, type Filters, type Id, type Lessons, type Session } from "./model";
+import { Sound } from "./sound";
 import s from "./prototype.module.css";
+
+export function Favorite({ id, state, update, title, onRemove }: {
+  id: Id; state: Session; update: (change: Partial<Session>) => void; title?: string; onRemove?: () => void;
+}) {
+  const play = useContext(Sound);
+  const work = state.work[id] ?? blank;
+  const label = work.favorite ? "Quitar de favoritos" : "Guardar favorito";
+  return <button className={s.icon} title={label} aria-label={title ? `${label}: ${title}` : label}
+    aria-pressed={work.favorite} onClick={() => {
+      play(work.favorite ? "release" : "save");
+      if (work.favorite) onRemove?.();
+      update({ work: { ...state.work, [id]: { ...work, favorite: !work.favorite } } });
+    }}><Star fill={work.favorite ? "currentColor" : "none"} /></button>;
+}
 
 export function Dialog({ title, children, close }: { title: string; children: ReactNode; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -29,12 +44,14 @@ export function Draw({ state, lessons, update, open, compact }: {
 }) {
   // Los cambios de filtros son provisionales hasta confirmar, incluso con Escape.
   const [filters, setFilters] = useState<Filters>();
+  const play = useContext(Sound);
   const previous = proposals(state)[1];
   const { next, repeat } = draw(state, filters);
   const available = next && next !== proposed(state);
   const cancel = () => setFilters(undefined);
   function change(id: Challenge, selection = state.filters) {
     cancel();
+    play("shuffle");
     update({ ...choose(state, id), filters: selection });
     open?.(id);
   }

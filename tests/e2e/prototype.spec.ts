@@ -61,7 +61,7 @@ if (process.env.ITERA_E2E_PRODUCTION === "1") {
       await link(page, "Inicio").click();
     }
     await link(page, "Historial").click();
-    await expect(page.getByText("Aún no has empezado ningún reto.")).toBeVisible();
+    await expect(page.getByText("Aún no hay actividad")).toBeVisible();
   });
 
   test("prototipo · itinerario sin buscador, cambios y aperturas, vuelta al mismo paso", async ({ page }) => {
@@ -119,7 +119,32 @@ if (process.env.ITERA_E2E_PRODUCTION === "1") {
     await button(page, "Volver al anterior").click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("El primer puerto avisado");
     await link(page, "Historial").click();
-    await expect(page.getByText("Aún no has empezado ningún reto.")).toBeVisible();
+    await expect(page.getByText("Aún no hay actividad")).toBeVisible();
+  });
+
+  test("prototipo · favoritos de ambos modos antes de abrir, sin actividad ni progreso", async ({ page }) => {
+    await link(page, "Rutas").click();
+    await button(page, "Guardar favorito: Señales en el muelle").press("Enter");
+    await link(page, "Modo infinito").click();
+    await button(page, "Guardar favorito").click();
+    await link(page, "Historial").click();
+    await expect(page.getByText("Aún no hay actividad")).toBeVisible();
+    await link(page, "Progreso").click();
+    await expect(page.getByRole("progressbar")).toHaveAttribute("value", "0");
+    await expect(page.getByText("0 retos resueltos")).toBeVisible();
+    await link(page, "Favoritos").click();
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Rutas", "Modo infinito"]);
+    await routeStep(page, /Señales en el muelle/).click();
+    await button(page, "Quitar de favoritos").click();
+    await button(page, "Guardar favorito").click();
+    await link(page, "Favoritos").click();
+    await button(page, "Quitar de favoritos: Señales en el muelle").press("Enter");
+    await expect(routeStep(page, /El primer puerto avisado/)).toBeFocused();
+    await button(page, "Quitar de favoritos: El primer puerto avisado").press("Enter");
+    await expect(page.getByText("Aún no tienes favoritos")).toBeVisible();
+    await link(page, "Rutas").click();
+    await expect(button(page, "Guardar favorito: Señales en el muelle")).toBeVisible();
   });
 
   test("prototipo · infinito desde cero, consulta, confirmación, variante, favoritos y borrador", async ({ page }) => {
@@ -156,6 +181,70 @@ if (process.env.ITERA_E2E_PRODUCTION === "1") {
     await link(page, "Retomar reto").click();
     await expect(simple(page)).toHaveValue("# ambas islas");
     await expect(button(page, "Quitar de favoritos")).toBeVisible();
+  });
+
+  test("prototipo · progreso independiente e historial por última apertura, con recuperación", async ({ page }) => {
+    await link(page, "Rutas").click();
+    await routeStep(page, /Señales en el muelle/).click();
+    await button(page, "Editor sencillo").click();
+    await check(page).click();
+    await simple(page).fill('print("listo")\nprint("salir")');
+    await check(page).click();
+    await page.keyboard.press("Escape");
+    await link(page, "Modo infinito").click();
+    await link(page, "Empezar reto").click();
+    await button(page, "Otro reto").click();
+    await confirmChange(page).click();
+    await page.getByLabel("Salida simulada").fill("3");
+    await check(page).click();
+    await expect(dialog(page)).toContainText("¡Lo lograste!");
+    await page.keyboard.press("Escape");
+    await link(page, "Progreso").click();
+    const routes = page.getByRole("region", { name: "Rutas" });
+    await expect(routes.getByRole("progressbar")).toHaveAttribute("value", "1");
+    await expect(routes.getByText("25 %")).toBeVisible();
+    await expect(routes.getByRole("link", { name: /Siguiente ejercicio.*Dos avisos en la puerta/ })).toBeVisible();
+    await routes.getByText("Ver práctica por habilidad").click();
+    await expect(routes.getByText(/2 intentos · 1 fallo · Sin consultar la solución/)).toBeVisible();
+    await expect(page.getByText("1 reto resuelto")).toBeVisible();
+    await link(page, "Historial").click();
+    const entries = page.getByRole("list", { name: "Ejercicios por última visita" }).getByRole("link");
+    await expect(entries).toHaveCount(3);
+    await expect(entries.nth(0)).toContainText(/Confirmación de ambos puertos.*Modo infinito.*Resuelto/);
+    await expect(entries.nth(1)).toContainText(/El primer puerto avisado.*Sin intentos.*Saltado/);
+    await expect(entries.nth(2)).toContainText(/Señales en el muelle.*Rutas.*2 intentos.*Resuelto/);
+    await expect(entries.locator("time")).toHaveCount(3);
+    await entries.last().click();
+    await expect(simple(page)).toHaveValue('print("listo")\nprint("salir")');
+    await link(page, "Historial").click();
+    await expect(entries).toHaveCount(3);
+    await expect(entries.first()).toBeFocused();
+    await expect(entries.first()).toContainText("Señales en el muelle");
+  });
+
+  test("prototipo · silenciar detiene los efectos, persiste al recargar y no bloquea acciones", async ({ page }) => {
+    const contexts = await page.evaluateHandle(() => {
+      const calls: AudioContext[] = [];
+      const create = AudioContext.prototype.createOscillator;
+      AudioContext.prototype.createOscillator = function () {
+        calls.push(this);
+        return create.call(this);
+      };
+      return calls;
+    });
+    await link(page, "Modo infinito").click();
+    const count = await contexts.evaluate(calls => calls.length);
+    expect(count).toBeGreaterThan(0);
+    await button(page, "Silenciar sonidos").press("Enter");
+    await expect.poll(() => contexts.evaluate(calls => calls[0].state)).toBe("closed");
+    await button(page, "Guardar favorito").click();
+    await button(page, "Otro reto").click();
+    await confirmChange(page).click();
+    expect(await contexts.evaluate(calls => calls.length)).toBe(count);
+    await page.reload();
+    await button(page, "Activar sonidos").click();
+    await expect(button(page, "Silenciar sonidos")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Confirmación de ambos puertos");
   });
 
   test("prototipo · cambiar desde la celebración también requiere confirmación", async ({ page }) => {

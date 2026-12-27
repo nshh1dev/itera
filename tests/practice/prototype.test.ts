@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blank, choose, draw, initial, pending, preview, proposals, proposed, record, session, type Lesson } from "../../src/app/prototipo/model";
+import { blank, choose, draw, initial, openLesson, pending, preview, proposals, proposed, record, session, visits, type Lesson } from "../../src/app/prototipo/model";
 
 const lesson: Lesson = {
   id: "A01.1", title: "Muestra", task: "Revisar el segundo aviso", minutes: 1,
@@ -44,6 +44,22 @@ test("las propuestas rotan sin abrir retos ni perder el borrador de la primera r
   const returned = choose(opened, proposals(opened)[1], true);
   assert.equal(returned.work.T77?.code, "# aviso");
   assert.deepEqual(returned.recent, ["T77", "T77-ambas"]);
+});
+
+test("el historial conserva borradores y visitas sin fecha de muestras anteriores, no sus propuestas", () => {
+  const old = session.parse({
+    ...initial, muted: undefined, recent: ["T77"], suggestions: ["T81", "T77"], route: "B10.3",
+    work: { "A01.1": { ...blank, code: "# mi borrador" }, "A01.2": { ...blank, favorite: true } },
+  });
+  assert.equal(old.muted, false);
+  assert.deepEqual(visits(old), ["T77", "A01.1", "B10.3"]);
+  const opened = openLesson(openLesson(old, "T81", 120), "A01.1", 230);
+  assert.deepEqual(visits(opened), ["A01.1", "T81", "T77", "B10.3"]);
+  assert.equal(opened.work["A01.1"]?.code, "# mi borrador");
+  assert.equal(opened.work["A01.1"]?.attempts, 0);
+  assert.equal(opened.work["A01.1"]?.openedAt, 230);
+  assert.equal(opened.work["B10.3"]?.openedAt, null);
+  assert.deepEqual(visits(session.parse(opened)), visits(opened));
 });
 
 test("el guion separa la variante y respeta filtros incluso cuando no hay otra opción", () => {
