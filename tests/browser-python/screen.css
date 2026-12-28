@@ -1,0 +1,19 @@
+@font-face { font-family: Nunito; src: url(/body.ttf); font-display: swap; }
+@font-face { font-family: Fraunces; src: url(/book.woff2); font-display: swap; }
+@font-face { font-family: Geist; src: url(/code.woff2); font-display: swap; }
+:root { color-scheme: light dark; --ink: light-dark(#222c52,#fff2d2); --accent: light-dark(#a5361e,#ffad83); --paper: light-dark(#faf5e6,#161b33); }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1.05rem/1.5 Nunito,sans-serif; }
+main { width: min(44rem, 90%); margin: 2rem auto; }
+header { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid; padding-bottom: .5rem; font: bold 1.5rem Fraunces,serif; }
+span { font: bold 1rem Nunito,sans-serif; color: var(--accent); }
+h1 { font: 650 clamp(1.8rem,5vw,2.75rem)/1.15 Fraunces,serif; margin-bottom: .5rem; }
+label { display: block; font-weight: 750; margin: 1rem 0 .3rem; }
+textarea, pre, button, select { box-sizing: border-box; border: 1px solid; border-radius: .6rem; color: inherit; background: light-dark(#fffdf7,#14192e); padding: .6rem 1rem; }
+textarea, pre { width: 100%; font: .95rem/1.6 Geist,monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+textarea { resize: vertical; }
+div { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .5rem; }
+select, button { max-width: 100%; font: inherit; font-weight: 750; cursor: pointer; }
+#run { background: var(--accent); color: var(--paper); }
+:disabled { opacity: .55; cursor: default; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+#status { font-weight: 700; }
