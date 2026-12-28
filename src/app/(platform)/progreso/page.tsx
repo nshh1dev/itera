@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { SkillMap } from "@/components/learning/skill-map";
 import { PracticeJournal } from "@/components/progress/practice-journal";
+import { Notes } from "@/components/progress/notes";
+import { getExerciseIndex } from "@/server/catalog";
 import { getReviewActivity, getReviews } from "@/server/progress/reviews";
 import { ArrowRight, Check, CircleDashed, Trees, Mountain, LifeBuoy, Tent, Flag, LockKeyhole, SkipForward, Infinity as InfinityIcon } from "lucide-react";
 import { currentUser } from "@/server/auth";
@@ -18,11 +20,34 @@ import { Disclosure } from "@/components/arc/disclosure";
 import { ArchiveCode } from "@/components/progress/archive-code";
 import { officialCatalog } from "@/lib/language-curriculum";
 
-export const metadata = { title: "Mi progreso" };
+type Props = { searchParams: Promise<{ lenguaje?: string; pagina?: string; archivo?: string; borradores?: string; apuntes?: string }> };
+export async function generateMetadata({ searchParams }: Props) {
+  return { title: (await searchParams).apuntes === "1" ? "Apuntes" : "Mi progreso" };
+}
 const landmarks = [Tent, Trees, Mountain, Flag];
 
-export default async function ProgressPage({ searchParams }: { searchParams: Promise<{ lenguaje?: string; pagina?: string; archivo?: string; borradores?: string; apuntes?: string }> }) {
+export default async function ProgressPage({ searchParams }: Props) {
   const user = await currentUser();
+  const params = await searchParams;
+  const language = publicLanguage(params.lenguaje ?? user?.preference?.language);
+  if (params.apuntes === "1") {
+    if (!user) return <div className="page-container">
+      <h1 className="page-title">Apuntes</h1>
+      <p className="my-5">Entra para escribir y consultar tus apuntes de Rutas en este navegador.</p>
+      <Button asChild><Link href="/iniciar-sesion?volver=%2Fprogreso%3Fapuntes%3D1">Iniciar sesión<ArrowRight /></Link></Button>
+    </div>;
+    const [exercises, visits] = await Promise.all([
+      getExerciseIndex(language),
+      db.practiceContext.findMany({ where: { userId: user.id, language }, orderBy: { visitedAt: "desc" },
+        select: { exerciseId: true, pathSlug: true } }),
+    ]);
+    const recent = new Map(visits.map(({ exerciseId, pathSlug }, order) => [exerciseId, { order, pathSlug }]));
+    const rank = (id: string) => recent.get(id)?.order ?? visits.length;
+    const choices = exercises.sort((a, b) => rank(a.id) - rank(b.id)).map(({ id, slug, title }) => ({
+      slug, title, pathSlug: recent.get(id)?.pathSlug ?? undefined,
+    }));
+    return <Notes key={user.id + language} userId={user.id} language={language} exercises={choices} />;
+  }
   if (!user) return <div className="page-container journal">
     <h1 className="page-title">Mi progreso</h1>
     <div className="journal-overview">
@@ -36,8 +61,6 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
       </section>
     </div>
   </div>;
-  const params = await searchParams;
-  const language = publicLanguage(params.lenguaje ?? user.preference?.language);
   const archivePage = archiveNumber(params.archivo);
   const draftPage = archiveNumber(params.borradores);
   const navigation = getPracticeNavigation(user.id, language);
@@ -154,7 +177,7 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
       : <div className="progress-empty"><p>{toReview.length ? "Tienes borradores guardados, sin intentos todavía." : `Aún no hay intentos en ${languageNames[language]}.`}</p>{!recommendation && <Link href="/rutas" className="progress-text-link">Explorar rutas<ArrowRight className="size-5" aria-hidden="true" /></Link>}</div>}
     </section>
     <PracticeJournal userId={user.id} language={language} exercises={catalog.map(({ slug, title, solved }) => ({ slug, title, solved }))}
-      activity={activity} notesOpen={params.apuntes === "1"} />
+      activity={activity} />
 
     <Disclosure title="Por categoría" className="progress-section progress-disclosure"><div className="progress-rows">{[...new Set(catalog.map(e => e.category))].map(category => { const items = catalog.filter(e => e.category === category); const done = items.filter(e => e.solved).length; return <div className="progress-row" key={category}><span className="progress-row-name-static">{category}</span><span className="progress-row-count">{done} / {items.length}</span><Progress label={category} value={done} max={items.length} /></div>; })}</div></Disclosure>
     <p className="progress-note">Un ejercicio cuenta como resuelto solo al superar la comprobación completa.</p>

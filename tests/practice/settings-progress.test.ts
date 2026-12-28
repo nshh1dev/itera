@@ -73,6 +73,11 @@ test("Progreso prioriza continuidad e historial sin perder archivos, páginas o 
   const globals = globalThis as typeof globalThis & { [key: symbol]: unknown };
   globals[key] = {
     currentUser: async () => signedIn ? { id: userId, preference: { language: "python" } } : null,
+    getExerciseIndex: async (language: Language) => {
+      assert.ok(signedIn);
+      assert.equal(language, selected);
+      return [...catalog];
+    },
     getPracticeNavigation: async (id: string, language: Language) => {
       assert.equal(id, userId); assert.equal(language, selected);
       const paths = [{ slug: "bases", title: "Bases", items: catalog.map(exercise => ({ exerciseId: exercise.id })) }];
@@ -92,6 +97,11 @@ test("Progreso prioriza continuidad e historial sin perder archivos, páginas o 
       return { entries, checks: new Map(), page, pages: 2, training: { solved: 0, skipped: 0, pending: 0, current: null } };
     },
     db: {
+      practiceContext: { findMany: async (query: Parameters<typeof scoped>[0]) => {
+        assert.ok(signedIn);
+        scoped(query);
+        return [{ exerciseId: "e7", pathSlug: "bases" }, { exerciseId: "e3", pathSlug: null }];
+      } },
       helpUsage: { findMany: async (query: Parameters<typeof scoped>[0]) => { scoped(query); return []; } },
       progress: {
         findMany: async (query: Parameters<typeof scoped>[0]) => {
@@ -129,7 +139,7 @@ test("Progreso prioriza continuidad e historial sin perder archivos, páginas o 
         if (specifier === "@/server/db") return { url: "itera-progress:db", shortCircuit: true };
       }
       if (parent.endsWith("/progreso/page.tsx") || parent.endsWith("/progreso/archivo/[id]/route.ts") || parent.endsWith("/progress/timeline.tsx")) {
-        const targets: Record<string, string> = { "@/server/auth": "auth", "@/server/db": "db", "@/server/practice/navigation": "navigation", "@/server/progress/history": "history", "@/server/training/actions": "training", "./exercise-history": "exercise" };
+        const targets: Record<string, string> = { "@/server/auth": "auth", "@/server/db": "db", "@/server/catalog": "catalog", "@/server/practice/navigation": "navigation", "@/server/progress/history": "history", "@/server/training/actions": "training", "./exercise-history": "exercise" };
         if (targets[specifier]) return { url: `itera-progress:${targets[specifier]}`, shortCircuit: true };
       }
       return next(specifier, context);
@@ -138,12 +148,22 @@ test("Progreso prioriza continuidad e historial sin perder archivos, páginas o 
       if (!url.startsWith("itera-progress:")) return next(url, context);
       if (url.endsWith(":training")) return { format: "module", source: "export async function reopenTraining() {}", shortCircuit: true };
       if (url.endsWith(":exercise")) return { format: "module", source: 'import {createElement} from "react"; export const ExerciseHistory = ({title}) => createElement("p", {"data-history": true}, title);', shortCircuit: true };
-      const names: Record<string, string> = { auth: "currentUser", db: "db", navigation: "getPracticeNavigation", history: "getHistoryGroups,getJournalActivity" };
+      const names: Record<string, string> = { auth: "currentUser", db: "db", catalog: "getExerciseIndex", navigation: "getPracticeNavigation", history: "getHistoryGroups,getJournalActivity" };
       return { format: "module", source: `export const {${names[url.slice("itera-progress:".length)]}} = globalThis[Symbol.for("itera:test:progress-page")];`, shortCircuit: true };
     },
   });
   try {
     const { default: ProgressPage } = await import("../../src/app/(platform)/progreso/page");
+    await t.test("Apuntes muestra primero las visitas de la cuenta y solo entrega título y destino", async () => {
+      const view = await ProgressPage({ searchParams: Promise.resolve({ apuntes: "1" }) });
+      assert.equal(view.props.userId, userId);
+      assert.deepEqual(view.props.exercises.slice(0, 3), [
+        { slug: "reto-7", title: "Reto 7", pathSlug: "bases" },
+        { slug: "reto-3", title: "Reto 3", pathSlug: undefined },
+        { slug: "reto-0", title: "Reto 0", pathSlug: undefined },
+      ]);
+      assert.doesNotMatch(renderToStaticMarkup(view), /Diario de práctica|Historial por ejercicio/);
+    });
     await t.test("el lenguaje explícito y la cuenta se conservan en consultas, enlaces y archivos", async () => {
       const renderPage = async (lenguaje: Language) => renderToStaticMarkup(await ProgressPage({
         searchParams: Promise.resolve({ lenguaje, pagina: "2", archivo: "2", borradores: "2" }),
@@ -202,6 +222,8 @@ test("Progreso prioriza continuidad e historial sin perder archivos, páginas o 
       const html = renderToStaticMarkup(await ProgressPage({ searchParams: Promise.resolve({}) }));
       assert.match(html, /Entra para ver tu progreso/);
       assert.doesNotMatch(html, /# conservado|# intento conservado/);
+      const notes = renderToStaticMarkup(await ProgressPage({ searchParams: Promise.resolve({ apuntes: "1" }) }));
+      assert.match(notes, /iniciar-sesion\?volver=%2Fprogreso%3Fapuntes%3D1/);
     });
   } finally { hooks.deregister(); delete globals[key]; }
 });

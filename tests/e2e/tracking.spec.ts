@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../../src/generated/prisma/client";
+import { journalKey } from "../../src/lib/practice-journal";
 import { firstSlug, openSimpleEditor } from "../support/workspace";
 import { postAuth } from "./auth-request";
 
@@ -218,26 +219,106 @@ test("los repasos respetan las fechas de práctica, la ayuda anterior al acierto
   expect(await db.progress.findUnique({ where: { id: record.id } })).toMatchObject({ attempts: 1, firstPassedAt: expect.any(Date) });
 });
 
+test("Apuntes permite escribir desde Inicio, volver al ejercicio, editar y borrar sin cambiar el progreso", async ({ page }) => {
+  const userId = await account(page);
+  await page.goto("/inicio");
+  await page.getByRole("link", { name: "Apuntes" }).press("Enter");
+  await expect(page.getByRole("heading", { level: 1, name: "Apuntes" })).toBeInViewport();
+  await expect(page.getByRole("heading", { name: "Diario de práctica" })).toHaveCount(0);
+  const picker = page.getByLabel("Buscar un ejercicio");
+  const choices = page.getByRole("button", { name: /Escribir/ });
+  await expect(choices).toHaveCount(4);
+  await page.getByRole("button", { name: "Ver más ejercicios" }).press("Enter");
+  await expect(choices.nth(4)).toBeFocused();
+  await picker.fill("SENALES");
+  await page.getByRole("button", { name: /Señales en el muelle.*Escribir/ }).press("Enter");
+  const editor = page.getByLabel("Mi apunte de este ejercicio");
+  await expect(editor).toBeFocused();
+  await editor.fill("Mi última duda");
+  await expect(page.getByText("Apunte guardado en este navegador.")).toBeVisible();
+  const done = page.getByRole("button", { name: "Listo" });
+  await done.press("Enter");
+  await expect(page.getByRole("heading", { level: 1, name: "Apuntes" })).toBeFocused();
+  await page.reload();
+  await page.getByLabel("Buscar en mis apuntes").fill("ultima");
+  await expect(page.getByText("Mi última duda")).toBeVisible();
+  await page.getByRole("button", { name: "Nuevo apunte" }).click();
+  await expect(picker).toBeFocused();
+  await picker.fill("primero abre");
+  await page.getByRole("button", { name: /Primero abre la puerta/ }).click();
+  await editor.fill("Segundo apunte");
+  await done.click();
+  await expect(page.getByRole("article")).toHaveCount(2);
+  expect(await db.practiceContext.count({ where: { userId } })).toBe(0);
+  expect(await db.progress.count({ where: { userId } })).toBe(0);
+  await page.getByRole("link", { name: /Abrir ejercicio.*Señales/ }).click();
+  await page.getByRole("tab", { name: "Apuntes" }).click();
+  await expect(editor).toHaveValue("Mi última duda");
+  await editor.fill("Duda resuelta");
+  await page.getByRole("link", { name: "Ver todos mis apuntes" }).click();
+  await page.getByRole("button", { name: /Editar apunte.*Señales/ }).click();
+  await expect(editor).toHaveValue("Duda resuelta");
+  await editor.clear();
+  await expect(page.getByText("Apunte eliminado.")).toBeVisible();
+  await done.click();
+  await expect(page.getByRole("article")).toHaveCount(1);
+  await expect(page.getByText("Segundo apunte")).toBeVisible();
+  await page.screenshot({ path: ".local/screenshots/apuntes-guardados.png" });
+});
+
+test("Apuntes conserva el texto en conflicto y avisa cuando no puede guardarlo", async ({ page }) => {
+  const userId = await account(page);
+  const key = journalKey(userId, "python", firstSlug);
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await page.goto("/progreso?apuntes=1#apuntes");
+  const choose = page.getByRole("button", { name: /Señales en el muelle.*Escribir/ });
+  await expect(choose).toBeVisible();
+  await page.screenshot({ path: ".local/screenshots/apuntes-320.png", fullPage: true });
+  await choose.click();
+  const editor = page.getByLabel("Mi apunte de este ejercicio");
+  await editor.fill("Mi copia");
+  await page.evaluate(key => localStorage.setItem(key, "Copia más reciente"), key);
+  await editor.fill("Sin guardar");
+  await expect(page.getByText(/No se pudo confirmar/)).toBeVisible();
+  await expect(editor).toHaveValue("Sin guardar");
+  expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe("Copia más reciente");
+  await page.reload();
+  await page.getByRole("button", { name: /Editar apunte/ }).click();
+  await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException("Sin espacio", "QuotaExceededError"); }; });
+  await editor.fill("Texto para copiar");
+  await expect(page.getByText(/No se pudo guardar/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Cerrar sin guardar" })).toBeVisible();
+  await expect(editor).toHaveValue("Texto para copiar");
+  expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe("Copia más reciente");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
 test("las metas de cada modo y los apuntes se conservan por cuenta en este navegador", async ({ page, browser }) => {
   const userId = await account(page);
   await db.trainingSession.create({ data: { userId, edition, version: 1, code: "", challengeId: "T01", current: true,
     attempts: { create: { status: "FAILED", mode: "submit", code: "", idempotencyKey: randomUUID() } },
   } });
   await page.goto(`/ejercicios/${firstSlug}`);
-  await page.getByRole("tab", { name: "Herramientas" }).click();
-  await page.getByRole("button", { name: "Mi cuaderno" }).click();
-  const note = page.getByLabel("Notas de este ejercicio");
+  await page.getByRole("tab", { name: "Apuntes" }).click();
+  const note = page.getByLabel("Mi apunte de este ejercicio");
   await note.fill("Mi apunte local");
   const other = await page.context().newPage();
   await other.goto("/inicio");
   await other.getByRole("link", { name: "Apuntes" }).press("Enter");
   await expect(other.getByText("Mi apunte local", { exact: true })).toBeInViewport();
   await note.fill("Mi apunte actualizado");
+  await note.press("Tab");
   await expect(other.getByText("Mi apunte actualizado", { exact: true })).toBeVisible();
   const search = other.getByLabel("Buscar en mis apuntes");
   await search.fill("ausente");
   await expect(other.getByText("Sin coincidencias.")).toBeVisible();
   await search.fill("actualizado");
+  await other.getByRole("button", { name: /Editar apunte/ }).click();
+  await other.getByLabel("Mi apunte de este ejercicio").fill("Otra revisión");
+  await expect(note).toHaveValue("Otra revisión");
+  await other.getByRole("button", { name: "Listo" }).click();
+  await other.getByRole("link", { name: "Progreso", exact: true }).last().click();
   const goal = (tab: Page) => tab.getByRole("combobox", { name: /Objetivo semanal/ });
   await goal(other).selectOption("4");
   await page.goto("/progreso");
@@ -268,8 +349,10 @@ test("las metas de cada modo y los apuntes se conservan por cuenta en este naveg
   }
   const isolated = await browser.newPage({ storageState: { cookies: await page.context().cookies(), origins: [] } });
   await isolated.goto("/progreso?apuntes=1#apuntes");
+  await expect(isolated.getByLabel("Buscar un ejercicio")).toBeVisible();
+  await expect(isolated.getByText("Otra revisión")).toHaveCount(0);
+  await isolated.goto("/progreso");
   await expect(goal(isolated)).toHaveValue("0");
-  await expect(isolated.getByText(/Aquí aparecerán las notas/)).toBeVisible();
   await isolated.addInitScript(() => {
     const write = Storage.prototype.setItem;
     Storage.prototype.setItem = function (key, value) {
@@ -285,7 +368,9 @@ test("las metas de cada modo y los apuntes se conservan por cuenta en este naveg
   await page.context().clearCookies();
   await account(page);
   await page.goto("/progreso?apuntes=1#apuntes");
+  await expect(page.getByLabel("Buscar un ejercicio")).toBeVisible();
+  await expect(page.getByText("Otra revisión")).toHaveCount(0);
+  await page.goto("/progreso");
   await expect(goal(page)).toHaveValue("0");
-  await expect(page.getByText(/Aquí aparecerán las notas/)).toBeVisible();
   await other.close();
 });

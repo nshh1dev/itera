@@ -39,6 +39,12 @@ las estrellas por modo. Mantén la estrella fuera del enlace del ejercicio
 para que se pueda guardar sin abrirlo. Consulta las
 [reglas del seguimiento](recorrido-python.md#seguimiento).
 
+Abre Apuntes en su propia vista desde Inicio y Progreso. Para el primer
+apunte, muestra un ejemplo breve y permite elegir un ejercicio de Rutas.
+Presenta primero los ejercicios que se abrieron hace poco. Distingue
+editar el texto de abrir el taller. La pestaña Apuntes del taller usa
+el mismo editor. Explica el guardado local y conserva el texto si falla.
+
 En Modo infinito, muestra una propuesta con nivel, tema, modalidad y acceso
 a los conceptos previos. Agrupa los filtros y explica si hay una sola opción
 o ninguna. Desde el taller, abre la vista previa sobre el reto actual.

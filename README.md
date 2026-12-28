@@ -41,8 +41,11 @@ puedes desplegar **Ejercicios sin ruta** cuando haya fichas independientes.
 Los enlaces a talleres siguen abriendo el ejercicio correspondiente.
 
 Usa la estrella para guardar un ejercicio o una práctica en **Favoritos**.
-En el taller de Rutas, abre **Herramientas → Mi cuaderno** para escribir
-una nota. Desde **Apuntes** puedes buscarla en este navegador.
+En **Apuntes**, elige un ejercicio de Rutas y escribe algo que quieras
+recordar, por ejemplo «El primer elemento de una lista está en la posición 0».
+Puedes buscar por título o por lo que escribiste, editar el apunte o volver
+al ejercicio. En el taller, la pestaña **Apuntes** muestra el mismo texto.
+Se guarda al escribir, solo en este navegador y para tu cuenta.
 
 ## Rutas de aprendizaje
 
