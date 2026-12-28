@@ -67,11 +67,20 @@ export async function setTrainingFavorite(id: string, favorite: boolean) {
   refresh();
 }
 
-export async function reopenTraining(source: { current: string | null; favorites: boolean; page: number },
+export async function rememberTraining(id: string) {
+  const { id: userId } = await requireUser();
+  await db.trainingSession.updateMany({
+    where: { ...currentTraining(userId), id: z.string().min(1).max(100).parse(id) },
+    data: { openedAt: new Date() },
+  });
+}
+
+export async function reopenTraining(source: { current: string | null; favorites: boolean; page: number; journal?: boolean },
   id: string, action: "resume" | "retry" | "variant") {
   const { id: userId } = await requireUser();
-  const { current, favorites, page } = z.object({
+  const { current, favorites, page, journal } = z.object({
     current: z.string().nullable(), favorites: z.boolean(), page: z.number().int().positive(),
+    journal: z.boolean().optional(),
   }).parse(source);
   const choice = z.enum(["resume", "retry", "variant"]).parse(action);
   const opened = await db.$transaction(async tx => {
@@ -95,6 +104,7 @@ export async function reopenTraining(source: { current: string | null; favorites
     return true;
   });
   if (!opened) redirect("/progreso/entrenamiento?aviso=cambio");
+  if (journal) redirect(`/entrenamiento?origen=cuaderno&pagina=${page}`);
   redirect(`/entrenamiento?origen=historial&vista=${favorites ? "favoritos" : "historial"}&pagina=${page}`);
 }
 

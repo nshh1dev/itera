@@ -79,7 +79,7 @@ for (const theme of ["light", "dark"] as const) {
       expect(await page.evaluate(() => ({ width: innerWidth, dpr: devicePixelRatio }))).toEqual({ width: 1440, dpr: 1 });
       for (const width of [1440, 780, 640]) {
         await setZoom(worker, page, width);
-        for (const path of ["/", "/inicio", "/ejercicios", "/rutas", "/rutas/desde-cero", "/progreso", "/iniciar-sesion", "/registro", "/recuperar-cuenta", "/restablecer-contrasena"]) {
+        for (const path of ["/inicio", "/rutas", "/rutas/desde-cero", "/progreso", "/iniciar-sesion", "/registro", "/recuperar-cuenta", "/restablecer-contrasena"]) {
           await page.goto(path);
           await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
           await expect(page.locator("html")).toHaveClass(new RegExp(theme));
@@ -149,9 +149,15 @@ for (const theme of ["light", "dark"] as const) {
       await expect(page.getByRole("navigation", { name: "Lenguaje de la ruta" })).toHaveCount(0);
       expect(await db.progress.count({ where: { userId: user.id } })).toBe(count);
 
-      for (const path of ["/inicio", "/progreso", "/configuracion", "/configuracion?seccion=aprendizaje", "/configuracion?seccion=seguridad"]) {
+      for (const path of ["/inicio", "/progreso", "/progreso?apuntes=1#apuntes", "/progreso/entrenamiento?vista=favoritos", "/progreso/entrenamiento?vista=habilidades", "/configuracion", "/configuracion?seccion=aprendizaje", "/configuracion?seccion=seguridad"]) {
         await page.goto(path);
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        if (path.includes("apuntes")) {
+          await expect(page.getByRole("heading", { name: "Apuntes", exact: true })).toBeVisible();
+          await expect(page.getByLabel("Buscar un ejercicio")).toBeVisible();
+          await page.getByRole("button", { name: /Escribir/ }).first().press("Enter");
+          await expect(page.getByLabel("Mi apunte de este ejercicio")).toBeFocused();
+        }
         await fits(page, `${theme} cuenta ${path}`);
       }
       const password = page.getByRole("button", { name: "Cambiar contraseña", exact: true });

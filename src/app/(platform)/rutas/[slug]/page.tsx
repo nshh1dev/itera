@@ -9,7 +9,8 @@ import { currentUser } from "@/server/auth";
 import { trainingLabel } from "@/server/training/content";
 import { openTraining } from "@/server/training/actions";
 import { Button } from "@/components/ui/button";
-import { getCatalog } from "@/server/catalog";
+import { favoriteIds, getCatalog } from "@/server/catalog";
+import { ExerciseFavorite } from "@/components/progress/exercise-favorite";
 import { modulesForPath } from "@/lib/learning-modules";
 import { levelNames, publicLanguage } from "@/lib/types";
 import { exerciseHref, learningPaths } from "@/lib/learning-paths";
@@ -19,21 +20,26 @@ import { PathCompletion, PathReview } from "@/components/learning/path-review";
 import { practicePaths } from "@/lib/language-curriculum";
 import { hasPythonCurriculum, publishedStructure } from "@/lib/python-curriculum";
 import { TrailSteps } from "./trail-steps";
-import { TrailNavigation } from "./trail-navigation";
+import { TrailNavigation } from "../trail-navigation";
 
 export default async function PathPage({ params, searchParams }: { params: Promise<{slug:string}>; searchParams: Promise<{lenguaje?:string}> }) {
   const {slug} = await params;
   const user = await currentUser();
   const language = publicLanguage((await searchParams).lenguaje ?? user?.preference?.language);
-  const [path, catalog] = await Promise.all([
+  const [path, catalog, favorites] = await Promise.all([
     db.learningPath.findUnique({ where: { slug }, include: { items: { orderBy: { position: "asc" } } } }),
     getCatalog(user?.id, language),
+    favoriteIds(user?.id, language),
   ]);
   if (!path) notFound();
   const resolvedPath = practicePaths([path], catalog, language)[0];
   const byId = new Map(catalog.map(exercise => [exercise.id, exercise]));
   const exercises = resolvedPath.items.flatMap(item => byId.get(item.exerciseId) ?? []);
-  const steps = new Map(exercises.map((exercise, i) => [exercise.slug, { exercise, position: i + 1 }]));
+  const steps = new Map(exercises.map((exercise, i) => [exercise.slug, {
+    exercise, position: i + 1,
+    star: user && <ExerciseFavorite userId={user.id} exerciseId={exercise.id} language={language}
+      title={exercise.title} favorite={favorites.has(exercise.id)} />,
+  }]));
   const python = hasPythonCurriculum(catalog);
   const logic = !!publishedStructure(catalog);
   const modules = modulesForPath(slug, python ? language : undefined, catalog);

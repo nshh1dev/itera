@@ -1,8 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { suggestedReviews } from "../../src/lib/reviews";
+import { reviewPriority, suggestedReviews } from "../../src/lib/reviews";
 import { executionFeedback } from "../../src/lib/execution-feedback";
 import type { ExerciseCard } from "../../src/lib/types";
+
+test("el repaso de ambos modos espera un día con ayuda o esfuerzo y siete sin ellos", () => {
+  for (const [help, effort] of [[true, false], [false, true], [true, true], [false, false]]) {
+    const days = help || effort ? 1 : 7;
+    assert.equal(reviewPriority(days - 1, help, effort), undefined);
+    assert.ok(reviewPriority(days, help, effort));
+    assert.ok(reviewPriority(days + 1, help, effort));
+  }
+});
 
 test("el repaso combina antigüedad, ayuda y esfuerzo sin incluir pendientes ni repetir el mismo día", () => {
   const catalog = ["hoy", "fácil", "pendiente", "ayuda", "esfuerzo", "antiguo"].map((id, order) =>

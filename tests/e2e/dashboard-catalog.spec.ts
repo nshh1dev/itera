@@ -12,22 +12,18 @@ import { openSimpleEditor } from "../support/workspace";
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 test.afterAll(async () => { await db.$disconnect(); });
 
-test("el catálogo conserva búsqueda, orden y página al volver desde el taller", async ({ page }) => {
-  await page.goto("/ejercicios?lenguaje=python&q=a&nivel=INITIATION&estado=pendientes&orden=duracion");
-  await page.getByRole("navigation", { name: "Paginación" }).getByRole("link", { name: "Siguiente" }).click();
-  await expect(page).toHaveURL(/pagina=2/);
-  const url = page.url();
-  const first = page.locator(".exercise-list a").first();
-  const title = await first.locator(".exercise-row-title").innerText();
-  await first.press("Enter");
-  const back = page.getByRole("link", { name: "Volver a ejercicios" });
-  await expect(back).toHaveAttribute("href", url.slice(new URL(url).origin.length));
-  await page.reload();
-  await back.press("Enter");
-  await expect(page).toHaveURL(url);
-  await expect(first.locator(".exercise-row-title")).toHaveText(title);
-  await expect(page.locator("#order")).toHaveValue("duracion");
-  await expect(page.locator("#search")).toHaveValue("a");
+test("los marcadores del listado abren Rutas y los del taller conservan el ejercicio", async ({ page }) => {
+  const filters = "lenguaje=python&q=a&nivel=INITIATION&estado=pendientes&orden=duracion&pagina=2";
+  await page.goto(`/ejercicios?${filters}`);
+  await expect(page).toHaveURL(/\/rutas\?/);
+  await expect(page.locator(".path-index-entry")).toHaveCount(4);
+  await expect(page.getByText(/Ejercicios sin ruta/)).toHaveCount(0);
+  await page.goto(`/ejercicios/python-logica-a01-1?${filters}`);
+  await expect(page.getByRole("heading", { name: "Señales en el muelle" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Ejercicio siguiente" })).toHaveAttribute("href", exerciseHref("python-logica-a01-2", "python"));
+  await page.getByRole("link", { name: "Volver a Rutas" }).press("Enter");
+  await expect(page).toHaveURL("/rutas?lenguaje=python&desde=python-logica-a01-1");
+  await expect(page.locator(".path-index-entry")).toHaveCount(4);
 });
 
 test("Rutas identifica el módulo actual y permite saltar a su encabezado", async ({ page }) => {
@@ -45,20 +41,20 @@ test("al navegar en móvil se conserva la página hasta recibir el destino", asy
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   const pending = Promise.withResolvers<void>();
-  await page.route("**/ejercicios?*", async route => {
+  await page.route("**/inicio?*", async route => {
     await pending.promise;
     await route.continue();
   });
   await page.goto("/rutas");
   const nav = page.getByRole("navigation", { name: "Navegación principal" });
-  const link = nav.getByRole("link", { name: "Ejercicios", exact: true });
+  const link = nav.getByRole("link", { name: "Inicio", exact: true });
   try {
     await link.press("Enter");
     await expect(link.locator("[aria-busy=true]")).toBeVisible();
     await expect(page.locator(".path-index-entry").first()).toBeVisible();
     await expect(link).toBeFocused();
   } finally { pending.resolve(); }
-  await expect(page.locator(".exercise-list a").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "¿Qué quieres hacer hoy?" })).toBeVisible();
   await expect(link).toHaveAttribute("aria-current", "page");
   await expect(link.locator("[aria-busy=true]")).toHaveCount(0);
 });
@@ -76,16 +72,16 @@ test("el cuaderno, el mapa y la comparación conservan el contenido al volver a 
     await db.submission.createMany({ data: [1, 2].map(n => ({
       userId, variantId: variant.id, mode: "submit" as const, status: "FAILED" as const, code: `# intento ${n}`, idempotencyKey: randomUUID(),
     })) });
+    await page.goto("/inicio");
+    await page.evaluate(key => localStorage.setItem(key, "Nota reciente"), journalKey(userId, "python", slug));
     await page.goto(exerciseHref(slug, "python"));
     const tools = page.getByRole("tab", { name: "Herramientas", exact: true });
-    await tools.click();
-    const notebook = page.getByRole("button", { name: "Mi cuaderno" });
-    await expect(notebook).toBeEnabled();
-    await page.evaluate(key => localStorage.setItem(key, "Nota reciente"), journalKey(userId, "python", slug));
+    const notebook = page.getByRole("tab", { name: "Apuntes" });
     await notebook.click();
-    const note = page.getByLabel("Notas de este ejercicio");
+    const note = page.getByLabel("Mi apunte de este ejercicio");
     await expect(note).toHaveValue("Nota reciente");
     await note.fill("Nota editada");
+    await tools.click();
     await page.getByRole("button", { name: "Probar mis datos" }).click();
     const prediction = page.getByRole("textbox", { name: "Mi predicción", exact: true });
     await prediction.fill("42");
@@ -94,11 +90,10 @@ test("el cuaderno, el mapa y la comparación conservan el contenido al volver a 
     await tools.click();
     await expect(prediction).toHaveValue("42");
     await notebook.click();
-    await notebook.click();
     await expect(note).toHaveValue("Nota editada");
-    await page.goto("/progreso");
-    await notebook.click();
+    await page.getByRole("link", { name: "Ver todos mis apuntes" }).click();
     await expect(page.getByText("Nota editada", { exact: true })).toBeVisible();
+    await page.getByRole("link", { name: "Progreso", exact: true }).last().click();
     const map = page.getByRole("region", { name: "Mapa de habilidades" });
     await expect(map.locator("ol")).toHaveCount(0);
     await map.getByRole("button", { name: /Desde cero/ }).click();
@@ -147,8 +142,8 @@ test("Inicio conserva la recomendación y el progreso de Python al cambiar de cu
     const next = page.getByRole("region", { name: "Tu siguiente paso", exact: true });
     await expect(next.getByRole("link", { name: "Continuar", exact: true })).toHaveAttribute("href", exerciseHref(exercises[1].slug, "python", "desde-cero"));
     await expect(next).toContainText("Python");
-    await expect(next).toContainText(`${path.title} · 1 de ${exercises.length}`);
-    await expect(next.getByRole("link", { name: "Ver la ruta completa" })).toHaveAttribute("href", "/rutas/desde-cero?lenguaje=python");
+    await expect(next).toContainText(path.title);
+    await expect(next.getByRole("article", { name: "Rutas" }).getByRole("link")).toHaveCount(1);
     await page.goto("/rutas");
     const pending = exerciseHref(exercises[1].slug, "python", path.slug);
     await expect(page.locator(".path-index [data-suggested] .trail-action")).toHaveAttribute("href", pending);
@@ -175,12 +170,13 @@ test("Inicio conserva la recomendación y el progreso de Python al cambiar de cu
     expect((await postAuth(page.request, "/api/auth/sign-up/email", { name: "Otra cuenta temporal", email: emails[1], password: "Itera-catalogo-local-97531" })).ok()).toBe(true);
     await page.goto("/inicio");
     await expect(next.getByRole("link", { name: "Empezar", exact: true })).toHaveAttribute("href", exerciseHref(exercises[0].slug, "python", "desde-cero"));
-    await expect(next).toContainText(`${path.title} · 0 de ${exercises.length}`);
+    await expect(next).toContainText(path.title);
     await expect(next.getByRole("link", { name: "Continuar", exact: true })).toHaveCount(0);
-    await expect(page.getByRole("region", { name: "Actividad reciente", exact: true })).toContainText("Todavía no hay actividad en Python.");
+    await expect(page.getByRole("region", { name: "Actividad reciente", exact: true })).toHaveCount(0);
     const journal = page.getByRole("navigation", { name: "Mi cuaderno" });
     await journal.getByRole("link", { name: "Historial" }).press("Enter");
     await expect(page.getByRole("heading", { name: "Historial por ejercicio" })).toBeInViewport();
+    await expect(page.locator(".activity-journal")).toContainText("Aún no hay intentos en Python.");
     await page.goBack();
     await journal.getByRole("link", { name: "Favoritos" }).press("Enter");
     await expect(page.getByRole("link", { name: "Favoritos" })).toHaveAttribute("aria-current", "page");
@@ -194,7 +190,7 @@ test("Inicio conserva la recomendación y el progreso de Python al cambiar de cu
     await expect.poll(visit).toEqual({ pathSlug: path.slug });
     await expect(page.getByRole("link", { name: "Volver a mi borrador" })).toHaveCount(0);
     await page.goto(exerciseHref(exercises[0].slug, "python", "primeros-pasos"));
-    await expect(page.getByRole("link", { name: "Volver a ejercicios" })).toHaveAttribute("href", "/ejercicios?lenguaje=python");
+    await expect(page.getByRole("link", { name: "Volver a Rutas" })).toHaveAttribute("href", `/rutas?lenguaje=python&desde=${exercises[0].slug}`);
     await expect.poll(visit).toEqual({ pathSlug: null });
     expect(await db.progress.count({ where: { userId: other.id } })).toBe(0);
   } finally { await db.user.deleteMany({ where: { email: { in: emails } } }); }

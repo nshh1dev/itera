@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { ArrowRight, Check, ChevronRight, Compass } from "lucide-react";
 import { Cordillera } from "./cordillera";
+import { TrailNavigation } from "./trail-navigation";
+import { ExerciseRow } from "@/components/learning/exercise-row";
+import { ExerciseFavorite } from "@/components/progress/exercise-favorite";
+import { favoriteIds } from "@/server/catalog";
 import { currentUser } from "@/server/auth";
 import { getPracticeNavigation } from "@/server/practice/navigation";
 import { languageNames, levelNames, publicLanguage } from "@/lib/types";
@@ -11,15 +15,19 @@ import { officialCatalog } from "@/lib/language-curriculum";
 import { hasPythonCurriculum, publishedStructure } from "@/lib/python-curriculum";
 
 export const metadata = { title: "Rutas de aprendizaje" };
-export default async function PathsPage({ searchParams }: { searchParams: Promise<{ lenguaje?: string }> }) {
+export default async function PathsPage({ searchParams }: { searchParams: Promise<{ lenguaje?: string; desde?: string }> }) {
   const user = await currentUser();
-  const language = publicLanguage((await searchParams).lenguaje ?? user?.preference?.language);
+  const { lenguaje, desde } = await searchParams;
+  const language = publicLanguage(lenguaje ?? user?.preference?.language);
   const { paths: routes, catalog, recommendation, startingPoint } = await getPracticeNavigation(user?.id, language);
   const byId = new Map(catalog.map(exercise => [exercise.id, exercise]));
   const paths = routes.map(path => ({
     ...path, href: `/rutas/${encodeURIComponent(path.slug)}?lenguaje=${language}`,
     exercises: path.items.flatMap(item => byId.get(item.exerciseId) ?? []),
   }));
+  const assigned = new Set(paths.flatMap(path => path.exercises.map(item => item.id)));
+  const independent = catalog.filter(exercise => !assigned.has(exercise.id));
+  const favorites = user && independent.length ? await favoriteIds(user.id, language) : new Set<string>();
   const suggestedPath = recommendation ? paths.find(path => path.slug === recommendation.pathSlug)
     ?? paths.find(path => path.exercises.some(exercise => exercise.id === recommendation.exercise.id)) : undefined;
   const next = suggestedPath && activePathExercise(suggestedPath.exercises);
@@ -27,7 +35,8 @@ export default async function PathsPage({ searchParams }: { searchParams: Promis
   const activeModule = next && moduleForExercise(next.slug, hasPythonCurriculum(catalog) ? language : undefined, structure);
   const official = officialCatalog(catalog);
   const completed = official.filter(exercise => exercise.solved).length;
-  return <div className="trail-page atlas-page">
+  const returning = independent.find(item => item.slug === desde);
+  return <TrailNavigation index from={returning?.slug}>
     <header className="trail-cover">
       <p className="trail-label"><Compass aria-hidden="true" />Tu recorrido · {languageNames[language]}</p>
       <h1>Rutas</h1>
@@ -68,5 +77,12 @@ export default async function PathsPage({ searchParams }: { searchParams: Promis
       })}
     </ol>
     {!paths.length && <p>Sin rutas disponibles.</p>}
-  </div>;
+    {independent.length > 0 && <details className="col-span-full border-t border-border" open={!!returning}>
+      <summary className="cursor-pointer py-3 text-lg font-bold">Ejercicios sin ruta ({independent.length})</summary>
+      <ul>{independent.map(exercise => <li key={exercise.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center wrap-anywhere">
+        <ExerciseRow exercise={exercise} language={language} />
+        {user && <ExerciseFavorite userId={user.id} exerciseId={exercise.id} language={language} title={exercise.title} favorite={favorites.has(exercise.id)} />}
+      </li>)}</ul>
+    </details>}
+  </TrailNavigation>;
 }

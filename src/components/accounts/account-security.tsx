@@ -47,7 +47,7 @@ export function AccountSecurity({ email, section = "account" }: { email: string;
         if (result.error) { setError(result.error); return; }
         // La base de datos ya invalidó todas las sesiones, incluso si falla la limpieza de la cookie.
         try { await authClient.signOut(); } catch { /* La sesión ya no es válida. */ }
-        window.location.replace("/");
+        window.location.replace("/inicio");
         return;
       }
       form.reset(); setMode(null);
@@ -60,7 +60,7 @@ export function AccountSecurity({ email, section = "account" }: { email: string;
     try {
       const result = await authClient.signOut();
       if (result.error) throw new Error();
-      window.location.replace("/");
+      window.location.replace("/inicio");
     } catch { setError("No se pudo cerrar la sesión. Inténtalo de nuevo."); }
     finally { setBusy(false); }
   }

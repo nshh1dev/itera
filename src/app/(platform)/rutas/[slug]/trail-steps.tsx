@@ -6,7 +6,7 @@ import { exerciseState } from "@/lib/practice-navigation";
 import type { ExerciseCard, Language } from "@/lib/types";
 
 type Props = {
-  steps: { exercise: ExerciseCard; position: number }[];
+  steps: { exercise: ExerciseCard; position: number; star?: React.ReactNode }[];
   pathSlug: string;
   language: Language;
   logic: boolean;
@@ -16,12 +16,12 @@ type Props = {
 
 export function TrailSteps({ steps, pathSlug, language, logic, current, continuing }: Props) {
   return <ol className="trail-steps">
-    {steps.map(({ exercise, position }) => {
+    {steps.map(({ exercise, position, star }) => {
       const active = exercise.id === current;
       // En la edición de lógica, practiceGoals contiene la pregunta para después del intento.
       const objective = logic ? exercise.description : exerciseSkillSummary(exercise);
-      return <li key={exercise.id} value={position}>
-        <Link className="trail-step" id={`paso-${exercise.slug}`} aria-current={active ? "step" : undefined}
+      return <li key={exercise.id} value={position} className="flex items-center">
+        <Link className="trail-step min-w-0 flex-1 wrap-anywhere" id={`paso-${exercise.slug}`} aria-current={active ? "step" : undefined}
           href={exerciseHref(exercise.slug, language, pathSlug)} prefetch={false}>
           <span className="trail-stop" aria-hidden="true">{exercise.solved ? <Check /> : position}</span>
           <span>
@@ -36,6 +36,7 @@ export function TrailSteps({ steps, pathSlug, language, logic, current, continui
             <span>{exercise.started || continuing ? "Continuar" : "Empezar"}</span><ArrowRight aria-hidden="true" />
           </span> : <ChevronRight className="trail-arrow" aria-hidden="true" />}
         </Link>
+        {star}
       </li>;
     })}
   </ol>;

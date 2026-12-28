@@ -22,6 +22,10 @@ export async function POST(request: Request) {
   if (!origin || !["http://localhost:3000", "http://127.0.0.1:3000"].includes(origin)) return NextResponse.json({ error: "Origen no permitido." }, { status: 403 });
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "Inicia sesión para ejecutar y guardar tu progreso." }, { status: 401 });
+  const expectedUserId = request.headers.get("X-Itera-Account");
+  if (expectedUserId !== null && expectedUserId !== user.id) {
+    return NextResponse.json({ error: "Tu sesión cambió. Vuelve a entrar en tu cuenta." }, { status: 401 });
+  }
   let body;
   try { body = await readLimitedJson(request, maximumExecutionBodyBytes); }
   catch (error) {

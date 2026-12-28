@@ -15,11 +15,11 @@ const json = (value: unknown) => value === null ? Prisma.JsonNull : value as Pri
 test.beforeAll(async () => {
   const { variants: [python], ...version } = logicSources.find(entry => entry.slug === "python-logica-b01-1")!.content;
   const variants = [python, { ...python, language: "javascript", starter: "", solution: "" }];
-  for (let index = 0; index < 2; index++) {
+  for (let index = 0; index < 4; index++) {
     const item = await db.exercise.create({ data: { slug: `${prefix}-${index}`, category: "Fundamentos", order: 25000 + index, versions: { create: [1, 2].map(number => ({ ...version, title: `Prueba UX ${index + 1}`, number, published: true, minutes: index ? 12 : 6, variants: { create: variants.map(({ tests, ...variant }) => ({ ...variant, tests: { create: tests.map(fixture => ({ ...fixture, input: json(fixture.input), expected: json(fixture.expected) })) } })) } })) } } });
     exercises.push(item);
   }
-  await db.learningPath.create({ data: { slug: prefix, title: "Ruta temporal UX", description: "Ruta de prueba", order: 25000, items: { create: exercises.map((exercise, position) => ({ exerciseId: exercise.id, position })) } } });
+  await db.learningPath.create({ data: { slug: prefix, title: "Ruta temporal UX", description: "Ruta de prueba", order: 25000, items: { create: exercises.slice(0, 2).map((exercise, position) => ({ exerciseId: exercise.id, position })) } } });
   await mkdir(".local/screenshots", { recursive: true });
 });
 test.afterAll(async () => {
@@ -61,32 +61,39 @@ test("retoma el último pendiente y conserva su origen en otro navegador", async
   } finally { await context.close(); }
 });
 
-test("el catálogo distingue borrador, ejemplos y ausencia de actividad con filtros automáticos", async ({ page }) => {
+test("solo las fichas sin ruta se despliegan en Rutas y conservan estado, favorito y borrador", async ({ page }) => {
   const user = await signup(page, "estados");
-  const draft = await variant(0);
+  const draft = await variant(2);
   await db.draft.create({ data: { userId: user.id, variantId: draft.id, code: "# borrador sin comprobaciones" } });
-  await page.goto("/ejercicios?q=Prueba+UX&lenguaje=python");
-  await expect(page.getByRole("link").filter({ hasText: "Prueba UX 1" }).last()).toContainText("En progreso");
-  await expect(page.getByRole("link").filter({ hasText: "Prueba UX 2" }).last()).toContainText("Sin empezar");
-  const search = page.getByRole("searchbox", { name: "Palabra clave" });
-  await search.fill("Prueba UX 1");
-  await expect(page).toHaveURL(/q=Prueba\+UX\+1/);
-  await expect(search).toBeFocused();
-  await search.fill("Prueba UX");
-  await expect(page).toHaveURL(/q=Prueba\+UX&/);
-  await page.getByLabel("Estado", { exact: true }).selectOption("sin-empezar");
-  await expect(page).toHaveURL(/estado=sin-empezar/);
-  await expect(page.locator(".catalog-results .exercise-row")).toHaveCount(1);
-  await expect(page.locator(".catalog-results .exercise-row")).toContainText("Prueba UX 2");
-  await page.getByRole("link", { name: "Limpiar filtros", exact: true }).click();
-  await expect(page.getByLabel("Estado", { exact: true })).toHaveValue("");
-  await search.fill("Prueba UX");
-  await expect(page).toHaveURL(/q=Prueba\+UX/);
-  await page.getByLabel("Ordenar por").selectOption("duracion");
-  await expect(page).toHaveURL(/orden=duracion/);
-  await expect(page.locator(".catalog-results .exercise-row").first()).toContainText("Prueba UX 1");
-  await search.fill("ninguna-coincidencia-ux");
-  await expect(page.getByRole("heading", { name: "Sin coincidencias", exact: true })).toBeVisible();
+  await page.goto("/rutas");
+  const section = page.locator("details").filter({ hasText: "Ejercicios sin ruta" });
+  const summary = section.locator("summary");
+  await expect(summary).toHaveText("Ejercicios sin ruta (2)");
+  const rows = section.getByRole("link");
+  await expect(rows).toHaveCount(0);
+  await summary.press("Enter");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText("En progreso");
+  await expect(rows.last()).toContainText("Sin empezar");
+  await expect(section).not.toContainText("Prueba UX 1");
+  const star = section.getByRole("button", { name: /favoritos: Prueba UX 3/ });
+  await star.press("Enter");
+  await expect(star).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL("/rutas");
+  await rows.first().press("Enter");
+  await expect(page).toHaveURL(`/ejercicios/${exercises[2].slug}?lenguaje=python`);
+  await openSimpleEditor(page);
+  await expect(page.getByRole("textbox", { name: "Editor sencillo de Python" })).toHaveValue("# borrador sin comprobaciones");
+  await page.getByRole("link", { name: "Volver a Rutas" }).press("Enter");
+  await expect(rows.first()).toBeVisible();
+  await expect(star).toHaveAttribute("aria-pressed", "true");
+  await expect(rows.first()).toBeFocused();
+  await page.setViewportSize({ width: 320, height: 720 });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+  await rows.last().press("Enter");
+  await expect(page).toHaveURL(`/ejercicios/${exercises[3].slug}?lenguaje=python`);
+  await page.goBack();
+  await expect(rows.last()).toBeFocused();
 });
 
 test("el historial agrupa versiones, pagina intentos y no mezcla lenguajes ni usuarios", async ({ page }) => {
@@ -150,8 +157,9 @@ for (const theme of ["light", "dark"] as const) test(`jerarquía, acordeones y r
     if (width < 1200) await page.getByRole("button", { name: "Código", exact: true }).click();
     await expect(page.getByRole("textbox", { name: "Editor sencillo de Python" })).toHaveValue("# código conservado");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.goto("/ejercicios");
-    if (width < 768) await page.getByRole("button", { name: "Filtros", exact: true }).click();
-    await page.screenshot({ path: `.local/screenshots/ux-catalog-${theme}-${width}.png`, fullPage: true });
+    await page.goto("/rutas");
+    await page.locator("summary").filter({ hasText: "Ejercicios sin ruta" }).click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: `.local/screenshots/ux-rutas-${theme}-${width}.png`, fullPage: true });
   }
 });

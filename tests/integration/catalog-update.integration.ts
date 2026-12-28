@@ -27,6 +27,8 @@ test("PostgreSQL · preparar, comparar y recuperar dos cuentas sin cambiar la ed
     const passed = (userId: string, exerciseId: string) => ({ userId, exerciseId, language: "python", firstPassedAt: new Date(), attempts: 1 });
     await db.progress.createMany({ data: [...route.items.map(item => passed("ana", item.exerciseId)), passed("bea", route.items[0].exerciseId)] });
     const first = baseline.sources[0].slug;
+    const favorite = { userId: "ana", exerciseId: route.items[0].exerciseId, language: "python" };
+    await db.exerciseFavorite.create({ data: favorite });
     const project = (await getExercise(projectSlug, "python"))!.version.variants[0];
     const files = (project.project as { files: { path: string; content: string }[] }).files;
     const plain = (await getExercise(first, "python"))!.version.variants[0];
@@ -53,6 +55,9 @@ test("PostgreSQL · preparar, comparar y recuperar dos cuentas sin cambiar la ed
     assert.equal((await getPracticeNavigation("ana", "python")).paths.find(path => path.slug === route.slug)!.items.length, 55);
     assert.equal((await getExercise(first, "python", "ana"))!.version.variants[0].drafts[0].code, "# ana");
     const future = checked.target.map(item => ({ ...item, catalogEdition: next.release.id }));
+    assert.equal(future.find(item => item.slug === first)?.id, favorite.exerciseId);
+    assert.equal((await getExercise(first, "python", "ana"))!.favorite, true);
+    assert.equal((await getExercise(first, "python", "bea"))!.favorite, false);
     const steps = practicePaths([route], future, "python")[0].items;
     const count = (userId: string) => db.progress.count({ where: {
       userId, language: "python", firstPassedAt: { not: null }, exerciseId: { in: steps.map(item => item.exerciseId) },

@@ -1,7 +1,7 @@
 "use client";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Code2, Route, ChartNoAxesCombined, Settings2, Shield, Volume2, VolumeX } from "lucide-react";
+import { Home, Route, ChartNoAxesCombined, Settings2, Shield, Volume2, VolumeX } from "lucide-react";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { Logo } from "./logo";
@@ -14,7 +14,6 @@ import { AccountMenu } from "./accounts/account-menu";
 export type ShellUser = { name: string; email: string; role: string };
 const navigation = [
   { href: "/inicio", label: "Inicio", icon: Home },
-  { href: "/ejercicios", label: "Ejercicios", icon: Code2 },
   { href: "/rutas", label: "Rutas", icon: Route },
   { href: "/progreso", label: "Progreso", icon: ChartNoAxesCombined },
 ];
@@ -40,7 +39,7 @@ export function AppShell({ children, user, workspace = false, header }: { childr
     try {
       const result = await authClient.signOut();
       if (result.error) throw new Error();
-      window.location.replace("/");
+      window.location.replace("/inicio");
     } catch { setLogoutError(true); }
     finally { setSigningOut(false); }
   }
@@ -56,7 +55,7 @@ export function AppShell({ children, user, workspace = false, header }: { childr
     <div className="shell-main">
       <header className="shell-topbar">
         <div className="shell-topbar-context">
-          <Logo href="/inicio" className="design-brand" />
+          <Logo className="design-brand" />
           {header}
         </div>
         {!workspace && <nav className="design-nav" aria-label="Secciones">{navigation.map(link)}</nav>}
@@ -67,7 +66,11 @@ export function AppShell({ children, user, workspace = false, header }: { childr
             {sound.muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
           </Button>}
           <ThemeToggle onChange={workspace ? undefined : sound.theme} />
-          {user ? <AccountMenu user={user} signingOut={signingOut} onSignOut={signOut} /> : !workspace && <Button asChild variant="outline" size="sm"><Link href="/registro">Crear cuenta</Link></Button>}
+          {user ? <AccountMenu user={user} signingOut={signingOut} onSignOut={signOut} /> : !workspace && (
+            <Button asChild variant="outline" size="sm">
+              {pathname === "/inicio" ? <Link href="/iniciar-sesion">Entrar</Link> : <Link href="/registro">Crear cuenta</Link>}
+            </Button>
+          )}
         </div>
       </header>
       {logoutError && <p role="alert" className="shell-alert">No se pudo cerrar la sesión. Inténtalo de nuevo.</p>}

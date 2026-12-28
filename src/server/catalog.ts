@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "./db";
+import { completed as finishedExecution } from "@/server/progress/checks";
 import { languages, type ExerciseCard, type Language } from "@/lib/types";
 import { learningPaths } from "@/lib/learning-paths";
 import { orderLanguageCatalog } from "@/lib/language-curriculum";
@@ -28,7 +29,7 @@ async function getCatalogs(userId: string | undefined, requestedLanguages: reado
     },
   }), Promise.all(requestedLanguages.map(language => userId ? db.exerciseVariant.findMany({
     where: { language, version: { exercise: { published: true } }, OR: [{ drafts: { some: { userId } } }, { submissions: { some: { userId, diagnosticItemId: null } } }] },
-    select: { version: { select: { exerciseId: true } }, drafts: { where: { userId }, select: { updatedAt: true } }, submissions: { where: { userId, diagnosticItemId: null }, orderBy: { createdAt: "desc" }, take: 1, select: { createdAt: true } } },
+    select: { version: { select: { exerciseId: true } }, drafts: { where: { userId }, select: { updatedAt: true } }, submissions: { where: { userId, diagnosticItemId: null, ...finishedExecution }, orderBy: { createdAt: "desc" }, take: 1, select: { createdAt: true } } },
   }) : []))]);
   inCurriculumOrder(exercises);
   return requestedLanguages.map((language, languageIndex) => {
@@ -89,7 +90,8 @@ export async function getExercise(slug: string, language: Language, userId?: str
     // Sin versiones publicadas es un 404; sin variante para el lenguaje se ofrece volver a Rutas.
     where: { slug, published: true, versions: { some: { published: true } } },
     select: { id: true, category: true,
-      helpUsage: userId ? { where: { userId, language, kind: "solution" }, select: { id: true } } : false,
+      favorites: userId ? { where: { userId, language }, select: { exerciseId: true } } : false,
+      helpUsage: userId ? { where: { userId, language }, take: 1, select: { id: true } } : false,
       progress: userId ? { where: { userId, language, firstPassedAt: { not: null } }, select: { id: true } } : false,
       versions: { where: { published: true, variants: { some: { language } } }, orderBy: { number: "desc" }, take: 1, select: {
         title: true, statement: true, theory: true, constraints: true, hints: true, level: true, minutes: true,
@@ -104,6 +106,11 @@ export async function getExercise(slug: string, language: Language, userId?: str
     },
   });
   if (!exercise) return null;
-  return { id: exercise.id, category: exercise.category, solved: !!exercise.progress?.length,
-    solutionUsed: !!exercise.helpUsage?.length, version: exercise.versions[0] };
+  return { id: exercise.id, category: exercise.category, solved: !!exercise.progress?.length, favorite: !!exercise.favorites?.length,
+    helpUsed: !!exercise.helpUsage?.length, version: exercise.versions[0] };
+}
+
+export async function favoriteIds(userId: string | undefined, language: Language) {
+  const rows = userId ? await db.exerciseFavorite.findMany({ where: { userId, language }, select: { exerciseId: true } }) : [];
+  return new Set(rows.map(row => row.exerciseId));
 }

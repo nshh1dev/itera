@@ -16,10 +16,34 @@ ilustrada. La lectura y las acciones deben seguir siendo claras al ocultar el pa
 
 ## Composición e interacción
 
-La portada invita a probar la demo. Inicio distingue Rutas y Modo infinito
-con dos paisajes. Cada ilustración comparte destino con su acción de texto.
+La raíz `/` lleva directamente a `/inicio`, con y sin sesión. El logotipo y
+el cierre de sesión llevan al mismo Inicio. Los paisajes distinguen Rutas y
+Modo infinito. Cada ilustración comparte destino con su acción de texto.
 Al volver, da acceso directo al ejercicio o reto pendiente. Muestra el objetivo
 antes de abrir el ejercicio y reserva la pregunta de reflexión para el cierre.
+
+Mantén Inicio, Rutas y Progreso en la navegación. Cada tarjeta de Inicio
+ofrece una acción directa para empezar o retomar la práctica. Debajo,
+el cuaderno da acceso a Historial, Favoritos y Apuntes. Reserva las cifras
+y los repasos para Progreso. Evita repetir el siguiente ejercicio.
+
+Los marcadores de `/ejercicios` llevan a Rutas. Muestra las fichas publicadas
+sin ruta en un desplegable independiente, solo cuando existan. Mantén
+`/ejercicios/[slug]` para los talleres y conserva el enlace de vuelta.
+
+En Progreso, acompaña el porcentaje de Rutas con el número de ejercicios
+resueltos y el siguiente paso. Modo infinito muestra prácticas superadas,
+en curso y saltadas. Usa texto junto a cada barra de aciertos y fallos.
+En la línea temporal identifica el modo y la fecha. En Favoritos agrupa
+las estrellas por modo. Mantén la estrella fuera del enlace del ejercicio
+para que se pueda guardar sin abrirlo. Consulta las
+[reglas del seguimiento](recorrido-python.md#seguimiento).
+
+Abre Apuntes en su propia vista desde Inicio y Progreso. Para el primer
+apunte, muestra un ejemplo breve y permite elegir un ejercicio de Rutas.
+Presenta primero los ejercicios que se abrieron hace poco. Distingue
+editar el texto de abrir el taller. La pestaña Apuntes del taller usa
+el mismo editor. Explica el guardado local y conserva el texto si falla.
 
 En Modo infinito, muestra una propuesta con nivel, tema, modalidad y acceso
 a los conceptos previos. Agrupa los filtros y explica si hay una sola opción

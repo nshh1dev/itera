@@ -2,7 +2,7 @@ import { mkdir } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
 import { firstSlug, functionUrl, openLearningHelp } from "../support/workspace";
 
-const screens = ["/", "/inicio", "/ejercicios", "/rutas", "/rutas/desde-cero", "/progreso", "/iniciar-sesion", "/registro", "/recuperar-cuenta"];
+const screens = ["/inicio", "/rutas", "/rutas/desde-cero", "/progreso", "/iniciar-sesion", "/registro", "/recuperar-cuenta"];
 
 for (const theme of ["light", "dark"] as const) {
   for (const width of [320, 390, 768, 1024, 1440]) {
@@ -15,15 +15,8 @@ for (const theme of ["light", "dark"] as const) {
         await expect(page.locator("html")).toHaveAttribute("lang", "es");
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
         await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), { message: `${path} sin desbordamiento` }).toBeTruthy();
-        if (path !== "/" && [390, 1440].includes(width)) {
+        if ([390, 1440].includes(width)) {
           await page.screenshot({ path: `.local/screenshots/redesign-${path.slice(1).replaceAll("/", "-")}-${theme}-${width}.png`, fullPage: true, animations: "disabled" });
-        }
-        if (path === "/") {
-          await expect(page.locator(".landing-code")).toHaveCSS("font-size", "14px");
-          await page.getByRole("button", { name: "Probar", exact: true }).click();
-          await expect(page.getByRole("status").filter({ hasText: "Suma calculada" })).toBeVisible();
-          await page.evaluate(() => window.scrollTo(0, 0));
-          await page.screenshot({ path: `.local/screenshots/redesign-landing-${theme}-${width}.png`, fullPage: true, animations: "disabled" });
         }
         // Ampliación real del texto raíz: los tamaños rem deben crecer y el contenido refluir.
         await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
@@ -36,7 +29,7 @@ for (const theme of ["light", "dark"] as const) {
         expect.soft(layout.fits, `${path} con texto al 200%: ${layout.overflow.join(", ")}`).toBeTruthy();
         if (path === "/inicio") {
           // La página puede caber y aun así dejar enlaces detrás de la marca o de las acciones.
-          await expect(page.locator(".design-nav a:visible, .shell-bottomnav a:visible")).toHaveCount(4);
+          await expect(page.locator(".design-nav a:visible, .shell-bottomnav a:visible")).toHaveCount(3);
           const overlaps = await page.locator(".shell-topbar :is(a, button):visible, .shell-bottomnav a:visible").evaluateAll(controls => {
             const boxes = controls.map(el => ({ name: el.getAttribute("aria-label") || el.textContent, rect: el.getBoundingClientRect() }));
             return boxes.flatMap(({ name, rect: a }, i) => boxes.slice(i + 1)

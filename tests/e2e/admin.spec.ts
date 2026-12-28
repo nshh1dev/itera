@@ -130,7 +130,7 @@ test("administración mantiene ambos temas, teclado y ancho móvil", async ({ pa
   }
 });
 
-test("perfiles locales inician sesión y muestran progreso coherente en las cuatro vistas", async ({ browser }) => {
+test("perfiles locales muestran sus cifras en Rutas y Progreso y las dos opciones en Inicio", async ({ browser }) => {
   test.setTimeout(120_000);
   test.skip(process.env.ITERA_DEV_USERS !== "1", "Requiere ITERA_DEV_USERS=1 en la suite simulada.");
   const local = await readFile(".local/dev-users.json", "utf8");
@@ -149,22 +149,23 @@ test("perfiles locales inician sesión y muestran progreso coherente en las cuat
       const solved = page.getByText("Resueltos en Python", { exact: true }).locator("..").locator("dd");
       await expect(solved).toHaveText(`${done} / ${total}`);
       if (account.key !== "multilenguaje" && account.key !== "avanzado") continue;
-      await page.goto("/ejercicios?lenguaje=python&estado=resueltos");
-      await expect(page.locator("header").getByRole("status")).toHaveText(`${done} ejercicios`);
       await page.goto("/rutas?lenguaje=python");
+      await expect(page.locator(".trail-cover")).toContainText(`${done} de ${total} ejercicios superados`);
       const paths = await db.learningPath.findMany({ select: { title: true, items: { select: { exerciseId: true } } } });
       expect(paths).toHaveLength(4);
       for (const path of paths) {
         const count = await db.progress.count({ where: { userId: account.id, language: "python", firstPassedAt: { not: null }, exerciseId: { in: path.items.map(item => item.exerciseId) } } });
         await expect(page.getByRole("link", {
-          name: `${path.title}: ${count} de ${path.items.length} ejercicios completados`, exact: true,
+          name: `${path.title} ${count === path.items.length ? "Completada · " : ""}${count} de ${path.items.length} ejercicios completados`, exact: true,
         })).toBeVisible();
       }
       // Las URLs de lenguajes próximos muestran el mismo progreso de Python.
       await page.goto("/progreso?lenguaje=javascript");
       await expect(solved).toHaveText(`${done} / ${total}`);
       await page.goto("/inicio");
-      await expect(page.getByText("Resueltos", { exact: true }).locator("..").locator("dd")).toHaveText(`${done} / ${total}`);
+      await expect(page.getByRole("article", { name: "Rutas" })).toBeVisible();
+      await expect(page.getByRole("article", { name: "Modo infinito" })).toBeVisible();
+      await expect(page.locator("dl")).toHaveCount(0);
     } finally { await postAuth(context.request, "/api/auth/sign-out", {}); await context.close(); }
   }
 });

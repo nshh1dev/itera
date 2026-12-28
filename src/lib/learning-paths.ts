@@ -19,7 +19,7 @@ export function nextExerciseSlug(slug: string, slugs: string[]): string | undefi
 
 // Las flechas recorren todo el índice. Solo el aprobado salta resueltos y
 // recupera huecos anteriores al llegar al final de la secuencia.
-export function afterPassing(slug: string, sequence: string[], catalog: { slug: string; title: string; solved: boolean }[], language: Language, pathSlug?: string, suffix = "") {
+export function afterPassing(slug: string, sequence: string[], catalog: { slug: string; title: string; solved: boolean }[], language: Language, pathSlug?: string) {
   const index = sequence.indexOf(slug);
   if (index < 0) return;
   const milestone = logicMilestone(catalog, slug);
@@ -34,7 +34,7 @@ export function afterPassing(slug: string, sequence: string[], catalog: { slug: 
   const next = moduleForExercise(pending.slug, language, structure);
   const label = next && current && next.slug !== current.slug && sequence.indexOf(pending.slug) > index
     ? `Siguiente módulo · ${next.title}` : `Siguiente ejercicio pendiente · ${pending.title}`;
-  return { href: exerciseHref(pending.slug, language, pathSlug) + suffix, label };
+  return { href: exerciseHref(pending.slug, language, pathSlug), label };
 }
 
 export function previousExerciseSlug(slug: string, slugs: string[]): string | undefined {

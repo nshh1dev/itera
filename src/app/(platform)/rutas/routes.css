@@ -11,6 +11,7 @@
   padding-block: clamp(1rem, 5vh, 4rem) 4rem;
   overflow-wrap: anywhere;
 }
+.atlas-page { row-gap: 1rem; }
 .trail-cover { align-self: start; }
 .trail-cover h1, .path-index h2, .route-module-name {
   font: 540 clamp(2.35rem, 4.1vw, 3.8rem)/1.12 var(--book);

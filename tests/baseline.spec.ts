@@ -148,9 +148,10 @@ test("navegación y escritura en los dos editores", { tag: "@linea-base" }, asyn
             await tab.addInitScript(configure, simple);
             const url = guest ? "/" : "/inicio";
             await tab.goto(url, { waitUntil: "commit" });
-            await ready(tab, guest ? '.landing-hero-actions a[href*="logica-saludo"]' : next);
+            const entry = guest ? '[aria-label="Tu siguiente paso"] a[href*="logica-saludo"]' : next;
+            await ready(tab, entry);
             samples[`${key}-entrada`] = await sample(tab);
-            const open = await click(guest ? tab.getByRole("link", { name: "Empezar a aprender", exact: true }) : tab.locator(next));
+            const open = await click(tab.locator(entry));
             const end = await write(tab, simple, guest ? greeting : draft);
             // Comparar desde la misma acción inicial, ahora sin el clic intermedio en la ruta.
             samples[`${key}-${guest ? "empezar" : "abrir"}`] = await sample(tab, open, end);
@@ -159,7 +160,7 @@ test("navegación y escritura en los dos editores", { tag: "@linea-base" }, asyn
             samples[`${key}-volver`] = await sample(tab, reopen, await write(tab, simple, guest ? greeting : draft));
           } finally { await tab.close(); }
         }
-        // Aislar el coste del editor sin recursos precargados por la portada o la ruta.
+        // Aislar el coste del editor sin recursos precargados por Inicio o la ruta.
         const direct = await browser.newPage({ baseURL, viewport: { width: 1440, height: 1000 } });
         try {
           await direct.addInitScript(configure, simple);
@@ -170,16 +171,10 @@ test("navegación y escritura en los dos editores", { tag: "@linea-base" }, asyn
         } finally { await direct.close(); }
       }
       await page.goto("/inicio");
-      for (const [name, target] of [["rutas", ".path-index-entry"], ["ejercicios", ".exercise-list a"], ["progreso", ".progress-next a"]]) {
+      for (const [name, target] of [["rutas", ".path-index-entry"], ["progreso", ".progress-next a"]]) {
         const start = await click(page.locator(`.design-nav a[href="/${name}"]`));
         await ready(page, target);
         samples[name] = await sample(page, start, undefined, `/${name}`);
-        if (name === "ejercicios") {
-          const before = await page.evaluate(() => performance.timeOrigin + performance.now());
-          await page.locator("#level").selectOption("INITIATION");
-          await ready(page, '[aria-label="Filtros activos"] a');
-          samples.filtro = await sample(page, before);
-        }
       }
       const response = await page.request.get("/progreso");
       expect(response.ok()).toBeTruthy();

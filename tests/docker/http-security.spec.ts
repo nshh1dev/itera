@@ -110,7 +110,7 @@ test("registro, acceso y recuperación conservan cookies y no almacenan respuest
     expect(response.status()).toBe(expectedStatus);
     expect((await response.allHeaders())["cache-control"]).toBe("no-store");
     expect((await response.request().allHeaders()).referer).toBeUndefined();
-    if (expectedStatus === 200) await expect(page).toHaveURL(`${origin}/ejercicios`);
+    if (expectedStatus === 200) await expect(page).toHaveURL(`${origin}/rutas`);
     else await expect(page.getByRole("alert").filter({ hasText: "no coinciden" })).toBeVisible();
   }
 

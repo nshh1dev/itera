@@ -129,7 +129,7 @@ export function usePracticeDraft(props: PracticeDraft) {
       saving.current = true; setSaveState("Guardando…");
       try {
         const submittedFiles = project ? cloneProjectFiles(projectFiles) : undefined;
-        const saved = await saveDraft({ variantId, ...(submittedFiles ? { files: submittedFiles } : { code }), revision: revision.current });
+        const saved = await saveDraft({ variantId, ...(submittedFiles ? { files: submittedFiles } : { code }), revision: revision.current }, userId);
         const feedback = draftSaveFeedback(saved, retryDelay.current);
         conflict.current = feedback.blocked; retryDelay.current = feedback.delay;
         setSyncError(feedback.error);
@@ -152,7 +152,7 @@ export function usePracticeDraft(props: PracticeDraft) {
     return () => clearTimeout(timer);
     // persist lee las alternativas del navegador en cada escritura.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [code, projectFiles, saveTick, signedIn, variantId, project, pending]);
+  }, [code, projectFiles, saveTick, signedIn, userId, variantId, project, pending]);
 
   function snapshot() {
     return project ? { code: "", files: projectFilesRef.current } : { code: codeRef.current };

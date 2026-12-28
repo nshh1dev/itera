@@ -1,7 +1,5 @@
 # Itera
 
-**Un intento más cerca.**
-
 Aprende lógica de programación en español resolviendo problemas cortos en Python.
 Escribe código en el navegador, comprueba el resultado y usa la primera diferencia
 para decidir qué cambiar. Puedes empezar sin experiencia previa.
@@ -10,8 +8,9 @@ para decidir qué cambiar. Puedes empezar sin experiencia previa.
 
 ## Cómo empezar
 
-Elige «Empezar a aprender» o explora el catálogo. Como invitado puedes escribir
-y guardar un borrador en este navegador. Para ejecutar Python y registrar
+Itera abre directamente en **Inicio**. Pulsa «Empezar» para abrir el primer
+reto o elige **Rutas** en la navegación para explorar las etapas. Como invitado puedes escribir y
+guardar un borrador en este navegador. Para ejecutar Python y registrar
 tu progreso necesitas una cuenta local. Si te registras desde el taller,
 vuelves al ejercicio. El diagnóstico opcional orienta tu elección de ruta.
 
@@ -31,9 +30,22 @@ vuelves al ejercicio. El diagnóstico opcional orienta tu elección de ruta.
    Puedes cambiar de reto sin penalización y recuperar el anterior desde
    su historial. El botón de sonido de la cabecera silencia la navegación.
 
-En Inicio, **Progreso** e **Historial** muestran tu avance e intentos por
-ejercicio. **Favoritos** abre tus retos de entrenamiento guardados. El
-historial de entrenamiento se consulta aparte y no cambia el avance de Rutas.
+En la navegación, **Progreso** muestra el avance de Rutas y, por separado, las
+prácticas de Modo infinito. Consulta los aciertos y fallos por habilidad,
+elige una meta semanal para cada modo o prueba un repaso voluntario.
+**Historial** reúne los ejercicios y las prácticas que abriste. Saltar un
+reto no suma fallos ni cambia tu ruta.
+
+Los marcadores del antiguo listado de Ejercicios llevan a **Rutas**. Allí
+puedes desplegar **Ejercicios sin ruta** cuando haya fichas independientes.
+Los enlaces a talleres siguen abriendo el ejercicio correspondiente.
+
+Usa la estrella para guardar un ejercicio o una práctica en **Favoritos**.
+En **Apuntes**, elige un ejercicio de Rutas y escribe algo que quieras
+recordar, por ejemplo «El primer elemento de una lista está en la posición 0».
+Puedes buscar por título o por lo que escribiste, editar el apunte o volver
+al ejercicio. En el taller, la pestaña **Apuntes** muestra el mismo texto.
+Se guarda al escribir, solo en este navegador y para tu cuenta.
 
 ## Rutas de aprendizaje
 
@@ -79,9 +91,10 @@ en Piston. Revisa las [fuentes educativas](content/python/) antes de publicar.
 
 ## Prioridades
 
-- Revisar el taller desde el primer error hasta el siguiente ejercicio de
-  Rutas. Quedan pendientes el seguimiento de ambos modos desde Inicio,
-  las estadísticas por habilidad y los favoritos de ejercicios de ruta.
+- Revisar con el usuario ambos recorridos desde Inicio, el primer error,
+  el paso al siguiente ejercicio y la vuelta al trabajo guardado desde
+  Historial y Favoritos. Contrastar el seguimiento con perfiles de distinta
+  experiencia antes de comparar el rendimiento.
 
 - Revisar con el usuario la [comparación de ediciones](docs/recorrido-python.md#revisar-un-cambio-de-catálogo)
   antes de preparar una actualización real. Están pendientes las [propuestas

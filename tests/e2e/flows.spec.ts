@@ -56,20 +56,17 @@ test.afterAll(async()=>{
   await db.$disconnect();
 });
 
-test("catálogo público, filtros y navegación móvil sin desbordamientos",async({page})=>{
+test("Inicio y Rutas con navegación móvil sin desbordamientos",async({page})=>{
   const external:string[]=[];
   page.on("request",req=>{if(!req.url().startsWith("http://127.0.0.1")&&!req.url().startsWith("data:")&&!req.url().startsWith("blob:"))external.push(req.url());});
   await page.goto("/");
-  await expect(page.getByRole("heading",{level:1,name:/Menos teoría\.\s*Más intentos\./})).toBeVisible();
-  await page.goto("/ejercicios");
-  await page.getByLabel("Nivel",{exact:true}).selectOption("ADVANCED");
-   await expect(page).toHaveURL(/nivel=ADVANCED/);
-   const catalogVersions=await db.exercise.findMany({where:{published:true},select:{versions:{where:{published:true},orderBy:{number:"desc"},take:1,select:{level:true}}}});
-   const advancedCount=catalogVersions.filter(exercise=>exercise.versions[0]?.level==="ADVANCED").length;
-   await expect(page.getByText(`${advancedCount} ejercicios`,{exact:true})).toBeVisible();
+  await expect(page).toHaveURL("/inicio");
+  await expect(page.getByRole("heading", { level: 1, name: "¿Qué quieres hacer hoy?" })).toBeVisible();
+  await page.getByRole("navigation", { name: "Secciones" }).getByRole("link", { name: "Rutas" }).click();
+  await expect(page.locator(".path-index-entry")).toHaveCount(4);
   await page.setViewportSize({width:390,height:844});
   await page.goto("/inicio");
-  await expect(page.getByRole("region", { name: "Tu siguiente paso" }).getByText(/Empieza a practicar/)).toBeVisible();
+  await expect(page.getByRole("region", { name: "Tu siguiente paso" }).getByRole("link", { name: "Empezar", exact: true })).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
   await page.screenshot({path:".local/screenshots/mobile-home.png",fullPage:true});
   expect(external).toEqual([]);
@@ -97,8 +94,8 @@ test("registro, preferencias y borrador persistente entre sesiones",async({page}
   await page.screenshot({path:".local/screenshots/desktop-home.png",fullPage:true});
   await page.getByRole("button",{name:"Mi cuenta",exact:true}).click();
   await page.getByRole("menuitem",{name:"Cerrar sesión",exact:true}).click();
-  await expect(page).toHaveURL("http://127.0.0.1:3000/");
-  await page.goto("/iniciar-sesion");
+  await page.getByRole("link", { name: "Entrar", exact: true }).click();
+  await expect(page).toHaveURL("/iniciar-sesion");
   await page.getByLabel("Correo electrónico").fill(email);
   await page.getByLabel("Contraseña",{exact:true}).fill(password);
   await page.getByRole("button",{name:"Iniciar sesión",exact:true}).click();

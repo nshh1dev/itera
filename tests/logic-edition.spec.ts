@@ -32,7 +32,7 @@ test("Fase 3 · la consigna y los ejemplos se leen sin JavaScript y las referenc
     const page = await context.newPage();
     const { slug, content } = logicSources.find(entry => entry.slug === logicSlug("B10.2"))!;
     const [variant] = content.variants;
-    for (const url of ["/ejercicios", `/ejercicios/${slug}`]) {
+    for (const url of ["/rutas", `/rutas/primeros-pasos`, `/ejercicios/${slug}`]) {
       const response = await page.goto(url);
       expect(response?.status()).toBe(200);
       const html = (await response!.text()).replaceAll("\\\\", "\\");
@@ -235,6 +235,7 @@ test("Aprendizaje · explorar la puerta no consulta código; la alternativa y el
   await button("Comprobar solución").click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("vuelve otro día");
+  await expect(dialog).toContainText("Progreso puede sugerirte un repaso al cabo de un día");
   await dialog.getByRole("button", { name: "Otra forma de resolverlo" }).click();
   await expect(dialog.getByText(/inicio de cada tramo de unos/)).toBeVisible();
   await dialog.getByRole("button", { name: "¿Cómo se razona?" }).click();
@@ -312,7 +313,8 @@ for (const id of ["T77", "T77-ambas"]) test(`Aprendizaje · ${id} conserva varia
   await expect(failure).toHaveText(before);
   const editor = page.getByLabel("Código del reto");
   await expect(editor).toHaveValue(item.mistake);
-  expect(await db.trainingSession.findMany({ where: { userId } })).toEqual([session]);
+  // La apertura queda en el historial, las consultas no cambian la práctica.
+  expect(await db.trainingSession.findMany({ where: { userId } })).toEqual([{ ...session, openedAt: expect.any(Date) }]);
   expect(await db.trainingAttempt.count({ where: { sessionId: session.id } })).toBe(1);
   expect(await db.progress.count({ where: { userId } })).toBe(0);
   await button("Enunciado").click();
@@ -523,9 +525,10 @@ test("E1 · entrenar, retomar y comprobar sin alterar la ruta ni compartir inten
   const code = page.getByLabel("Código del reto");
   await code.fill(first.mistake);
   await page.getByRole("button", { name: "Terminar" }).click();
-  await expect(practice).toContainText(first.title);
-  await page.getByRole("button", { name: "Retomar reto" }).click();
-  await expect(page.getByRole("heading", { name: first.title })).toBeVisible();
+  await expect(practice.getByRole("heading", { name: first.title, level: 3 })).toBeVisible();
+  await practice.getByRole("button", { name: "Retomar reto" }).click();
+  await expect(page).toHaveURL(/\/entrenamiento(?:\?|$)/);
+  await expect(page.getByRole("heading", { name: first.title, level: 1 })).toBeVisible();
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.getByRole("button", { name: "Editor sencillo" }).click();
@@ -766,6 +769,7 @@ test("E3 · un acierto con ayuda permite repasar sin imponer el siguiente reto",
   await page.getByRole("button", { name: "Comprobar solución" }).click();
   const success = page.getByRole("dialog", { name: "¡Lo lograste!" });
   await expect(success).toContainText("Practicaste");
+  await expect(success).toContainText("Progreso puede sugerirte un repaso al cabo de un día");
   await success.getByRole("button", { name: "Otro reto" }).click();
   const preview = page.getByRole("dialog", { name: "Otro reto" });
   await expect(preview.getByText("136 opciones")).toBeVisible();
@@ -877,6 +881,8 @@ test("E5 · guardar, practicar una variante, recuperar el borrador y volver a in
   await link("Por habilidad").click();
   await expect(page.getByRole("heading", { name: "Comparar cantidades" })).toBeVisible();
   await expect(page.getByText(/1 práctica ·/)).toBeVisible();
+  await expect(page.getByText("1 acierto · 1 fallo")).toBeVisible();
+  await expect(page.getByText(/Sin consultar la solución: 1 · Con solución: 0/)).toBeVisible();
   await expect(page.getByText(variant.title)).toHaveCount(0);
   await link("Favoritos").click();
   await expect(link("Favoritos")).toHaveAttribute("aria-current", "page");
@@ -884,6 +890,9 @@ test("E5 · guardar, practicar una variante, recuperar el borrador y volver a in
   await expect(page.locator("pre")).toHaveCount(0);
   await link("Ver mi trabajo").click();
   await expect(page.locator("pre")).toHaveText([base.alternative, "# después del acierto"]);
+  await page.getByRole("button", { name: /Comprobación · Sin superar/ }).click();
+  await expect(page.getByRole("progressbar", { name: "Pruebas superadas" })).toBeVisible();
+  await expect(page.locator("pre")).toHaveText([base.alternative, "# después del acierto", base.mistake]);
   await button("Volver a intentar").click();
   await button("Editor sencillo").click();
   await expect(editor).toHaveValue(base.starter);
@@ -961,6 +970,7 @@ test("E5 · al completar las cuatro rutas se puede repetir una predicción sin d
   } });
   await page.goto("/inicio");
   await expect(page.getByRole("heading", { name: "Cuatro rutas completadas" })).toBeVisible();
+  await page.getByRole("navigation", { name: "Secciones" }).getByRole("link", { name: "Progreso" }).click();
   await page.getByRole("link", { name: "Historial de entrenamiento" }).click();
   await page.getByRole("link", { name: "Por habilidad" }).click();
   const skill = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Elegir el dato adecuado" }) });
@@ -997,18 +1007,20 @@ test.describe("Fase 10 · continuar o repasar", () => {
     expect(await db.exercise.count({ where: { published: true } })).toBe(295);
   });
 
-  test("L8 · la portada y una cuenta recién registrada empiezan en el primer reto de lógica", async ({ page }) => {
+  test("L8 · Inicio ofrece el primer reto de lógica a invitados y cuentas nuevas", async ({ page }) => {
     const first = `/ejercicios/${logicSources[0].slug}`;
     await page.goto("/");
-    const start = page.getByRole("link", { name: "Empezar a aprender", exact: true }).first();
+    const start = page.getByRole("link", { name: "Empezar", exact: true });
     await expect(start).toHaveAttribute("href", `${first}?lenguaje=python&ruta=desde-cero`);
     await start.click();
     await expect(page.getByRole("heading", { name: logicSources[0].content.title, exact: true }).first()).toBeVisible();
     const email = `inicio-${randomUUID()}@example.test`;
     const signup = await postAuth(page.request, "/api/auth/sign-up/email", { name: "Inicio", email, password: randomUUID() });
     expect(signup.ok()).toBe(true);
-    await page.goto("/inicio");
-    await expect(page.locator(`a[href^="${first}?"]`).first()).toBeVisible();
+    await page.goto("/");
+    await expect(page).toHaveURL("/inicio");
+    await expect(page.getByRole("button", { name: "Mi cuenta", exact: true })).toBeVisible();
+    await expect(start).toHaveAttribute("href", `${first}?lenguaje=python&ruta=desde-cero`);
     expect(await db.progress.count({ where: { user: { email } } })).toBe(0);
   });
 

@@ -126,6 +126,7 @@ añade `--list` a los filtros o `-- --list` a la orden npm sin filtros.
 | Conceptos, razonamiento, alternativa y consulta de código | `npm run test:e2e:logic -- --grep "Aprendizaje\|E3 ·"` |
 | Cierre de rutas y repaso | `npm run test:e2e:logic -- --grep "Fase 10"` |
 | Entrenamiento | `npm run test:e2e:logic -- --grep "Modo infinito\|E[12345] ·"` |
+| Seguimiento, favoritos, metas y apuntes | `npm run test:e2e -- tracking.spec.ts dashboard-catalog.spec.ts` |
 
 Para navegación, ayudas, configuración y evaluación, estas selecciones de
 PowerShell mantienen juntos los casos con sesión compartida de `flows.spec.ts`.

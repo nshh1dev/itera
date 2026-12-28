@@ -6,7 +6,7 @@ import { createExecutionTracker } from "@/lib/execution-tracker";
 import type { ExecutionResult } from "@/lib/types";
 
 // Se monta solo en los editores ya hidratados, aislados por cuenta y contexto.
-export function useExecution(options: { key: string; variantId: string; diagnosticItemId?: string; initialResult?: ExecutionResult | null }) {
+export function useExecution(options: { key: string; variantId: string; userId?: string; diagnosticItemId?: string; initialResult?: ExecutionResult | null }) {
   const router = useRouter();
   const [tracker] = useState(() => createExecutionTracker({ ...options, storage: () => localStorage, fetch: (...args) => fetch(...args) }));
   const state = useSyncExternalStore(tracker.subscribe, tracker.getSnapshot, tracker.getSnapshot);

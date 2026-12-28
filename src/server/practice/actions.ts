@@ -10,10 +10,15 @@ import { Prisma } from "@/generated/prisma/client";
 import { validateProjectDefinition, validateProjectSnapshot, validateProjectSolution } from "@/lib/project";
 import { languagePaths } from "@/lib/language-curriculum";
 
-export async function saveDraft(input: unknown): Promise<DraftSaveResult> {
+// El titular procede siempre de la sesión. El identificador de la vista
+// permite rechazar operaciones de una pestaña que sigue en otra cuenta.
+const changedAccount = "Tu sesión cambió. Vuelve a entrar en tu cuenta.";
+
+export async function saveDraft(input: unknown, expectedUserId: string): Promise<DraftSaveResult> {
   try {
     const user = await currentUser();
     if (!user) return { error: "Inicia sesión para sincronizar tu borrador.", kind: "auth" };
+    if (user.id !== expectedUserId) return { error: changedAccount, kind: "auth" };
     const parsed = draftSchema.safeParse(input);
     if (!parsed.success) return { error: "El borrador no es válido.", kind: "invalid" };
     const { variantId, code, files, revision } = parsed.data;
@@ -45,9 +50,9 @@ export async function saveDraft(input: unknown): Promise<DraftSaveResult> {
   } catch { reportOperationalFailure("draft.save"); return temporaryDraftFailure; }
 }
 
-export async function recordHint(variantId: string, index: number) {
+export async function recordHint(variantId: string, index: number, expectedUserId: string) {
   const user = await currentUser();
-  if (!user) return;
+  if (!user || user.id !== expectedUserId) return changedAccount;
   if (!z.string().max(100).safeParse(variantId).success || !Number.isInteger(index) || index < 0 || index > 9) return;
   const variant = await db.exerciseVariant.findFirst({ where: { id: variantId, language: "python", version: { published: true, exercise: { published: true } } }, select: { language: true, version: { select: { exerciseId: true, hints: true } } } });
   if (!variant || index >= variant.version.hints.length) return;
@@ -55,9 +60,10 @@ export async function recordHint(variantId: string, index: number) {
   await db.helpUsage.upsert({ where: { userId_exerciseId_language_kind: key }, create: key, update: {} });
 }
 
-export async function revealSolution(variantId: string, strategy: "reference" | "alternative" = "reference") {
+export async function revealSolution(variantId: string, expectedUserId: string | undefined, strategy: "reference" | "alternative" = "reference") {
   const user = await currentUser();
   if (!user) return { error: "Inicia sesión para consultar la solución y registrar tu aprendizaje." };
+  if (user.id !== expectedUserId) return { error: changedAccount };
   if (!z.string().min(1).max(100).safeParse(variantId).success) return { error: "Ejercicio inválido." };
   const variant = await db.exerciseVariant.findFirst({ where: { id: variantId, language: "python", version: { published: true, exercise: { published: true } } }, select: { solution: true, solutionFiles: true, alternative: true, alternativeFiles: true, project: true, explanation: true, language: true, version: { select: { exerciseId: true } } } });
   if (!variant) return { error: "No encontramos esta solución." };
@@ -109,8 +115,8 @@ export async function practiceConcepts(variantId: string) {
 export async function rememberPractice(input: unknown) {
   const user = await currentUser();
   if (!user) return;
-  const parsed = z.object({ variantId: z.string().min(1).max(100), language: z.literal("python"), pathSlug: z.string().regex(/^[a-z0-9-]+$/).max(100).optional() }).safeParse(input);
-  if (!parsed.success) return;
+  const parsed = z.object({ expectedUserId: z.string(), variantId: z.string().min(1).max(100), language: z.literal("python"), pathSlug: z.string().regex(/^[a-z0-9-]+$/).max(100).optional() }).safeParse(input);
+  if (!parsed.success || parsed.data.expectedUserId !== user.id) return;
   const { variantId, language, pathSlug } = parsed.data;
   const variant = await db.exerciseVariant.findFirst({ where: { id: variantId, language, version: { published: true, exercise: { published: true } } }, select: { version: { select: { exerciseId: true } } } });
   if (!variant) return;
@@ -139,8 +145,10 @@ export async function rememberPractice(input: unknown) {
 
 export async function getExerciseAttempts(input: unknown) {
   const user = await requireUser();
-  const parsed = z.object({ exerciseId: z.string().min(1).max(100), language: z.literal("python"), page: z.number().int().min(0).max(100000) }).safeParse(input);
+  const parsed = z.object({ expectedUserId: z.string(), exerciseId: z.string().min(1).max(100), language: z.literal("python"), page: z.number().int().min(0).max(100000) }).safeParse(input);
   if (!parsed.success) return { error: "No pudimos identificar el historial.", entries: [], more: false };
+  // Evitar mezclar páginas de intentos si otra pestaña cambió de cuenta.
+  if (parsed.data.expectedUserId !== user.id) return { error: "Tu sesión cambió. Recarga el historial.", entries: [], more: false };
   const { exerciseId, language, page } = parsed.data;
   const entries = await db.submission.findMany({
     where: { userId: user.id, diagnosticItemId: null, variant: { language, version: { exerciseId, exercise: { published: true } } } },
