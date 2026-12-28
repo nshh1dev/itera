@@ -16,6 +16,9 @@ function add(path, bytes, type, policy = rootPolicy) {
   files.set(path, { bytes, compressed: gzipSync(bytes), type, policy });
 }
 add("/", read("index.html"), "text/html; charset=utf-8");
+add("/cuaderno", read("notebook.html"), "text/html; charset=utf-8");
+add("/notebook.css", read("notebook.css"), "text/css");
+add("/notebook.mjs", read("notebook.mjs"), "text/javascript");
 add("/screen.css", read("screen.css"), "text/css");
 add("/book.woff2", read("../../src/app/fonts/fraunces.woff2"), "font/woff2");
 add("/body.ttf", read("../../src/app/fonts/nunito.ttf"), "font/ttf");
@@ -23,7 +26,8 @@ add("/code.woff2", read("../../node_modules/@fontsource/geist-mono/files/geist-m
 add("/frame.html", Buffer.from(`<!doctype html><meta charset=utf-8><script>${bridge}</script>`), "text/html; charset=utf-8", framePolicy);
 for (const name of ["app.mjs", "samples.mjs", "controller.mjs"]) add(`/${name}`, read(name), "text/javascript");
 // Mismos módulos puros que usa el proyecto, sin resolver rutas del cliente en disco.
-for (const name of ["evaluation", "concept-validation", "json-diff", "python-protocol"]) {
+for (const name of ["evaluation", "concept-validation", "json-diff", "python-protocol",
+  "browser-work", "browser-storage", "browser-notebook"]) {
   const code = stripTypeScriptTypes(read(`../../src/lib/${name}.ts`).toString());
   add(`/${name}`, Buffer.from(code), "text/javascript");
 }
@@ -44,7 +48,7 @@ for (const [name, type] of Object.entries({
 }
 add("/manifest.json", Buffer.from(JSON.stringify(manifest)), "application/json");
 
-export async function serve() {
+export async function serve(port = 0) {
   const server = createServer((request, response) => {
     const file = files.get(request.url);
     if (!file || request.method !== "GET" || request.headers.host !== `127.0.0.1:${server.address().port}`) {
@@ -61,11 +65,12 @@ export async function serve() {
     });
     response.end(body);
   });
-  await new Promise((resolve, reject) => server.once("error", reject).listen(0, "127.0.0.1", resolve));
+  await new Promise((resolve, reject) => server.once("error", reject).listen(port, "127.0.0.1", resolve));
   return { server, url: `http://127.0.0.1:${server.address().port}/` };
 }
 
 if (import.meta.main) {
-  const { url } = await serve();
-  console.log(`Prueba local de Python · ${url} · Ctrl+C para cerrar`);
+  const storage = process.argv.includes("--storage");
+  const { url } = await serve(storage ? 4174 : 0);
+  console.log(`Prueba local de ${storage ? "guardado" : "Python"} · ${url}${storage ? "cuaderno" : ""} · Ctrl+C para cerrar`);
 }

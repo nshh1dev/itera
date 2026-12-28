@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mi cuaderno · Itera</title>
+  <link rel="stylesheet" href="/screen.css">
+  <link rel="stylesheet" href="/notebook.css">
+  <link rel="icon" href="data:,">
+  <script type="module" src="/notebook.mjs"></script>
+</head>
+<body>
+  <main>
+    <header>Itera <span>Prueba local · P3</span></header>
+    <h1>Mi cuaderno</h1>
+    <p>Escribe algo en este proyecto de prueba y vuelve a abrir la página. Usa datos ficticios. Aquí el código no se ejecuta.</p>
+    <section class="columns">
+      <article aria-label="Proyecto de prueba">
+        <p id="status" role="status">Abriendo el cuaderno…</p>
+        <section id="failure" hidden>
+          <p>Conserva esta pestaña abierta o descarga una copia con tus cambios antes de salir.</p>
+          <button id="retry">Reintentar guardado</button>
+        </section>
+        <label for="main">main.py</label>
+        <textarea id="main" spellcheck="false" autocapitalize="off" rows="5" disabled></textarea>
+        <label for="extra">saludo.py</label>
+        <textarea id="extra" spellcheck="false" autocapitalize="off" rows="3" disabled></textarea>
+        <label for="note">Mi apunte</label>
+        <textarea id="note" placeholder="¿Qué quiero recordar?" rows="3" maxlength="4000" disabled></textarea>
+        <p id="notice" role="status"></p>
+        <details id="versions" hidden>
+          <summary>Comparar versiones</summary>
+          <section id="copies"></section>
+        </details>
+      </article>
+      <aside aria-labelledby="copy-heading">
+        <h2 id="copy-heading">Llévate una copia</h2>
+        <p>El archivo JSON contiene datos personales, como tu código, apuntes y progreso. Guárdalo en un lugar privado.</p>
+        <button id="download" disabled>Descargar mi progreso</button>
+        <p id="feedback" role="status"></p>
+        <label class="option"><input id="reminders" type="checkbox" disabled> Recordarme la descarga cuando haya cambios</label>
+        <p id="reminder" hidden>Tienes cambios sin descargar.</p>
+        <h2>Solo en este navegador</h2>
+        <p>Si compartes el equipo, usa tu propio perfil. Otro perfil u otra dirección tendrá su propio cuaderno.</p>
+        <p>En modo privado, al borrar datos del sitio o si falta espacio, podrías perder tu trabajo. Puedes leer la copia por tu cuenta. Itera aún no permite importarla.</p>
+      </aside>
+    </section>
+  </main>
+</body>
+</html>
