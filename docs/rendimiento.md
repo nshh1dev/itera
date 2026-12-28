@@ -124,6 +124,53 @@ las marcas que cambien de significado. La comparación común más directa
 es el tiempo hasta el veredicto. Separa el coste interno del nuevo ejecutor
 y, si existe, la espera en cola.
 
+## Python en el navegador
+
+La [prueba local](verification.md#prueba-local-de-python-en-el-navegador) mide
+una muestra ficticia con `input()` y dos impresiones. No mide Monaco, el juez
+ni el catálogo de Itera y no es comparable con un veredicto de Piston. La
+[serie de Playwright](../tests/browser-python/measure.mjs) usa un perfil nuevo
+por ronda, escribe un espacio, restablece la muestra y la ejecuta dos veces.
+Después inicia un bucle y lo detiene. Se descarta un calentamiento por motor.
+
+- **Escribir**: desde la navegación hasta comprobar que el editor ha cambiado.
+- **Descargar**: petición del manifiesto, transferencia desde `127.0.0.1`,
+  verificación y preparación en memoria. La cifra de bytes suma el tamaño
+  comprimido de esos cuerpos HTTP, sin cabeceras, página ni fuentes.
+- **Arrancar**: desde que están disponibles los recursos hasta que el worker
+  avisa de que Python está listo. Cada caso crea un intérprete nuevo.
+- **Primera y repetición**: tiempo total del controlador hasta leer la salida.
+  Solo la primera descarga Python. **Ejecutar** mide el tramo de la repetición
+  posterior al arranque, incluido el intercambio de mensajes.
+- **Detener**: desde la acción de cancelar hasta que el marco confirma que llamó
+  a `terminate()` y se actualiza el estado. No mide cuándo se libera la memoria.
+
+**Referencia de la prueba · 28-12-2026.** Windows x64, i7-10700F, 16 GiB,
+Node 24.16.0 y Playwright 1.64.0 sin interfaz gráfica. Pyodide 314.0.8 con
+Python 3.14.2. Mediana / p95 en ms, 20 rondas por motor sobre `b28b2b8`
+con el prototipo local. No incluye la latencia de una red pública.
+
+| Intervalo | Chromium 156.0.8078.4 | Firefox 157.0 | WebKit 27.2 |
+|---|---:|---:|---:|
+| Escribir | 84 / 87 | 126 / 135 | 115 / 138 |
+| Descargar | 120 / 126 | 548 / 550 | 215 / 250 |
+| Arrancar en frío | 1888 / 2023 | 2546 / 2559 | 1967 / 2042 |
+| Primera ejecución completa | 2021 / 2154 | 3101 / 3114 | 2210 / 2279 |
+| Repetición completa | 1920 / 1973 | 2553 / 2585 | 1961 / 2020 |
+| Ejecutar tras arrancar, repetición | 13 / 14 | 7 / 8 | 27 / 30 |
+| Detener | 0,5 / 0,7 | 1 / 1 | 3 / 4 |
+
+Los tres motores recibieron **6.400.970 bytes** de recursos comprimidos de
+Python al principio y **0 bytes** al repetir. La página debe permanecer
+abierta: no hay caché para reiniciar sin conexión. La estimación de memoria
+JS de la página en Chromium (31,2 MB tras cancelar) no mide el pico del
+worker ni la memoria Wasm. Los otros motores no dieron esa estimación.
+
+Incluso sin repetir la descarga, el arranque domina el tiempo de esta
+muestra. El p95 de la repetición supera los 2 s en Firefox y por poco en
+WebKit. Antes de conectar el taller hay que medir varios casos por intento
+y revisar cómo reducir el arranque sin compartir estado entre programas.
+
 ## Antes de abrir una web pública
 
 - **Ejecución.** El [Piston local](../docker/compose.yaml) es privilegiado.

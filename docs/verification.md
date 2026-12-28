@@ -71,6 +71,49 @@ Prisma, ni lint con Playwright mientras crea o retira resultados.
   Monaco integra su propia copia de DOMPurify en `editor-*.js`. Comprueba el
   archivo servido tras reconstruir la imagen, además del lockfile.
 
+## Prueba local de Python en el navegador
+
+Es una [página de ensayo](../tests/browser-python/index.html), no el taller de Itera.
+Usa Node 24 y `npm ci` desde la raíz. No requiere cuenta, `.env`, Next en
+marcha, PostgreSQL, Piston ni acceso a Cloudflare. No contiene ejercicios,
+soluciones ni pruebas del catálogo. Solo ejecuta [muestras fijas](../tests/browser-python/samples.mjs).
+
+- `npm run python:browser` muestra una dirección temporal en `127.0.0.1`.
+  Ábrela, prueba «Bucle sin fin», pulsa «Detener» y vuelve a ejecutar «Entrada
+  y salida». Si escribes en el editor, restablece la muestra antes de ejecutar.
+  Cierra con Ctrl+C. Solo se recuerda el identificador de la última muestra
+  enviada, en ese origen y perfil, no las ediciones de texto libre.
+- Para automatizar, instala los motores de Playwright del lockfile una vez con
+  `npx --no-install playwright install --no-remove chromium firefox webkit`.
+  `npm run test:python:browser` sirve la página en un puerto libre y prueba
+  los tres motores, incluida la recuperación tras fallo de descarga y la
+  cancelación sin red. No equivale a probar Safari o un móvil físico.
+- Ejecuta `npm run measure:python:browser` por separado, sin otras suites.
+  Hace un calentamiento y 20 rondas por motor. Consulta [qué mide](rendimiento.md#python-en-el-navegador).
+  Ambos comandos automáticos cierran su servidor y sus navegadores.
+
+El [servidor local](../tests/browser-python/server.mjs) sirve una lista cerrada
+con Pyodide 314.0.8 (MPL-2.0, Python 3.14.2) desde npm. La página verifica los
+recursos con el manifiesto local y los conserva en memoria. El marco `sandbox`
+sin `allow-same-origin` inicia un worker de módulo desechable por caso. Los
+módulos `data:` contienen solo código fijo; el intento viaja por mensajes.
+La política del marco impide conexiones (`connect-src 'none'`). Se exigen
+orígenes opacos para marco y worker. El programa tiene 3 s desde el arranque
+del intérprete y 64 KiB conjuntos de consola; la carga tiene su propio plazo
+de 30 s. El proyecto reabre únicamente `cuenta.txt` junto con las fuentes fijas.
+
+**Límites:** no hay cuota dura de memoria. El identificador del canal, la
+validación de respuestas y la restricción de las API de JavaScript son
+precauciones, no una certificación de aislamiento para código arbitrario.
+No habilites programas libres ni conectes esta prueba al taller. Las sondas
+de seguridad requieren autorización aparte.
+
+La CLI de Cloudflare `cf` está fijada como herramienta de desarrollo. No
+interviene en la prueba. Para consultar `node_modules/.bin/cf --version`
+usa `DO_NOT_TRACK=1` desde la primera invocación (en PowerShell,
+`$env:DO_NOT_TRACK = '1'` y `./node_modules/.bin/cf.cmd --version`).
+No hace falta autorizar la CLI, inicializar el proyecto ni desplegarlo.
+
 ## Suites con servicios
 
 Antes de abrir PR ejecuta los recorridos afectados. Si cambia la ejecución,

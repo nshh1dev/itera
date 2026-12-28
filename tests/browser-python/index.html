@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Python en el navegador · Itera</title>
+  <link rel="stylesheet" href="/screen.css">
+  <link rel="icon" href="data:,">
+  <script type="module" src="/app.mjs"></script>
+</head>
+<body>
+  <main>
+    <header>Itera <span>Prueba local · P0</span></header>
+    <h1>Python en el navegador</h1>
+    <p>Elige una muestra y ejecútala en tu equipo. Puedes escribir en el editor, pero solo se ejecuta el código original. No se evalúa tu progreso.</p>
+    <label for="sample">Muestra</label>
+    <select id="sample"></select>
+    <pre id="input" hidden></pre>
+    <label for="editor">main.py</label>
+    <textarea id="editor" spellcheck="false" autocapitalize="off" rows="8"></textarea>
+    <div>
+      <button id="run" disabled>Ejecutar</button>
+      <button id="stop" disabled>Detener</button>
+      <button id="reset" hidden>Restablecer muestra</button>
+    </div>
+    <p id="status" role="status">Python se descargará al ejecutar la primera muestra.</p>
+    <pre id="result" hidden></pre>
+  </main>
+</body>
+</html>
