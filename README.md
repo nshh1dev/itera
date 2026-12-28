@@ -91,16 +91,17 @@ en Piston. Revisa las [fuentes educativas](content/python/) antes de publicar.
 
 ## Prioridades
 
-- Revisar con el usuario ambos recorridos desde Inicio, el primer error,
-  el paso al siguiente ejercicio y la vuelta al trabajo guardado desde
-  Historial y Favoritos. Contrastar el seguimiento con perfiles de distinta
-  experiencia antes de comparar el rendimiento.
+- Comparar el [rendimiento](docs/verification.md#interfaz-y-rendimiento) de
+  Inicio, Rutas, el taller y Modo infinito en el mismo equipo, con la misma
+  edición y actividad. Separar la navegación de la ejecución de Python.
+- Observar con personas de distinta experiencia cómo corrigen su primer
+  error, pasan al siguiente reto y recuperan el trabajo desde Historial,
+  Favoritos y Apuntes. Queda contrastar la navegación con otras aplicaciones.
 
-- Revisar con el usuario la [comparación de ediciones](docs/recorrido-python.md#revisar-un-cambio-de-catálogo)
-  antes de preparar una actualización real. Están pendientes las [propuestas
-  de texto](content/python/exercises/python-learning-review.ts) para A01.1,
-  A01.2, A03.2, C12.5 y D14.7 y las cuatro referencias al título de A01.2.
-  Decidir si ambos avisos de A03.2 deben depender del dato en la evaluación.
+- Antes de preparar otra edición, revisar con el usuario la equivalencia de
+  las [cinco propuestas y las cuatro referencias a A01.2](docs/recorrido-python.md#revisión-de-los-enunciados).
+  Si se exige que ambos paneles de A03.2 dependan del dato para aprobar,
+  crear un ejercicio con otra identidad y conservar los aprobados de v1.
 
 - Probar los primeros diez retos y los saltos B01, B10, C07 y D14 con la teoría
   plegada. Contrastar el cierre de la puerta y la segunda llegada a puerto

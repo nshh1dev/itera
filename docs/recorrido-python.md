@@ -82,10 +82,22 @@ sustituyen el enunciado publicado ni cambian sus pruebas. Para añadir una:
    o comparaciones no lo hace. El aprobado se mantiene tras consultar código.
 
 Comprueba la [muestra](../tests/learning/study-help.test.ts) y las consultas
-con `npm run test:e2e:logic -- --grep "Aprendizaje|E3 ·"`. Los [cambios de
-redacción en revisión](../content/python/exercises/python-learning-review.ts)
-no forman parte del instalador. Para llevarlos a otra entrega sigue la
-[revisión de catálogo](#revisar-un-cambio-de-catálogo).
+con `npm run test:e2e:logic -- --grep "Aprendizaje|E3 ·"`.
+
+### Revisión de los enunciados
+
+Las [cinco propuestas](../content/python/exercises/python-learning-review.ts)
+conservan las plantillas y los resultados de los 13 ejemplos públicos.
+Siguen fuera del instalador. Antes de preparar otra edición, revisa su
+[equivalencia](#revisar-un-cambio-de-catálogo) con el usuario.
+
+| Paso | Recomendación y motivo |
+|---|---|
+| A01.1 | Pedir una predicción antes de pulsar «Comprobar solución». La plantilla ya muestra «listo» en la primera línea. Basta con corregir un mensaje. |
+| A01.2 | Usar «La puerta cerrada». Describe el estado inicial y deja que el alumno deduzca el orden. Actualizar el título del antecedente en A01.3, A04.1, A04.4 y A09.3 sin cambiar los enlaces. |
+| A03.2 | Pedir que prediga qué mostraría cada panel al cambiar de 3 a 4 y que entregue el programa con 3. La predicción permite distinguir dos lecturas del mismo dato de dos mensajes que solo coinciden. |
+| C12.5 | Separar el cierre de la reapertura. Aclarar que `data` es una lista de órdenes y `rechazados` cuenta las órdenes rechazadas en ese turno. En el primer ejemplo, B sigue prestado al reabrir con `solve([])` y el contador vuelve de 1 a 0. |
+| D14.7 | Identificar el destino como `[fila, columna]` y separar el tiempo mínimo a pie del número de rutas con camilla. En el segundo ejemplo, el rodeo de cuatro minutos exige subir, un movimiento que la camilla no permite. |
 
 ## Qué comprueba Itera
 
@@ -111,10 +123,12 @@ no forman parte del instalador. Para llevarlos a otra entrega sigue la
 
 En A02.2 y A02.3 se anuncia la suma con `+`, en A03.4 la suma de dos
 valores guardados y en A05.1 la actualización a partir del valor anterior.
-A03.2 pide usar el mismo dato en dos paneles. La regla `variable` de v1
-comprueba algún uso, no la dependencia de ambos avisos. Para comprobar la
-diferencia, cambia el valor de origen de 3 a 4 en papel y predice ambos
-avisos. Endurecer la evaluación cambiaría el contrato y exigiría otra identidad.
+
+En A03.2 la regla [`variable`](../src/lib/concept-validation.ts) de v1 acepta
+que un solo panel lea la variable si ambos muestran 3. Al cambiar el origen
+a 4, el panel que imprime un 3 fijo se queda atrás. Se recomienda mantener
+la regla de v1 y sus aprobados. Para exigir que los dos paneles respondan
+al cambio, crea un ejercicio con otra identidad.
 
 ### Proyectos multarchivo
 
