@@ -19,12 +19,13 @@ async function boot(assets) {
     lockFileContents: assets["pyodide-lock.json"],
     jsglobals: Object.create(null), stdin: () => null,
   });
-  const driver = assets["run.py"];
+  python.runPython(assets["run.py"]);
+  python.globals.set("concept_parser", assets["concept.py"]);
   self.fetch = self.Worker = self.SharedWorker = undefined;
   self.onmessage = ({ data }) => {
     self.onmessage = null;
     try {
-      const report = execute(python, driver, data);
+      const report = execute(python, data);
       self.postMessage({ type: "result", report });
     } catch {
       self.postMessage({ type: "error" });
@@ -33,7 +34,7 @@ async function boot(assets) {
   self.postMessage({ type: "ready", version: python.runPython("import sys; sys.version.split()[0]") });
 }
 
-function execute(python, driver, sample) {
+function execute(python, sample) {
   let remaining = 65536;
   function capture() {
     const bytes = new Uint8Array(remaining);
@@ -58,8 +59,9 @@ function execute(python, driver, sample) {
   python.setStdout(stdout);
   python.setStderr(stderr);
   python.globals.set("case_json", JSON.stringify(sample));
-  const result = python.runPython(driver);
-  return JSON.stringify({ result: JSON.parse(result), stdout: stdout.text(), stderr: stderr.text() });
+  const result = python.runPython("run_case(case_json)");
+  // Conservar incluso -0.0 hasta que el coordinador lea el informe.
+  return `{"result":${result},"stdout":${JSON.stringify(stdout.text())},"stderr":${JSON.stringify(stderr.text())}}`;
 }
 
 self.onmessage = ({ data }) => {

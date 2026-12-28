@@ -37,7 +37,7 @@ function choose() {
   const info = byId("input");
   info.textContent = [
     sample.input && `Entrada\n${sample.input}`,
-    sample.argument && `solve(${JSON.stringify(sample.argument)})`,
+    "argument" in sample && `solve(${JSON.stringify(sample.argument)})`,
     sample.module && `contador.py\n${sample.module}`,
   ].filter(Boolean).join("\n\n");
   info.hidden = !info.textContent;
@@ -68,11 +68,13 @@ byId("run").onclick = async () => {
     status(last.state);
     if (last.report && !last.report.error) {
       const { stdout, stderr, value, argument, file } = last.report;
+      const labels = { PASSED: "Coincide", FAILED: "Revisa el resultado", INCONCLUSIVE: "Comprobación incompleta", ERROR: "Comprobación interrumpida" };
       output.textContent = [
-        `Python ${last.version}`, stdout && `Salida: ${stdout}`, stderr && `Avisos: ${stderr}`,
+        `Python ${last.version} · ${labels[last.verdict.status]}`, last.verdict.message,
+        stdout && `Salida: ${stdout}`, stderr && `Avisos: ${stderr}`,
         last.first && `Primera llamada: ${JSON.stringify(last.first.value)}`,
         value !== undefined && `Retorno: ${JSON.stringify(value)}`,
-        argument && `Argumento final: ${JSON.stringify(argument)}`, file && `cuenta.txt: ${file}`,
+        argument !== undefined && `Argumento final: ${JSON.stringify(argument)}`, file && `cuenta.txt: ${file}`,
       ].filter(Boolean).join("\n");
       output.hidden = false;
     }

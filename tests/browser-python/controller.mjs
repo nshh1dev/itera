@@ -1,4 +1,6 @@
 import { samples } from "./samples.mjs";
+import { decodeReport, observation } from "./python-protocol";
+import { evaluateAttempt } from "./evaluation";
 
 let assets;
 let sequence = 0;
@@ -42,29 +44,6 @@ async function download(signal) {
   return Object.fromEntries(entries);
 }
 
-function decode(text, sample) {
-  if (typeof text !== "string" || text.length > 400000) throw new Error();
-  const { stdout, stderr, result } = JSON.parse(text);
-  if (typeof stdout !== "string" || typeof stderr !== "string" ||
-      new TextEncoder().encode(stdout + stderr).length > 65536 ||
-      !result || Array.isArray(result) || typeof result !== "object" || JSON.stringify(result).length > 8192) throw new Error();
-  // En P0 solo se esperan enteros, listas cortas, el indicador AST y un archivo decimal.
-  const numbers = value => Array.isArray(value) && value.length < 16 && value.every(Number.isSafeInteger);
-  for (const [key, value] of Object.entries(result)) {
-    if (key === "value" && (Number.isSafeInteger(value) || typeof value === "boolean" || numbers(value))) continue;
-    if (key === "argument" && numbers(value)) continue;
-    if (key === "error" && typeof value === "string" && value.length <= 200) continue;
-    if (key === "file" && typeof value === "string" && /^\d{1,8}$/.test(value)) continue;
-    throw new Error();
-  }
-  if (!result.error) {
-    if (sample.mode === "ast" && typeof result.value !== "boolean") throw new Error();
-    if (sample.argument && (!numbers(result.argument) || result.value === undefined)) throw new Error();
-    if (sample.module && !result.file) throw new Error();
-  }
-  return { stdout, stderr, ...result };
-}
-
 // Esperar a que el marco termine el worker antes de permitir otro intento.
 function stop(channel, id) {
   return new Promise(resolve => {
@@ -84,6 +63,7 @@ function stop(channel, id) {
 
 // Un solo intento activo en la página. El reloj de ejecución empieza al recibir ready.
 async function once(sample, signal, status) {
+  if (signal.aborted) return { state: "cancelled" };
   if (!frame.isConnected) return { state: "disconnected" };
   const id = ++sequence;
   const start = performance.now();
@@ -122,7 +102,7 @@ async function once(sample, signal, status) {
     });
     const data = await Promise.race([response, aborted]);
     if (data.type === "limit") return { state: "limit" };
-    const report = decode(data.report, sample);
+    const report = decodeReport(data.report, sample);
     return { state: report.error ? "exception" : "done", version, report,
       download: downloaded - start, startup: running - downloaded, execution: performance.now() - running };
   } catch {
@@ -142,9 +122,32 @@ async function once(sample, signal, status) {
 
 export async function run(key, signal, status) {
   const sample = samples[key];
-  const first = await once(sample, signal, status);
-  if (key !== "project" || first.state !== "done") return first;
-  // Intérprete nuevo: volver a entregar las fuentes fijas y solo cuenta.txt.
-  const reopened = await once({ ...sample, argument: [], file: first.report.file }, signal, status);
-  return { ...reopened, first: first.report };
+  const { source, concept } = sample;
+  const request = "argument" in sample
+    ? { source, mode: "FUNCTION", input: sample.argument, captureArgument: true, module: sample.module }
+    : { source, mode: "PROGRAM", input: sample.input ?? "" };
+  const test = { input: request.input, expected: sample.expected ?? "", visible: true, order: 0 };
+  if (key === "project") {
+    test.expectedFiles = [{ path: "cuenta.txt", content: "13" }];
+    test.expectedPersistence = [13, 1];
+  }
+  const contract = { mode: request.mode, tests: [test], preserveArgument: sample.preserveArgument,
+    concept: concept && { rule: concept, activity: "GUIDED" } };
+  const first = await once(request, signal, status);
+  const observed = first.report ? observation(first.report, first.execution) : { state: first.state };
+  function finish(run, result, ast) {
+    return { ...run, verdict: evaluateAttempt(contract, [result], "preview", ast) };
+  }
+  if (observed.state !== "done") return finish(first, observed);
+  if (concept) {
+    // El programa nunca comparte módulos ni variables con el analizador.
+    const analysis = await once({ mode: "AST", source }, signal, status);
+    if (!analysis.report) return finish(analysis, { state: analysis.state });
+    return finish(first, observed, analysis.report.ast);
+  }
+  if (key !== "project") return finish(first, observed);
+  const reopened = await once({ ...request, input: [], file: first.report.file }, signal, status);
+  const second = reopened.report ? observation(reopened.report, reopened.execution) : { state: reopened.state };
+  return finish({ ...reopened, first: first.report }, second.state === "done"
+    ? { ...observed, persistence: second.value, files: second.files } : second);
 }

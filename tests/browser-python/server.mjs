@@ -2,7 +2,9 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { stripTypeScriptTypes } from "node:module";
 import { gzipSync } from "node:zlib";
+import { pythonConceptParser } from "../../src/server/execution/concept-parsers.ts";
 
 const read = path => readFileSync(new URL(path, import.meta.url));
 const integrity = bytes => `sha256-${createHash("sha256").update(bytes).digest("base64")}`;
@@ -20,14 +22,23 @@ add("/body.ttf", read("../../src/app/fonts/nunito.ttf"), "font/ttf");
 add("/code.woff2", read("../../node_modules/@fontsource/geist-mono/files/geist-mono-latin-400-normal.woff2"), "font/woff2");
 add("/frame.html", Buffer.from(`<!doctype html><meta charset=utf-8><script>${bridge}</script>`), "text/html; charset=utf-8", framePolicy);
 for (const name of ["app.mjs", "samples.mjs", "controller.mjs"]) add(`/${name}`, read(name), "text/javascript");
+// Mismos módulos puros que usa el proyecto, sin resolver rutas del cliente en disco.
+for (const name of ["evaluation", "concept-validation", "json-diff", "python-protocol"]) {
+  const code = stripTypeScriptTypes(read(`../../src/lib/${name}.ts`).toString());
+  add(`/${name}`, Buffer.from(code), "text/javascript");
+}
 
 const manifest = {};
+const local = new Map([
+  ["worker.mjs", read("worker.mjs")], ["run.py", read("../../src/lib/python-driver.py")],
+  ["concept.py", Buffer.from(pythonConceptParser)],
+]);
 for (const [name, type] of Object.entries({
   "pyodide.mjs": "text/javascript", "pyodide.asm.mjs": "text/javascript",
   "pyodide.asm.wasm": "application/wasm", "python_stdlib.zip": "application/zip",
-  "pyodide-lock.json": "application/json", "worker.mjs": "text/javascript", "run.py": "text/plain",
+  "pyodide-lock.json": "application/json", "worker.mjs": "text/javascript", "run.py": "text/plain", "concept.py": "text/plain",
 })) {
-  const bytes = read(["worker.mjs", "run.py"].includes(name) ? name : `../../node_modules/pyodide/${name}`);
+  const bytes = local.get(name) ?? read(`../../node_modules/pyodide/${name}`);
   manifest[name] = integrity(bytes);
   add(`/runtime/${name}`, bytes, type);
 }

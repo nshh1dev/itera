@@ -13,6 +13,7 @@ export async function finish(page, expected) {
   await page.waitForFunction(() => !document.querySelector("#sample").disabled, null, { timeout: 65000 });
   const result = await page.evaluate(async () => (await import("/app.mjs")).last);
   assert.equal(result?.state, expected, await page.textContent("#status"));
+  assert.equal(result.verdict.counts, false);
   return result;
 }
 

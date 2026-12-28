@@ -1,15 +1,13 @@
-import { isDeepStrictEqual } from "node:util";
+import { compareCase, type JudgeTest } from "@/lib/evaluation";
+import { outputLines as canonical } from "@/lib/json-diff";
 import type { Json, TestResult } from "@/lib/types";
 
 export type RunOutput = { stdout: string; stderr: string; code: number | null; signal?: string | null; status?: string | null };
-export type JudgeTest = { input: Json; expected: Json; expectedFiles?: { path: string; content: string }[] | null; expectedPersistence?: Json; visible: boolean; order: number };
+export type { JudgeTest };
 
 const normalize = (text: string) => text.replace(/\r\n?/g, "\n");
-// Forma canónica de una salida de texto: fin de línea uniforme, sin espacios al
-// final de cada línea y sin líneas vacías sobrantes al final.
-const canonical = (text: string) => normalize(text).split("\n").map(line => line.trimEnd()).join("\n").trimEnd();
-// En modo FUNCTION el envoltorio imprime el resultado como última línea. Todo lo
-// anterior son print/console.log de depuración, que mostramos en el panel.
+// Adaptación del protocolo histórico de Piston. Su última línea solo tiene
+// significado aquí; el juez compartido recibe el valor por separado.
 function logs(stdout: string) {
   const trimmed = canonical(stdout);
   const index = trimmed.lastIndexOf("\n");
@@ -30,9 +28,7 @@ export function judge(output: RunOutput, test: JudgeTest): TestResult {
       const lastLine = output.stdout.trim().split(/\r?\n/).at(-1);
       if (!lastLine) throw new Error("missing output");
       const actual = JSON.parse(lastLine) as Json;
-      result.passed = isDeepStrictEqual(actual, test.expected);
-      result.status = result.passed ? "passed" : "wrong";
-      if (test.visible) { result.actual = actual; const debug = logs(output.stdout); if (debug) result.output = debug; }
+      return compareCase("FUNCTION", test, { value: actual, stdout: test.visible ? logs(output.stdout) : "" });
     } catch {
       if (test.visible) result.error = "Tu función debe devolver un valor que pueda representarse en JSON. Usa return, no solo print o console.log.";
     }
@@ -54,14 +50,11 @@ export function judgeProgram(output: RunOutput, test: JudgeTest & { counterexamp
     result.status = "runtime";
     if (test.visible) result.error = output.stderr.slice(0, 2500) || "El programa terminó con un error.";
   } else {
+    if (!test.counterexample) return compareCase("PROGRAM", test, { stdout: normalize(output.stdout) });
     const actual = canonical(output.stdout);
-    if (test.counterexample) {
-      const comparison = test.counterexample(actual);
-      result.passed = comparison !== null && comparison.reference !== comparison.defective;
-      if (test.visible) result.counterexample = comparison;
-    } else {
-      result.passed = actual === canonical(String(test.expected ?? ""));
-    }
+    const comparison = test.counterexample(actual);
+    result.passed = comparison !== null && comparison.reference !== comparison.defective;
+    if (test.visible) result.counterexample = comparison;
     result.status = result.passed ? "passed" : "wrong";
     if (test.visible) { result.actual = actual; result.output = normalize(output.stdout); }
   }
@@ -122,18 +115,9 @@ export function judgeProject(output: RunOutput, test: JudgeTest, mode: "FUNCTION
     if (test.visible) base.error = typeof payload.stderr === "string" ? payload.stderr.slice(0, 2500) : "El programa terminó con un error.";
     return base;
   }
-  const files = (payload.files as { path: string; content: string }[]).slice().sort((a, b) => a.path.localeCompare(b.path));
-  const expectedFiles = (test.expectedFiles ?? []).map(({ path, content }) => ({ path, content })).sort((a, b) => a.path.localeCompare(b.path));
-  if (mode === "PROGRAM") {
-    const actual = typeof payload.stdout === "string" ? canonical(payload.stdout) : "";
-    base.passed = actual === canonical(String(test.expected ?? "")) && isDeepStrictEqual(files, expectedFiles);
-    if (test.visible) { base.actual = actual; base.output = typeof payload.stdout === "string" ? payload.stdout : ""; base.actualFiles = files; }
-  } else {
-    const persistencePassed = test.expectedPersistence === undefined || isDeepStrictEqual(payload.persistence, test.expectedPersistence);
-    base.passed = isDeepStrictEqual(payload.value, test.expected) && isDeepStrictEqual(files, expectedFiles) && persistencePassed;
-    if (test.visible) { base.actual = payload.value as Json; base.actualFiles = files; const logs = lines.slice(0, -1).join("\n"); if (logs) base.output = logs; }
-    if (!persistencePassed && test.visible) base.error = "El resultado del segundo proceso no coincide con la persistencia esperada.";
-  }
-  base.status = base.passed ? "passed" : "wrong";
-  return base;
+  return compareCase(mode, test, {
+    files: payload.files as { path: string; content: string }[],
+    stdout: mode === "FUNCTION" ? lines.slice(0, -1).join("\n") : typeof payload.stdout === "string" ? payload.stdout : "",
+    value: payload.value as Json, persistence: payload.persistence as Json,
+  });
 }

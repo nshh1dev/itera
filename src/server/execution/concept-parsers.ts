@@ -1,10 +1,15 @@
-// Ambos analizadores se ejecutan como programas FIJOS dentro de Piston. El código
+// Analizadores fijos en un intérprete independiente (Piston o Pyodide). El código
 // a inspeccionar llega por stdin y nunca se evalúa ni se interpola en el programa.
 export const pythonConceptParser = `import ast, json, sys
 source = json.load(sys.stdin)
 def expr(n):
  if isinstance(n, ast.Constant): return {'kind':'literal','value':n.value} if isinstance(n.value,(str,int,float,bool)) else {'kind':'unknown'}
  if isinstance(n, ast.Name): return {'kind':'name','name':n.id}
+ if isinstance(n, ast.JoinedStr) and len(n.values)==1 and isinstance(n.values[0], ast.FormattedValue):
+  field=n.values[0]
+  spec=field.format_spec
+  if not spec or not spec.values or (len(spec.values)==1 and isinstance(spec.values[0],ast.Constant) and spec.values[0].value=='d'):
+   return {'kind':'format','left':expr(field.value)}
  if isinstance(n, ast.BinOp): return {'kind':'binary','op':{ast.Add:'+',ast.Sub:'-',ast.Mult:'*'}.get(type(n.op),'?'),'left':expr(n.left),'right':expr(n.right)}
  if isinstance(n, ast.UnaryOp) and isinstance(n.op,(ast.USub,ast.UAdd)): return {'kind':'unary','op':'-' if isinstance(n.op,ast.USub) else '+','left':expr(n.operand)}
  if isinstance(n, ast.Call) and not n.keywords:
