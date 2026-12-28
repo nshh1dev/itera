@@ -18,6 +18,7 @@ function isObject(value: Json): value is { [key: string]: Json } {
 }
 
 function preview(value: Json): string {
+  if (Object.is(value, -0)) return "-0";
   const text = JSON.stringify(value) ?? String(value);
   return text.length > 60 ? `${text.slice(0, 57)}…` : text;
 }
@@ -37,15 +38,15 @@ export function firstDifference(expected: Json, actual: Json): FirstDifference |
     return null;
   }
   if (isObject(expected) && isObject(actual)) {
-    for (const key of Object.keys(expected)) if (!(key in actual)) return { path: `.${key}`, kind: "key", message: `Falta la propiedad «${key}».` };
-    for (const key of Object.keys(actual)) if (!(key in expected)) return { path: `.${key}`, kind: "key", message: `Sobra la propiedad «${key}».` };
+    for (const key of Object.keys(expected)) if (!Object.hasOwn(actual, key)) return { path: `.${key}`, kind: "key", message: `Falta la propiedad «${key}».` };
+    for (const key of Object.keys(actual)) if (!Object.hasOwn(expected, key)) return { path: `.${key}`, kind: "key", message: `Sobra la propiedad «${key}».` };
     for (const key of Object.keys(expected)) {
       const diff = firstDifference(expected[key], actual[key]);
       if (diff) return { path: `.${key}${diff.path}`, kind: diff.kind, message: `En .${key}${diff.path}: ${diff.message}` };
     }
     return null;
   }
-  if (expected !== actual) return { path: "", kind: "value", message: `Se esperaba ${preview(expected)} y recibiste ${preview(actual)}.` };
+  if (!Object.is(expected, actual)) return { path: "", kind: "value", message: `Se esperaba ${preview(expected)} y recibiste ${preview(actual)}.` };
   return null;
 }
 
@@ -60,8 +61,8 @@ function describeCharacter(character: string | undefined): string {
   return JSON.stringify(character);
 }
 
-// Misma normalización que judgeProgram, verificada por las pruebas de paridad.
-function outputLines(text: string) {
+// El juez y la primera diferencia deben comparar exactamente el mismo texto.
+export function outputLines(text: string) {
   return text.replace(/\r\n?/g, "\n").split("\n").map(line => line.trimEnd()).join("\n").trimEnd();
 }
 

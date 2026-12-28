@@ -21,9 +21,10 @@ for (const engine of engines) {
     const editor = page.locator("#editor");
     const run = page.locator("#run");
     const correct = async () => {
-      const { report, version } = await execute(page, "greeting");
+      const { report, version, verdict } = await execute(page, "greeting");
       assert.equal(version, "3.14.2");
       assert.deepEqual(report, { stdout: greeting, stderr: "" });
+      assert.equal(verdict.status, "PASSED");
     };
 
     await t.test("origen opaco, escritura antes de cargar Python y solo muestras cerradas", async () => {
@@ -41,21 +42,56 @@ for (const engine of engines) {
         document.getElementById("run").click();
         document.getElementById("stop").click();
       });
-      await finish(page, "cancelled");
+      assert.equal((await finish(page, "cancelled")).verdict.status, "ERROR");
       assert.equal(await editor.inputValue(), samples.greeting.source);
+    });
+
+    await t.test("el plazo de descarga de 30 s es independiente del de ejecución", async () => {
+      const slow = await context.newPage();
+      try {
+        await slow.clock.install();
+        await slow.goto(url);
+        const pending = Promise.withResolvers();
+        await slow.route("**/manifest.json", route => pending.resolve(route), { times: 1 });
+        await start(slow, "greeting");
+        const route = await pending.promise;
+        await slow.clock.fastForward(4000);
+        assert.equal(await slow.getAttribute("#status", "data-state"), "loading");
+        await slow.clock.fastForward(26000);
+        await route.abort();
+        assert.equal((await finish(slow, "unavailable")).verdict.status, "ERROR");
+        assert.equal(await slow.inputValue("#editor"), samples.greeting.source);
+        const retry = await execute(slow, "greeting");
+        assert.equal(retry.verdict.status, "PASSED");
+      } finally {
+        await slow.close();
+      }
     });
 
     await t.test("una descarga fallida conserva el editor y permite reintentar", async () => {
       await page.route("**/pyodide.asm.wasm", route => route.abort(), { times: 1 });
-      await execute(page, "greeting", "unavailable");
+      assert.equal((await execute(page, "greeting", "unavailable")).verdict.status, "ERROR");
       assert.equal(await editor.inputValue(), samples.greeting.source);
       assert.match(await page.textContent("#status"), /Vuelve a intentarlo/);
       await correct();
     });
 
     await t.test("retorno, argumento final y ambas consolas sin salto", async () => {
-      const { report } = await execute(page, "function");
+      const { report, verdict } = await execute(page, "function");
       assert.deepEqual(report, { value: 9, argument: [2, 3, 4], stdout: "suma: ", stderr: "aviso" });
+      assert.equal(verdict.status, "PASSED");
+      assert.equal(verdict.results[0].output, "suma: ");
+      const printed = await execute(page, "printed");
+      assert.equal(printed.report.value, null);
+      assert.equal(printed.verdict.status, "FAILED");
+    });
+
+    await t.test("conservación explícita y límites de representación", async () => {
+      const changed = await execute(page, "changed");
+      assert.equal(changed.verdict.status, "FAILED");
+      assert.match(changed.verdict.message, /entrada/);
+      const unsupported = await execute(page, "unsupported");
+      assert.equal(unsupported.verdict.status, "INCONCLUSIVE");
     });
 
     await t.test("los casos no comparten listas, módulos ni variables globales", async () => {
@@ -68,7 +104,7 @@ for (const engine of engines) {
 
     await t.test("sintaxis, excepción y reintento", async () => {
       for (const [key, message] of [["syntax", /sintaxis/], ["exception", /dividir entre cero/]]) {
-        await execute(page, key, "exception");
+        assert.equal((await execute(page, key, "exception")).verdict.status, "FAILED");
         assert.match(await page.textContent("#status"), message);
         assert.equal(await editor.inputValue(), samples[key].source);
       }
@@ -77,22 +113,24 @@ for (const engine of engines) {
 
     await t.test("AST: expresión, paso intermedio y cálculo sin uso", async () => {
       for (const key of ["direct", "steps", "unused"]) {
-        const { report } = await execute(page, key);
-        assert.equal(report.value, key !== "unused");
+        const { report, verdict } = await execute(page, key);
+        assert.equal(report.stdout, "14\n");
+        assert.equal(verdict.status, key === "unused" ? "FAILED" : "PASSED");
       }
     });
 
     await t.test("proyecto: persiste el archivo, no el contador del módulo", async () => {
-      const { first, report } = await execute(page, "project");
+      const { first, report, verdict } = await execute(page, "project");
+      assert.equal(verdict.status, "PASSED");
       assert.deepEqual(first.value, [0, 1]);
       assert.equal(first.file, "13");
       assert.deepEqual(report, { value: [13, 1], file: "13", argument: [], stdout: "", stderr: "" });
     });
 
     await t.test("el reloj externo y el límite de bytes cortan el trabajo", async () => {
-      await execute(page, "endless", "timeout");
+      assert.equal((await execute(page, "endless", "timeout")).verdict.status, "ERROR");
       await correct();
-      await execute(page, "output", "limit");
+      assert.equal((await execute(page, "output", "limit")).verdict.status, "ERROR");
       await correct();
     });
 
@@ -104,7 +142,7 @@ for (const engine of engines) {
         await page.waitForSelector('#status[data-state="running"]');
         await editor.fill("# sigo escribiendo");
         await page.click("#stop");
-        await finish(page, "cancelled");
+        assert.equal((await finish(page, "cancelled")).verdict.status, "ERROR");
         assert.equal(await editor.inputValue(), "# sigo escribiendo");
         await correct();
         assert.equal(requests.length, before);

@@ -86,8 +86,9 @@ soluciones ni pruebas del catálogo. Solo ejecuta [muestras fijas](../tests/brow
 - Para automatizar, instala los motores de Playwright del lockfile una vez con
   `npx --no-install playwright install --no-remove chromium firefox webkit`.
   `npm run test:python:browser` sirve la página en un puerto libre y prueba
-  los tres motores, incluida la recuperación tras fallo de descarga y la
-  cancelación sin red. No equivale a probar Safari o un móvil físico.
+  los tres motores. Comprueba los veredictos de las muestras, el plazo de carga
+  con el reloj simulado, la recuperación tras fallo de descarga y la cancelación
+  sin red. No equivale a probar Safari o un móvil físico.
 - Ejecuta `npm run measure:python:browser` por separado, sin otras suites.
   Hace un calentamiento y 20 rondas por motor. Consulta [qué mide](rendimiento.md#python-en-el-navegador).
   Ambos comandos automáticos cierran su servidor y sus navegadores.
@@ -127,7 +128,7 @@ si aún no ejecutaste `npm run typecheck`):
 
 La [auditoría local](../scripts/python-web-audit.ts) usa Pyodide en Node con un
 intérprete compartido para código editorial fijo, ámbito y entrada nuevos por
-caso. Contrasta las dos soluciones, la plantilla y un error previsto por ficha
+caso y otro intérprete para el análisis de sintaxis. Contrasta las dos soluciones, la plantilla y un error previsto por ficha
 con los casos originales y con la selección de prueba. Compara la salida de
 78 programas y el retorno de 336 funciones, sin mezclarlo con las impresiones.
 Las dos soluciones pasan en las 414 fichas y ninguna plantilla las resuelve.
@@ -136,10 +137,31 @@ las entradas, sin detectar errores adicionales en esa muestra. Para A02.2, A03.2
 A03.4 y A05.1 hace falta la regla conceptual. Se conserva la regla de A03.2 de v1.
 
 Esto **no prueba equivalencia** con los 2.584 casos originales de esas fichas,
-ni valida el aislamiento, el coste en navegadores o la conservación de argumentos.
+ni valida el aislamiento o el coste en navegadores.
 Quedan fuera del ensayo con Pyodide los 13 proyectos y las cuatro fichas
 especiales del banco (dos predicciones y dos contraejemplos). La página de ensayo
 de navegador sigue usando únicamente datos ficticios.
+
+## Probar el juez portable
+
+1. Ejecuta `node --import tsx --test tests/execution/portable-judge.test.ts`.
+   Las [comparaciones](../src/lib/evaluation.ts) y el [protocolo](../src/lib/python-protocol.ts)
+   funcionan sin cargar React, Piston ni Pyodide. Comprueba también los errores
+   de proceso, las interrupciones tras un caso incorrecto y la privacidad de los resultados.
+2. Ejecuta `node --import tsx --test tests/execution/python-protocol.test.ts tests/execution/concept-validation.test.ts tests/learning/python-web-catalog.test.ts`.
+   Incluye los límites de representación, las cinco reglas guiadas y los 19
+   ejemplos de las siete fichas que piden conservar la entrada. Para esos ejemplos
+   la auditoría altera el argumento después de copiar el retorno correcto y
+   exige que falle únicamente al activar esa regla.
+3. Repite `npm run test:python:browser` con los tres motores. Cada caso y cada
+   análisis usan un worker nuevo. La página solo permite las muestras fijas.
+4. Con el [Piston habitual](#piston-habitual) preparado y activo, ejecuta
+   `node --conditions=react-server --import tsx --test tests/integration/python-web-judge.integration.ts`.
+   Se requieren 5.272 comparaciones: 1.311 ejemplos y siete propuestas por cada
+   una de las cuatro variantes de código de las 414 fichas ordinarias. La prueba
+   contrasta además el veredicto conjunto por ficha y variante. Ensaya aparte
+   las [diferencias previstas](recorrido-python.md#evaluación-de-prueba-en-el-navegador)
+   con Python 3.12.0 en Piston y 3.14.2 en Pyodide 314.0.8. No consulta PostgreSQL.
 
 ## Suites con servicios
 

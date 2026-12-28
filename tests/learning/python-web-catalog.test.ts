@@ -116,11 +116,14 @@ test("una alteración incluso dentro de JSON, una ayuda o un archivo impide gene
 test("Pyodide en Node: la salida sola no detecta cuatro errores conceptuales", async () => {
   const result = await auditPreview(preview);
   assert.equal(result.python, "3.14.2");
+  assert.equal(result.judgeVersion, "python-web-1");
   const checked = result.entries.filter(row => row.audit !== null);
   assert.equal(checked.length, 414);
   assert.equal(checked.filter(row => row.runtime === "PROGRAM").length, 78);
   assert.equal(checked.filter(row => row.runtime === "FUNCTION").length, 336);
   assert.equal(checked.filter(row => row.conceptRule).length, 5);
+  assert.deepEqual(checked.filter(row => row.audit?.preserveArgument).map(row => row.id),
+    ["C08.2", "C08.3", "C08.4", "C08.5", "C08.6", "D08.6", "D08.7"].map(logicSlug));
   assert.equal(checked.filter(row => row.audit?.mistakeRejectedByExamples).length, 410);
   assert.equal(checked.reduce((sum, row) => sum + row.cases, 0), 2584);
   assert.equal(checked.reduce((sum, row) => sum + row.proposals, 0), 7);

@@ -19,15 +19,18 @@ export const conceptMessages: Record<ConceptRule, string> = {
   boolean: "La salida coincide. Guarda un valor booleano verdadero y utiliza esa variable para mostrarlo.",
 };
 
-// Formato intermedio emitido por analizadores AST dentro de Piston. El servidor
-// solo recorre datos; nunca evalúa expresiones ni código del estudiante.
+// Formato intermedio de los analizadores AST. El juez solo recorre datos.
 type Expr = { kind: string; value?: unknown; name?: string; op?: string; left?: Expr; right?: Expr; args?: Expr[] };
 type Statement = { kind: string; name?: string; expr?: Expr };
 type Value = { value: unknown; reads: Set<string>; influence: Map<string, number>; ops: Set<string>; variable: boolean; updated: boolean; origin?: string; grouped: boolean; boolean: boolean };
 const empty = (): Value => ({ value: undefined, reads: new Set(), influence: new Map(), ops: new Set(), variable: false, updated: false, grouped: false, boolean: false });
 
-export function satisfiesConcept(program: unknown, rule: ConceptRule): boolean {
-  if (!Array.isArray(program) || program.length > 500) return false;
+export function satisfiesConcept(program: unknown, rule: ConceptRule): boolean;
+export function satisfiesConcept(program: unknown, rule: ConceptRule, version: "portable"): boolean | null;
+export function satisfiesConcept(program: unknown, rule: ConceptRule, version: "legacy" | "portable" = "legacy"): boolean | null {
+  // Fuera del subconjunto que entendemos, la evaluación nueva queda pendiente.
+  const inconclusive = version === "portable" ? null : false;
+  if (!Array.isArray(program) || program.length > 500 || !program.length) return inconclusive;
   const env = new Map<string, Value>();
   const initial = new Map<string, unknown>();
   const outputs: { name?: string; result: Value }[] = [];
@@ -35,6 +38,10 @@ export function satisfiesConcept(program: unknown, rule: ConceptRule): boolean {
   const evaluate = (expr?: Expr, depth = 0): Value => {
     if (!expr || depth > 80 || --budget < 0) return empty();
     if (expr.kind === "literal") return { ...empty(), value: expr.value, boolean: typeof expr.value === "boolean" };
+    if (expr.kind === "format" && version === "portable") {
+      const value = evaluate(expr.left, depth + 1);
+      return value.value === undefined ? empty() : { ...value, value: String(value.value) };
+    }
     if (expr.kind === "name" && typeof expr.name === "string") {
       const value = env.get(expr.name);
       return value ? { ...value, reads: new Set([...value.reads, expr.name]), variable: true, origin: value.origin ?? expr.name } : empty();
@@ -46,7 +53,7 @@ export function satisfiesConcept(program: unknown, rule: ConceptRule): boolean {
     }
     if (expr.kind === "call" && Array.isArray(expr.args) && expr.args.length === 1) {
       const value = evaluate(expr.args[0], depth + 1);
-      if (["str", "String"].includes(expr.name ?? "")) return { ...value, value: String(value.value) };
+      if (["str", "String"].includes(expr.name ?? "") && (version === "legacy" || value.value !== undefined)) return { ...value, value: String(value.value) };
       if (expr.name === "lower" && typeof value.value === "string") return { ...value, value: value.value.toLowerCase() };
       return empty();
     }
@@ -71,28 +78,44 @@ export function satisfiesConcept(program: unknown, rule: ConceptRule): boolean {
     }
     const leftOps = operation === "*" && right.value === 0 ? [] : left.ops;
     const rightOps = operation === "*" && left.value === 0 ? [] : right.ops;
-    return { value, reads: new Set([...left.reads, ...right.reads]), influence, ops: new Set([...leftOps, ...rightOps, operation]), variable: left.variable || right.variable,
+    const ops = new Set([...leftOps, ...rightOps]);
+    // Sumar un cálculo anulado por cero a una respuesta fija no acredita la suma.
+    if (version === "legacy" || operation !== "+" || (left.value !== 0 && right.value !== 0)) ops.add(operation);
+    // Para «expression» seguimos también cada suma. Si luego se resta el
+    // mismo subtotal o se multiplica por cero, su coeficiente desaparece.
+    if (version === "portable" && rule === "expression" && operation === "+" && left.value !== 0 && right.value !== 0) {
+      influence.set(`+${budget}`, 1);
+    }
+    return { value, reads: new Set([...left.reads, ...right.reads]), influence, ops, variable: left.variable || right.variable,
       updated: left.updated || right.updated, grouped: (left.grouped && !(operation === "*" && right.value === 0)) || (right.grouped && !(operation === "*" && left.value === 0)) || (operation === "*" && left.value !== 0 && right.value !== 0 && (left.ops.has("+") || right.ops.has("+"))), boolean: false };
   };
   for (const statement of program as Statement[]) {
-    if (!statement || typeof statement !== "object") return false;
+    if (!statement || typeof statement !== "object") return inconclusive;
     const result = evaluate(statement.expr);
+    if (version === "portable" && result.value === undefined) return null;
     if (statement.kind === "assign" && typeof statement.name === "string") {
       const name = statement.name;
       if (!initial.has(name)) {
         initial.set(name, result.value);
         if (!result.reads.size && !result.ops.size && typeof result.value === "number") result.influence.set(name, 1);
       }
-      env.set(name, { ...result, updated: result.updated || (env.has(name) && result.reads.has(name) && result.ops.size > 0), origin: result.origin ?? name });
+      const update = env.has(name) && result.reads.has(name) && result.ops.size > 0;
+      const updated = result.updated || (update && (version === "legacy" || result.influence.has(name)));
+      if (version === "portable" && rule === "update" && typeof result.value === "number") {
+        result.influence = new Map(result.influence).set(name, 1);
+      }
+      env.set(name, { ...result, updated, origin: result.origin ?? name });
     } else if (statement.kind === "print") outputs.push({ name: statement.expr?.kind === "name" ? statement.expr.name : undefined, result });
-    else return false; // El alcance de estas reglas es secuencial, sin funciones ni ramas.
+    else return inconclusive; // El alcance de estas reglas es secuencial, sin funciones ni ramas.
   }
   const results = outputs.map(output => output.result);
   if (rule === "variable") return results.some(value => value.variable && value.value !== undefined);
-  if (rule === "update") return results.some(value => value.updated);
+  if (rule === "update") return results.some(value => value.updated && (version === "legacy" || value.influence.size > 0));
   if (rule === "boolean") return results.some(value => value.variable && value.boolean && [true, "true"].includes(value.value as boolean | string));
   if (rule === "number-text") return results.some(value => value.ops.has("+")) && results.some(value => value.ops.has("concat"));
-  if (rule === "expression") return results.some(value => value.ops.has("+") && typeof value.value === "number");
+  if (rule === "expression") return results.some(value => version === "legacy"
+    ? value.ops.has("+") && typeof value.value === "number"
+    : !value.ops.has("concat") && [...value.influence.keys()].some(key => key.startsWith("+")));
   if (rule === "grouping") return results.some(value => value.grouped);
   if (rule === "swap") {
     const [first, second] = outputs;

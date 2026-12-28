@@ -105,7 +105,8 @@ Siguen fuera del instalador. Antes de preparar otra edición, revisa su
   normaliza finales de línea y espacios finales.
 - **Función.** `solve(data)` devuelve un valor JSON. Importan los tipos y el
   orden de los arreglos. Las claves de un objeto pueden cambiar de orden.
-  Imprimir para depurar deja el retorno intacto.
+  En la instalación con Piston termina cada impresión de depuración con un salto
+  de línea: el adaptador histórico lee el retorno en la última línea.
 - **Casos.** Las [reglas editoriales](../src/lib/editorial-tests.ts) exigen de
   uno a diez casos y algún ejemplo visible. Con entrada, incluye al menos tres
   entradas distintas y un caso oculto. En un programa fijo sin entrada basta
@@ -287,6 +288,39 @@ que solo tenían casos visibles. Para evaluar con otros casos o reglas hace falt
 [otra identidad en Rutas u otra versión en el banco](#revisar-un-cambio-de-catálogo).
 Conserva la relación con el antecedente sin transferirle ni heredar sus aprobados.
 La revisión de la vista previa no autoriza publicar el material.
+
+### Evaluación de prueba en el navegador
+
+El [juez `python-web-1`](../src/lib/evaluation.ts) comparte con Piston las
+comparaciones de texto, valores, archivos y persistencia. El [conductor de Python](../src/lib/python-driver.py)
+recibe una sola entrada. El coordinador conserva las expectativas y decide el
+veredicto. El taller sigue usando Piston. La [prueba local](verification.md#probar-el-juez-portable)
+permite comprobar estas diferencias sin modificar la edición instalada:
+
+| Regla | Instalación con Piston | Ensayo con Pyodide |
+|---|---|---|
+| B01.2, consola y retorno | Una impresión sin salto se puede mezclar con el resultado y provocar un rechazo. | `solve(7)` puede imprimir `suma: ` y devolver 9. Imprimir 9 y devolver `None` falla. |
+| C08.2–C08.6 y D08.6–D08.7 | Se comprueba el retorno. | Se compara además la entrada con su estado al terminar la llamada. Se detectan cambios persistentes, incluidos los anidados. Una modificación deshecha antes de volver queda fuera de esta comprobación. |
+| Técnica anunciada | El analizador histórico reconoce un subconjunto de Python secuencial. | En otro intérprete, el analizador admite también una interpolación simple como `f"{total}"`. Un cálculo sin usar no basta. Si la sintaxis excede lo que entiende, la comprobación queda pendiente. |
+
+Solo las cinco prácticas guiadas que declaran una técnica la comprueban.
+Se conserva el criterio de A03.2 v1. Una pista o una estrategia sugerida no
+añade una condición de aprobación. La comprobación de cambios de entrada es
+una propuesta de evaluación para las siete fichas indicadas. Sigue pendiente
+la revisión de identidad antes de acreditar cualquier resultado.
+
+Los valores admitidos son `None`, booleanos, texto Unicode, números finitos,
+listas y diccionarios con claves de texto. Los números enteros deben estar
+entre −(2⁵³−1) y 2⁵³−1. La comparación numérica es exacta dentro de esa
+representación; distingue booleanos y números. Se comprueban los tipos antes
+de convertirlos: una tupla, un conjunto, una clave numérica o un valor que
+exceda el límite de anidamiento de 64 no se convierten silenciosamente.
+
+El juez distingue `PASSED`, `FAILED`, `INCONCLUSIVE` (faltan datos o una regla
+no se pudo verificar) y `ERROR` (cancelación, límite o fallo técnico). Los dos
+últimos permiten reintentar sin penalización. Solo una comprobación completa
+de Rutas o entrenamiento puede contar en su modalidad. Los ensayos, ejemplos,
+pruebas propias, casos personales y diagnóstico quedan fuera.
 
 ## Preparación y activación
 

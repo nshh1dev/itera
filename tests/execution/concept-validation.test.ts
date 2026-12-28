@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 import vm from "node:vm";
 import ts from "typescript";
 import { satisfiesConcept, type ConceptRule } from "../../src/lib/concept-validation";
+import { evaluateAttempt, type Contract } from "../../src/lib/evaluation";
 import { pythonConceptParser, typescriptConceptParser } from "../../src/server/execution/concept-parsers";
 import { logicSources } from "../../content/python/exercises/python-logic-edition";
 
@@ -77,4 +78,38 @@ test("el análisis no ejecuta llamadas, ramas, bucles ni código con efectos", (
   assert.equal(satisfiesConcept(jsProgram("while(true) {}"), "variable"), false);
   assert.equal(satisfiesConcept(null, "variable"), false);
   assert.equal(satisfiesConcept([], "subtraction"), false);
+});
+
+test("P2: solo las técnicas declaradas afectan a la comprobación, también con f-strings", () => {
+  const cases: [ConceptRule, string, string, boolean | null][] = [
+    ["expression", "5", "print(2 + 3)", true],
+    ["expression", "5", "total = 3 + 2\nprint(f'{total:d}')", true],
+    ["expression", "5", "total = 3 + 2\nprint(5)", false],
+    ["expression", "5", "print(5 + (2 + 3) * 0)", false],
+    ["expression", "5", "total = 2 + 3\nprint(5 + (total - total))", false],
+    ["expression", "5", "print(f'{5}')", false],
+    ["expression", "5", "print(sum([2, 3]))", null],
+    ["expression", "personas\n10", "print('personas')\nprint(f'{6 + 4}')", true],
+    ["variable", "3\n3", "salidas = 3\nprint(salidas)\nprint(3)", true],
+    ["variable", "3\n3", "salidas = 3\nprint(3)\nprint(f'{salidas}')", true],
+    ["variable", "3\n3", "salidas = 3\nprint(3)\nprint(3)", false],
+    ["addition", "13", "a = 5\nb = 8\nprint(f'{b + a}')", true],
+    ["addition", "13", "a = 5\nb = 8\nprint(13 + (a + b)*0)", false],
+    ["update", "8", "sillas = 6\nsillas += 2\nprint(f'{sillas}')", true],
+    ["update", "8", "inicio = 6\nsillas = inicio\nsillas = 2 + sillas\nprint(sillas)", true],
+    ["update", "8", "sillas = 6\nsillas = sillas * 0 + 8\nprint(sillas)", false],
+    ["update", "8", "sillas = 6\nsillas = 8\nprint(sillas)", false],
+  ];
+  const trees = pythonPrograms(cases.map(([, , source]) => source));
+  for (const [index, [rule, expected, source, accepted]] of cases.entries()) {
+    const contract: Contract = { mode: "PROGRAM", tests: [{ order: 0, visible: true, input: "", expected }] };
+    const result = { state: "done" as const, stdout: expected, stderr: "", duration: 1 };
+    assert.equal(evaluateAttempt(contract, [result], "route", trees[index]).status, "PASSED");
+    contract.concept = { activity: "GUIDED", rule };
+    const verdict = evaluateAttempt(contract, [result], "route", trees[index]);
+    assert.equal(verdict.status, accepted === null ? "INCONCLUSIVE" : accepted ? "PASSED" : "FAILED", source);
+    assert.equal(verdict.counts, accepted !== null);
+    assert.equal(evaluateAttempt(contract, [result], "route").status, "INCONCLUSIVE");
+  }
+  assert.equal(satisfiesConcept(trees[1], "expression"), false); // El analizador de la edición instalada conserva su alcance.
 });
