@@ -32,7 +32,7 @@ test("Fase 3 · la consigna y los ejemplos se leen sin JavaScript y las referenc
     const page = await context.newPage();
     const { slug, content } = logicSources.find(entry => entry.slug === logicSlug("B10.2"))!;
     const [variant] = content.variants;
-    for (const url of ["/ejercicios", `/ejercicios/${slug}`]) {
+    for (const url of ["/rutas", `/rutas/primeros-pasos`, `/ejercicios/${slug}`]) {
       const response = await page.goto(url);
       expect(response?.status()).toBe(200);
       const html = (await response!.text()).replaceAll("\\\\", "\\");
@@ -525,9 +525,10 @@ test("E1 · entrenar, retomar y comprobar sin alterar la ruta ni compartir inten
   const code = page.getByLabel("Código del reto");
   await code.fill(first.mistake);
   await page.getByRole("button", { name: "Terminar" }).click();
-  await expect(practice).toContainText(first.title);
-  await page.getByRole("button", { name: "Retomar reto" }).click();
-  await expect(page.getByRole("heading", { name: first.title })).toBeVisible();
+  await expect(practice.getByRole("heading", { name: first.title, level: 3 })).toBeVisible();
+  await practice.getByRole("button", { name: "Retomar reto" }).click();
+  await expect(page).toHaveURL(/\/entrenamiento(?:\?|$)/);
+  await expect(page.getByRole("heading", { name: first.title, level: 1 })).toBeVisible();
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.getByRole("button", { name: "Editor sencillo" }).click();
@@ -969,6 +970,7 @@ test("E5 · al completar las cuatro rutas se puede repetir una predicción sin d
   } });
   await page.goto("/inicio");
   await expect(page.getByRole("heading", { name: "Cuatro rutas completadas" })).toBeVisible();
+  await page.getByRole("navigation", { name: "Secciones" }).getByRole("link", { name: "Progreso" }).click();
   await page.getByRole("link", { name: "Historial de entrenamiento" }).click();
   await page.getByRole("link", { name: "Por habilidad" }).click();
   const skill = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Elegir el dato adecuado" }) });

@@ -9,7 +9,7 @@ import type { ExerciseCard, ExecutionResult } from "../../src/lib/types";
 
 const exercise: ExerciseCard = { id: "example", slug: "ejemplo", title: "Un ejercicio", description: "Descripción", category: "Fundamentos", order: 6, level: "BEGINNER", minutes: 5, runtimeMode: "FUNCTION", solved: false, started: false, solvedOther: false };
 
-test("el catálogo no implica una secuencia y las rutas conservan su numeración", () => {
+test("las fichas sin ruta no tienen número de paso y las rutas conservan su numeración", () => {
   const catalog = renderToStaticMarkup(createElement(ExerciseRow, { exercise }));
   const path = renderToStaticMarkup(createElement(TrailSteps, {
     steps: [{ exercise, position: 7 }], language: "python", pathSlug: "desde-cero", logic: false, continuing: false,

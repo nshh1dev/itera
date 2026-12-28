@@ -99,12 +99,12 @@ test("las URLs de lenguajes próximos abren Python y no crean progreso ajeno",as
   expect(await db.progress.count({where:{userId:user.id,language:"typescript",firstPassedAt:{not:null}}})).toBe(0);
 });
 
-test("el progreso publica el ejercicio como resuelto en el catálogo",async({page})=>{
+test("el progreso muestra el ejercicio resuelto en su ruta y en el historial",async({page})=>{
   await page.context().addCookies(authCookies);
-  await page.goto("/ejercicios?lenguaje=python&estado=resueltos");
-  const solved = page.getByRole("link", { name: solvedTitle }).filter({ hasText: "Resuelto" });
-  await expect(solved).toBeVisible();
-  await expect(solved).toHaveAttribute("href", `/ejercicios/${solvedSlug}?lenguaje=python&estado=resueltos`);
+  await page.goto("/rutas/primeros-pasos?lenguaje=python");
+  const solved = page.locator(`.trail-step[href*="/ejercicios/${solvedSlug}?"]`);
+  await expect(solved).toHaveAccessibleName(/Resuelto/);
+  await expect(solved).toContainText(solvedTitle);
   await page.goto("/progreso?lenguaje=python");
   await expect(page.getByRole("button", { name: `${solvedTitle} Resuelto` })).toBeVisible();
 });

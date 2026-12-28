@@ -30,7 +30,7 @@ test.afterAll(async () => {
   await db.$disconnect();
 });
 
-test("la estrella de Rutas se comparte con el catálogo y el taller, sin generar actividad ni cruzar cuentas", async ({ page }) => {
+test("la estrella de Rutas se comparte entre pestañas y el taller, sin generar actividad ni cruzar cuentas", async ({ page }) => {
   const { id: exerciseId, versions: [{ title }] } = await exercise();
   const star = (tab: Page) => tab.getByRole("button", { name: "favoritos: " + title });
   await page.goto("/rutas/desde-cero");
@@ -38,7 +38,7 @@ test("la estrella de Rutas se comparte con el catálogo y el taller, sin generar
   const userId = await account(page);
   const other = await page.context().newPage();
   await page.reload();
-  await other.goto("/ejercicios");
+  await other.goto("/rutas/desde-cero");
   await expect(star(other)).toHaveAttribute("aria-pressed", "false");
   await star(page).press("Enter");
   await expect(star(page)).toHaveAttribute("aria-pressed", "true");
@@ -258,7 +258,7 @@ test("las metas de cada modo y los apuntes se conservan por cuenta en este naveg
   await page.setViewportSize({ width: 320, height: 720 });
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: ".local/screenshots/progreso-320.png", fullPage: true });
-  for (const path of ["/progreso?apuntes=1#apuntes", favorites, "/progreso/entrenamiento?vista=habilidades", "/rutas/desde-cero", "/ejercicios"]) {
+  for (const path of ["/progreso?apuntes=1#apuntes", favorites, "/progreso/entrenamiento?vista=habilidades", "/rutas/desde-cero", "/rutas"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     if (path.includes("apuntes")) await expect(page.getByLabel("Buscar en mis apuntes")).toBeVisible();

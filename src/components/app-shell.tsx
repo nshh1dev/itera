@@ -1,7 +1,7 @@
 "use client";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Code2, Route, ChartNoAxesCombined, Settings2, Shield, Volume2, VolumeX } from "lucide-react";
+import { Home, Route, ChartNoAxesCombined, Settings2, Shield, Volume2, VolumeX } from "lucide-react";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { Logo } from "./logo";
@@ -14,7 +14,6 @@ import { AccountMenu } from "./accounts/account-menu";
 export type ShellUser = { name: string; email: string; role: string };
 const navigation = [
   { href: "/inicio", label: "Inicio", icon: Home },
-  { href: "/ejercicios", label: "Ejercicios", icon: Code2 },
   { href: "/rutas", label: "Rutas", icon: Route },
   { href: "/progreso", label: "Progreso", icon: ChartNoAxesCombined },
 ];

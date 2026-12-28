@@ -2,17 +2,19 @@
 
 import { useEffect, type MouseEvent, type ReactNode } from "react";
 
-export function TrailNavigation({ children }: { children: ReactNode }) {
+export function TrailNavigation({ children, index = false, from }: { children: ReactNode; index?: boolean; from?: string }) {
   useEffect(() => {
     // Atrás recupera el origen de esta entrada del historial. «Mi ruta» lleva
     // su propio fragmento, incluso si se llegó al taller desde otro ejercicio.
-    const id = history.state?.trailStep ?? location.hash.slice(1);
+    const id = history.state?.trailStep ?? (from ? "paso-" + from : location.hash.slice(1));
     if (typeof id !== "string" || !id.startsWith("paso-")) return;
     const step = document.getElementById(id);
     if (!step) return;
+    const group = step.closest("details");
+    if (group) group.open = true;
     step.focus({ preventScroll: true });
     step.scrollIntoView({ block: "nearest" });
-  }, []);
+  }, [from]);
 
   function navigate(event: MouseEvent) {
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey ||
@@ -32,5 +34,5 @@ export function TrailNavigation({ children }: { children: ReactNode }) {
     }
   }
 
-  return <div className="trail-page" onClickCapture={navigate}>{children}</div>;
+  return <div className={index ? "trail-page atlas-page" : "trail-page"} onClickCapture={navigate}>{children}</div>;
 }

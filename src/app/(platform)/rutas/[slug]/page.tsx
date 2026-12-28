@@ -20,7 +20,7 @@ import { PathCompletion, PathReview } from "@/components/learning/path-review";
 import { practicePaths } from "@/lib/language-curriculum";
 import { hasPythonCurriculum, publishedStructure } from "@/lib/python-curriculum";
 import { TrailSteps } from "./trail-steps";
-import { TrailNavigation } from "./trail-navigation";
+import { TrailNavigation } from "../trail-navigation";
 
 export default async function PathPage({ params, searchParams }: { params: Promise<{slug:string}>; searchParams: Promise<{lenguaje?:string}> }) {
   const {slug} = await params;

@@ -18,6 +18,6 @@ export function ActivityDate({ date, showTime = false }: { date: string; showTim
     : elapsed !== null && elapsed > 1 ? `Hace ${elapsed} días`
     : activity.toLocaleDateString("es-ES", { timeZone: currentDay ? undefined : "UTC", day: "numeric", month: "short" });
 
-  return <time className="home-recent-date" dateTime={date}>{label}
+  return <time className="activity-date" dateTime={date}>{label}
     {showTime && currentDay && ` · ${activity.toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" })}`}</time>;
 }
