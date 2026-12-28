@@ -21,4 +21,12 @@ const config: NextConfig = {
     ] }];
   },
 };
-export default config;
+// Solo las entradas del recorrido local. La instalación conserva sus rutas y acciones.
+const preview: NextConfig = {
+  agentRules: false,
+  output: "export",
+  pageExtensions: ["web.tsx"],
+  distDir: ".local/recorrido-web",
+  images: { unoptimized: true },
+};
+export default process.env.ITERA_WEB_PREVIEW === "1" ? preview : config;

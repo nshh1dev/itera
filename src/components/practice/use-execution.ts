@@ -9,8 +9,8 @@ import type { ExecutionResult } from "@/lib/types";
 export function useExecution(options: { key: string; variantId: string; userId?: string; diagnosticItemId?: string; initialResult?: ExecutionResult | null }) {
   const router = useRouter();
   const [tracker] = useState(() => createExecutionTracker({ ...options, storage: () => localStorage, fetch: (...args) => fetch(...args) }));
-  const state = useSyncExternalStore(tracker.subscribe, tracker.getSnapshot, tracker.getSnapshot);
-  const active = !!state.pending;
+  const execution = useExecutionEvents(tracker);
+  const active = execution.busy;
 
   useEffect(() => {
     if (!active) return;
@@ -24,8 +24,15 @@ export function useExecution(options: { key: string; variantId: string; userId?:
     return () => { stopped = true; clearTimeout(timer); };
   }, [tracker, active]);
 
-  useEffect(() => { if (state.completed) router.refresh(); }, [state.completed, router]);
+  useEffect(() => { if (execution.completed) router.refresh(); }, [execution.completed, router]);
+  return execution;
+}
+
+// El taller local solo escucha eventos. El sondeo y la recarga pertenecen al adaptador HTTP.
+type Tracker = Pick<ReturnType<typeof createExecutionTracker>, "subscribe" | "getSnapshot" | "start">;
+export function useExecutionEvents(tracker: Tracker) {
+  const state = useSyncExternalStore(tracker.subscribe, tracker.getSnapshot, tracker.getSnapshot);
 
   const request = state.pending ? state.pending.request : state.completedRequest;
-  return { ...state, request, busy: active, start: tracker.start };
+  return { ...state, request, busy: !!state.pending, start: tracker.start };
 }

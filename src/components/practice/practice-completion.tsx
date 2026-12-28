@@ -12,7 +12,10 @@ export type PracticeProgress = { count: number; moduleComplete: boolean };
 export function usePracticeExecution({ solved, ...options }: {
   key: string; variantId: string; userId: string | undefined; solved: boolean; initialResult?: ExecutionResult | null;
 }) {
-  const execution = useExecution(options);
+  return useCompletion(useExecution(options), solved);
+}
+
+export function useCompletion(execution: ReturnType<typeof useExecution>, solved: boolean, firstPass = true) {
   const [celebrate, setCelebrate] = useState(false);
   const passed = !execution.busy && !execution.error && execution.result?.mode === "submit" && execution.result.status === "PASSED";
 
@@ -39,7 +42,7 @@ export function usePracticeExecution({ solved, ...options }: {
     };
   }, [celebrate, execution.busy]);
 
-  return { ...execution, start, passed, celebrating: passed && celebrate, dismiss: () => setCelebrate(false) };
+  return { ...execution, start, passed, celebrating: passed && celebrate && firstPass, dismiss: () => setCelebrate(false) };
 }
 
 export function Celebration({ open, dismiss, returnToCode, next, progress, total, inPath, skill, children }: {

@@ -1,6 +1,14 @@
 import { openStorage, type BrowserStorage } from "./browser-storage";
 import { activityKey, emptyData, personalCopy, type Activity, type Draft, type Work } from "./browser-work";
 
+export function downloadCopy(json: string) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([json], { type: "application/json" }));
+  link.download = "mi-progreso-itera.json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+}
+
 export function storageMessage(error: unknown) {
   switch ((error as DOMException)?.name) {
     case "QuotaExceededError": return "No queda espacio para guardar.";
@@ -22,7 +30,7 @@ export class BrowserNotebook {
   private base?: Draft;
   private pending?: Work;
   private writing = false;
-  private overview = { drafts: [] as Draft[], state: emptyData().state };
+  private overview: Pick<ReturnType<typeof emptyData>, "drafts" | "progress" | "state"> = emptyData();
   private sessionKey: string;
   private closed = false;
   error = "";
@@ -38,6 +46,10 @@ export class BrowserNotebook {
   }
 
   get draft() { return this.base; }
+  // El editor debe reflejar también el borrador recuperado al reintentar la apertura.
+  get work(): Work | undefined { return this.pending ?? this.base; }
+  get progress() { return this.overview.progress; }
+  get repository() { return this.storage; }
   get dirty() { return !!this.pending; }
   get state() { return this.overview.state; }
   get alternatives() {
@@ -100,7 +112,7 @@ export class BrowserNotebook {
     if (this.writing || !this.storage || this.error) return;
     this.writing = true;
     try {
-      while (this.pending && !this.closed) {
+      while (this.pending) {
         const work = this.pending;
         this.base = await this.storage.save(this.ref, this.base, work);
         try { sessionStorage.setItem(this.sessionKey, this.base.id); } catch { /* Las versiones siguen en IndexedDB. */ }
@@ -111,8 +123,9 @@ export class BrowserNotebook {
       this.fail(error);
     } finally {
       this.writing = false;
+      if (this.closed) this.disconnect();
     }
-    await this.refresh();
+    if (!this.closed) await this.refresh();
   }
 
   async reminders(enabled: boolean) {
@@ -146,6 +159,12 @@ export class BrowserNotebook {
 
   close() {
     this.closed = true;
+    // Al navegar dentro de la aplicación aún puede quedar una edición
+    // agrupada detrás de la transacción en curso.
+    if (!this.writing) this.disconnect();
+  }
+
+  private disconnect() {
     this.channel?.close();
     this.storage?.close();
   }
