@@ -72,6 +72,7 @@ async function main() {
   const compose = (...args) => run(dockerCommand([
     "compose", "-p", `itera-e2e-${id}`, "--project-directory", ".", "--env-file", file,
     "-f", "docker/compose.yaml", "-f", "docker/compose.test.yaml",
+    ...(suite === "baseline" ? ["-f", "docker/compose.baseline.yaml"] : []),
     ...(legacy ? ["-f", "docker/compose.legacy.yaml"] : []),
     ...(real ? ["--profile", "real"] : []), ...args,
   ]));

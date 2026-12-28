@@ -22,7 +22,7 @@ export async function getCatalog(userId?: string, language: Language = "python")
 // El orden de salida corresponde al de los lenguajes solicitados.
 async function getCatalogs(userId: string | undefined, requestedLanguages: readonly Language[]): Promise<ExerciseCard[][]> {
   const [exercises, activities] = await Promise.all([db.exercise.findMany({
-    where: { published: true, versions: { some: { published: true } } }, orderBy: { order: "asc" },
+    where: { published: true, versions: { some: { published: true } } }, orderBy: [{ order: "asc" }, { id: "asc" }],
     select: { id: true, slug: true, catalogEdition: true, category: true, order: true,
       versions: { where: { published: true }, orderBy: { number: "desc" }, select: { title: true, description: true, level: true, minutes: true, runtimeMode: true, practiceGoals: true, activityType: true, variants: { select: { language: true } } } },
       progress: { where: { userId: userId ?? "__guest__", language: { in: [...languages] } }, select: { language: true, firstPassedAt: true, attempts: true } },
@@ -71,7 +71,7 @@ async function getCatalogs(userId: string | undefined, requestedLanguages: reado
 // Para saltar los resueltos basta con su marca, sin cargar borradores ni envíos.
 export async function getExerciseIndex(language: Language, userId?: string) {
   const exercises = await db.exercise.findMany({
-    where: { published: true }, orderBy: { order: "asc" },
+    where: { published: true }, orderBy: [{ order: "asc" }, { id: "asc" }],
     select: {
       id: true, slug: true, catalogEdition: true,
       progress: userId ? { where: { userId, language, firstPassedAt: { not: null } }, select: { id: true } } : false,
@@ -110,7 +110,9 @@ export async function getExercise(slug: string, language: Language, userId?: str
     helpUsed: !!exercise.helpUsage?.length, version: exercise.versions[0] };
 }
 
-export async function favoriteIds(userId: string | undefined, language: Language) {
-  const rows = userId ? await db.exerciseFavorite.findMany({ where: { userId, language }, select: { exerciseId: true } }) : [];
+export async function favoriteIds(userId: string | undefined, language: Language, exerciseIds?: string[]) {
+  const rows = userId ? await db.exerciseFavorite.findMany({
+    where: { userId, language, ...(exerciseIds && { exerciseId: { in: exerciseIds } }) }, select: { exerciseId: true },
+  }) : [];
   return new Set(rows.map(row => row.exerciseId));
 }

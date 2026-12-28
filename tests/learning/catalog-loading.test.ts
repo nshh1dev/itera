@@ -22,6 +22,7 @@ test("Inicio comparte metadatos sin compartir actividad o progreso entre lenguaj
       select: { versions: { where: unknown; orderBy: unknown; take: number }; progress?: { where: { userId: string; language: { in: string[] } } } };
     }) => {
       catalogReads++;
+      assert.deepEqual(query.orderBy, [{ order: "asc" }, { id: "asc" }]);
       if (!query.select.progress) {
         assert.deepEqual(query.where, { published: true });
         assert.deepEqual(query.select.versions.where, { published: true, variants: { some: { language: "python" } } });
@@ -36,7 +37,6 @@ test("Inicio comparte metadatos sin compartir actividad o progreso entre lenguaj
         ];
       }
       assert.deepEqual(query.where, { published: true, versions: { some: { published: true } } });
-      assert.deepEqual(query.orderBy, { order: "asc" });
       assert.deepEqual(query.select.versions.where, { published: true });
       assert.deepEqual(query.select.versions.orderBy, { number: "desc" });
       assert.equal(query.select.versions.take, undefined); // Puede haber revisiones publicadas exclusivas de un lenguaje.

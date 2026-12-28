@@ -15,9 +15,11 @@ import { officialCatalog } from "@/lib/language-curriculum";
 import { hasPythonCurriculum, publishedStructure } from "@/lib/python-curriculum";
 
 export const metadata = { title: "Rutas de aprendizaje" };
-export default async function PathsPage({ searchParams }: { searchParams: Promise<{ lenguaje?: string; desde?: string }> }) {
+const pageSize = 24;
+
+export default async function PathsPage({ searchParams }: { searchParams: Promise<{ lenguaje?: string; desde?: string; pagina?: string }> }) {
   const user = await currentUser();
-  const { lenguaje, desde } = await searchParams;
+  const { lenguaje, desde, pagina } = await searchParams;
   const language = publicLanguage(lenguaje ?? user?.preference?.language);
   const { paths: routes, catalog, recommendation, startingPoint } = await getPracticeNavigation(user?.id, language);
   const byId = new Map(catalog.map(exercise => [exercise.id, exercise]));
@@ -27,7 +29,14 @@ export default async function PathsPage({ searchParams }: { searchParams: Promis
   }));
   const assigned = new Set(paths.flatMap(path => path.exercises.map(item => item.id)));
   const independent = catalog.filter(exercise => !assigned.has(exercise.id));
-  const favorites = user && independent.length ? await favoriteIds(user.id, language) : new Set<string>();
+  // El taller vuelve por identidad aunque el orden haya cambiado desde la visita.
+  const returning = independent.findIndex(item => item.slug === desde);
+  const pages = Math.ceil(independent.length / pageSize);
+  const requested = Math.floor(Number(pagina)) || 1;
+  const page = returning >= 0 ? Math.floor(returning / pageSize) + 1 : Math.max(1, Math.min(pages, requested));
+  const visible = independent.slice((page - 1) * pageSize, page * pageSize);
+  const pageHref = (number: number) => `/rutas?lenguaje=${language}&pagina=${number}#sin-ruta`;
+  const favorites = user && visible.length ? await favoriteIds(user.id, language, visible.map(item => item.id)) : new Set<string>();
   const suggestedPath = recommendation ? paths.find(path => path.slug === recommendation.pathSlug)
     ?? paths.find(path => path.exercises.some(exercise => exercise.id === recommendation.exercise.id)) : undefined;
   const next = suggestedPath && activePathExercise(suggestedPath.exercises);
@@ -35,8 +44,7 @@ export default async function PathsPage({ searchParams }: { searchParams: Promis
   const activeModule = next && moduleForExercise(next.slug, hasPythonCurriculum(catalog) ? language : undefined, structure);
   const official = officialCatalog(catalog);
   const completed = official.filter(exercise => exercise.solved).length;
-  const returning = independent.find(item => item.slug === desde);
-  return <TrailNavigation index from={returning?.slug}>
+  return <TrailNavigation index from={independent[returning]?.slug}>
     <header className="trail-cover">
       <p className="trail-label"><Compass aria-hidden="true" />Tu recorrido · {languageNames[language]}</p>
       <h1>Rutas</h1>
@@ -77,12 +85,17 @@ export default async function PathsPage({ searchParams }: { searchParams: Promis
       })}
     </ol>
     {!paths.length && <p>Sin rutas disponibles.</p>}
-    {independent.length > 0 && <details className="col-span-full border-t border-border" open={!!returning}>
-      <summary className="cursor-pointer py-3 text-lg font-bold">Ejercicios sin ruta ({independent.length})</summary>
-      <ul>{independent.map(exercise => <li key={exercise.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center wrap-anywhere">
+    {independent.length > 0 && <details key={page} className="col-span-full border-t border-border" open={returning >= 0 || !!pagina}>
+      <summary id="sin-ruta" className="scroll-mt-24 cursor-pointer py-3 text-lg font-bold">Ejercicios sin ruta ({independent.length})</summary>
+      <ul>{visible.map(exercise => <li key={exercise.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center wrap-anywhere">
         <ExerciseRow exercise={exercise} language={language} />
         {user && <ExerciseFavorite userId={user.id} exerciseId={exercise.id} language={language} title={exercise.title} favorite={favorites.has(exercise.id)} />}
       </li>)}</ul>
+      {pages > 1 && <nav aria-label="Paginación de ejercicios sin ruta" className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        {page > 1 ? <Link className="text-link" href={pageHref(page - 1)} prefetch={false}>Anterior</Link> : <span />}
+        <span className="text-muted-foreground">{page} de {pages}</span>
+        {page < pages ? <Link className="text-link" href={pageHref(page + 1)} prefetch={false}>Siguiente</Link> : <span />}
+      </nav>}
     </details>}
   </TrailNavigation>;
 }

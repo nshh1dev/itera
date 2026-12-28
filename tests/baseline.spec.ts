@@ -1,15 +1,20 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { postAuth } from "./e2e/auth-request";
+import { functionSlug, functionUrl, legacyWorkspace } from "./support/workspace";
+import { measurement, report } from "./support/measurement";
+import { grow } from "./support/growth";
 
 const draft = "print('pendiente')";
 const historical = "ITERA_BORRADOR_ANTERIOR";
 const archived = "ITERA_ENVIO_ARCHIVADO";
-const next = '[aria-label="Tu siguiente paso"] a[href*="logica-dos-lineas"]';
-const first = '.trail-cover a[href*="logica-saludo"]';
+const startSlug = legacyWorkspace ? "logica-saludo" : "python-logica-a01-1";
+const pendingSlug = legacyWorkspace ? "logica-dos-lineas" : "python-logica-a01-2";
+const next = `[aria-label="Tu siguiente paso"] a[href*="${pendingSlug}"]`;
+const first = `.trail-cover a[href*="${startSlug}"]`;
+const edition = legacyWorkspace ? "historica-224" : "logica-python-v1";
 
 async function prepare(page: Page, db: PrismaClient, email: string) {
   const signup = await postAuth(page.request, "/api/auth/sign-up/email", {
@@ -22,9 +27,9 @@ async function prepare(page: Page, db: PrismaClient, email: string) {
     orderBy: { version: { number: "desc" } }, take: 2,
     select: { id: true, starter: true, version: { select: { exerciseId: true } } },
   });
-  const [solved, previous] = await variants("logica-saludo");
-  const [pending] = await variants("logica-dos-lineas");
-  const [direct] = await variants("logica-dos-parametros");
+  const [solved, previous] = await variants(startSlug);
+  const [pending] = await variants(pendingSlug);
+  const [direct] = await variants(functionSlug);
   const old = await db.exerciseVariant.findFirst({
     where: { language: "python", version: { exercise: { published: false } } },
     select: { id: true }, orderBy: { id: "asc" },
@@ -35,7 +40,7 @@ async function prepare(page: Page, db: PrismaClient, email: string) {
   if (previous) await db.draft.create({ data: { userId, variantId: previous.id, code: `# ${historical}` } });
   await db.draft.create({ data: { userId, variantId: pending.id, code: draft } });
   await db.practiceContext.create({ data: { userId, exerciseId: pending.version.exerciseId, language: "python", pathSlug: "desde-cero" } });
-  return { fixture: { historical: !!previous, archived: !!old }, greeting: solved.starter, directCode: direct.starter };
+  return { userId, variantId: solved.id, fixture: { historical: !!previous, archived: !!old }, greeting: solved.starter, directCode: direct.starter };
 }
 
 async function click(link: Locator) {
@@ -63,14 +68,14 @@ async function write(page: Page, simple: boolean, code: string) {
   // Monaco puede pintar un solo carácter antes de disponer del ancho completo.
   const original = code.replace(/\s/g, "");
   const restored = () => page.waitForFunction(({ simple, original }) => (simple
-    ? document.querySelector<HTMLTextAreaElement>(".editor-region textarea:read-write")?.value
+    ? document.querySelector<HTMLTextAreaElement>('.editor-region textarea:read-write, textarea[aria-label="Código del reto"]:read-write')?.value
     : document.querySelector(".monaco-editor .view-lines")?.textContent)?.replace(/\s/g, "") === original,
   { simple, original }, { timeout: 20000 });
   await restored();
-  await page.locator(simple ? ".editor-region textarea" : ".monaco-editor .view-line").first().click({ timeout: 5000 });
+  await page.locator(simple ? '.editor-region textarea, textarea[aria-label="Código del reto"]' : ".monaco-editor .view-line").first().click({ timeout: 5000 });
   await page.keyboard.insertText("z9");
   await page.waitForFunction(simple => (simple
-    ? document.querySelector<HTMLTextAreaElement>(".editor-region textarea")?.value
+    ? document.querySelector<HTMLTextAreaElement>('.editor-region textarea, textarea[aria-label="Código del reto"]')?.value
     : document.querySelector(".monaco-editor .view-lines")?.textContent)?.includes("z9"), simple, { timeout: 5000 });
   const end = await page.evaluate(() => performance.now());
   await page.keyboard.press("Control+z");
@@ -99,43 +104,43 @@ async function sample(page: Page, start = 0, end?: number, destination?: string)
   }, { start, end, destination });
 }
 
-type Round = Record<string, Awaited<ReturnType<typeof sample>>>;
-
-function summarize(rounds: Round[]) {
-  const distribution = (values: number[]) => {
-    values.sort((a, b) => a - b);
-    const middle = (values.length - 1) / 2;
-    const median = (values[Math.floor(middle)] + values[Math.ceil(middle)]) / 2;
-    return `${Math.round(median)} / ${Math.round(values[Math.ceil(values.length * .95) - 1])}`;
-  };
-  console.table(Object.keys(rounds[0]).map(scenario => ({
-    escenario: scenario,
-    "ms mediana / p95": distribution(rounds.map(row => row[scenario].ms)),
-    "bytes mediana / p95": distribution(rounds.map(row => row[scenario].bytes)),
-  })));
+// Diferencia por ventana sobre una base exclusiva, con un único trabajador.
+// Incluye precargas y autoguardado coincidentes; no guardar texto SQL.
+async function calls(db: PrismaClient) {
+  const [row] = await db.$queryRaw<{ total: number }[]>`
+    SELECT coalesce(sum(calls), 0)::int AS total FROM pg_stat_statements
+    WHERE dbid = (SELECT oid FROM pg_database WHERE datname = current_database())
+      AND query NOT LIKE '%pg_stat_statements%' AND query NOT LIKE '%pg_isready%'`;
+  return row.total;
 }
 
-test("navegación y escritura en los dos editores", { tag: "@linea-base" }, async ({ browser, page, baseURL }) => {
-  const label = process.env.ITERA_PERF_LABEL;
-  if (!label || !/^[\w-]{1,64}$/.test(label)) throw new Error("Indica ITERA_PERF_LABEL para identificar la serie.");
-  const count = Number(process.env.ITERA_PERF_RUNS ?? 20);
-  if (!Number.isInteger(count) || count < 1 || count > 100) throw new Error("Serie inválida.");
+async function measure(db: PrismaClient, action: () => ReturnType<typeof sample>) {
+  const before = await calls(db);
+  const timing = await action();
+  return { ...timing, sql: await calls(db) - before };
+}
+
+type Round = Record<string, Awaited<ReturnType<typeof measure>>>;
+
+async function withAccount(page: Page, run: (db: PrismaClient, data: Awaited<ReturnType<typeof prepare>>) => Promise<void>) {
+  const { count } = measurement();
   test.setTimeout(120_000 + count * 60_000);
-  const { assertTestTarget } = await import("../scripts/browser-suites.mjs");
-  assertTestTarget(process.env);
-  expect(process.env.ITERA_E2E_LEGACY).toBe("1");
   const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
   const email = `rendimiento-${randomUUID()}@example.test`;
   try {
-    await db.exercise.findFirstOrThrow({ where: { published: true, slug: "logica-saludo" }, select: { id: true } });
-  } catch (error) {
-    await db.$disconnect();
-    throw error;
+    await db.$executeRaw`CREATE EXTENSION IF NOT EXISTS pg_stat_statements`;
+    expect(await db.exercise.count({ where: { published: true } })).toBe(legacyWorkspace ? 224 : 295);
+    await run(db, await prepare(page, db, email));
+  } finally {
+    try { await db.user.deleteMany({ where: { email } }); }
+    finally { await db.$disconnect(); }
   }
-  try {
-    const { fixture, greeting, directCode } = await prepare(page, db, email);
+}
+
+test("navegación y escritura en los dos editores", { tag: "@linea-base" }, async ({ browser, page, baseURL }) => {
+  const { label, count } = measurement();
+  await withAccount(page, async (db, { fixture, greeting, directCode }) => {
     const storageState = await page.context().storageState();
-    await mkdir(".local/performance", { recursive: true });
     const rounds: Round[] = [];
     for (let i = 0; i <= count; i++) {
       const samples: Round = {};
@@ -147,34 +152,41 @@ test("navegación y escritura en los dos editores", { tag: "@linea-base" }, asyn
           try {
             await tab.addInitScript(configure, simple);
             const url = guest ? "/" : "/inicio";
-            await tab.goto(url, { waitUntil: "commit" });
-            const entry = guest ? '[aria-label="Tu siguiente paso"] a[href*="logica-saludo"]' : next;
-            await ready(tab, entry);
-            samples[`${key}-entrada`] = await sample(tab);
-            const open = await click(tab.locator(entry));
-            const end = await write(tab, simple, guest ? greeting : draft);
-            // Comparar desde la misma acción inicial, ahora sin el clic intermedio en la ruta.
-            samples[`${key}-${guest ? "empezar" : "abrir"}`] = await sample(tab, open, end);
+            const entry = guest ? `[aria-label="Tu siguiente paso"] a[href*="${startSlug}"]` : next;
+            samples[`${key}-entrada`] = await measure(db, async () => {
+              await tab.goto(url, { waitUntil: "commit" });
+              await ready(tab, entry);
+              return sample(tab);
+            });
+            const open = (selector: string) => measure(db, async () => {
+              const start = await click(tab.locator(selector));
+              return sample(tab, start, await write(tab, simple, guest ? greeting : draft));
+            });
+            samples[`${key}-${guest ? "empezar" : "abrir"}`] = await open(entry);
             await tab.goto(guest ? "/rutas/desde-cero?lenguaje=python" : url);
-            const reopen = await click(tab.locator(guest ? first : next));
-            samples[`${key}-volver`] = await sample(tab, reopen, await write(tab, simple, guest ? greeting : draft));
+            samples[`${key}-volver`] = await open(guest ? first : next);
           } finally { await tab.close(); }
         }
         // Aislar el coste del editor sin recursos precargados por Inicio o la ruta.
         const direct = await browser.newPage({ baseURL, viewport: { width: 1440, height: 1000 } });
         try {
           await direct.addInitScript(configure, simple);
-          await direct.goto("/ejercicios/logica-dos-parametros?lenguaje=python", { waitUntil: "commit" });
-          samples[`${editor}-directo`] = await sample(direct, 0, await write(direct, simple, directCode));
-          await direct.reload({ waitUntil: "commit" });
-          samples[`${editor}-recarga`] = await sample(direct, 0, await write(direct, simple, directCode));
+          for (const task of ["directo", "recarga"]) {
+            samples[`${editor}-${task}`] = await measure(db, async () => {
+              if (task === "directo") await direct.goto(functionUrl, { waitUntil: "commit" });
+              else await direct.reload({ waitUntil: "commit" });
+              return sample(direct, 0, await write(direct, simple, directCode));
+            });
+          }
         } finally { await direct.close(); }
       }
       await page.goto("/inicio");
       for (const [name, target] of [["rutas", ".path-index-entry"], ["progreso", ".progress-next a"]]) {
-        const start = await click(page.locator(`.design-nav a[href="/${name}"]`));
-        await ready(page, target);
-        samples[name] = await sample(page, start, undefined, `/${name}`);
+        samples[name] = await measure(db, async () => {
+          const start = await click(page.locator(`.design-nav a[href="/${name}"]`));
+          await ready(page, target);
+          return sample(page, start, undefined, `/${name}`);
+        });
       }
       const response = await page.request.get("/progreso");
       expect(response.ok()).toBeTruthy();
@@ -182,13 +194,77 @@ test("navegación y escritura en los dos editores", { tag: "@linea-base" }, asyn
       await response.dispose();
       const history = { historical: html.includes(historical), archived: html.includes(archived) };
       expect(history).toEqual({ historical: false, archived: false });
-      await writeFile(`.local/performance/${label}-${i}.json`, JSON.stringify({ fixture, history, samples }));
-      if (i > 0) rounds.push(samples);
+      rounds.push(samples);
       console.log(label, i, history, Math.round(samples["monaco-directo"].ms), "ms hasta escribir en Monaco");
     }
-    summarize(rounds);
-  } finally {
-    try { await db.user.deleteMany({ where: { email } }); }
-    finally { await db.$disconnect(); }
-  }
+    await report("interfaz", { edition, fixture, chromium: browser.version() }, rounds, ["ms", "bytes", "sql"]);
+  });
+});
+
+test("Historial, Modo infinito y volumen de datos", { tag: "@crecimiento" }, async ({ browser, page, baseURL }) => {
+  const { count } = measurement();
+  expect(legacyWorkspace).toBe(false);
+  await withAccount(page, async (db, { userId, variantId }) => {
+    await db.trainingSession.create({ data: {
+      userId, challengeId: "T01", version: 1, edition, current: true, code: draft,
+    } });
+    const storageState = await page.context().storageState();
+    const environment = { edition, chromium: browser.version() };
+    const resume: Round[] = [];
+    for (let i = 0; i <= count; i++) {
+      const row: Round = {};
+      for (const simple of [false, true]) {
+        const tab = await browser.newPage({ baseURL, viewport: { width: 1440, height: 1000 }, storageState });
+        try {
+          await tab.addInitScript(configure, simple);
+          await tab.goto("/inicio");
+          row[simple ? "infinito-simple" : "infinito-monaco"] = await measure(db, async () => {
+            const start = await click(tab.getByRole("button", { name: "Retomar reto" }));
+            return sample(tab, start, await write(tab, simple, draft));
+          });
+        } finally { await tab.close(); }
+      }
+      resume.push(row);
+    }
+    await report("retomar", environment, resume, ["ms", "bytes", "sql"]);
+    const data = grow(db, userId, variantId);
+    try {
+      for (const step of ["base", "accounts", "history", "catalog"] as const) {
+        if (step !== "base") await data[step]();
+        const rounds: Round[] = [];
+        for (let i = 0; i <= count; i++) {
+          const row: Round = {};
+          row.inicio = await measure(db, async () => {
+            await page.goto("/inicio", { waitUntil: "commit" });
+            await ready(page, next);
+            return sample(page);
+          });
+          row.historial = await measure(db, async () => {
+            const start = await click(page.getByRole("link", { name: "Historial", exact: true }));
+            await ready(page, ".activity-journal li");
+            return sample(page, start, undefined, "/progreso");
+          });
+          await expect(page.locator(".activity-journal li").first()).toContainText("Retomar reto");
+          expect(/envío sintético privado|sesión sintética privada/.test(await page.content())).toBe(false);
+          row.rutas = await measure(db, async () => {
+            const start = await click(page.locator('.design-nav a[href="/rutas"]'));
+            await ready(page, ".path-index-entry");
+            return sample(page, start, undefined, "/rutas");
+          });
+          await expect(page.locator(".path-index-entry")).toHaveCount(4);
+          if (step === "catalog") {
+            await expect(page.locator("#sin-ruta")).toContainText("1000");
+            await expect(page.locator("details .exercise-row")).toHaveCount(24);
+          }
+          rounds.push(row);
+        }
+        const volumes = {
+          accounts: await db.user.count(), exercises: await db.exercise.count(),
+          submissions: await db.submission.count(), own: await db.submission.count({ where: { userId } }),
+          sessions: await db.trainingSession.count({ where: { userId } }),
+        };
+        await report(`volumen-${step}`, { ...environment, volumes }, rounds, ["ms", "bytes", "sql"]);
+      }
+    } finally { await data.remove(); }
+  });
 });

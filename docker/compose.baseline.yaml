@@ -1,0 +1,4 @@
+# Solo en el PostgreSQL efímero de las mediciones.
+services:
+  test-db:
+    command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements"]
