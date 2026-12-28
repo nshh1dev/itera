@@ -152,7 +152,12 @@ for (const theme of ["light", "dark"] as const) {
       for (const path of ["/inicio", "/progreso", "/progreso?apuntes=1#apuntes", "/progreso/entrenamiento?vista=favoritos", "/progreso/entrenamiento?vista=habilidades", "/configuracion", "/configuracion?seccion=aprendizaje", "/configuracion?seccion=seguridad"]) {
         await page.goto(path);
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-        if (path.includes("apuntes")) await expect(page.getByRole("button", { name: "Mi cuaderno" })).toHaveAttribute("aria-expanded", "true");
+        if (path.includes("apuntes")) {
+          await expect(page.getByRole("heading", { name: "Apuntes", exact: true })).toBeVisible();
+          await expect(page.getByLabel("Buscar un ejercicio")).toBeVisible();
+          await page.getByRole("button", { name: /Escribir/ }).first().press("Enter");
+          await expect(page.getByLabel("Mi apunte de este ejercicio")).toBeFocused();
+        }
         await fits(page, `${theme} cuenta ${path}`);
       }
       const password = page.getByRole("button", { name: "Cambiar contraseña", exact: true });

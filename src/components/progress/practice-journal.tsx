@@ -1,14 +1,13 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { exerciseHref } from "@/lib/path-navigation";
 import { goalKey, journalKey, journalSummary, type JournalEntry } from "@/lib/practice-journal";
 import type { Language } from "@/lib/types";
-import { Disclosure } from "@/components/arc/disclosure";
 import { Progress } from "@/components/arc/progress";
 
 type Props = {
-  userId: string; language: Language; notesOpen: boolean;
+  userId: string; language: Language;
   activity: { routes: JournalEntry[]; practices: (JournalEntry & { title: string })[] };
   exercises: { title: string; slug: string; solved: boolean }[];
 };
@@ -41,7 +40,6 @@ function Journal(props: Props) {
         className="min-h-11 rounded-xl px-4 font-bold aria-pressed:bg-selection aria-pressed:text-primary-text">{name}</button>)}
     </div>
     <Calendar key={training ? "training" : "routes"} {...props} training={training} />
-    <Notes key={props.notesOpen ? "open-notes" : "notes"} {...props} />
   </>;
 }
 
@@ -111,54 +109,4 @@ function Calendar({ userId, language, activity, exercises, training }: Props & {
         </> : <p className="mt-2 text-sm">Tu primera ejecución aparecerá aquí.</p>}
       </div>
     </div>;
-}
-
-function Notes({ userId, language, exercises, notesOpen }: Props) {
-  const area = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (notesOpen && location.hash === "#apuntes") {
-      area.current?.scrollIntoView();
-      area.current?.focus({ preventScroll: true });
-    }
-  }, [notesOpen]);
-  return <div id="apuntes" tabIndex={-1} ref={area} className="scroll-mt-24">
-    <Disclosure title="Mi cuaderno" defaultOpen={notesOpen} defer>
-      <NoteList userId={userId} language={language} exercises={exercises} />
-    </Disclosure>
-  </div>;
-}
-
-function NoteList({ userId, language, exercises }: Pick<Props, "userId" | "language" | "exercises">) {
-  const [filter, setFilter] = useState("");
-  const [notes, setNotes] = useState(() => listNotes(exercises, userId, language));
-  useEffect(() => {
-    function sync(event: StorageEvent) {
-      if (event.key === null || event.key.startsWith("itera:journal:")) setNotes(listNotes(exercises, userId, language));
-    }
-    window.addEventListener("storage", sync);
-    return () => window.removeEventListener("storage", sync);
-  }, [userId, language, exercises]);
-  if (!notes) return <p role="alert">No se pudieron leer los apuntes de este navegador.</p>;
-  const query = filter.trim().toLowerCase();
-  const matches = notes.filter(({ title, text }) => `${title} ${text}`.toLowerCase().includes(query));
-  return <div>
-      <p className="mb-3 max-w-prose text-sm text-muted-foreground">Apuntes de Rutas para esta cuenta en este navegador. Se borran si eliminas sus datos. Puedes editarlos en Herramientas → Mi cuaderno.</p>
-      {notes.length > 0 && <label className="field-label">Buscar en mis apuntes
-        <input type="search" className="field mt-1" value={filter} onChange={event => setFilter(event.target.value)} />
-      </label>}
-      {!!notes.length && !matches.length && <p className="mt-3">Sin coincidencias.</p>}
-      {notes.length ? matches.map(({ title, slug, text }) => <article key={slug} className="border-b py-3">
-        <Link className="text-link" href={exerciseHref(slug, language)}>{title}</Link>
-        <p className="mt-2 whitespace-pre-wrap wrap-anywhere">{text}</p>
-      </article>) : <p>Aquí aparecerán las notas que escribas en el taller desde este navegador.</p>}
-  </div>;
-}
-
-function listNotes(exercises: Props["exercises"], userId: string, language: Language) {
-  try {
-    return exercises.flatMap(({ title, slug }) => {
-      const text = localStorage.getItem(journalKey(userId, language, slug));
-      return text ? [{ title, slug, text }] : [];
-    });
-  } catch { return null; }
 }

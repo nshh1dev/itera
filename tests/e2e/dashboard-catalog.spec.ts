@@ -72,16 +72,16 @@ test("el cuaderno, el mapa y la comparación conservan el contenido al volver a 
     await db.submission.createMany({ data: [1, 2].map(n => ({
       userId, variantId: variant.id, mode: "submit" as const, status: "FAILED" as const, code: `# intento ${n}`, idempotencyKey: randomUUID(),
     })) });
+    await page.goto("/inicio");
+    await page.evaluate(key => localStorage.setItem(key, "Nota reciente"), journalKey(userId, "python", slug));
     await page.goto(exerciseHref(slug, "python"));
     const tools = page.getByRole("tab", { name: "Herramientas", exact: true });
-    await tools.click();
-    const notebook = page.getByRole("button", { name: "Mi cuaderno" });
-    await expect(notebook).toBeEnabled();
-    await page.evaluate(key => localStorage.setItem(key, "Nota reciente"), journalKey(userId, "python", slug));
+    const notebook = page.getByRole("tab", { name: "Apuntes" });
     await notebook.click();
-    const note = page.getByLabel("Notas de este ejercicio");
+    const note = page.getByLabel("Mi apunte de este ejercicio");
     await expect(note).toHaveValue("Nota reciente");
     await note.fill("Nota editada");
+    await tools.click();
     await page.getByRole("button", { name: "Probar mis datos" }).click();
     const prediction = page.getByRole("textbox", { name: "Mi predicción", exact: true });
     await prediction.fill("42");
@@ -90,11 +90,10 @@ test("el cuaderno, el mapa y la comparación conservan el contenido al volver a 
     await tools.click();
     await expect(prediction).toHaveValue("42");
     await notebook.click();
-    await notebook.click();
     await expect(note).toHaveValue("Nota editada");
-    await page.goto("/progreso");
-    await notebook.click();
+    await page.getByRole("link", { name: "Ver todos mis apuntes" }).click();
     await expect(page.getByText("Nota editada", { exact: true })).toBeVisible();
+    await page.getByRole("link", { name: "Progreso", exact: true }).last().click();
     const map = page.getByRole("region", { name: "Mapa de habilidades" });
     await expect(map.locator("ol")).toHaveCount(0);
     await map.getByRole("button", { name: /Desde cero/ }).click();

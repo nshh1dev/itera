@@ -143,9 +143,10 @@ function WorkspaceReady({ exercise: props }: { exercise: Props }) {
             </Link>
           </p>}
           <Tabs defaultValue="help" className="workspace-reference">
-            <TabsList aria-label="Recursos del ejercicio" className="flex w-full">
+            <TabsList aria-label="Recursos del ejercicio" className="flex w-full flex-wrap">
               <TabsTrigger value="help" className="flex-1 font-bold">Ayudas</TabsTrigger>
               <TabsTrigger value="tools" className="flex-1 font-bold">Herramientas</TabsTrigger>
+              {props.userId && <TabsTrigger value="notes" className="flex-1 font-bold">Apuntes</TabsTrigger>}
             </TabsList>
             <TabsContent value="help" forceMount className="data-[state=inactive]:hidden">
               <LearningGuide loadConcepts={props.guide ? () => practiceConcepts(props.variantId) : undefined} title={props.title} statement={props.statement} objective={props.objective} prerequisites={props.prerequisites} practiceGoals={props.practiceGoals} previousExercises={props.previousExercises} collapsibleTheory={props.language === "python"}>
@@ -162,8 +163,11 @@ function WorkspaceReady({ exercise: props }: { exercise: Props }) {
               {props.userId && !props.project && <PersonalCase example={props.examples[0]} mode={props.runtimeMode}
                 disabled={busy || pending || !code.trim()} run={data => execute("custom", data)} />}
               <StudyTools advanced={props.level === "ADVANCED"} />
-              {props.userId && <Notebook userId={props.userId} slug={props.slug} language={props.language} />}
             </TabsContent>
+            {props.userId && <TabsContent value="notes" forceMount className="pt-4 data-[state=inactive]:hidden">
+              <Notebook userId={props.userId} slug={props.slug} language={props.language} />
+              <Link href="/progreso?apuntes=1#apuntes" className="text-link">Ver todos mis apuntes<ArrowRight size={16} /></Link>
+            </TabsContent>}
             {props.challenge && <Disclosure triggerClassName="help-row" title="Reto de cierre del módulo" defaultOpen={props.solved}>
               <p className="pb-3 leading-7">{props.challenge}</p>
               <p className="pb-3 text-sm text-muted-foreground">Practica sin pistas. Esta variante opcional queda fuera de la evaluación.</p>

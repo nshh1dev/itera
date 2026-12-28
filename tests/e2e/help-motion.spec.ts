@@ -80,7 +80,8 @@ for (const { width, height, theme } of [
     await expect(solution).toBeFocused();
     await page.getByRole("tab", { name: "Herramientas" }).click();
     await expect(firstHint).toBeHidden();
-    await expect(page.getByRole("button", { name: "Mi cuaderno" })).toBeVisible();
+    await page.getByRole("tab", { name: "Apuntes" }).click();
+    await expect(page.getByLabel("Mi apunte de este ejercicio")).toBeVisible();
     await page.getByRole("tab", { name: "Ayudas" }).click();
     await expect(firstHint).toBeVisible();
     await expect(firstHint).toHaveAttribute("data-preserved-hint", "true");
