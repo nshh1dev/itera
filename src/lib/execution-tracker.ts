@@ -31,7 +31,7 @@ export function readPendingExecution(raw: string | null, context: Context): Pend
 
 // El transporte y el almacenamiento se inyectan para probar respuestas inciertas
 // sin servidor ni sandbox. La instantánea no vuelve a leer el código del editor.
-export function createExecutionTracker(options: Context & { key: string; storage: () => Storage; fetch: typeof fetch; initialResult?: ExecutionResult | null }) {
+export function createExecutionTracker(options: Context & { key: string; userId?: string; storage: () => Storage; fetch: typeof fetch; initialResult?: ExecutionResult | null }) {
   let state: State = { pending: null, result: options.initialResult ?? null, error: "", storageError: "", completed: 0 };
   let inFlight = false;
   let failures = 0;
@@ -96,7 +96,12 @@ export function createExecutionTracker(options: Context & { key: string; storage
       try {
         const response = pending.id
           ? await options.fetch(`/api/executions/${encodeURIComponent(pending.id)}`, { cache: "no-store", signal: AbortSignal.timeout(8000) })
-          : await options.fetch("/api/executions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(pending.request), signal: AbortSignal.timeout(15000) });
+          : await options.fetch("/api/executions", {
+            method: "POST", body: JSON.stringify(pending.request), signal: AbortSignal.timeout(15000),
+            // También al recuperar un POST sin respuesta. La vista recuerda
+            // la cuenta de origen sin cambiar las copias locales anteriores.
+            headers: { "Content-Type": "application/json", ...(options.userId && { "X-Itera-Account": options.userId }) },
+          });
         const payload = await response.json();
         if (!response.ok) {
           // Solo un rechazo explícito del POST libera la instantánea. Un GET
@@ -104,7 +109,10 @@ export function createExecutionTracker(options: Context & { key: string; storage
           if (!pending.id && !pending.uncertain && [400, 401, 403, 404, 409, 413, 429, 503].includes(response.status)) {
             finish({ error: typeof payload.error === "string" ? payload.error : "No se pudo iniciar la ejecución." }); return;
           }
-          if (response.status === 401) feedback = "Inicia sesión para consultar tu intento.";
+          if (response.status === 401) {
+            feedback = !pending.id && typeof payload.error === "string"
+              ? payload.error : "Inicia sesión para consultar tu intento.";
+          }
           throw new Error(feedback);
         }
         if (!pending.id) {

@@ -62,6 +62,12 @@ test("el cierre de ruta depende del catálogo del usuario y lenguaje, sin escrib
       return null;
     },
     openTraining: () => { throw new Error("Renderizar una ruta no debe iniciar un reto"); },
+    setExerciseFavorite: () => { throw new Error("Renderizar una ruta no debe cambiar las estrellas"); },
+    favoriteIds: async (userId: string | undefined, language: Language) => {
+      assert.equal(userId, user?.id);
+      assert.equal(language, "python");
+      return new Set(userId === "cuenta" && catalog.length ? [catalog[0].id] : []);
+    },
     getCatalog: async (userId: string | undefined, language: Language) => {
       reads++;
       assert.equal(userId, user?.id);
@@ -70,10 +76,11 @@ test("el cierre de ruta depende del catálogo del usuario y lenguaje, sin escrib
   };
   const hooks = registerHooks({
     resolve(specifier, context, next) {
+      if (specifier === "@/server/progress/favorites") return { url: "itera-path-review:setExerciseFavorite", shortCircuit: true };
       if (decodeURI(context.parentURL ?? "").replaceAll("\\", "/").includes("/rutas/[slug]/page.tsx")) {
         if (specifier === "@/server/training/content") return { url: "itera-path-review:trainingLabel", shortCircuit: true };
         if (specifier === "@/server/training/actions") return { url: "itera-path-review:openTraining", shortCircuit: true };
-        const name = specifier === "@/server/db" ? "db" : specifier === "@/server/auth" ? "currentUser" : specifier === "@/server/catalog" ? "getCatalog" : null;
+        const name = specifier === "@/server/db" ? "db" : specifier === "@/server/auth" ? "currentUser" : specifier === "@/server/catalog" ? "getCatalog,favoriteIds" : null;
         if (name) return { url: `itera-path-review:${name}`, shortCircuit: true };
       }
       return next(specifier, context);
@@ -89,6 +96,7 @@ test("el cierre de ruta depende del catálogo del usuario y lenguaje, sin escrib
     await t.test("todos los publicados completados muestran resumen, ancla de repaso y acceso libre", async () => {
       const html = await render();
       assert.match(html, /Ruta completada en Python/);
+      assert.match(html, /Quitar de favoritos:/);
       assert.match(html, /los 2 ejercicios publicados/);
       assert.doesNotMatch(html, /dominio/);
       assert.match(html, /href="\/progreso\?lenguaje=python"/);
@@ -105,7 +113,7 @@ test("el cierre de ruta depende del catálogo del usuario y lenguaje, sin escrib
       assert.match(html, /Ruta completada en Python/);
       assert.doesNotMatch(html, /JavaScript|TypeScript|Próximamente/);
       user = { id: "otra-cuenta", preference: { language: "python" } };
-      assert.doesNotMatch(await render(), /Ruta completada en/);
+      assert.doesNotMatch(await render(), /Ruta completada en|Quitar de favoritos:/);
     });
     await t.test("borradores, ejemplos y consulta de ayudas no sustituyen completados", async () => {
       user = { id: "cuenta", preference: { language: "python" } };
@@ -121,7 +129,7 @@ test("el cierre de ruta depende del catálogo del usuario y lenguaje, sin escrib
     });
     await t.test("invitados, rutas vacías y rutas sin módulos no tienen un cierre falso", async () => {
       user = null;
-      assert.doesNotMatch(await render(), /Ruta completada en/);
+      assert.doesNotMatch(await render(), /Ruta completada en|favoritos:/);
       user = { id: "cuenta", preference: { language: "python" } };
       catalog = [];
       assert.doesNotMatch(await render(), /Ruta completada en/);

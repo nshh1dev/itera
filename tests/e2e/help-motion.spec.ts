@@ -1,4 +1,4 @@
-import { functionSlug, functionUrl } from "../support/workspace";
+import { conceptsTitle, functionSlug, functionUrl } from "../support/workspace";
 import "dotenv/config";
 import { mkdir } from "node:fs/promises";
 import { test, expect, type BrowserContext } from "@playwright/test";
@@ -47,7 +47,7 @@ for (const { width, height, theme } of [
     await theory.press("Enter");
     await expect(theory).toHaveAttribute("aria-expanded", "false");
     await expect(theory).toBeFocused();
-    await expect(help.getByRole("heading", { name: "Antes de empezar", exact: true })).toBeVisible();
+    await expect(help.getByRole("heading", { name: conceptsTitle, exact: true })).toBeVisible();
     await expect(solution).toHaveAttribute("aria-expanded", "false");
     const panel = page.getByRole("region", { name: "Pistas", exact: true });
     await panel.getByRole("button", { name: "Mostrar una pista" }).click();
@@ -80,7 +80,8 @@ for (const { width, height, theme } of [
     await expect(solution).toBeFocused();
     await page.getByRole("tab", { name: "Herramientas" }).click();
     await expect(firstHint).toBeHidden();
-    await expect(page.getByRole("button", { name: "Mi cuaderno" })).toBeVisible();
+    await page.getByRole("tab", { name: "Apuntes" }).click();
+    await expect(page.getByLabel("Mi apunte de este ejercicio")).toBeVisible();
     await page.getByRole("tab", { name: "Ayudas" }).click();
     await expect(firstHint).toBeVisible();
     await expect(firstHint).toHaveAttribute("data-preserved-hint", "true");

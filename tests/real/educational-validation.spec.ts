@@ -43,6 +43,7 @@ for (const language of ["python"] as const) test(`suma: ejemplos no completan y 
   expect(await db.progress.count({ where: { userId } })).toBe(0);
   await page.getByRole("button", { name: "Comprobar solución", exact: true }).click();
   await expect(page.getByRole("heading", { name: "La salida coincide; falta aplicar el concepto.", exact: true })).toBeVisible({ timeout: 40000 });
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByText(/Calcula la suma a partir de las cantidades/)).toBeVisible();
   expect(await db.progress.count({ where: { userId, firstPassedAt: { not: null } } })).toBe(0);
   await editor.fill("a = 7\nb = 6\ntotal = a + b\nprint(13)");
@@ -51,6 +52,8 @@ for (const language of ["python"] as const) test(`suma: ejemplos no completan y 
   expect(await db.progress.count({ where: { userId, firstPassedAt: { not: null } } })).toBe(0);
   await editor.fill(variant.solution);
   await page.getByRole("button", { name: "Comprobar solución", exact: true }).click();
+  await page.getByRole("dialog", { name: "¡Lo lograste!" }).getByRole("button", { name: "Revisar mi código" }).click({ timeout: 40000 });
+  await expect(editor).toBeFocused();
   await expect(page.getByRole("heading", { name: "Un paso más. Ejercicio resuelto.", exact: true })).toBeVisible({ timeout: 40000 });
   const progress = await db.progress.findMany({ where: { userId } });
   expect(progress).toHaveLength(1);
@@ -68,7 +71,7 @@ for (const theme of ["light", "dark"] as const) test(`panel educativo: ayudas a 
   await expect(statement.getByRole("region", { name: "Salida esperada" })).toBeVisible();
   await expect(statement.getByText("Ejemplo 2", { exact: true })).toHaveCount(0);
   await expect(statement.getByText("(sin entrada)", { exact: true })).toHaveCount(0);
-  await expect(statement.getByRole("button", { name: "Antes de empezar", exact: true })).toHaveAttribute("aria-expanded", "false");
+  await expect(statement.getByRole("button", { name: "¿Qué necesito saber?", exact: true })).toHaveAttribute("aria-expanded", "false");
   const theory = statement.getByRole("button", { name: "Teoría y objetivos", exact: true });
   await expect(theory).toHaveAttribute("aria-expanded", "false");
   await expect(statement.getByRole("region", { name: "Teoría y ejemplo", exact: true })).not.toBeVisible();

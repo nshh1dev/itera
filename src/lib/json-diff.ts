@@ -61,12 +61,31 @@ function describeCharacter(character: string | undefined): string {
 }
 
 // Misma normalización que judgeProgram, verificada por las pruebas de paridad.
+function outputLines(text: string) {
+  return text.replace(/\r\n?/g, "\n").split("\n").map(line => line.trimEnd()).join("\n").trimEnd();
+}
+
+// Acotar cada fragmento alrededor de la diferencia, también en líneas muy largas.
+export function differingLines(expected: string, actual: string, { line, column }: FirstTextDifference) {
+  const wanted = outputLines(expected).split("\n");
+  const received = outputLines(actual).split("\n");
+  // Si solo falta un salto y el resto de la salida, mostrar la línea que falta.
+  const index = wanted[line - 1] === received[line - 1] ? line : line - 1;
+  const start = index === line ? 0 : Math.max(0, column - 17);
+  function excerpt(text: string | undefined) {
+    if (text === undefined) return "(sin línea)";
+    if (!text) return "(línea vacía)";
+    const chars = Array.from(text);
+    return `${start ? "…" : ""}${chars.slice(start, start + 40).join("")}${chars.length > start + 40 ? "…" : ""}`;
+  }
+  return { line: index + 1, actual: excerpt(received[index]), expected: excerpt(wanted[index]) };
+}
+
 // Las columnas cuentan puntos Unicode desde 1, no unidades UTF-16 ni píxeles.
 // Solo se invoca en el cliente, después de filtrar los casos visibles.
 export function firstTextDifference(expected: string, actual: string): FirstTextDifference | null {
-  const characters = (text: string) => Array.from(text.replace(/\r\n?/g, "\n").split("\n").map(line => line.trimEnd()).join("\n").trimEnd());
-  const wanted = characters(expected);
-  const received = characters(actual);
+  const wanted = Array.from(outputLines(expected));
+  const received = Array.from(outputLines(actual));
   let line = 1;
   let column = 1;
   for (let index = 0; index < Math.max(wanted.length, received.length); index++) {

@@ -61,6 +61,44 @@ Usa el [piloto](../content/python/exercises/python-logic-pilot.ts) y la
 [matriz de los diez primeros retos](https://github.com/nshh1dev/itera/blob/63ad2778194bb32c254d40193a5769021fdcc875/docs/autoria-python.md#los-diez-primeros-retos)
 como referencia. V01–V03 son muestras de revisión ajenas al banco.
 
+### Consultas del taller
+
+Las [guías](../content/python/learning-guides.ts) añaden material público por
+edición e identidad de ruta o por identificador y versión del banco. No
+sustituyen el enunciado publicado ni cambian sus pruebas. Para añadir una:
+
+1. Nombra el concepto del antecedente y comprueba que su teoría se entienda
+   sola. La [consulta](../prisma/python-material.ts) incluye su primer ejemplo
+   visible. Si el resultado necesita contexto, describe el paso decisivo.
+2. Sigue un caso público sin código. En B10.2 y B10.3 el cierre cuenta como
+   cambio pero no como apertura. En T77 y T77-ambas importa si basta un puerto
+   o si hay que esperar a los dos. Sin pasos propios se solicita solo la
+   explicación narrativa oficial. En «Predecir» y «Buscar un contraejemplo»
+   usa siempre una guía propia que no entregue la respuesta.
+3. Incluye una comparación solo cuando haya dos estrategias probadas que
+   razonen de forma distinta. Explica el coste de repetir trabajo o guardar
+   datos. Una variación de comillas no la justifica. Ver el código de cualquiera
+   de las dos soluciones sí registra su consulta. Leer conceptos, razonamiento
+   o comparaciones no lo hace. El aprobado se mantiene tras consultar código.
+
+Comprueba la [muestra](../tests/learning/study-help.test.ts) y las consultas
+con `npm run test:e2e:logic -- --grep "Aprendizaje|E3 ·"`.
+
+### Revisión de los enunciados
+
+Las [cinco propuestas](../content/python/exercises/python-learning-review.ts)
+conservan las plantillas y los resultados de los 13 ejemplos públicos.
+Siguen fuera del instalador. Antes de preparar otra edición, revisa su
+[equivalencia](#revisar-un-cambio-de-catálogo) con el usuario.
+
+| Paso | Recomendación y motivo |
+|---|---|
+| A01.1 | Pedir una predicción antes de pulsar «Comprobar solución». La plantilla ya muestra «listo» en la primera línea. Basta con corregir un mensaje. |
+| A01.2 | Usar «La puerta cerrada». Describe el estado inicial y deja que el alumno deduzca el orden. Actualizar el título del antecedente en A01.3, A04.1, A04.4 y A09.3 sin cambiar los enlaces. |
+| A03.2 | Pedir que prediga qué mostraría cada panel al cambiar de 3 a 4 y que entregue el programa con 3. La predicción permite distinguir dos lecturas del mismo dato de dos mensajes que solo coinciden. |
+| C12.5 | Separar el cierre de la reapertura. Aclarar que `data` es una lista de órdenes y `rechazados` cuenta las órdenes rechazadas en ese turno. En el primer ejemplo, B sigue prestado al reabrir con `solve([])` y el contador vuelve de 1 a 0. |
+| D14.7 | Identificar el destino como `[fila, columna]` y separar el tiempo mínimo a pie del número de rutas con camilla. En el segundo ejemplo, el rodeo de cuatro minutos exige subir, un movimiento que la camilla no permite. |
+
 ## Qué comprueba Itera
 
 - **Programa.** Lee la entrada estándar y muestra texto. El [juez](../src/server/execution/judge.ts)
@@ -83,6 +121,15 @@ como referencia. V01–V03 son muestras de revisión ajenas al banco.
   del ejecutor. Acepta estrategias equivalentes en los desafíos. Un retorno
   correcto por sí solo no demuestra técnica, complejidad o ausencia de mutación.
 
+En A02.2 y A02.3 se anuncia la suma con `+`, en A03.4 la suma de dos
+valores guardados y en A05.1 la actualización a partir del valor anterior.
+
+En A03.2 la regla [`variable`](../src/lib/concept-validation.ts) de v1 acepta
+que un solo panel lea la variable si ambos muestran 3. Al cambiar el origen
+a 4, el panel que imprime un 3 fijo se queda atrás. Se recomienda mantener
+la regla de v1 y sus aprobados. Para exigir que los dos paneles respondan
+al cambio, crea un ejercicio con otra identidad.
+
 ### Proyectos multarchivo
 
 Cada hito debe poder retomarse con su propia plantilla. Copiar archivos
@@ -94,12 +141,23 @@ creados al ejecutar se descartan entre casos. Las pruebas propias no conceden pr
 
 ## Un reto más
 
-El [banco](../content/python/training/python-training-expansion.ts) tiene 124
-retos base y doce variantes independientes de las rutas. El [selector](../src/lib/training.ts)
-exige la edición activa y los pasos requeridos resueltos. Ajustar la dificultad
-conserva los requisitos. Tras consultar una solución se busca recuperar la
-habilidad en otro contexto. Terminar permite volver al pendiente sin cambiar
-su borrador, progreso ni diagnóstico.
+En Modo infinito, una cuenta puede sortear las 136 fichas del
+[banco](../content/python/training/python-training-expansion.ts) desde el primer
+día. Son 124 retos base y doce variantes. La instalación histórica de 224
+ejercicios no ofrece sorteos nuevos. Los antecedentes sirven para consultar
+conceptos y ejemplos sin tener que aprobar ejercicios de Rutas.
+
+El [selector](../src/lib/training.ts) combina nivel, tema y modalidad. Dentro
+de la selección procura alternar familias y contextos, da prioridad a fichas
+sin abrir e identifica los repasos por versión. «Más fácil» y «Más difícil»
+buscan la opción más cercana según el nivel y, dentro de él, el grado de la
+decisión. Los aciertos, fallos y consultas de soluciones no fijan la dificultad.
+
+Explorar propuestas no crea sesiones ni intentos. Al confirmar se guardan
+los filtros por cuenta en el navegador y la nueva sesión en la cuenta.
+Cambiar de reto conserva el borrador anterior en el historial. Si hay una
+comprobación en curso, su resultado pertenece a la sesión original. Saltar,
+repetir y resolver dejan intactos los borradores y el progreso de Rutas.
 
 Una variante debe cambiar una decisión y mostrar una entrada pública que
 distinga ambas respuestas. Verifica en Piston dos soluciones, la plantilla y
@@ -107,6 +165,39 @@ un error previsto. En «Predecir» guarda la predicción como texto antes de
 ejecutar exclusivamente el programa fijo. Probar un contraejemplo deja el
 reto pendiente. Conserva el trabajo de versiones retiradas aunque ya no
 se puedan ofrecer.
+
+## Seguimiento
+
+La [regla de recuento](../src/server/progress/checks.ts) se aplica por
+cuenta. Rutas usa el ejercicio y el lenguaje; Modo infinito, la sesión de
+la edición del banco. El diagnóstico queda fuera.
+
+| Vista | Qué cuenta |
+|---|---|
+| Historial | Una entrada por ejercicio o práctica, ordenada por la última apertura registrada. Si falta, se usa la actividad guardada del ejercicio o la creación de la práctica. Se pueden consultar los envíos, también los interrumpidos. Una propuesta sin confirmar no crea una entrada. |
+| Aciertos y fallos | Cada comprobación de solución (`submit`) terminada en `PASSED` o `FAILED`. Un reenvío con la misma clave conserva el intento. Los ejemplos, pruebas propias, casos personales, saltos, interrupciones y evaluaciones en curso no suman aciertos ni fallos. |
+| Rutas | El primer aprobado de cada ejercicio oficial suma una vez. El mapa agrupa las comprobaciones por módulo. Se cuenta la ayuda si se abrió una pista o la solución antes de aprobar. Las actividades propias pueden aparecer en el historial y en su ruta. |
+| Modo infinito | Cada práctica se cuenta una vez como superada, pendiente actual o saltada. Las estadísticas por habilidad solo incluyen prácticas con comprobaciones. Distinguen si se abrió la solución antes del primer acierto y si falta el registro histórico. Corregir conserva la práctica; «Volver a intentar» crea otra. |
+| Diario | Un día local con al menos una ejecución terminada, incluidos los ejemplos. Cada modo tiene su calendario y objetivo. Una pausa de 30 minutos separa dos sesiones del diario. |
+
+Los [repasos](../src/lib/reviews.ts) son voluntarios. Se sugieren tras
+un día desde la última ejecución terminada si hubo ayuda o tres o más
+comprobaciones, y tras siete días en los demás casos. En Modo infinito
+solo se propone la práctica más reciente de cada variante si se superó
+y sigue disponible. Repetir abre una nueva desde la plantilla, sin alterar
+los filtros del sorteo. En Rutas el repaso conserva el borrador original.
+
+La estrella de Rutas pertenece a la cuenta, el ejercicio y el lenguaje.
+Se conserva entre versiones equivalentes. Si se retira la ficha se puede
+quitar la estrella. Se ofrece el archivo si hay progreso, borradores o
+envíos propios. En Modo infinito la estrella pertenece a una práctica
+concreta. Los apuntes y las metas se guardan en este navegador bajo claves
+distintas por cuenta. No se trasladan a la base.
+
+Si cambia la sesión en otra pestaña, el taller de Rutas comprueba la
+cuenta de origen antes de guardar el borrador, enviar un intento o
+registrar una ayuda. El historial hace la misma comprobación al pedir
+los intentos. Solo la sesión del servidor identifica al titular.
 
 ## Revisar un cambio de catálogo
 
@@ -155,7 +246,7 @@ Las sesiones nuevas guardan título y habilidad para el historial. Una versión
 retirada sin metadatos conserva el código de su titular. Los
 [conceptos del banco](../prisma/python-material.ts) apuntan a los antecedentes
 de v1 con su ejemplo público, incluso si cambia el orden publicado. Consultarlos
-no equivale a aprobar el requisito. El selector conserva sus reglas de acceso.
+no equivale a aprobar el ejercicio de origen.
 
 ## Preparación y activación
 

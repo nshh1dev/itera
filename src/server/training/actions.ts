@@ -5,7 +5,8 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
 import { draftSchema } from "@/lib/validation";
-import { chooseChallenge, practiceOutcome, trainingVariant } from "@/lib/training";
+import { trainingVariant } from "@/lib/training";
+import { trainingBank } from "../../../content/python/training/python-training-expansion";
 import { requireUser } from "@/server/auth";
 import { db } from "@/server/db";
 import { currentTraining, trainingContent, trainingEdition, trainingOptions } from "./content";
@@ -13,11 +14,10 @@ import { currentTraining, trainingContent, trainingEdition, trainingOptions } fr
 export async function openTraining(origin: string | null) {
   const { id } = await requireUser();
   const session = await db.trainingSession.findFirst({ where: currentTraining(id) });
-  if (!session || session.solvedAt || !trainingContent(session)) {
-    const result = await nextTraining(session?.id ?? null, "auto");
-    if (result.error) redirect("/inicio");
-  }
-  redirect(origin && typeof origin === "string" ? "/entrenamiento?origen=" + encodeURIComponent(origin) : "/entrenamiento");
+  const params = new URLSearchParams();
+  if (origin && typeof origin === "string") params.set("origen", origin);
+  if (session?.solvedAt) params.set("sortear", "1");
+  redirect("/entrenamiento" + (params.size ? "?" + params : ""));
 }
 
 async function lockCurrent(tx: Prisma.TransactionClient, userId: string) {
@@ -27,45 +27,34 @@ async function lockCurrent(tx: Prisma.TransactionClient, userId: string) {
   return current?.id ?? null;
 }
 
-async function startFresh(tx: Prisma.TransactionClient, userId: string, item: NonNullable<ReturnType<typeof trainingContent>>) {
+async function startFresh(tx: Prisma.TransactionClient, userId: string, item: NonNullable<ReturnType<typeof trainingContent>>, favorite = false) {
   const review = await tx.trainingSession.findFirst({
-    where: { userId, edition: trainingEdition, challengeId: item.id }, select: { id: true },
+    where: { userId, edition: trainingEdition, challengeId: item.id, version: item.version }, select: { id: true },
   });
   await tx.trainingSession.updateMany({ where: { userId, current: true }, data: { current: null } });
   await tx.trainingSession.create({ data: {
     userId, challengeId: item.id, version: item.version, edition: trainingEdition,
-    challengeTitle: item.title, challengeSkill: item.skill,
+    challengeTitle: item.title, challengeSkill: item.skill, favorite,
     code: item.approach?.mode === "Predecir" ? "" : item.starter, current: true, review: !!review,
   } });
 }
 
-export async function nextTraining(previous: string | null, adjustment: string) {
+// La vista previa nunca sustituye el reto actual. Al confirmar, comprobar
+// de nuevo cuenta, edición, versión y la sesión que vio la pestaña.
+export async function acceptTraining(input: unknown) {
   const { id: userId } = await requireUser();
-  const direction = z.enum(["auto", "easier", "harder"]).parse(adjustment);
-  const options = await trainingOptions(userId);
+  const { source, ref, favorite } = z.object({
+    source: z.object({ userId: z.string(), current: z.string().nullable() }),
+    ref: z.object({ challengeId: z.string().max(100), version: z.number().int().positive() }),
+    favorite: z.boolean(),
+  }).parse(input);
+  if (source.userId !== userId) return false;
+  const item = (await trainingOptions()).find(entry => entry.id === ref.challengeId && entry.version === ref.version);
+  if (!item) return false;
   return db.$transaction(async tx => {
-    if (await lockCurrent(tx, userId) !== previous) return { error: "El reto cambió. Recarga para recuperar el actual." };
-    const history = await tx.trainingSession.findMany({
-      where: { userId, edition: trainingEdition },
-      // Al retomar, la dificultad se ajusta desde el reto abierto, aunque sea antiguo.
-      orderBy: [{ current: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }, { id: "desc" }], take: 16,
-      select: {
-        challengeId: true, version: true, solvedAt: true, solutionUsed: true, review: true,
-        attempts: {
-          where: { mode: "submit", status: { in: ["PASSED", "FAILED"] } },
-          orderBy: { createdAt: "asc" }, take: 1, select: { status: true },
-        },
-      },
-    });
-    const practice = history.map(session => {
-      const { challengeId, version } = session;
-      const item = options.find(entry => entry.id === challengeId && entry.version === version);
-      return { challengeId, version, outcome: practiceOutcome(session, item?.approach?.mode === "Predecir") };
-    });
-    const item = chooseChallenge(options, practice, direction);
-    if (!item) return { error: "No hay otro reto compatible en esa dificultad. Prueba «Otro reto» o continúa la ruta." };
-    await startFresh(tx, userId, item);
-    return { error: "" };
+    if (await lockCurrent(tx, userId) !== source.current) return false;
+    await startFresh(tx, userId, item, favorite);
+    return true;
   });
 }
 
@@ -78,21 +67,29 @@ export async function setTrainingFavorite(id: string, favorite: boolean) {
   refresh();
 }
 
-export async function reopenTraining(source: { current: string | null; favorites: boolean; page: number },
+export async function rememberTraining(id: string) {
+  const { id: userId } = await requireUser();
+  await db.trainingSession.updateMany({
+    where: { ...currentTraining(userId), id: z.string().min(1).max(100).parse(id) },
+    data: { openedAt: new Date() },
+  });
+}
+
+export async function reopenTraining(source: { current: string | null; favorites: boolean; page: number; journal?: boolean },
   id: string, action: "resume" | "retry" | "variant") {
   const { id: userId } = await requireUser();
-  const { current, favorites, page } = z.object({
+  const { current, favorites, page, journal } = z.object({
     current: z.string().nullable(), favorites: z.boolean(), page: z.number().int().positive(),
+    journal: z.boolean().optional(),
   }).parse(source);
   const choice = z.enum(["resume", "retry", "variant"]).parse(action);
-  const options = await trainingOptions(userId);
   const opened = await db.$transaction(async tx => {
     if (await lockCurrent(tx, userId) !== current) return false;
     const session = await tx.trainingSession.findFirst({
       where: { userId, edition: trainingEdition, id: z.string().min(1).parse(id) },
       select: { challengeId: true, version: true, current: true },
     });
-    const item = session && options.find(entry => entry.id === session.challengeId && entry.version === session.version);
+    const item = session && trainingBank.find(entry => entry.id === session.challengeId && entry.version === session.version);
     if (!item) return false;
     if (choice === "resume") {
       if (!session.current) {
@@ -100,13 +97,14 @@ export async function reopenTraining(source: { current: string | null; favorites
         await tx.trainingSession.update({ where: { id, userId }, data: { current: true } });
       }
     } else {
-      const target = choice === "variant" ? trainingVariant(options, item) : item;
+      const target = choice === "variant" ? trainingVariant(trainingBank, item) : item;
       if (!target) return false;
       await startFresh(tx, userId, target);
     }
     return true;
   });
   if (!opened) redirect("/progreso/entrenamiento?aviso=cambio");
+  if (journal) redirect(`/entrenamiento?origen=cuaderno&pagina=${page}`);
   redirect(`/entrenamiento?origen=historial&vista=${favorites ? "favoritos" : "historial"}&pagina=${page}`);
 }
 
@@ -121,10 +119,22 @@ export async function saveTraining(input: unknown) {
   return saved.count ? revision + 1 : null;
 }
 
-export async function trainingConcepts(id: string) {
+async function currentMaterial(id: string) {
   const { id: userId } = await requireUser();
-  const session = await db.trainingSession.findFirst({ where: { ...currentTraining(userId), id: z.string().parse(id) } });
-  const item = session && trainingContent(session);
+  const session = await db.trainingSession.findFirst({ where: { ...currentTraining(userId), id: z.string().min(1).max(100).parse(id) },
+    select: { challengeId: true, version: true, edition: true } });
+  return session && trainingContent(session);
+}
+
+export async function trainingReasoning(id: string) {
+  const item = await currentMaterial(id);
+  // En estas dos modalidades la explicación de la solución contiene la respuesta.
+  if (!item || item.approach?.mode === "Predecir" || item.approach?.mode === "Buscar un contraejemplo") return null;
+  return item.explanation;
+}
+
+export async function trainingConcepts(id: string) {
+  const item = await currentMaterial(id);
   if (!item) return [];
   const { editions } = await import("../../../content/python/exercises/python-logic-edition");
   const { bankConcepts } = await import("../../../prisma/python-material");

@@ -140,6 +140,57 @@ test("ejemplos y diagnóstico aprobados no conceden progreso de práctica", asyn
   expect(await db.submission.count({ where: { userId: account } })).toBe(2);
 });
 
+test("un aprobado tardío deja escribir y recuperar el envío sin abrir la celebración", async ({ page, account }) => {
+  await page.goto(`/ejercicios/${slug}?lenguaje=python`);
+  await openSimpleEditor(page);
+  const editor = page.getByRole("textbox", { name: "Editor sencillo de Python" });
+  const check = page.getByRole("button", { name: "Comprobar solución" });
+  const dialog = page.getByRole("dialog");
+  const actions = page.locator(".workspace-actions");
+  await editor.fill(code("python", "DOBLE_INFRA"));
+  await check.click();
+  await expect(page.getByRole("heading", { name: "La evaluación se interrumpió." })).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+  await expect(actions.getByRole("link")).toHaveCount(0);
+  expect(await db.progress.count({ where: { userId: account } })).toBe(0);
+
+  const pending = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  await page.route("**/api/executions/*", async route => {
+    pending.resolve();
+    await release.promise;
+    await route.continue();
+  });
+  const draft = "# seguir escribiendo";
+  try {
+    await editor.fill(code("python"));
+    await check.click();
+    await pending.promise;
+    await editor.fill(draft);
+    await expect(editor).toBeFocused();
+    await expect(editor).toHaveValue(draft);
+    await expect(page.getByText("El editor tiene cambios")).toBeVisible();
+  } finally { release.resolve(); }
+  const success = page.getByRole("heading", { name: /Ejercicio resuelto/ });
+  await expect(success).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+  await expect(actions.getByRole("link")).toBeInViewport({ ratio: 1 });
+  await expect(editor).toBeFocused();
+  await expect(editor).toHaveValue(draft);
+  await expect(page.getByText("El editor tiene cambios")).toBeVisible();
+
+  // Simular que se conservó la clave de seguimiento al cerrar una pestaña.
+  const passed = await db.submission.findFirstOrThrow({ where: { userId: account, status: "PASSED" } });
+  await page.evaluate(({ key, id }) => localStorage.setItem(key, id), {
+    key: `itera:execution:${account}:${passed.variantId}`, id: passed.id,
+  });
+  await page.reload();
+  await expect(success).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+  await expect(editor).toHaveValue(draft);
+  expect(await db.submission.count({ where: { userId: account } })).toBe(2);
+});
+
 test("los casos ocultos fallidos no filtran datos, depuración ni errores en API, base o interfaz", async ({ page, account }) => {
   await page.goto(`/ejercicios/${slug}?lenguaje=python`);
   expect(await (await page.request.get(`/ejercicios/${slug}?lenguaje=python`)).text()).not.toContain(hiddenMarker);

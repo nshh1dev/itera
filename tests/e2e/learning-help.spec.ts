@@ -37,5 +37,5 @@ test("la ayuda esencial y avanzada se separa sin revelar soluciones en Python", 
   await expect(help.getByRole("button", { name: "Ver solución explicada", exact: true })).toBeVisible();
   await help.getByRole("button", { name: "Mostrar una pista", exact: true }).click();
   await expect(help.getByRole("heading", { name: "Pista 1", exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Volver a la ruta", exact: true })).toHaveAttribute("href", "/rutas/desde-cero?lenguaje=python");
+  await expect(page.getByRole("link", { name: "Volver a la ruta", exact: true })).toHaveAttribute("href", `/rutas/desde-cero?lenguaje=python#paso-${slug}`);
 });

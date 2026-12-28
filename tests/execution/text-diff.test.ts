@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { firstTextDifference } from "../../src/lib/json-diff";
+import { differingLines, firstTextDifference } from "../../src/lib/json-diff";
 import { judgeProgram } from "../../src/server/execution/judge";
 import { Results } from "../../src/components/practice/results";
 import type { ExecutionResult, TestResult } from "../../src/lib/types";
@@ -46,6 +46,18 @@ test("la explicación está acotada aunque la salida tenga miles de caracteres",
   const diff = firstTextDifference(prefix + "x", prefix + "y");
   assert.equal(diff?.column, 65536);
   assert.ok(diff!.message.length < 150);
+  const lines = differingLines(prefix + "x", prefix + "y", diff!);
+  assert.equal(lines.actual, `…${"a".repeat(16)}y`);
+  assert.equal(lines.expected, `…${"a".repeat(16)}x`);
+});
+
+test("las líneas de contexto distinguen omisiones, líneas vacías y recortes Unicode", () => {
+  const compare = (expected: string, actual: string) => differingLines(expected, actual, firstTextDifference(expected, actual)!);
+  assert.deepEqual(compare("uno \r\ndos\n", "uno"), { line: 2, actual: "(sin línea)", expected: "dos" });
+  assert.deepEqual(compare("uno", "uno\ndos"), { line: 2, actual: "dos", expected: "(sin línea)" });
+  assert.deepEqual(compare("uno\ndos", "uno\n\ndos"), { line: 2, actual: "(línea vacía)", expected: "dos" });
+  const long = "😀".repeat(64);
+  assert.equal(compare(long + "1", long + "2" + long).actual, `…${"😀".repeat(16)}2${"😀".repeat(23)}…`);
 });
 
 function render(results: TestResult[], runtimeMode: "FUNCTION" | "PROGRAM" = "PROGRAM") {
@@ -54,6 +66,13 @@ function render(results: TestResult[], runtimeMode: "FUNCTION" | "PROGRAM" = "PR
 }
 
 const visible: TestResult = { index: 1, visible: true, passed: false, status: "wrong", input: "", expected: "uno\ndos\n", actual: "uno\ndas", output: "uno\ndas\n" };
+
+test("antes de la columna se contrastan las palabras y se propone qué revisar", () => {
+  const html = render([{ ...visible, expected: "llegar\nsalir", actual: "llegar\nvolver" }]);
+  assert.match(html, /Tu salida: .*volver.*Se esperaba: .*salir.*¿Qué instrucción produce esta línea.*línea 2, columna 1/);
+  assert.match(render([{ ...visible, expected: [1], actual: [1, 2] }], "FUNCTION"), /¿Qué elementos.*lista/);
+  assert.match(render([{ ...visible, expected: 1, actual: "1" }], "FUNCTION"), /¿Qué tipo de dato/);
+});
 
 test("PROGRAM muestra la primera diferencia solo de casos visibles y conserva la salida completa", () => {
   const html = render([visible, { ...visible, index: 2, visible: false, input: "entrada-secreta", expected: "esperado-secreto", actual: "obtenido-secreto", output: "salida-secreta", error: "error-secreto" }]);

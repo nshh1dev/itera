@@ -1,25 +1,37 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { exerciseState, nextPractice, relatedExercise, sortExercises, type PracticeEntry } from "../../src/lib/practice-navigation";
+import { activePathExercise, exerciseState, nextPractice, relatedExercise, type PracticeEntry } from "../../src/lib/practice-navigation";
 import type { ExerciseCard } from "../../src/lib/types";
 import { logicSlugs } from "../../content/python/curriculum/python-logic-curriculum";
 import { afterPassing, nextExerciseSlug, previousExerciseSlug } from "../../src/lib/learning-paths";
-import { catalogSuffix, exerciseHref } from "../../src/lib/path-navigation";
+import { exerciseHref } from "../../src/lib/path-navigation";
 
 const exercise = (id: string, order: number, extra: Partial<ExerciseCard> = {}): ExerciseCard => ({ id, slug: id, title: id, description: "", category: "Fundamentos", level: "INITIATION", order, minutes: 5, runtimeMode: "FUNCTION", solved: false, started: false, solvedOther: false, ...extra });
-test("el retorno al catálogo conserva solo filtros, búsqueda y página sin inyectar ruta ni repaso", () => {
-  const filters = { q: "árbol &ruta=otra", nivel: "BEGINNER", categoria: "Texto y números", estado: "pendientes", orden: "duracion", pagina: "2" };
-  const suffix = catalogSuffix({ ...filters, volver: "//externo", repaso: "1", ruta: "otra", lenguaje: "typescript" });
-  const target = new URL(exerciseHref("reto", "python") + suffix, "http://localhost");
-  assert.deepEqual(Object.fromEntries(target.searchParams), { lenguaje: "python", ...filters });
-  assert.equal(catalogSuffix({ pagina: "1", orden: "curricular", q: " ", categoria: ["a", "b"] }), "");
-  assert.equal(catalogSuffix({ pagina: "-2", ruta: "otra", q: "x".repeat(150) }), `&q=${"x".repeat(100)}`);
+test("los enlaces del taller codifican el paso y la ruta sin arrastrar filtros", () => {
+  const url = new URL(exerciseHref("a/b", "python", "ruta&repaso=1"), "http://localhost");
+  assert.equal(url.pathname, "/ejercicios/a%2Fb");
+  assert.deepEqual(Object.fromEntries(url.searchParams), { lenguaje: "python", ruta: "ruta&repaso=1" });
+  assert.equal(exerciseHref("libre", "python"), "/ejercicios/libre?lenguaje=python");
 });
 
 test("los estados distinguen borradores e intentos de la finalización", () => {
   assert.equal(exerciseState(exercise("a", 0)), "Sin empezar");
   assert.equal(exerciseState(exercise("a", 0, { started: true })), "En progreso");
   assert.equal(exerciseState(exercise("a", 0, { started: true, solved: true })), "Resuelto");
+});
+test("Rutas salta resueltos, retoma el último pendiente iniciado y conserva el orden al completar", () => {
+  const entries = [
+    exercise("a", 0, { solved: true, started: true, lastActivityAt: "2026-10-23" }),
+    exercise("b", 1),
+    exercise("c", 2, { started: true, lastActivityAt: "2026-10-21" }),
+    exercise("d", 3, { started: true, lastActivityAt: "2026-10-22" }),
+  ];
+  for (const index of [3, 2, 1]) {
+    assert.equal(activePathExercise(entries), entries[index]);
+    entries[index].solved = true;
+  }
+  assert.equal(activePathExercise(entries), undefined);
+  assert.equal(activePathExercise([]), undefined);
 });
 test("retomar considera todos los pendientes y prioriza la actividad, no la preferencia", () => {
   const entries: PracticeEntry[] = [
@@ -71,7 +83,7 @@ test("el aprobado salta resueltos, recupera huecos y respeta el origen sin alter
   const items = [exercise("a", 0), exercise("b", 1, { solved: true }), exercise("c", 2), exercise("extra", 3)];
   const sequence = ["a", "b", "c"];
   assert.equal(afterPassing("a", sequence, items, "python", "ruta")?.href, "/ejercicios/c?lenguaje=python&ruta=ruta");
-  assert.equal(afterPassing("c", sequence, items, "python", undefined, "&pagina=2")?.href, "/ejercicios/a?lenguaje=python&pagina=2");
+  assert.equal(afterPassing("c", sequence, items, "python")?.href, "/ejercicios/a?lenguaje=python");
   items[0].solved = true;
   assert.equal(afterPassing("c", sequence, items, "python", "ruta"), undefined);
   assert.equal(nextExerciseSlug("a", sequence), "b");
@@ -97,11 +109,4 @@ test("la continuación libre prioriza orden curricular, no similitud de categor�
     { exercise: exercise("c", 2), language: "python" },
   ];
   assert.equal(nextPractice(entries, "python")?.exercise.id, "b");
-});
-test("los órdenes son estables y no modifican el catálogo compartido", () => {
-  const items = [exercise("a", 0, { level: "ADVANCED", minutes: 20 }), exercise("b", 1), exercise("c", 2)];
-  assert.deepEqual(sortExercises(items, "curricular").map(item => item.id), ["a", "b", "c"]);
-  assert.deepEqual(sortExercises(items, "dificultad").map(item => item.id), ["b", "c", "a"]);
-  assert.deepEqual(sortExercises(items, "duracion").map(item => item.id), ["b", "c", "a"]);
-  assert.equal(items[0].id, "a");
 });

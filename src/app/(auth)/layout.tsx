@@ -6,7 +6,7 @@ import { MotionRegion } from "@/components/motion-region";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return <div className="auth-layout">
-    <header className="auth-header"><Logo href="/" /><ThemeToggle /></header>
+    <header className="auth-header"><Logo /><ThemeToggle /></header>
     <main id="main-content" className="auth-main">
       <MotionRegion className="auth-form-pane">{children}</MotionRegion>
       <aside className="auth-context" aria-label="Tu cuenta local">

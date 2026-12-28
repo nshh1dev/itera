@@ -88,7 +88,7 @@ test("guardar borradores distingue errores de infraestructura sin perder la conc
   });
   try {
     const { saveDraft } = await import("../../src/server/practice/actions");
-    const save = (code: string, revision: number) => saveDraft({ variantId: "variante", code, revision, userId: "cuenta-ajena" });
+    const save = (code: string, revision: number) => saveDraft({ variantId: "variante", code, revision, userId: "cuenta-ajena" }, owner.id);
 
     await t.test("fallos al leer sesión o disponibilidad se devuelven como temporales sin filtrar detalles", async () => {
       for (const failure of ["auth", "variant"] as const) {

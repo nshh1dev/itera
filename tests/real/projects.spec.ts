@@ -130,11 +130,16 @@ test("proyecto python: archivos, recarga, pruebas propias y persistencia oficial
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.getByRole("button", { name: "Ejecutar mis pruebas", exact: true }).click();
   await expect.poll(() => db.submission.count({ where: { userId: id, mode: "tests", status: "PASSED" } }), { timeout: 60000 }).toBe(1);
+  await expect(page.getByRole("heading", { name: "Tus pruebas terminaron correctamente." })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(await db.progress.count({ where: { userId: id, firstPassedAt: { not: null } } })).toBe(0);
   await page.getByRole("button", { name: "Ejecutar ejemplos", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Los ejemplos funcionan.", exact: true })).toBeVisible({ timeout: 60000 });
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(await db.progress.count({ where: { userId: id, firstPassedAt: { not: null } } })).toBe(0);
   await page.getByRole("button", { name: "Comprobar solución", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Revisar mi código" }).click({ timeout: 90000 });
+  await expect(picker).toHaveValue(protectedFile);
   await expect(page.getByRole("heading", { name: "Un paso más. Ejercicio resuelto.", exact: true })).toBeVisible({ timeout: 90000 });
   const progress = await db.progress.findMany({ where: { userId: id, firstPassedAt: { not: null } } });
   expect(progress).toHaveLength(1);

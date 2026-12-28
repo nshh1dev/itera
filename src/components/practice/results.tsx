@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { Check, CircleX, Loader2, Terminal, LockKeyhole, ArrowRight, Info, ChevronDown, ChevronUp, FileCode2, Undo2 } from "lucide-react";
+import { Check, CircleX, Loader2, Terminal, LockKeyhole, Info, ChevronDown, ChevronUp, FileCode2, Undo2 } from "lucide-react";
 import { memo, useId } from "react";
 import type { ExecutionResult, Json, RuntimeMode } from "@/lib/types";
 import type { ExecutionRequest } from "@/lib/execution-tracker";
@@ -38,11 +38,11 @@ function SentCode({ request, changed }: { request: ExecutionRequest; changed: bo
 
 type ResultsProps = {
   result: ExecutionResult | null; request?: ExecutionRequest; codeChanged?: boolean;
-  busy: boolean; error: string; notice?: string; nextHref?: string; nextLabel?: string; reviewHref?: string;
+  busy: boolean; error: string; notice?: string; reviewHref?: string;
   collapsed?: boolean; onToggle?: () => void; onReturnToCode?: () => void; runtimeMode?: RuntimeMode; diagnostic?: boolean;
 };
 
-export const Results = memo(function Results({ result, request, codeChanged = false, busy, error, notice, nextHref, nextLabel = "Practicar un ejercicio relacionado", reviewHref, collapsed = false, onToggle, onReturnToCode, runtimeMode = "FUNCTION", diagnostic = false }: ResultsProps) {
+export const Results = memo(function Results({ result, request, codeChanged = false, busy, error, notice, reviewHref, collapsed = false, onToggle, onReturnToCode, runtimeMode = "FUNCTION", diagnostic = false }: ResultsProps) {
   const contentId = useId();
   const summary = result && !busy && !error ? executionSummary(result, runtimeMode, diagnostic) : null;
   const visible = result?.status === "ERROR" ? [] : result?.results.filter(test => test.visible) ?? [];
@@ -70,10 +70,9 @@ export const Results = memo(function Results({ result, request, codeChanged = fa
       {!error && (request ? <SentCode request={request} changed={codeChanged} /> : result && <span className="text-muted-foreground">Sin copia del código enviado</span>)}
       {onToggle && <Button variant="ghost" size="icon" className="hidden min-[1200px]:inline-flex" aria-label={collapsed ? "Expandir resultados" : "Contraer resultados"} aria-expanded={!collapsed} aria-controls={contentId} title={collapsed ? "Expandir resultados" : "Contraer resultados"} onClick={onToggle}>{collapsed ? <ChevronUp /> : <ChevronDown />}</Button>}
     </div>
-    <div id={contentId} className={cn("p-4", collapsed && "min-[1200px]:hidden")}>
+    <div id={contentId} className={cn("px-4 py-3", collapsed && "min-[1200px]:hidden")}>
       {notice && <p role="status" className="mb-3 text-sm leading-6">{notice}</p>}
       <MotionRegion motionKey={busy ? "busy" : error || (result ? `${result.status}:${result.mode}:${result.passedCount}` : "empty")}>
-      {result?.status === "PASSED" && programOutput && <div className="mb-4">{programOutput}</div>}
       <div aria-live="polite" aria-atomic="true">
       {busy ? <div className="flex items-center gap-3 py-4"><Loader2 className="size-5 shrink-0 arc-spin text-primary" aria-hidden="true" /><p className="text-sm font-medium">Probando tu idea…</p></div>
         : error ? <div className="rounded-lg bg-surface p-3"><div className="flex items-center gap-2 text-sm font-medium"><Info className="size-4 text-destructive" aria-hidden="true" />No pudimos ejecutar el programa</div><p className="mt-2 text-sm leading-6 text-muted-foreground">{error}</p><p className="mt-3 text-xs text-muted-foreground">Puedes seguir escribiendo, explorar pistas o consultar la solución.</p></div>
@@ -82,7 +81,18 @@ export const Results = memo(function Results({ result, request, codeChanged = fa
             {result.status === "PASSED" ? <Check className="mt-0.5 size-5 shrink-0 text-success-text" aria-hidden="true" /> : result.status === "ERROR" ? <Info className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden="true" /> : <CircleX className="mt-0.5 size-5 shrink-0 text-destructive" aria-hidden="true" />}
             <div className="min-w-0 [overflow-wrap:anywhere]">
               <h3 className="text-sm font-bold">{summary.title}</h3>
-              <p className="mt-1 text-sm leading-6">{summary.detail}</p>
+              {summary.lines ? <>
+                <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
+                  <span>Línea {summary.lines.line}</span>
+                  <span>Tu salida: <code className="font-bold whitespace-pre-wrap text-destructive">{summary.lines.actual}</code></span>
+                  <span>Se esperaba: <code className="font-bold whitespace-pre-wrap">{summary.lines.expected}</code></span>
+                </div>
+                <p className="mt-1 text-sm">{summary.question}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{summary.detail}</p>
+              </> : <>
+                <p className="mt-1 text-sm leading-6">{summary.detail}</p>
+                {summary.question && <p className="mt-1 text-sm">{summary.question}</p>}
+              </>}
               {result.status !== "ERROR" && result.mode !== "tests" && <span className="sr-only">{result.passedCount} de {result.totalCount} pruebas superadas.</span>}
               {firstFailure && result.mode === "custom" && <p className="mt-1 text-xs text-muted-foreground">Tu predicción es el valor esperado. El caso personal no guarda progreso.</p>}
               {firstFailure && result.mode === "tests" && <p className="mt-1 text-xs text-muted-foreground">Tus pruebas no comprueban la cobertura ni guardan progreso.</p>}
@@ -90,7 +100,7 @@ export const Results = memo(function Results({ result, request, codeChanged = fa
           </div>}
       </div>
       {summary && result && <>
-          {result.status !== "PASSED" && programOutput && <div className="mt-4">{programOutput}</div>}
+          {programOutput && <div className="mt-4">{programOutput}</div>}
           <div className="mt-4 flex flex-col gap-2">{!showOutputOnly && visible.map((test, visibleIndex) => {
             const asText = runtimeMode === "PROGRAM";
             const plain = (value: Json | undefined) => String(value ?? "");
@@ -124,10 +134,8 @@ export const Results = memo(function Results({ result, request, codeChanged = fa
             </div>
           </Disclosure>; })}</div>
           {hidden.length > 0 && <p className="mt-4 flex items-center gap-2 text-xs text-muted-foreground"><LockKeyhole className="size-3.5 shrink-0" aria-hidden="true" />{hidden.filter(r => r.passed).length} de {hidden.length} pruebas ocultas superadas</p>}
-          {result.status === "PASSED" && result.mode === "submit" && nextHref && <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm wrap-anywhere">
-            <Link className="text-link min-h-9" href={nextHref}>{nextLabel}<ArrowRight className="size-3.5 shrink-0" /></Link>
-            {reviewHref && <Link className="min-h-9 py-2 text-muted-foreground underline underline-offset-4 hover:text-foreground" href={reviewHref} prefetch={false}>Repasar desde cero</Link>}
-          </div>}
+          {result.status === "PASSED" && result.mode === "submit" && reviewHref &&
+            <Link className="mt-4 inline-block min-h-9 py-2 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground" href={reviewHref} prefetch={false}>Repasar desde cero</Link>}
         </>}
       </MotionRegion>
     </div>

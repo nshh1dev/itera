@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Examples } from "../../src/components/practice/examples";
 import { Results } from "../../src/components/practice/results";
-import { ExerciseRow } from "../../src/components/learning/exercise-row";
+import { TrailSteps } from "../../src/app/(platform)/rutas/[slug]/trail-steps";
 import { learningModules } from "../../src/lib/learning-modules";
 import { theoryForLanguage } from "../../src/lib/lesson-language";
 import { runInNewContext } from "node:vm";
@@ -24,7 +24,7 @@ test("un programa sencillo muestra su salida una vez y distingue evaluación de 
   const result: ExecutionResult = { id: "visible", mode: "submit", status: "PASSED", passedCount: 1, totalCount: 1, results: [{ index: 1, visible: true, passed: true, status: "passed", input: "", expected: "Hola, mundo!\n", actual: "Hola, mundo!", output: "Hola, mundo!\n" }] };
   const html = renderToStaticMarkup(createElement(Results, { result, busy: false, error: "", runtimeMode: "PROGRAM" }));
   assert.equal((html.match(/Hola, mundo!/g) ?? []).length, 1);
-  assert.match(html, /Salida de tu programa.*Un paso más\. Ejercicio resuelto\./s);
+  assert.match(html, /Un paso más\. Ejercicio resuelto\..*Salida de tu programa/s);
   assert.doesNotMatch(html, /Ejemplo 1|sin entrada|Tus intentos/);
   const examples = renderToStaticMarkup(createElement(Results, { result: { ...result, mode: "examples" }, busy: false, error: "", runtimeMode: "PROGRAM" }));
   assert.match(examples, /Los ejemplos funcionan/);
@@ -34,7 +34,10 @@ test("un programa sencillo muestra su salida una vez y distingue evaluación de 
 test("el siguiente ejercicio tiene su acción dentro de la fila de la ruta", () => {
   const exercise: ExerciseCard = { id: "next", slug: "saludo", title: "Muestra un saludo", description: "", category: "Fundamentos", order: 0, level: "INITIATION", minutes: 5, runtimeMode: "PROGRAM", solved: false, started: false, solvedOther: false };
   for (const started of [false, true]) {
-    const html = renderToStaticMarkup(createElement(ExerciseRow, { exercise: { ...exercise, started }, pathSlug: "desde-cero", recommended: true }));
+    const html = renderToStaticMarkup(createElement(TrailSteps, {
+      steps: [{ exercise: { ...exercise, started }, position: 1 }], language: "python", pathSlug: "desde-cero",
+      current: exercise.id, logic: true, continuing: false,
+    }));
     assert.match(html, /aria-current="step"/);
     assert.match(html, new RegExp(started ? "Continuar" : "Empezar"));
     assert.match(html, /Muestra un saludo/);

@@ -123,8 +123,10 @@ añade `--list` a los filtros o `-- --list` a la orden npm sin filtros.
 | Aceptación, taller, borradores y zoom con doble HTTP | `npm run test:workspace` |
 | Proyectos con Piston | `npm run test:e2e:real -- projects.spec.ts --grep-invert "administración:"` |
 | Cuentas y recuperación en compilado | `npm run docker:test:e2e -- tests/docker/http-security.spec.ts tests/docker/user-authorization.spec.ts` |
+| Conceptos, razonamiento, alternativa y consulta de código | `npm run test:e2e:logic -- --grep "Aprendizaje\|E3 ·"` |
 | Cierre de rutas y repaso | `npm run test:e2e:logic -- --grep "Fase 10"` |
-| Entrenamiento | `npm run test:e2e:logic -- --grep "E[12345] ·"` |
+| Entrenamiento | `npm run test:e2e:logic -- --grep "Modo infinito\|E[12345] ·"` |
+| Seguimiento, favoritos, metas y apuntes | `npm run test:e2e -- tracking.spec.ts dashboard-catalog.spec.ts` |
 
 Para navegación, ayudas, configuración y evaluación, estas selecciones de
 PowerShell mantienen juntos los casos con sesión compartida de `flows.spec.ts`.

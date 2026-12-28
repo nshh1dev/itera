@@ -50,6 +50,7 @@ for (const [theme, width] of [["light", 1440], ["dark", 390]] as const) {
     await page.goto("/inicio");
     const next = page.getByRole("region", { name: "Tu siguiente paso", exact: true });
     const first = legacyWorkspace ? "python-conjunto-seguro" : "python-logica-c01-1";
+    await expect(next).toContainText("Según el nivel que elegiste");
     await expect(next).toContainText("Conecta las ideas");
     await expect(next.getByRole("link", { name: "Empezar", exact: true })).toHaveAttribute("href", `/ejercicios/${first}?lenguaje=python&ruta=pensar-en-soluciones`);
     await page.goto("/configuracion?seccion=aprendizaje");
@@ -126,6 +127,10 @@ test("diagnóstico real aislado: casos ocultos, propiedad, idempotencia y repeti
   await expect(page).toHaveURL(/\/configuracion\?seccion=aprendizaje/);
   const finished = await db.diagnostic.findUniqueOrThrow({ where: { id } });
   expect(finished.finishedAt).not.toBeNull(); expect(finished.suggestedLevel).toBe("BEGINNER");
+  await page.goto("/inicio");
+  await expect(page.getByRole("region", { name: "Tu siguiente paso" })).toContainText("Según tu diagnóstico");
+  expect(await db.progress.count({ where: { userId } })).toBe(0);
+  await page.goto("/configuracion?seccion=aprendizaje");
   await page.getByRole("button", { name: "Repetir diagnóstico" }).click();
   await expect(page).toHaveURL(/\/diagnostico\//);
   expect(new URL(page.url()).pathname).not.toBe(`/diagnostico/${id}`);

@@ -3,16 +3,20 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ExerciseRow } from "../../src/components/learning/exercise-row";
+import { TrailSteps } from "../../src/app/(platform)/rutas/[slug]/trail-steps";
 import { Results } from "../../src/components/practice/results";
 import type { ExerciseCard, ExecutionResult } from "../../src/lib/types";
 
 const exercise: ExerciseCard = { id: "example", slug: "ejemplo", title: "Un ejercicio", description: "Descripción", category: "Fundamentos", order: 6, level: "BEGINNER", minutes: 5, runtimeMode: "FUNCTION", solved: false, started: false, solvedOther: false };
 
-test("el catálogo no implica una secuencia y las rutas conservan su numeración", () => {
+test("las fichas sin ruta no tienen número de paso y las rutas conservan su numeración", () => {
   const catalog = renderToStaticMarkup(createElement(ExerciseRow, { exercise }));
-  const path = renderToStaticMarkup(createElement(ExerciseRow, { exercise, pathSlug: "desde-cero" }));
-  assert.doesNotMatch(catalog, />07</);
-  assert.match(path, />07</);
+  const path = renderToStaticMarkup(createElement(TrailSteps, {
+    steps: [{ exercise, position: 7 }], language: "python", pathSlug: "desde-cero", logic: false, continuing: false,
+  }));
+  assert.doesNotMatch(catalog, />0?7<|Paso 7|ruta=/);
+  assert.match(path, />7</);
+  assert.match(path, /Paso 7/);
   assert.match(path, /ruta=desde-cero/);
   for (const state of [{ solved: true, text: "Resuelto" }, { started: true, text: "En progreso" }]) {
     const html = renderToStaticMarkup(createElement(ExerciseRow, { exercise: { ...exercise, ...state } }));

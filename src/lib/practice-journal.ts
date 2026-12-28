@@ -4,6 +4,10 @@ export function journalKey(user: string, language: string, slug?: string) {
   return ["itera", "journal", encodeURIComponent(user), language, slug ? "note:" + encodeURIComponent(slug) : "goal"].join(":");
 }
 
+export function goalKey(user: string, language: string, training: boolean) {
+  return journalKey(user, language) + (training ? ":training" : "");
+}
+
 function localDay(date: Date) {
   return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
 }

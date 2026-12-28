@@ -1,4 +1,4 @@
-import { levels, type ExerciseCard, type Language } from "./types";
+import type { ExerciseCard, Language } from "./types";
 
 export function exerciseState(exercise: Pick<ExerciseCard, "solved" | "started">) {
   return exercise.solved ? "Resuelto" : exercise.started ? "En progreso" : "Sin empezar";
@@ -9,10 +9,6 @@ export function relatedExercise(catalog: ExerciseCard[], current: ExerciseCard) 
   return candidates.find(item => item.category === current.category && item.level === current.level && item.order > current.order)
     ?? candidates.find(item => item.category === current.category && item.level === current.level)
     ?? candidates.find(item => item.order > current.order) ?? candidates[0];
-}
-
-export function sortExercises(items: ExerciseCard[], order: string) {
-  return [...items].sort((a, b) => (order === "duracion" ? a.minutes - b.minutes : order === "dificultad" ? levels.indexOf(a.level) - levels.indexOf(b.level) : 0) || a.order - b.order);
 }
 
 export function activePathExercise(exercises: ExerciseCard[]) {

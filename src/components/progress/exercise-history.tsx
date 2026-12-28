@@ -8,6 +8,7 @@ import { Disclosure } from "@/components/arc/disclosure";
 import { Button } from "@/components/ui/button";
 import type { Language } from "@/lib/types";
 import { exerciseHref } from "@/lib/path-navigation";
+import { FailedCheck } from "./check-breakdown";
 
 const subscribe = () => () => {};
 const dateFormat = new Intl.DateTimeFormat("es", { dateStyle: "medium", timeStyle: "short" });
@@ -39,7 +40,7 @@ function AttemptDiff({ entries }: { entries: Attempts }) {
   </div>;
 }
 
-export function ExerciseHistory({ exerciseId, title, slug, language, solved, count, date, lastResult }: { exerciseId: string; title: string; slug: string; language: Language; solved: boolean; count: number; date: string; lastResult: string }) {
+export function ExerciseHistory({ userId, exerciseId, title, slug, pathSlug, language, solved, count, date, lastResult }: { userId: string; exerciseId: string; title: string; slug: string; pathSlug?: string; language: Language; solved: boolean; count: number; date: string; lastResult: string }) {
   const [open, setOpen] = useState(false);
   const [entries, setEntries] = useState<Attempts>([]);
   const [more, setMore] = useState(true);
@@ -50,7 +51,7 @@ export function ExerciseHistory({ exerciseId, title, slug, language, solved, cou
     if (busy) return;
     setBusy(true); setError("");
     try {
-      const response = await getExerciseAttempts({ exerciseId, language, page });
+      const response = await getExerciseAttempts({ expectedUserId: userId, exerciseId, language, page });
       if ("error" in response) setError(response.error ?? "No se pudo cargar el historial.");
       else { setEntries(previous => [...previous, ...response.entries]); setMore(response.more); setPage(previous => previous + 1); }
     } catch { setError("No se pudo cargar el historial. Vuelve a intentarlo."); }
@@ -64,11 +65,12 @@ export function ExerciseHistory({ exerciseId, title, slug, language, solved, cou
       <span className="min-w-0 flex-1"><span className="block text-sm font-medium">{title}</span><span className="mt-1 block text-xs text-muted-foreground">{solved ? "Resuelto" : "En progreso"} · {count} {count === 1 ? "intento" : "intentos"}</span><span className="mt-1 block text-xs text-muted-foreground">Último intento · {lastResult}</span><time dateTime={date} className="mt-1 block text-xs text-muted-foreground">{lastAttempt}</time></span><ChevronDown className="mt-1 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
     </button>
     <div id={contentId} hidden={!open} className="px-3 pb-3" aria-busy={busy}>
-      <Link href={exerciseHref(slug, language)} className="text-link my-3 text-sm">Abrir ejercicio<ArrowRight className="size-4" aria-hidden="true" /></Link>
+      <Link href={exerciseHref(slug, language, pathSlug)} className="text-link my-3 text-sm">Abrir ejercicio<ArrowRight className="size-4" aria-hidden="true" /></Link>
       <p className="text-xs leading-6 text-muted-foreground">{solved ? "La finalización se conserva aunque un intento posterior falle." : "Ejecutar ejemplos no marca el ejercicio como resuelto."}</p>
       {entries.length > 1 && <Disclosure defer title="Comparar intentos"><AttemptDiff entries={entries} /></Disclosure>}
       {entries.map((entry, index) => <Disclosure key={entry.id} title={<span className="flex flex-wrap gap-x-3 gap-y-1"><span>{entry.mode === "submit" ? "Comprobación" : entry.mode === "tests" ? "Pruebas propias" : entry.mode === "custom" ? "Caso personal" : "Ejemplos"} · {entry.status === "PASSED" ? "Pruebas superadas" : entry.status === "FAILED" ? "Pruebas no superadas" : entry.status === "RUNNING" ? "En evaluación" : "Evaluación interrumpida"}{index === 0 ? " · Último intento" : ""}</span><time dateTime={entry.createdAt} className="text-xs font-normal text-muted-foreground">{dateLabel(entry.createdAt)}</time></span>}>
-        <p className="text-sm text-muted-foreground">{entry.mode === "tests" ? "Archivo de pruebas propias; no acredita el ejercicio" : `${entry.passedCount} de ${entry.totalCount} pruebas superadas`} · Versión {entry.variant.version.number}</p>
+        <p className="text-sm text-muted-foreground">{entry.status === "ERROR" || entry.status === "RUNNING" ? "Sin resultado definitivo. No suma fallos." : entry.mode === "tests" ? "Archivo de pruebas propias; no acredita el ejercicio" : `${entry.passedCount} de ${entry.totalCount} pruebas superadas`} · Versión {entry.variant.version.number}</p>
+        {entry.status === "FAILED" && entry.mode === "submit" && <FailedCheck passed={entry.passedCount} total={entry.totalCount} />}
         {entry.files ? entry.files.map(file => <div key={file.path} className="mt-3"><h3 className="text-xs font-medium">{file.path}</h3><pre className="code-block mt-2" tabIndex={0} aria-label={`Archivo ${file.path} del intento del ${dateLabel(entry.createdAt)}`}><code>{file.content}</code></pre></div>) : <pre className="code-block mt-3" tabIndex={0} aria-label={`Código del intento del ${dateLabel(entry.createdAt)}`}><code>{entry.code}</code></pre>}
       </Disclosure>)}
       {error && <p role="alert" className="my-3 text-sm text-destructive">{error}</p>}

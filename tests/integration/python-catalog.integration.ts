@@ -13,6 +13,23 @@ import { checkConcept } from "../../src/server/execution/concepts";
 import { judge, judgeProgram, judgeProject } from "../../src/server/execution/judge";
 
 const enabled = process.env.ITERA_PYTHON_CATALOG === "1";
+test("A03.2 · variar el origen distingue dos lecturas de un panel fijo", { skip: !enabled }, async () => {
+  const { content } = editions[0].sources.find(item => item.slug === "python-logica-a03-2")!;
+  assert.equal(content.conceptRule, "variable");
+  const runtime = await availableRuntime("python");
+  // Caracteriza la regla histórica: comprueba algún uso, no ambas dependencias.
+  for (const [first, second] of [["salidas", "salidas"], ["salidas", "3"], ["3", "salidas"], ["3", "3"]]) {
+    for (const value of [3, 4]) {
+      const code = `salidas = ${value}\nprint(${first})\nprint(${second})`;
+      const output = await runCode("python", runtime, code, "", "PROGRAM");
+      const both = first === "salidas" && second === "salidas";
+      assert.equal(output.code, 0);
+      assert.equal(output.stdout.trim() === `${value}\n${value}`, value === 3 || both);
+      assert.equal(await checkConcept("python", code, content.conceptRule) === null, first !== "3" || second !== "3");
+    }
+  }
+});
+
 test("catálogo Python completo en Piston, sin base de datos", {
   skip: enabled ? false : "Requiere ITERA_PYTHON_CATALOG=1 y Piston real preparado",
   timeout: 1200000,

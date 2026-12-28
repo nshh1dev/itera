@@ -56,20 +56,17 @@ test.afterAll(async()=>{
   await db.$disconnect();
 });
 
-test("catálogo público, filtros y navegación móvil sin desbordamientos",async({page})=>{
+test("Inicio y Rutas con navegación móvil sin desbordamientos",async({page})=>{
   const external:string[]=[];
   page.on("request",req=>{if(!req.url().startsWith("http://127.0.0.1")&&!req.url().startsWith("data:")&&!req.url().startsWith("blob:"))external.push(req.url());});
   await page.goto("/");
-  await expect(page.getByRole("heading",{level:1,name:/Menos teoría\.\s*Más intentos\./})).toBeVisible();
-  await page.goto("/ejercicios");
-  await page.getByLabel("Nivel",{exact:true}).selectOption("ADVANCED");
-   await expect(page).toHaveURL(/nivel=ADVANCED/);
-   const catalogVersions=await db.exercise.findMany({where:{published:true},select:{versions:{where:{published:true},orderBy:{number:"desc"},take:1,select:{level:true}}}});
-   const advancedCount=catalogVersions.filter(exercise=>exercise.versions[0]?.level==="ADVANCED").length;
-   await expect(page.getByText(`${advancedCount} ejercicios`,{exact:true})).toBeVisible();
+  await expect(page).toHaveURL("/inicio");
+  await expect(page.getByRole("heading", { level: 1, name: "¿Qué quieres hacer hoy?" })).toBeVisible();
+  await page.getByRole("navigation", { name: "Secciones" }).getByRole("link", { name: "Rutas" }).click();
+  await expect(page.locator(".path-index-entry")).toHaveCount(4);
   await page.setViewportSize({width:390,height:844});
   await page.goto("/inicio");
-  await expect(page.getByRole("region", { name: "Tu siguiente paso" }).getByText(/Empieza a practicar/)).toBeVisible();
+  await expect(page.getByRole("region", { name: "Tu siguiente paso" }).getByRole("link", { name: "Empezar", exact: true })).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
   await page.screenshot({path:".local/screenshots/mobile-home.png",fullPage:true});
   expect(external).toEqual([]);
@@ -97,8 +94,8 @@ test("registro, preferencias y borrador persistente entre sesiones",async({page}
   await page.screenshot({path:".local/screenshots/desktop-home.png",fullPage:true});
   await page.getByRole("button",{name:"Mi cuenta",exact:true}).click();
   await page.getByRole("menuitem",{name:"Cerrar sesión",exact:true}).click();
-  await expect(page).toHaveURL("http://127.0.0.1:3000/");
-  await page.goto("/iniciar-sesion");
+  await page.getByRole("link", { name: "Entrar", exact: true }).click();
+  await expect(page).toHaveURL("/iniciar-sesion");
   await page.getByLabel("Correo electrónico").fill(email);
   await page.getByLabel("Contraseña",{exact:true}).fill(password);
   await page.getByRole("button",{name:"Iniciar sesión",exact:true}).click();
@@ -127,9 +124,16 @@ test("evaluación asíncrona, pruebas ocultas e idempotencia del progreso",async
   const hiddenCount=await db.testCase.count({where:{variantId:submission.variantId,visible:false}});
   expect(hiddenCount).toBeGreaterThan(0);
   await expect(page.getByText(`${hiddenCount} de ${hiddenCount} pruebas ocultas superadas`)).toBeVisible();
-  // El enlace de Resultados mantiene la ruta y el orden del recorrido de Python.
-  await expect(page.getByRole("region", { name: "Resultados de ejecución" }).getByRole("link",{name:"Siguiente ejercicio"})).toHaveAttribute("href",`/ejercicios/${functionNext}?lenguaje=python&ruta=${functionPath}`);
-  await expect(page.getByRole("link",{name:"Volver a la ruta"})).toHaveAttribute("href",`/rutas/${functionPath}?lenguaje=python`);
+  const celebration = page.getByRole("dialog", { name: "¡Lo lograste!" });
+  const destination = `/ejercicios/${functionNext}?lenguaje=python&ruta=${functionPath}`;
+  await expect(celebration.getByRole("link", { name: /Siguiente ejercicio/ })).toHaveAttribute("href", destination);
+  await celebration.getByRole("button", { name: "Revisar mi código" }).click();
+  await expect(celebration).toHaveCount(0);
+  await expect.poll(() => page.locator(".monaco-editor").evaluate(node => node.contains(document.activeElement))).toBe(true);
+  const next = page.getByRole("link", { name: /Siguiente ejercicio/ });
+  await expect(next).toHaveAttribute("href", destination);
+  await expect(next).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("link",{name:"Volver a la ruta"})).toHaveAttribute("href",`/rutas/${functionPath}?lenguaje=python#paso-${functionSlug}`);
   const result=await page.request.get(`/api/executions/${submission.id}`);
   const payload=await result.json();
   expect(payload.results.filter((r:{visible:boolean})=>!r.visible)).toHaveLength(hiddenCount);
@@ -144,7 +148,7 @@ test("evaluación asíncrona, pruebas ocultas e idempotencia del progreso",async
   await page.screenshot({path:".local/screenshots/workspace-light.png",fullPage:true});
   await page.getByRole("button",{name:"Cambiar tema claro u oscuro"}).click();
   await expect(page.locator("html")).toHaveClass(/dark/);
-  await expect(page.locator(".monaco-editor-background").first()).toHaveCSS("background-color","rgb(16, 39, 37)");
+  await expect(page.locator(".monaco-editor-background").first()).toHaveCSS("background-color","rgb(20, 25, 46)");
   await page.screenshot({path:".local/screenshots/workspace-dark.png",fullPage:true});
   await page.goto("/progreso");
   const solved = page.getByRole("button").filter({ hasText: variant.version.title });

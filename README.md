@@ -1,7 +1,5 @@
 # Itera
 
-**Un intento más cerca.**
-
 Aprende lógica de programación en español resolviendo problemas cortos en Python.
 Escribe código en el navegador, comprueba el resultado y usa la primera diferencia
 para decidir qué cambiar. Puedes empezar sin experiencia previa.
@@ -10,23 +8,55 @@ para decidir qué cambiar. Puedes empezar sin experiencia previa.
 
 ## Cómo empezar
 
-Elige «Empezar a aprender» o explora el catálogo. Como invitado puedes escribir
-y guardar un borrador en este navegador. Para ejecutar Python y registrar
+Itera abre directamente en **Inicio**. Pulsa «Empezar» para abrir el primer
+reto o elige **Rutas** en la navegación para explorar las etapas. Como invitado puedes escribir y
+guardar un borrador en este navegador. Para ejecutar Python y registrar
 tu progreso necesitas una cuenta local. Si te registras desde el taller,
 vuelves al ejercicio. El diagnóstico opcional orienta tu elección de ruta.
 
-1. Predice el resultado del ejemplo. Si te atascas, abre la teoría,
-   pide una pista o consulta la solución explicada.
-2. Pulsa «Comprobar solución» y compara las salidas. Más adelante podrás
-   ejecutar ejemplos sin completar el ejercicio.
-3. Retoma el pendiente en Inicio o repasa desde cero sin perder tu borrador.
-   Al resolver los pasos necesarios, «Un reto más» ofrece práctica adicional
-   con historial propio.
+1. Predice el resultado del ejemplo. En «¿Qué necesito saber?» puedes
+   repasar un concepto sin salir del reto. Abre «¿Cómo se razona?» para
+   seguir la decisión y «Otra forma de resolverlo» para comparar estrategias
+   cuando las haya. Las pistas, los errores comunes y el código de la solución
+   se consultan por separado.
+2. Pulsa «Comprobar solución» y compara las salidas. Al aprobar, puedes
+   seguir con el siguiente pendiente o revisar tu código. Si cierras la
+   celebración, el enlace para continuar queda junto a «Comprobar solución».
+   Más adelante podrás ejecutar ejemplos sin completar el ejercicio.
+3. En Inicio, elige **Rutas** para avanzar paso a paso o retomar un ejercicio.
+   Con tu cuenta puedes **sortear un reto en Modo infinito** desde el primer
+   día. Prueba los filtros de nivel, tema y modalidad o pide algo más fácil
+   o más difícil. Al empezar se guardan los filtros en este navegador.
+   Puedes cambiar de reto sin penalización y recuperar el anterior desde
+   su historial. El botón de sonido de la cabecera silencia la navegación.
+
+En la navegación, **Progreso** muestra el avance de Rutas y, por separado, las
+prácticas de Modo infinito. Consulta los aciertos y fallos por habilidad,
+elige una meta semanal para cada modo o prueba un repaso voluntario.
+**Historial** reúne los ejercicios y las prácticas que abriste. Saltar un
+reto no suma fallos ni cambia tu ruta.
+
+Los marcadores del antiguo listado de Ejercicios llevan a **Rutas**. Allí
+puedes desplegar **Ejercicios sin ruta** cuando haya fichas independientes.
+Los enlaces a talleres siguen abriendo el ejercicio correspondiente.
+
+Usa la estrella para guardar un ejercicio o una práctica en **Favoritos**.
+En **Apuntes**, elige un ejercicio de Rutas y escribe algo que quieras
+recordar, por ejemplo «El primer elemento de una lista está en la posición 0».
+Puedes buscar por título o por lo que escribiste, editar el apunte o volver
+al ejercicio. En el taller, la pestaña **Apuntes** muestra el mismo texto.
+Se guarda al escribir, solo en este navegador y para tu cuenta.
 
 ## Rutas de aprendizaje
 
 Las instalaciones nuevas ofrecen [295 actividades en 49 módulos](docs/recorrido-python.md)
 de acceso libre.
+
+Elige una ruta en el mapa o en la lista. Cada etapa muestra los ejercicios
+en orden, con su objetivo y su duración. Puedes saltar a otra etapa desde
+el índice o abrir cualquier ejercicio. «Mi ruta» te devuelve al paso que
+estabas mirando. Si tienes cuenta, «Retomar» abre el último ejercicio
+pendiente en el que guardaste código o hiciste un intento.
 
 | Ruta | Qué vas a construir |
 |---|---|
@@ -61,12 +91,21 @@ en Piston. Revisa las [fuentes educativas](content/python/) antes de publicar.
 
 ## Prioridades
 
-- Revisar con el usuario la [comparación de ediciones](docs/recorrido-python.md#revisar-un-cambio-de-catálogo)
-  antes de preparar una actualización real. Queda por integrar en el taller
-  la consulta de conceptos y la comparación de estrategias con valor didáctico.
+- Comparar el [rendimiento](docs/verification.md#interfaz-y-rendimiento) de
+  Inicio, Rutas, el taller y Modo infinito en el mismo equipo, con la misma
+  edición y actividad. Separar la navegación de la ejecución de Python.
+- Observar con personas de distinta experiencia cómo corrigen su primer
+  error, pasan al siguiente reto y recuperan el trabajo desde Historial,
+  Favoritos y Apuntes. Queda contrastar la navegación con otras aplicaciones.
 
-- Revisar los primeros diez retos y los saltos B01, B10, C07 y D14 con
-  la teoría plegada. Probar en D14.7 si conviene explicar la salida junto al ejemplo.
+- Antes de preparar otra edición, revisar con el usuario la equivalencia de
+  las [cinco propuestas y las cuatro referencias a A01.2](docs/recorrido-python.md#revisión-de-los-enunciados).
+  Si se exige que ambos paneles de A03.2 dependan del dato para aprobar,
+  crear un ejercicio con otra identidad y conservar los aprobados de v1.
+
+- Probar los primeros diez retos y los saltos B01, B10, C07 y D14 con la teoría
+  plegada. Contrastar el cierre de la puerta y la segunda llegada a puerto
+  antes de pedir el código.
 - Identificar qué decisiones necesitan más práctica antes de ampliar variantes.
   Las [sesiones con principiantes](https://github.com/nshh1dev/itera/blob/63ad2778194bb32c254d40193a5769021fdcc875/docs/beginner-validation.md)
   siguen aplazadas. Completar ejercicios aún no demuestra aprendizaje.

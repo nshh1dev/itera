@@ -122,6 +122,40 @@ test("recarga y consulta fallida conservan una única reserva y la instantánea 
   expect(await db.progress.count({ where: { userId: account.userId } })).toBe(0);
 });
 
+test("un POST sin respuesta espera a la cuenta original sin guardar el código en otra sesión", async ({ page, context, account }) => {
+  const owner = await context.cookies();
+  const email = `otra-${randomUUID()}@example.test`;
+  try {
+    await context.clearCookies();
+    expect((await postAuth(page.request, "/api/auth/sign-up/email", { name: "Otra cuenta", email, password: randomUUID() })).ok()).toBe(true);
+    const other = await context.cookies();
+    const second = await db.user.findUniqueOrThrow({ where: { email }, select: { id: true } });
+    await context.clearCookies();
+    await context.addCookies(owner);
+    await page.goto(exerciseUrl);
+    await openSimpleEditor(page);
+    await page.getByRole("textbox", { name: "Editor sencillo de Python" }).fill("# código de la primera cuenta");
+    await expect(page.getByText("Guardado", { exact: true })).toBeVisible();
+    const network = await uncertainConnection(page);
+    const submit = page.getByRole("button", { name: "Comprobar solución", exact: true });
+    await submit.click();
+    const results = page.locator("#workspace-results");
+    await expect(results).toContainText("Conservamos el intento");
+    await context.addCookies(other);
+    network.loseResponse = false;
+    network.failQueries = false;
+    await expect(results).toContainText("Tu sesión cambió");
+    await expect(submit).toBeDisabled();
+    await context.addCookies(owner);
+    await expect(submit).toBeEnabled();
+    expect(network.bodies.length).toBeGreaterThanOrEqual(3);
+    for (const body of network.bodies) expect(body).toEqual(network.bodies[0]);
+    expect(await db.submission.count({ where: { userId: account.userId } })).toBe(1);
+    expect(await db.submission.count({ where: { userId: second.id } })).toBe(0);
+    expect(await db.progress.count({ where: { userId: second.id } })).toBe(0);
+  } finally { await db.user.deleteMany({ where: { email } }); }
+});
+
 test("al salir del repaso se recupera el envío sin sustituir el borrador ni repetir el POST", async ({ page, account }) => {
   const { userId, variantId } = account;
   const { version } = await db.exerciseVariant.findUniqueOrThrow({ where: { id: variantId }, select: { version: { select: { exerciseId: true } } } });

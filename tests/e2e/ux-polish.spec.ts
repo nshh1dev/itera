@@ -24,16 +24,16 @@ test.afterAll(async () => {
 
 for (const language of languages) test(`volver y siguiente conservan ruta o práctica libre al entrar con ${language}`, async ({ page }) => {
   await page.goto(exerciseHref(step, language, "desde-cero"));
-  await expect(page.getByRole("link", { name: "Volver a la ruta", exact: true })).toHaveAttribute("href", "/rutas/desde-cero?lenguaje=python");
+  await expect(page.getByRole("link", { name: "Volver a la ruta", exact: true })).toHaveAttribute("href", `/rutas/desde-cero?lenguaje=python#paso-${step}`);
   await expect(page.getByRole("link", { name: "Ejercicio siguiente", exact: true })).toHaveAttribute("href", exerciseHref(nextStep, "python", "desde-cero"));
   await page.getByRole("link", { name: "Ejercicio siguiente", exact: true }).click();
   await expect(page).toHaveURL(exerciseHref(nextStep, "python", "desde-cero"));
   await page.goto(exerciseHref(step, language));
-  await expect(page.getByRole("link", { name: "Volver a ejercicios", exact: true })).toHaveAttribute("href", "/ejercicios?lenguaje=python");
+  await expect(page.getByRole("link", { name: "Volver a Rutas", exact: true })).toHaveAttribute("href", `/rutas?lenguaje=python&desde=${step}`);
   const next = page.getByRole("link", { name: "Ejercicio siguiente", exact: true });
   await expect(next).toHaveAttribute("href", /lenguaje=python$/);
   await next.click();
-  await expect(page.getByRole("link", { name: "Volver a ejercicios", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Volver a Rutas", exact: true })).toBeVisible();
   expect(new URL(page.url()).searchParams.has("ruta")).toBe(false);
 });
 
@@ -98,11 +98,8 @@ test("el módulo activo retoma el borrador y los integradores no duplican filas"
   await expect(active).toHaveCount(1);
   await expect(active.locator(".route-toggle").first()).toHaveAttribute("aria-expanded", "true");
   await expect(active.locator('a[aria-current="step"]')).toContainText(stepTitle);
-  await expect(page.locator('.exercise-row[aria-current="step"]')).toHaveAttribute("href", exerciseHref(step, "python", "desde-cero"));
-  for (const button of await page.locator(".route-module .route-toggle").all()) {
-    if (await button.getAttribute("aria-expanded") === "false") await button.click();
-  }
-  await expect(page.locator(`.exercise-row[href*="${integration}?"]`)).toHaveCount(1);
+  await expect(page.locator('.trail-step[aria-current="step"]')).toHaveAttribute("href", exerciseHref(step, "python", "desde-cero"));
+  await expect(page.locator(`.trail-step[href*="${integration}?"]`)).toHaveCount(1);
   await page.goto("/progreso?lenguaje=python");
   await expect(page.getByRole("link", { name: `Retomar: ${stepTitle}`, exact: true })).toHaveAttribute("href", exerciseHref(step, "python"));
   await expect(page.locator(".activity-journal")).toContainText("sin intentos todavía");
@@ -111,7 +108,7 @@ test("el módulo activo retoma el borrador y los integradores no duplican filas"
     await page.evaluate(value => localStorage.setItem("theme", value), theme);
     await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
     await page.setViewportSize({ width, height: 900 });
-    for (const [name, url] of [["progreso", "/progreso?lenguaje=python"], ["ruta", "/rutas/desde-cero?lenguaje=python"], ["editor", exerciseHref(step, "python", "desde-cero")], ["ejercicios", "/ejercicios?lenguaje=python"]]) {
+    for (const [name, url] of [["progreso", "/progreso?lenguaje=python"], ["ruta", "/rutas/desde-cero?lenguaje=python"], ["editor", exerciseHref(step, "python", "desde-cero")], ["inicio", "/inicio"]]) {
       await page.goto(url);
       if (url.includes("/ejercicios/") && width >= 1200) await page.locator(".monaco-editor").first().waitFor({ state: "visible" });
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
