@@ -1,6 +1,23 @@
 import { test, expect } from "@playwright/test";
 import { legacyWorkspace } from "../support/workspace";
 
+test("la raíz lleva a Inicio sin JavaScript y el logotipo de acceso vuelve al mismo Inicio", async ({ browser, baseURL }) => {
+  const page = await browser.newPage({ baseURL, javaScriptEnabled: false });
+  try {
+    const response = await page.goto("/");
+    expect(response?.request().redirectedFrom()?.url()).toBe(`${baseURL}/`);
+    await expect(page).toHaveURL("/inicio");
+    const title = page.getByRole("heading", { level: 1, name: "¿Qué quieres hacer hoy?" });
+    await expect(title).toBeVisible();
+    await expect(page.getByRole("link", { name: "Crea una cuenta local" })).toHaveAttribute("href", "/registro");
+    await page.getByRole("link", { name: "Entrar", exact: true }).click();
+    await expect(page).toHaveURL("/iniciar-sesion");
+    await page.getByRole("link", { name: "Itera, inicio" }).click();
+    await expect(page).toHaveURL("/inicio");
+    await expect(title).toBeVisible();
+  } finally { await page.close(); }
+});
+
 test("Inicio ofrece los dos modos y conserva el destino de las consultas privadas", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1280, height: 720 });

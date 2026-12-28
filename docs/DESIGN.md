@@ -16,8 +16,9 @@ ilustrada. La lectura y las acciones deben seguir siendo claras al ocultar el pa
 
 ## Composición e interacción
 
-La portada invita a probar la demo. Inicio distingue Rutas y Modo infinito
-con dos paisajes. Cada ilustración comparte destino con su acción de texto.
+La raíz `/` lleva directamente a `/inicio`, con y sin sesión. El logotipo y
+el cierre de sesión llevan al mismo Inicio. Los paisajes distinguen Rutas y
+Modo infinito. Cada ilustración comparte destino con su acción de texto.
 Al volver, da acceso directo al ejercicio o reto pendiente. Muestra el objetivo
 antes de abrir el ejercicio y reserva la pregunta de reflexión para el cierre.
 

@@ -4,26 +4,18 @@
   font-weight: 100 900;
   font-display: swap;
 }
-/* Portadas e índices */
+/* Títulos e índices */
 .atlas-brand, .home-stats dd, .home-next-number,
-.landing h2, .auth-context h2, .home-section-heading h2, .progress-section-title,
+.auth-context h2, .home-section-heading h2, .progress-section-title,
 .settings-section h2, .page-container > section > h2,
 .workspace-statement h1, [role="dialog"] h2 { font-family: var(--book); font-weight: 520; }
-.page-title, .landing-hero h1, .auth-main h1 {
+.page-title, .auth-main h1 {
   font: 550 clamp(2.5rem, 5vw, 4.75rem)/1.04 var(--book);
   letter-spacing: -.055em; text-wrap: balance; overflow-wrap: anywhere;
 }
 .auth-main h1 { font-size: clamp(2rem, 4vw, 3rem); }
 .atlas-brand > span:first-child { border-radius: 50%; }
 .panorama { display: block; width: 100%; aspect-ratio: 600/340; }
-.landing-spread {
-  display: grid; align-items: center; gap: clamp(24px, 4vw, 64px);
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-}
-.landing-spread .landing-hero-copy { text-align: left; margin: 0; }
-.landing-spread .landing-hero-actions { justify-content: start; }
-.landing-spread .landing-lead { margin-inline: 0; }
-.landing-spread .panorama { aspect-ratio: 1.35; border-radius: 50% 50% 0 0 / 58% 58% 0 0; }
 .auth-context .panorama { max-height: 240px; }
 .catalog-filter-bar { border-top-width: 1px; }
 .page-container, .auth-main { overflow-wrap: anywhere; }
@@ -34,16 +26,8 @@
 .catalog-page .exercise-row[data-state="started"] .exercise-row-state { color: var(--primary-text); }
 .page-container .field, .auth-main .field { border-radius: 6px; }
 @media (max-width: 767px) {
-  .landing-spread { grid-template-columns: minmax(0,1fr); }
-  .landing-spread .panorama { aspect-ratio: 2.35; border-radius: 0; }
   .home-stats { margin-top: 24px; gap: 18px; }
 }
-
-.landing .landing-demo-inputs .demo-guess { grid-column: 1 / -1; font-family: inherit; }
-.landing .demo-guess span { white-space: nowrap; }
-.landing .landing-demo-inputs > button { grid-column: 1 / -1; }
-.landing .landing-demo-inputs { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
-.landing .landing-demo-console fieldset { min-width: 0; }
 
 /* Cuaderno de progreso */
 .journal .segmented-control { margin: 0; }

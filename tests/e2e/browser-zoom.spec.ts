@@ -79,7 +79,7 @@ for (const theme of ["light", "dark"] as const) {
       expect(await page.evaluate(() => ({ width: innerWidth, dpr: devicePixelRatio }))).toEqual({ width: 1440, dpr: 1 });
       for (const width of [1440, 780, 640]) {
         await setZoom(worker, page, width);
-        for (const path of ["/", "/inicio", "/ejercicios", "/rutas", "/rutas/desde-cero", "/progreso", "/iniciar-sesion", "/registro", "/recuperar-cuenta", "/restablecer-contrasena"]) {
+        for (const path of ["/inicio", "/ejercicios", "/rutas", "/rutas/desde-cero", "/progreso", "/iniciar-sesion", "/registro", "/recuperar-cuenta", "/restablecer-contrasena"]) {
           await page.goto(path);
           await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
           await expect(page.locator("html")).toHaveClass(new RegExp(theme));

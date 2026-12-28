@@ -32,34 +32,6 @@ test("la teoría es opcional y se pide una pista con teclado sin perder código"
   await expect(page.getByRole("region", { name: "Teoría y ejemplo" })).toBeVisible();
 });
 
-test("la demo muestra la sustitución numérica sin evaluar código ni repetir animaciones con movimiento reducido", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
-  await page.locator("#demo-a").fill("-2");
-  await page.locator("#demo-b").fill("7");
-  await page.getByRole("button", { name: "Probar", exact: true }).click();
-  await expect(page.locator(".landing-demo-trace")).toHaveText("La misma idea, con tus números-2 + 7 → 5");
-  await expect(page.locator("output")).toHaveText("5");
-  await expect(page.locator(".landing-demo-trace p")).toHaveCSS("animation-duration", "0s");
-  const guess = page.getByLabel("Mi predicción");
-  await guess.fill("dos");
-  await page.getByRole("button", { name: "Probar", exact: true }).click();
-  await expect(guess).toHaveAttribute("aria-invalid", "true");
-  await expect(page.locator("#demo-a")).toHaveAttribute("aria-invalid", "false");
-  await expect(page.locator("#demo-b")).toHaveAttribute("aria-invalid", "false");
-  await guess.fill("5");
-  await expect(guess).toHaveAttribute("aria-invalid", "false");
-  await page.locator("#demo-a").fill("3");
-  await page.locator("#demo-b").fill("2");
-  await page.getByRole("button", { name: "Probar", exact: true }).click();
-  await expect(page.locator(".landing-demo-trace code")).toHaveText("3 + 2 → 5");
-  await expect(page.getByText(/¡Acertaste!/)).toBeVisible();
-  await page.locator("#demo-a").fill("");
-  await page.getByRole("button", { name: "Probar", exact: true }).click();
-  await expect(page.locator("#demo-error")).toContainText("Introduce dos enteros");
-  await expect(page.locator(".landing-demo-trace")).toBeEmpty();
-});
-
 for (const width of [390, 1440]) {
   test(`sesión y recuperación conservan un h1 antes de los encabezados secundarios a ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
