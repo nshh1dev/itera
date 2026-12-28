@@ -80,7 +80,6 @@
     "@types/pg": "^8.16.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
-    "cf": "1.4.0",
     "eslint": "^9.39.0",
     "eslint-config-next": "16.4.6",
     "prisma": "7.10.0",
