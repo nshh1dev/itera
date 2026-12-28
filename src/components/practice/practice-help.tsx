@@ -2,7 +2,6 @@ import { ArrowRight, CircleAlert, FileCode2, Lightbulb, Plus } from "lucide-reac
 import { useCallback, useState } from "react";
 import { uniqueHelp } from "@/lib/learning-help";
 import type { ProjectFile } from "@/lib/project";
-import { recordHint } from "@/server/practice/actions";
 import { Disclosure } from "@/components/arc/disclosure";
 import { MotionReveal } from "@/components/motion-reveal";
 import { Button } from "@/components/ui/button";
@@ -10,11 +9,11 @@ import { CopySolutionButton } from "./copy-solution-button";
 import { ExerciseNotes } from "./exercise-notes";
 
 type Props = {
-  variantId: string; userId?: string; hints: string[]; commonErrors: string[]; onConsult: () => void;
+  saveHint?: (index: number) => Promise<string | undefined | null>; hints: string[]; commonErrors: string[]; onConsult: () => void;
   handleReturn: React.KeyboardEventHandler; returnToCode: () => void;
 };
 
-export function PracticeHelp({ variantId, userId, hints, commonErrors, handleReturn, returnToCode, onConsult }: Props) {
+export function PracticeHelp({ saveHint, hints, commonErrors, handleReturn, returnToCode, onConsult }: Props) {
   const errors = uniqueHelp(commonErrors, hints);
   const [hintCount, setHintCount] = useState(0);
   const [hintError, setHintError] = useState("");
@@ -23,7 +22,7 @@ export function PracticeHelp({ variantId, userId, hints, commonErrors, handleRet
   function revealHint() {
     setHintCount(hintCount + 1);
     onConsult();
-    if (userId) recordHint(variantId, hintCount, userId)
+    if (saveHint) saveHint(hintCount)
       .then(error => setHintError(error ?? ""))
       .catch(() => setHintError("No se pudo registrar el uso de la pista."));
   }

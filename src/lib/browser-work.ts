@@ -31,7 +31,7 @@ export type Attempt = AttemptInput & {
   ended: string | null;
   status: "running" | Outcome;
 };
-export type Progress = { ref: Activity; checks: number; firstPass: string | null; lastAttempt: string };
+export type Progress = { ref: Activity; checks: number; firstPass: string | null; lastAttempt: string; assisted?: boolean };
 
 export type PersonalEntry =
   | { kind: "visit"; ref: Activity; title: string; openedAt: string }
@@ -65,11 +65,13 @@ export function needsCopy(state: SaveState) {
   return state.reminders && state.change > state.downloaded;
 }
 
-export function advance(previous: Progress | undefined, attempt: Attempt): Progress | undefined {
+export function advance(previous: Progress | undefined, attempt: Attempt, usedHelp?: boolean): Progress | undefined {
   if (attempt.purpose !== "check" || (attempt.status !== "passed" && attempt.status !== "failed")) return;
+  const assisted = previous?.firstPass ? previous.assisted : attempt.status === "passed" ? usedHelp : undefined;
   return {
     ref: attempt.ref, checks: (previous?.checks ?? 0) + 1,
     firstPass: previous?.firstPass ?? (attempt.status === "passed" ? attempt.id : null),
+    ...(assisted !== undefined && { assisted }),
     lastAttempt: attempt.id,
   };
 }
@@ -114,8 +116,8 @@ export function personalCopy(data: PersonalData, pending?: PendingWork) {
     attempts: data.attempts.map(attempt => ({
       ...personalAttempt(attempt), started: attempt.started, ended: attempt.ended, status: attempt.status,
     })),
-    progress: data.progress.map(({ ref, checks, firstPass, lastAttempt }) =>
-      ({ ref: personalRef(ref), checks, firstPass, lastAttempt })),
+    progress: data.progress.map(({ ref, checks, firstPass, lastAttempt, assisted }) =>
+      ({ ref: personalRef(ref), checks, firstPass, lastAttempt, assisted })),
     entries: data.entries.map(personalEntry),
     ...(pending && { unsaved: { ref: personalRef(pending.ref), files: personalFiles(pending.files), note: pending.note } }),
   };

@@ -1,4 +1,4 @@
-import { BrowserNotebook } from "./browser-notebook";
+import { BrowserNotebook, downloadCopy } from "./browser-notebook";
 import { needsCopy } from "./browser-work";
 
 const ref = { edition: "ensayo", mode: "route", activity: "saludo", variant: "python", session: null, version: 1 };
@@ -64,13 +64,7 @@ reminders.onchange = () => void book.reminders(reminders.checked);
 download.onclick = async () => {
   download.disabled = true;
   try {
-    const { partial, unsaved } = await book.download(json => {
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(new Blob([json], { type: "application/json" }));
-      link.download = "mi-progreso-itera.json";
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 30000);
-    });
+    const { partial, unsaved } = await book.download(downloadCopy);
     get("feedback").textContent = partial ? "Copia parcial solicitada. Solo incluye lo disponible en esta pestaña."
       : unsaved ? "Copia solicitada con los cambios pendientes de guardar." : "Descarga solicitada. Comprueba el archivo.";
   } catch {

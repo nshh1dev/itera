@@ -106,8 +106,8 @@ de 30 s. El proyecto reabre únicamente `cuenta.txt` junto con las fuentes fijas
 **Límites:** no hay cuota dura de memoria. El identificador del canal, la
 validación de respuestas y la restricción de las API de JavaScript son
 precauciones, no una certificación de aislamiento para código arbitrario.
-No habilites programas libres ni conectes esta prueba al taller. Las sondas
-de seguridad requieren autorización aparte.
+No habilites programas libres. La instalación sigue enviando código a Piston.
+Las sondas de seguridad requieren autorización aparte.
 
 ## Probar el guardado en el navegador
 
@@ -161,8 +161,61 @@ usan orígenes locales y perfiles desechables. Incluyen intentos ficticios,
 reenvíos, respuestas tardías, una actualización abortada, acceso denegado y
 falta de espacio simulada. Comparan la descarga con IndexedDB en Chromium,
 Firefox y WebKit. Chromium prueba además zoom real al 200 % y cierre y reapertura
-del navegador. La integración con el taller y las pruebas en teléfono físico
-siguen pendientes.
+del navegador. Falta comprobar el guardado en un teléfono físico.
+
+## Recorrido local de prueba
+
+En la raíz del proyecto, con Node 24 y las dependencias instaladas, genera el
+cliente de Prisma con `npx prisma generate` si aún no ejecutaste `npm run typecheck`.
+Next comprueba los tipos del proyecto completo, aunque la exportación no usa la
+base de datos. Ejecuta `npm run build:web` y luego `npm run preview:web`. Abre
+[Inicio](http://127.0.0.1:4175/inicio) con datos ficticios. Usa el mismo perfil,
+dirección y puerto para volver a tu trabajo. Cierra la vista previa con Ctrl+C.
+Este origen tiene su propio cuaderno, independiente de la instalación y de las
+otras pruebas. No traslada cuentas ni modifica el catálogo.
+
+1. Entra en Rutas y abre «Botas para la excursión». Predice el resultado para
+   tres pares. Comprueba la plantilla y busca la primera diferencia.
+2. Cambia la segunda línea a `print(pares + pares)` y pulsa Ctrl+Enter. Cierra
+   la celebración con «Revisar mi código». Abre la solución explicada. El primer
+   acierto conserva su clasificación en Progreso.
+3. Continúa a «Plazas en el refugio». Pide una pista y consulta la solución.
+   Escribe `return literas * 2` con la sangría de la plantilla. Espera al aviso
+   de guardado, cierra la pestaña y vuelve a Inicio. Retoma y comprueba. Progreso
+   debe mostrar dos aciertos, el segundo con ayuda.
+4. Recarga [el primer ejercicio](http://127.0.0.1:4175/ejercicios/pares-de-botas).
+   Comprueba que conserva el borrador y el enlace para continuar. La celebración
+   solo aparece al conseguir el primer acierto.
+
+Las [dos fichas de prueba](../src/lib/browser-route.ts) solo permiten evaluar
+cálculos en las plantillas con enteros de hasta tres cifras, su variable y
+hasta tres operaciones de suma, resta o multiplicación. Se puede guardar otra
+edición sin evaluarla. Cada ejemplo es público. Una interrupción no cuenta como
+fallo. Los intentos y la primera aprobación se registran en IndexedDB. La
+[solución explicada](../src/lib/browser-route-help.ts) se carga al pedirla.
+
+La [compilación](../scripts/build-web.mjs) selecciona solo las entradas
+`*.web.tsx` y genera `.local/recorrido-web`. La [vista previa](../scripts/serve-web.mjs)
+sirve archivos locales y aplica la política de aislamiento del marco de Python.
+No expongas la carpeta con un servidor sin esas cabeceras. Evita ejecutar a la
+vez las dos compilaciones porque Next utiliza `.next` en ambas. El taller
+comparte los componentes de Atlas y el juez. En esta vista, los [eventos del
+navegador](../src/lib/browser-execution.ts) sustituyen al envío y al sondeo
+de la API. La instalación conserva el adaptador de cuentas y Piston.
+
+Después de compilar, ejecuta `npm run test:web` con los tres motores de Playwright.
+Las [pruebas del recorrido](../tests/browser-python/route.integration.mjs)
+abren la exportación en un puerto libre, sin Next en ejecución, servicios de
+Docker ni credenciales. Comprueban el recorrido, ambos editores, la cancelación,
+el teclado y la vista de 320 px en modo oscuro con movimiento reducido. Chromium
+prueba también zoom real al 200 %. La traza admite lecturas locales de archivos
+y el parámetro técnico `_rsc` de Next. Solo al entrar en el taller se descargan
+el manifiesto y Python. La prueba interrumpe la descarga, edita, guarda y
+reintenta. Si IndexedDB falla al abrir, «Reintentar guardado» recupera el código
+y el apunte o conserva ambas versiones si ya editaste la plantilla.
+Los cuerpos, las cookies y las peticiones a otro origen hacen fallar
+la prueba. Para contrastar por separado las dos soluciones con Piston usa
+`npm run test:runner` con el ejecutor habitual disponible.
 
 ## Generar el catálogo web de prueba
 

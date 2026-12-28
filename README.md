@@ -84,6 +84,7 @@ Los borradores de invitado, las notas y el objetivo semanal dependen del navegad
 | Diseñar una pantalla o cambiar el taller | [Atlas](docs/DESIGN.md) |
 | Crear, revisar o publicar ejercicios | [Recorrido de Python](docs/recorrido-python.md) |
 | Probar y entregar un cambio | [Verificación](docs/verification.md) |
+| Resolver un programa y una función sin cuenta ni Docker | [Recorrido local de prueba](docs/verification.md#recorrido-local-de-prueba) |
 | Probar Python en el navegador con muestras ficticias | [Prueba local, separada del taller](docs/verification.md#prueba-local-de-python-en-el-navegador) |
 | Comparar la evaluación en Pyodide y Piston | [Pruebas del juez portable](docs/verification.md#probar-el-juez-portable) |
 | Probar el autoguardado y descargar una copia con datos ficticios | [Cuaderno de prueba](docs/verification.md#probar-el-guardado-en-el-navegador) |
@@ -98,12 +99,13 @@ en Piston. Revisa las [fuentes educativas](content/python/) antes de publicar.
 
 - Antes de habilitar código libre en el navegador, revisar el aislamiento,
   el coste de iniciar un intérprete por caso y los límites en móviles físicos.
-  El taller sigue usando Piston. Falta revisar la identidad de las fichas
+  El taller instalado sigue usando Piston. Falta revisar la identidad de las fichas
   afectadas por las [reglas de evaluación de prueba](docs/recorrido-python.md#evaluación-de-prueba-en-el-navegador).
   Los proyectos, las predicciones y los contraejemplos necesitan comprobaciones
   propias. Pasar ejemplos no concede progreso.
-- Conectar el guardado del navegador al primer recorrido de prueba. Verificar
-  que al volver se recuperan el ejercicio, el código y el progreso correcto.
+- Ampliar el [recorrido local de prueba](docs/verification.md#recorrido-local-de-prueba)
+  a los proyectos con varios archivos y las modalidades especiales. Comprobar
+  que cada caso empieza limpio y que los borradores se recuperan por actividad.
   La descarga del cuaderno permite leer el trabajo. Importarlo queda pendiente
   de decisión.
 - Acordar el pico de evaluaciones simultáneas y el entorno aislado antes de

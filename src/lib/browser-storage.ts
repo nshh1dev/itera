@@ -93,9 +93,27 @@ export class BrowserStorage {
   }
 
   overview(ref: Activity) {
-    return transaction(this.db, ["drafts", "state"], "readonly", async tx => {
+    return transaction(this.db, ["drafts", "state", "progress"], "readonly", async tx => {
       const items: Draft[] = await request(tx.objectStore("drafts").index("activity").getAll(activityKey(ref)));
-      return { drafts: items.sort((a, b) => b.changed - a.changed), state: await state(tx) };
+      const progress: Progress[] = await request(tx.objectStore("progress").getAll());
+      return { drafts: items.sort((a, b) => b.changed - a.changed), state: await state(tx), progress };
+    });
+  }
+
+  routeSummary() {
+    return transaction(this.db, ["drafts", "progress"], "readonly", async tx => {
+      const progress: Progress[] = await request(tx.objectStore("progress").getAll());
+      const started = new Set<string>();
+      await new Promise<void>((resolve, reject) => {
+        const cursor = tx.objectStore("drafts").index("activity").openKeyCursor(null, "nextunique");
+        cursor.onerror = () => reject(cursor.error);
+        cursor.onsuccess = () => {
+          if (!cursor.result) return resolve();
+          started.add(String(cursor.result.key));
+          cursor.result.continue();
+        };
+      });
+      return { progress, started };
     });
   }
 
@@ -125,7 +143,10 @@ export class BrowserStorage {
     return transaction(this.db, ["entries", "state"], "readwrite", async tx => {
       const entries = tx.objectStore("entries");
       const key = entryKey(entry);
-      const previous = await request(entries.get(key));
+      const previous: PersonalEntry | undefined = await request(entries.get(key));
+      if (entry.kind === "help" && previous?.kind === "help") {
+        entry.opened = [...new Set([...previous.opened, ...entry.opened])];
+      }
       if (JSON.stringify(previous) === JSON.stringify(entry)) return;
       await request(entries.put(entry, key));
       await change(tx);
@@ -170,7 +191,7 @@ export class BrowserStorage {
   }
 
   private finish(id: string, status: Outcome) {
-    return transaction(this.db, ["attempts", "progress", "state"], "readwrite", async tx => {
+    return transaction(this.db, ["attempts", "progress", "entries", "state"], "readwrite", async tx => {
       const attempts = tx.objectStore("attempts");
       const attempt: Attempt = await request(attempts.get(id));
       if (attempt.status !== "running") return attempt;
@@ -180,7 +201,8 @@ export class BrowserStorage {
       const progress = tx.objectStore("progress");
       const key = activityKey(attempt.ref);
       const previous: Progress | undefined = await request(progress.get(key));
-      const next = advance(previous, attempt);
+      const help = await request(tx.objectStore("entries").get("help:" + key));
+      const next = advance(previous, attempt, !!help?.opened.length);
       if (next) await request(progress.put(next, key));
       await change(tx);
       return attempt;

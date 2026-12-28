@@ -10,6 +10,8 @@ import assert from "node:assert/strict";
 import { availableRuntime, runCode, RunnerUnavailable } from "../../src/server/execution/piston";
 import { judge, judgeOwnTests, judgeProgram, judgeProject } from "../../src/server/execution/judge";
 import { logicSources } from "../../content/python/exercises/python-logic-edition";
+import { lessonContract, lessons } from "../../src/lib/browser-route";
+import { explanation } from "../../src/lib/browser-route-help";
 import { projects } from "../support/runner-projects";
 import type { Json } from "../../src/lib/types";
 import type { ProjectDefinition } from "../../src/lib/project";
@@ -55,6 +57,24 @@ test("TypeScript conserva los veredictos y no expone diagnósticos de casos ocul
   assert.equal(judge(looped, visible).status, "timeout", detail(looped));
   const printedThenLooped = await runCode("typescript", runtime, 'console.log("3"); while (true) {}', "", "PROGRAM");
   assert.equal(judgeProgram(printedThenLooped, { ...visible, expected: "3\n" }).status, "timeout", detail(printedThenLooped));
+});
+
+test("el recorrido de prueba en navegador conserva el resultado de la plantilla y de la solución en Piston", only, async () => {
+  const runtime = await availableRuntime("python");
+  for (const lesson of lessons) {
+    const { tests, mode } = lessonContract(lesson);
+    const solution = explanation(lesson.slug);
+    assert.ok(solution);
+    for (const code of [lesson.starter, solution.code]) {
+      const results = [];
+      for (const sample of tests) {
+        const output = await runCode("python", runtime, code, sample.input, mode);
+        const result = (mode === "PROGRAM" ? judgeProgram : judge)(output, sample);
+        results.push(result.passed);
+      }
+      assert.deepEqual(results, code === lesson.starter ? lesson.cases.map(([number]) => number === 0) : [true, true, true]);
+    }
+  }
 });
 
 test("las soluciones de referencia del catálogo pasan sus casos dentro del sandbox", only, async () => {
