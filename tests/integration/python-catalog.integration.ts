@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { editions } from "../../content/python/exercises/python-logic-edition";
 import { inspectPythonTransition, requireReviewed } from "../../prisma/python-transition";
 import { validateMaterials } from "../../prisma/python-material";
+import { buildPreview, previewFiles, sourceFor } from "../../scripts/python-web-catalog";
 import type { Json } from "../../src/lib/types";
 import { validateProjectDefinition, validateProjectSolution, validateExpectedProjectFiles, validateProjectPersistence } from "../../src/lib/project";
 import { availableRuntime, runCode } from "../../src/server/execution/piston";
@@ -28,6 +29,27 @@ test("A03.2 · variar el origen distingue dos lecturas de un panel fijo", { skip
       assert.equal(await checkConcept("python", code, content.conceptRule) === null, first !== "3" || second !== "3");
     }
   }
+});
+
+test("las propuestas web admiten las dos soluciones en Piston", { skip: !enabled }, async () => {
+  const preview = buildPreview();
+  previewFiles(preview);
+  const runtime = await availableRuntime("python");
+  let observations = 0;
+  for (const [i, { checks }] of preview.details.entries()) {
+    if (!checks.length) continue;
+    const card = preview.index.cards[i];
+    const source = sourceFor(card);
+    const evaluate = card.runtime === "PROGRAM" ? judgeProgram : judge;
+    for (const [order, check] of checks.entries()) {
+      for (const program of [source.solution, source.alternative]) {
+        const output = await runCode("python", runtime, program, check.input, card.runtime);
+        assert.ok(evaluate(output, { ...check, order, visible: false }).passed, card.id);
+        observations++;
+      }
+    }
+  }
+  assert.equal(observations, 14);
 });
 
 test("catálogo Python completo en Piston, sin base de datos", {

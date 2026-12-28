@@ -248,6 +248,46 @@ retirada sin metadatos conserva el código de su titular. Los
 de v1 con su ejemplo público, incluso si cambia el orden publicado. Consultarlos
 no equivale a aprobar el ejercicio de origen.
 
+## Catálogo de prueba para el navegador
+
+La [vista previa local](verification.md#generar-el-catálogo-web-de-prueba) `python-web-p1-v1`
+se deriva de las fuentes de `logica-python-v1` y del banco, no de una instalación.
+No incluye contenido personalizado, cuentas, sesiones ni historial. Tampoco cambia
+las reglas de la aplicación actual. Los identificadores, versiones y relaciones
+con las fichas base indican **procedencia**, no equivalencia de aprobados.
+
+| Fuente | Fichas | Casos originales | Ejemplos incluidos | Ocultos excluidos | Especiales reservados | Propuestas nuevas |
+|---|---:|---:|---:|---:|---:|---:|
+| Rutas, 49 módulos | 295 | 1.870 | 1.025 | 845 | 0 | 3 |
+| Modo infinito, incluidas 12 variantes | 136 | 798 | 331 | 463 | 4 | 4 |
+
+El [generador](../scripts/python-web-catalog.ts) separa índice y detalles. Selecciona
+el mapa de rutas, diagnóstico, metadatos, consignas, teoría, antecedentes, ayudas,
+plantillas y ejemplos visibles. Las tablas de seguimiento de una explicación son
+material didáctico, no registros de ejecuciones. Quedan fuera las soluciones,
+las alternativas, su explicación privada, los errores de referencia de la
+auditoría y las pruebas ocultas. Todo lo descargable sería inspeccionable,
+incluidas las ayudas.
+
+- En los 13 proyectos se incluye el manifiesto inicial completo y, cuando
+  corresponde, los archivos de salida de ejemplos visibles. En C10.3, C10.5 y
+  C12.4 el archivo principal ya está resuelto; el trabajo está en otros archivos.
+  Cuatro proyectos necesitan probar persistencia. No se incluye el resultado
+  privado de la segunda ejecución.
+- En dos predicciones se muestra el programa fijo, no su salida. En dos
+  contraejemplos se conserva la consigna y la plantilla, no la regla privada.
+  Aunque los cuatro casos consten como visibles, no son ejemplos resueltos.
+- Las siete propuestas adicionales ensayan el aforo justo y su exceso (A11.2),
+  devolver en vez de imprimir (B01.2), el viaje de vuelta con nombres iguales
+  o acentuados (T01) y entrar o permanecer en alerta (T03). No proceden de los
+  casos de esas fichas ni sustituyen las comprobaciones que se han retirado.
+
+Las 431 fichas quedan **pendientes y sin progreso**, incluso las doce ordinarias
+que solo tenían casos visibles. Para evaluar con otros casos o reglas hace falta
+[otra identidad en Rutas u otra versión en el banco](#revisar-un-cambio-de-catálogo).
+Conserva la relación con el antecedente sin transferirle ni heredar sus aprobados.
+La revisión de la vista previa no autoriza publicar el material.
+
 ## Preparación y activación
 
 Para una base nueva sigue la [instalación](docker.md#primera-instalación).

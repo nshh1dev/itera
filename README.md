@@ -85,6 +85,7 @@ Los borradores de invitado, las notas y el objetivo semanal dependen del navegad
 | Crear, revisar o publicar ejercicios | [Recorrido de Python](docs/recorrido-python.md) |
 | Probar y entregar un cambio | [Verificación](docs/verification.md) |
 | Probar Python en el navegador con muestras ficticias | [Prueba local, separada del taller](docs/verification.md#prueba-local-de-python-en-el-navegador) |
+| Revisar las fichas de la futura web sin publicarlas | [Inventario y vista previa local](docs/verification.md#generar-el-catálogo-web-de-prueba) |
 | Medir Atlas y estimar el coste de una futura web | [Rendimiento y capacidad](docs/rendimiento.md) |
 
 Las [páginas](src/app/) usan [componentes](src/components/). El [servidor](src/server/)
@@ -95,8 +96,10 @@ en Piston. Revisa las [fuentes educativas](content/python/) antes de publicar.
 
 - Antes de habilitar código libre en el navegador, revisar el aislamiento,
   el coste de iniciar un intérprete por caso y los límites en móviles físicos.
-  La prueba local no reemplaza a Piston. Queda decidir qué comprobaciones
-  pueden distribuirse sin incluir soluciones privadas ni casos ocultos.
+  La prueba local no reemplaza a Piston. En el [catálogo de prueba](docs/recorrido-python.md#catálogo-de-prueba-para-el-navegador)
+  falta validar el retorno separado de la consola, la conservación de argumentos
+  y las reglas conceptuales. Los proyectos, las predicciones y los contraejemplos
+  necesitan comprobaciones propias. Pasar ejemplos no concede progreso.
 - Acordar el pico de evaluaciones simultáneas y el entorno aislado antes de
   autorizar carga. Repetir por separado las [series de interfaz y ejecución](docs/verification.md#interfaz-y-rendimiento)
   al cambiar el juez. Antes de abrir una web pública, validar el aislamiento,

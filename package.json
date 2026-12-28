@@ -39,6 +39,7 @@
     "db:seed": "node scripts/maintenance.mjs db:seed",
     "db:seed:users": "node scripts/maintenance.mjs db:seed:users",
     "content:audit": "tsx scripts/audit-learning-content.ts",
+    "content:web": "tsx scripts/preview-python-web.ts",
     "content:revisions": "node scripts/maintenance.mjs content:revisions",
     "content:replace": "node scripts/maintenance.mjs content:replace",
     "content:python": "node scripts/maintenance.mjs content:python",
