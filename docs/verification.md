@@ -75,7 +75,7 @@ Prisma, ni lint con Playwright mientras crea o retira resultados.
 
 Es una [página de ensayo](../tests/browser-python/index.html), no el taller de Itera.
 Usa Node 24 y `npm ci` desde la raíz. No requiere cuenta, `.env`, Next en
-marcha, PostgreSQL, Piston ni acceso a Cloudflare. No contiene ejercicios,
+marcha, PostgreSQL, Piston ni alojamiento externo. No contiene ejercicios,
 soluciones ni pruebas del catálogo. Solo ejecuta [muestras fijas](../tests/browser-python/samples.mjs).
 
 - `npm run python:browser` muestra una dirección temporal en `127.0.0.1`.
@@ -108,19 +108,13 @@ precauciones, no una certificación de aislamiento para código arbitrario.
 No habilites programas libres ni conectes esta prueba al taller. Las sondas
 de seguridad requieren autorización aparte.
 
-La CLI de Cloudflare `cf` está fijada como herramienta de desarrollo. No
-interviene en la prueba. Para consultar `node_modules/.bin/cf --version`
-usa `DO_NOT_TRACK=1` desde la primera invocación (en PowerShell,
-`$env:DO_NOT_TRACK = '1'` y `./node_modules/.bin/cf.cmd --version`).
-No hace falta autorizar la CLI, inicializar el proyecto ni desplegarlo.
-
 ## Generar el catálogo web de prueba
 
 Desde la raíz, con Node 24, `npm ci` y el cliente generado (`npx prisma generate`
 si aún no ejecutaste `npm run typecheck`):
 
 1. `npm run content:web` valida las fuentes, genera la proyección en memoria y
-   muestra totales. No consulta la instalación ni necesita Piston o Cloudflare.
+   muestra totales. Funciona en local sin consultar la instalación ni usar Piston.
 2. `npm run content:web -- --write` repite la comprobación y crea una carpeta
    nueva `.local/python-web-…/`. `web/index.json` referencia un detalle por ficha
    en `web/routes/` o `web/training/`. El inventario `inventory.json` queda fuera
