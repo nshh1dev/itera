@@ -114,6 +114,39 @@ usa `DO_NOT_TRACK=1` desde la primera invocación (en PowerShell,
 `$env:DO_NOT_TRACK = '1'` y `./node_modules/.bin/cf.cmd --version`).
 No hace falta autorizar la CLI, inicializar el proyecto ni desplegarlo.
 
+## Generar el catálogo web de prueba
+
+Desde la raíz, con Node 24, `npm ci` y el cliente generado (`npx prisma generate`
+si aún no ejecutaste `npm run typecheck`):
+
+1. `npm run content:web` valida las fuentes, genera la proyección en memoria y
+   muestra totales. No consulta la instalación ni necesita Piston o Cloudflare.
+2. `npm run content:web -- --write` repite la comprobación y crea una carpeta
+   nueva `.local/python-web-…/`. `web/index.json` referencia un detalle por ficha
+   en `web/routes/` o `web/training/`. El inventario `inventory.json` queda fuera
+   de `web/` y es privado. No sirvas `.local/` ni copies el resultado a `public/`.
+3. `node --import tsx --test tests/learning/python-web-catalog.test.ts` contrasta
+   identidad, cobertura, permisos, proyectos y modalidades especiales. La huella
+   de los archivos bloquea cambios incluso en una ayuda o un ejemplo anidado.
+   Si cambia, revisa en privado las diferencias y las [reglas de distribución](recorrido-python.md#catálogo-de-prueba-para-el-navegador)
+   antes de actualizarla. No registres entradas, resultados ni trazas privadas.
+
+La [auditoría local](../scripts/python-web-audit.ts) usa Pyodide en Node con un
+intérprete compartido para código editorial fijo, ámbito y entrada nuevos por
+caso. Contrasta las dos soluciones, la plantilla y un error previsto por ficha
+con los casos originales y con la selección de prueba. Compara la salida de
+78 programas y el retorno de 336 funciones, sin mezclarlo con las impresiones.
+Las dos soluciones pasan en las 414 fichas y ninguna plantilla las resuelve.
+Solo los ejemplos detectan 410 errores previstos. Las siete propuestas amplían
+las entradas, sin detectar errores adicionales en esa muestra. Para A02.2, A03.2,
+A03.4 y A05.1 hace falta la regla conceptual. Se conserva la regla de A03.2 de v1.
+
+Esto **no prueba equivalencia** con los 2.584 casos originales de esas fichas,
+ni valida el aislamiento, el coste en navegadores o la conservación de argumentos.
+Quedan fuera del ensayo con Pyodide los 13 proyectos y las cuatro fichas
+especiales del banco (dos predicciones y dos contraejemplos). La página de ensayo
+de navegador sigue usando únicamente datos ficticios.
+
 ## Suites con servicios
 
 Antes de abrir PR ejecuta los recorridos afectados. Si cambia la ejecución,
@@ -190,7 +223,8 @@ usan bases independientes de la instalación habitual.
 
 Con el Piston habitual activo, ejecuta desde PowerShell las dos pruebas por
 separado. No necesitan PostgreSQL ni publican contenido. Comprueba las 295
-actividades de ruta y, por separado, el banco con sus variantes.
+actividades de ruta y, por separado, el banco con sus variantes. La primera
+orden también contrasta las siete propuestas web con ambas soluciones en Piston.
 
 ```powershell
 $anterior = $env:ITERA_PYTHON_CATALOG
