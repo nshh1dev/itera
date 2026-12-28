@@ -1,0 +1,20 @@
+main { width: min(63rem, 90%); }
+header { flex-wrap: wrap; gap: .5rem; }
+main > p { max-width: 60ch; }
+.columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 34%); gap: clamp(2rem, 5vw, 5rem); margin-top: 2rem; }
+aside { border-inline-start: 1px solid; padding-inline-start: 2rem; }
+h2 { font: 650 1.55rem/1.2 Fraunces, serif; margin: 2rem 0 0; }
+h2:first-child, #status { margin-top: 0; }
+textarea { display: block; }
+#note { font: inherit; }
+#note::placeholder { color: light-dark(#625f70, #b2adc3); opacity: 1; }
+#download { background: var(--accent); color: var(--paper); }
+.option { display: flex; gap: .6rem; cursor: pointer; }
+input { accent-color: var(--accent); flex: none; width: 1.2rem; height: 1.2rem; margin: .2rem 0; }
+#notice, #reminder, [data-state="error"], summary { font-weight: 750; color: var(--accent); }
+summary { cursor: pointer; padding-block: .5rem; }
+#feedback:empty, #notice:empty { margin: 0; }
+@media (max-width: 46rem) {
+  .columns { grid-template-columns: minmax(0, 1fr); }
+  aside { border-inline-start: 0; border-top: 1px solid; padding: 1.5rem 0 0; }
+}

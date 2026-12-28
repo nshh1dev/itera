@@ -109,6 +109,61 @@ precauciones, no una certificación de aislamiento para código arbitrario.
 No habilites programas libres ni conectes esta prueba al taller. Las sondas
 de seguridad requieren autorización aparte.
 
+## Probar el guardado en el navegador
+
+Con Node 24 y las dependencias instaladas, ejecuta `npm run storage:browser`
+y abre el [cuaderno local](http://127.0.0.1:4174/cuaderno). Usa datos ficticios.
+La página no ejecuta código, no consulta el catálogo ni concede progreso real.
+Se puede cerrar con Ctrl+C y volver a abrir con el mismo comando. Mantén el
+mismo perfil, protocolo, host y puerto para recuperar tus datos.
+
+1. Escribe en `main.py`, `saludo.py` y «Mi apunte». Espera a ver «Guardado en
+   este navegador». Cierra y vuelve a abrir el navegador. Comprueba los tres campos.
+2. Abre la misma dirección en dos pestañas. Edita en la primera y luego en la
+   segunda. Sigue escribiendo tras el aviso. Recarga ambas y usa «Comparar
+   versiones» para comprobar que conservas los dos textos.
+3. Pulsa «Descargar mi progreso». Abre el JSON con un editor de texto. Compara
+   los archivos y apuntes de ambas versiones. Cambia un texto, desactiva el
+   recordatorio y vuelve a abrir la página. La descarga sigue disponible.
+
+La [copia personal](../src/lib/browser-work.ts) es JSON en UTF-8, versión 1.
+Contiene datos personales, incluido lo que escribas en el código y los apuntes.
+No incluyas contraseñas. Guarda el archivo en privado. Se puede consultar fuera
+de Itera. No hay importación ni sincronización. El navegador solo permite
+registrar que se solicitó la descarga. Comprueba que tengas el archivo.
+Si hay cambios en memoria se incluyen en `unsaved`. Si la lectura falla,
+`partial: true` indica que solo se pudo copiar lo disponible en la pestaña.
+El [respaldo de Docker](docker.md#respaldo-y-restauración) sigue siendo independiente.
+
+El [repositorio](../src/lib/browser-storage.ts) usa IndexedDB `itera-personal` v1.
+Conserva las identidades de edición, modalidad, actividad, variante, sesión y
+versión de ejercicio aunque la ficha se retire. El historial incluye visitas
+e intentos con versiones del juez, Pyodide y Python. Un dato histórico desconocido
+queda en `null`. Al comprobar se guarda primero el código enviado. El resultado
+y su efecto en el progreso se confirman juntos una sola vez. Web Locks permite
+distinguir un intento aún activo en otra pestaña de uno interrumpido. La
+recuperación no vuelve a ejecutar programas. Los ejemplos quedan fuera del progreso.
+
+El [autoguardado](../src/lib/browser-notebook.ts) contrasta la revisión al
+escribir. Si cambió, crea otra versión y deja el editor activo. La pestaña
+recuerda su identificador en `sessionStorage`. Si falta, abre la versión más
+reciente y permite consultar las demás. No se leen ni migran los borradores
+y apuntes de otras cuentas. Un perfil compartido da acceso al mismo cuaderno.
+El modo privado, la falta de espacio o el borrado de datos pueden hacer que
+el navegador pierda el trabajo. Ante un error, conserva la pestaña, descarga
+una copia y reintenta el guardado. No se promete recuperación tras borrar los
+datos y cerrar todas las pestañas.
+
+Ejecuta `npm run test:storage:browser` con los motores de Playwright instalados
+como en la [prueba de Python](#prueba-local-de-python-en-el-navegador).
+Las [pruebas del cuaderno](../tests/browser-python/storage.integration.mjs)
+usan orígenes locales y perfiles desechables. Incluyen intentos ficticios,
+reenvíos, respuestas tardías, una actualización abortada, acceso denegado y
+falta de espacio simulada. Comparan la descarga con IndexedDB en Chromium,
+Firefox y WebKit. Chromium prueba además zoom real al 200 % y cierre y reapertura
+del navegador. La integración con el taller y las pruebas en teléfono físico
+siguen pendientes.
+
 ## Generar el catálogo web de prueba
 
 Desde la raíz, con Node 24, `npm ci` y el cliente generado (`npx prisma generate`

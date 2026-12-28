@@ -27,6 +27,8 @@
     "python:browser": "node tests/browser-python/server.mjs",
     "measure:python:browser": "node tests/browser-python/measure.mjs",
     "test:python:browser": "node --test --test-concurrency=1 tests/browser-python/browser.integration.mjs",
+    "storage:browser": "node tests/browser-python/server.mjs --storage",
+    "test:storage:browser": "node --test tests/browser-python/storage.integration.mjs",
     "test:runner": "tsx --conditions=react-server --test tests/integration/real-runner.integration.ts",
     "test:runner:security": "tsx --conditions=react-server --test tests/integration/runner-security.integration.ts",
     "test:backup:real": "tsx --test tests/integration/backup-restore.integration.ts",

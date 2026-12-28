@@ -86,6 +86,7 @@ Los borradores de invitado, las notas y el objetivo semanal dependen del navegad
 | Probar y entregar un cambio | [Verificación](docs/verification.md) |
 | Probar Python en el navegador con muestras ficticias | [Prueba local, separada del taller](docs/verification.md#prueba-local-de-python-en-el-navegador) |
 | Comparar la evaluación en Pyodide y Piston | [Pruebas del juez portable](docs/verification.md#probar-el-juez-portable) |
+| Probar el autoguardado y descargar una copia con datos ficticios | [Cuaderno de prueba](docs/verification.md#probar-el-guardado-en-el-navegador) |
 | Revisar las fichas de la futura web sin publicarlas | [Inventario y vista previa local](docs/verification.md#generar-el-catálogo-web-de-prueba) |
 | Medir Atlas y estimar el coste de una futura web | [Rendimiento y capacidad](docs/rendimiento.md) |
 
@@ -101,8 +102,10 @@ en Piston. Revisa las [fuentes educativas](content/python/) antes de publicar.
   afectadas por las [reglas de evaluación de prueba](docs/recorrido-python.md#evaluación-de-prueba-en-el-navegador).
   Los proyectos, las predicciones y los contraejemplos necesitan comprobaciones
   propias. Pasar ejemplos no concede progreso.
-- Preparar el guardado en el navegador con borradores recuperables, conservación
-  de conflictos entre pestañas y descarga de una copia con datos ficticios.
+- Conectar el guardado del navegador al primer recorrido de prueba. Verificar
+  que al volver se recuperan el ejercicio, el código y el progreso correcto.
+  La descarga del cuaderno permite leer el trabajo. Importarlo queda pendiente
+  de decisión.
 - Acordar el pico de evaluaciones simultáneas y el entorno aislado antes de
   autorizar carga. Repetir por separado las [series de interfaz y ejecución](docs/verification.md#interfaz-y-rendimiento)
   al cambiar el juez. Antes de abrir una web pública, validar el aislamiento,
