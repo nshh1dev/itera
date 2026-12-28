@@ -96,6 +96,51 @@ test("solo las fichas sin ruta se despliegan en Rutas y conservan estado, favori
   await expect(rows.last()).toBeFocused();
 });
 
+test("las fichas sin ruta se paginan en orden y volver desde otra página recupera la estrella y el foco", async ({ page }) => {
+  const ids = Array.from({ length: 24 }, (_, i) => `${prefix}-extra-${String(i).padStart(2, "0")}`);
+  try {
+    await db.$transaction([
+      db.exercise.createMany({ data: ids.toReversed().map(id => ({ id, slug: id, order: 26000, category: "Prueba" })) }),
+      db.exerciseVersion.createMany({ data: ids.map((id, i) => ({
+        id, exerciseId: id, title: `Extra ${i}`, description: "Ficha de prueba", statement: "Devuelve el dato.",
+        level: "BEGINNER", minutes: 5, constraints: [], hints: [], published: true,
+      })) }),
+      db.exerciseVariant.createMany({ data: ids.map(versionId => ({
+        versionId, language: "python", starter: "def solve(data):\n    pass", solution: "", explanation: "",
+      })) }),
+    ]);
+    await signup(page, "paginas");
+    await page.goto("/rutas");
+    const rows = page.locator("details .exercise-row-title");
+    const pager = page.getByRole("navigation", { name: "Paginación de ejercicios sin ruta" });
+    await expect(rows).toHaveCount(24);
+    await expect(rows.last()).toHaveText("Extra 21");
+    await page.locator("#sin-ruta").press("Enter");
+    await pager.getByText("Siguiente").press("Enter");
+    await expect(rows).toHaveText(["Extra 22", "Extra 23"]);
+    await expect(page.locator("#sin-ruta")).toBeInViewport();
+    const star = page.getByRole("button", { name: /favoritos: Extra 23/ });
+    await star.press("Enter");
+    await expect(star).toHaveAttribute("aria-pressed", "true");
+    const last = page.locator(`a[id="paso-${ids[23]}"]`);
+    await last.press("Enter");
+    await page.getByRole("link", { name: "Volver a Rutas" }).press("Enter");
+    await expect(last).toBeFocused();
+    await expect(star).toHaveAttribute("aria-pressed", "true");
+    await expect(pager).toContainText("2 de 2");
+    await pager.getByText("Anterior").press("Enter");
+    await expect(rows.last()).toHaveText("Extra 21");
+    await page.setViewportSize({ width: 320, height: 720 });
+    await page.goto("/rutas?pagina=999");
+    await expect(rows).toHaveText(["Extra 22", "Extra 23"]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.goto("/rutas?pagina=-1");
+    await expect(pager).toContainText("1 de 2");
+  } finally {
+    await db.exercise.deleteMany({ where: { id: { in: ids } } });
+  }
+});
+
 test("el historial agrupa versiones, pagina intentos y no mezcla lenguajes ni usuarios", async ({ page }) => {
   const user = await signup(page, "historial");
   const old = await variant(0, "python", 1);

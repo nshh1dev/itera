@@ -211,6 +211,47 @@ no prueba que se pueda escribir.
   requiere Python, JavaScript y TypeScript, `ITERA_RUNNER_TIMING=1` y ausencia
   de otras suites simultáneas. No mide la latencia completa.
 
+### Referencia de Atlas y del juez
+
+Usa el [entorno efímero](#navegador-en-docker) con Python preparado, sin
+otras suites en ejecución. En PowerShell, deja `ITERA_E2E_LEGACY`,
+`ITERA_E2E_PRODUCTION` e `ITERA_PERF_RUNS` sin definir. El lanzador
+`baseline` compila por defecto y realiza un calentamiento y 20 rondas
+en un trabajador. Elige una etiqueta alfanumérica con la revisión y
+distingue los cambios locales. Ejecuta las series por separado:
+
+```powershell
+$anterior = $env:ITERA_PERF_LABEL
+try {
+  $env:ITERA_PERF_LABEL = "atlas-$(git rev-parse --short HEAD)"
+  node scripts/docker-test.mjs baseline --grep '@linea-base'
+  if ($LASTEXITCODE) { throw "Falló la interfaz" }
+  node scripts/docker-test.mjs baseline --grep '@crecimiento'
+  if ($LASTEXITCODE) { throw "Falló el ensayo de volumen" }
+  node scripts/docker-test.mjs baseline --grep '@piston-serie'
+  if ($LASTEXITCODE) { throw "Falló la evaluación" }
+} finally { $env:ITERA_PERF_LABEL = $anterior }
+```
+
+- `@linea-base`: una cuenta con el primer paso aprobado y borrador del
+  segundo, invitado y enlace directo. Para la [edición histórica](#edición-histórica)
+  selecciona solo esta prueba. Compara tareas equivalentes dentro de cada edición.
+- `@crecimiento`: reanudar T01 con ambos editores y repetir Inicio,
+  Historial y Rutas con volúmenes crecientes de datos ficticios. Cada
+  escalón tiene su propio calentamiento. Sin usuarios concurrentes.
+- `@piston-serie`: [envíos secuenciales](../tests/piston-baseline.spec.ts)
+  por la API en compilado, sin interacción con el editor. La prueba exige
+  un 202 y un aprobado por envío. Si falta el ejecutor, una marca o un
+  veredicto, investiga antes de comparar.
+
+Guarda junto al identificador del proyecto la revisión, máquina, versiones,
+modo, edición y actividad. Cada JSON privado de
+`test-results/<id>/performance/` separa `metadata`, `warmup`, `samples`
+y `summary`. La mediana usa los dos valores centrales para 20 muestras
+y p95 el puesto 19. `ITERA_PERF_RUNS=1` sirve para depurar el guion.
+Consulta la [interpretación y los límites](rendimiento.md) antes de
+comparar resultados. Comparte únicamente agregados revisados.
+
 ## Entrega
 
 Usa ramas cortas `feat/…`, `fix/…` o `docs/…`. Antes del commit revisa

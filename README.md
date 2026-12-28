@@ -84,6 +84,7 @@ Los borradores de invitado, las notas y el objetivo semanal dependen del navegad
 | Diseñar una pantalla o cambiar el taller | [Atlas](docs/DESIGN.md) |
 | Crear, revisar o publicar ejercicios | [Recorrido de Python](docs/recorrido-python.md) |
 | Probar y entregar un cambio | [Verificación](docs/verification.md) |
+| Medir Atlas y estimar el coste de una futura web | [Rendimiento y capacidad](docs/rendimiento.md) |
 
 Las [páginas](src/app/) usan [componentes](src/components/). El [servidor](src/server/)
 comprueba permisos, consulta PostgreSQL mediante Prisma y delega la ejecución
@@ -91,9 +92,10 @@ en Piston. Revisa las [fuentes educativas](content/python/) antes de publicar.
 
 ## Prioridades
 
-- Comparar el [rendimiento](docs/verification.md#interfaz-y-rendimiento) de
-  Inicio, Rutas, el taller y Modo infinito en el mismo equipo, con la misma
-  edición y actividad. Separar la navegación de la ejecución de Python.
+- Acordar el pico de evaluaciones simultáneas y el entorno aislado antes de
+  autorizar carga. Repetir por separado las [series de interfaz y ejecución](docs/verification.md#interfaz-y-rendimiento)
+  al cambiar el juez. Antes de abrir una web pública, validar el aislamiento,
+  la protección frente a abusos y la recuperación de cuentas y datos.
 - Observar con personas de distinta experiencia cómo corrigen su primer
   error, pasan al siguiente reto y recuperan el trabajo desde Historial,
   Favoritos y Apuntes. Queda contrastar la navegación con otras aplicaciones.

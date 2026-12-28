@@ -82,6 +82,7 @@ function launch(suite: string, exit: number, close: number, interrupt = false) {
       assert.ok(call.args.includes(action));
       assert.equal(call.args[2], project);
       assert.ok(!call.args.includes("docker/compose.app.yaml"));
+      assert.equal(call.args.includes("docker/compose.baseline.yaml"), suite === "baseline");
       assert.equal(call.args.includes("--profile"), suite !== "simulated");
       assert.equal(call.url, pistonFor(suite));
       assert.deepEqual(call.filters, filters);
@@ -95,5 +96,6 @@ function launch(suite: string, exit: number, close: number, interrupt = false) {
 test("el lanzador conserva filtros y códigos, cierra tras fallos y usa otro proyecto al repetir", () => {
   assert.notEqual(launch("simulated", 23, 0), launch("simulated", 0, 0));
   launch("docker", 0, 17);
+  launch("baseline", 0, 0);
   launch("simulated", 0, 0, true);
 });

@@ -28,8 +28,9 @@ el cuaderno da acceso a Historial, Favoritos y Apuntes. Reserva las cifras
 y los repasos para Progreso. Evita repetir el siguiente ejercicio.
 
 Los marcadores de `/ejercicios` llevan a Rutas. Muestra las fichas publicadas
-sin ruta en un desplegable independiente, solo cuando existan. Mantén
-`/ejercicios/[slug]` para los talleres y conserva el enlace de vuelta.
+sin ruta en un desplegable independiente, solo cuando existan. Divide las
+listas largas en páginas de 24. Mantén `/ejercicios/[slug]` para los
+talleres y vuelve a la página que contiene el ejercicio, con el foco en él.
 
 En Progreso, acompaña el porcentaje de Rutas con el número de ejercicios
 resueltos y el siguiente paso. Modo infinito muestra prácticas superadas,
