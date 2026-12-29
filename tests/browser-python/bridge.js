@@ -10,7 +10,7 @@ channel.onmessage = ({ data }) => {
     return;
   }
   if (type === "run" && current?.id === id) {
-    current.worker.postMessage(data.sample);
+    current.worker.postMessage({ sample: data.sample, bytes: data.bytes });
     return;
   }
   if (type !== "start" || current || !Number.isSafeInteger(id)) return;

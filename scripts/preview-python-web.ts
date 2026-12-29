@@ -16,7 +16,7 @@ async function main(write: boolean) {
       `${sum("examples")} ejemplos, ${sum("hidden")} ocultos excluidos, ${sum("withheld")} especiales reservados, ${sum("proposals")} propuestas nuevas.`);
   }
   const checked = audit.entries.filter(row => row.audit !== null);
-  console.log(`Pyodide ${audit.pyodide} en Node · Python ${audit.python}: ${checked.length} fichas con dos soluciones válidas; ${audit.entries.length - checked.length} pendientes de P5.`);
+  console.log(`Pyodide ${audit.pyodide} en Node · Python ${audit.python}. Dos soluciones válidas en ${checked.length} fichas. Otras ${audit.entries.length - checked.length} se comprueban por separado.`);
   console.log(`Plantillas que no resuelven la ficha: ${checked.filter(row => row.audit?.starterRejected).length}. ` +
     `Errores previstos detectados solo por ejemplos: ${checked.filter(row => row.audit?.mistakeRejectedByExamples).length}; ` +
     `con propuestas: ${checked.filter(row => row.audit?.mistakeRejected).length}; ` +

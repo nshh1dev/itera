@@ -24,7 +24,7 @@
     "test:e2e:real": "node scripts/docker-test.mjs real",
     "test:e2e:logic": "node scripts/docker-test.mjs logic",
     "test:e2e:baseline": "node scripts/docker-test.mjs baseline",
-    "build:web": "node scripts/build-web.mjs",
+    "build:web": "node --import tsx scripts/build-web.mjs",
     "preview:web": "node scripts/serve-web.mjs",
     "test:web": "node --test tests/browser-python/route.integration.mjs",
     "python:browser": "node tests/browser-python/server.mjs",

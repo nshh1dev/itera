@@ -217,6 +217,53 @@ Los cuerpos, las cookies y las peticiones a otro origen hacen fallar
 la prueba. Para contrastar por separado las dos soluciones con Piston usa
 `npm run test:runner` con el ejecutor habitual disponible.
 
+### Proyectos y modalidades de prueba
+
+Con la [vista previa local](#recorrido-local-de-prueba) abierta, entra en
+[Rutas](http://127.0.0.1:4175/rutas) y baja a «Proyectos y retos de prueba».
+Estas 17 fichas están separadas de los dos pasos de la excursión. Guardan
+borradores y apuntes por actividad. Ningún resultado acredita progreso.
+
+1. En [C10.5](http://127.0.0.1:4175/ejercicios/python-logica-c10-5) ejecuta los
+   ejemplos. Cambia la comparación de precio y saldo en `reglas.py` para admitir
+   la igualdad. Repite los ejemplos y ejecuta las pruebas propias. Añade
+   `assert pagar(2, 2) == 2` en otra línea de `pruebas.py`. Debe fallar la
+   aserción. Cambia de archivo y recarga. Comprueba ambas ediciones.
+2. En [C11.5](http://127.0.0.1:4175/ejercicios/python-logica-c11-5) comprueba
+   que `archivo.py` es de solo lectura. Prueba la plantilla y reemplaza la ficha
+   inicial fija de `main.py` por la llamada a `cargar()`. Comprueba el archivo
+   final y la reapertura. En Herramientas puedes probar tu propia entrada JSON
+   y predecir el primer retorno. El caso personal no verifica la persistencia.
+3. En [Predecir](http://127.0.0.1:4175/ejercicios/T123) escribe un número por
+   línea. Compara con la salida del programa fijo. En
+   [Buscar un contraejemplo](http://127.0.0.1:4175/ejercicios/T121) cambia el
+   texto del único `print`. Distingue una entrada fuera de dominio, un acuerdo
+   entre las dos cuentas y una diferencia. Prueba la propuesta y compruébala.
+
+La [selección para Next](../scripts/python-web-trials.ts) usa la proyección
+pública revisada antes de compilar. La [lista de cambios admitidos](../src/lib/browser-trials.ts)
+limita la ejecución a plantillas y sustituciones concretas de C10.2, C10.5,
+C11.2, C11.3 y C11.5. En los cuatro proyectos con pruebas propias puedes
+añadir hasta cuatro aserciones con el formato de la plantilla. Los demás
+cambios se guardan para revisión. Este ensayo no ofrece ejecución libre.
+
+Después de `npm run build:web`, ejecuta `npm run test:web` con los tres motores.
+Para verificar permisos, límites, interrupciones y los dominios de propuestas
+usa `node --import tsx --test tests/execution/browser-trials.test.ts`.
+Con [Piston real](#piston-habitual) ejecuta por separado las siguientes pruebas
+privadas. No requieren PostgreSQL ni generan archivos para servir.
+
+```sh
+node --conditions=react-server --import tsx --test tests/integration/python-web-projects.integration.ts
+node --conditions=react-server --import tsx --test tests/integration/python-web-special.integration.ts
+```
+
+La primera contrasta 80 casos de proyectos en cuatro versiones de los archivos
+con un intérprete Pyodide nuevo por llamada. Incluye 108 reaperturas y añade
+16 ejecuciones de pruebas propias. Puede tardar varios minutos. La segunda
+contrasta las cuatro fichas de entrenamiento con Piston. No guardes trazas
+de entradas o respuestas privadas.
+
 ## Generar el catálogo web de prueba
 
 Desde la raíz, con Node 24, `npm ci` y el cliente generado (`npx prisma generate`
@@ -246,9 +293,9 @@ A03.4 y A05.1 hace falta la regla conceptual. Se conserva la regla de A03.2 de v
 
 Esto **no prueba equivalencia** con los 2.584 casos originales de esas fichas,
 ni valida el aislamiento o el coste en navegadores.
-Quedan fuera del ensayo con Pyodide los 13 proyectos y las cuatro fichas
-especiales del banco (dos predicciones y dos contraejemplos). La página de ensayo
-de navegador sigue usando únicamente datos ficticios.
+Los 13 proyectos y las cuatro fichas especiales del banco se comprueban
+[por separado](#proyectos-y-modalidades-de-prueba). La página de muestras
+fijas de Python sigue usando únicamente datos ficticios.
 
 ## Probar el juez portable
 

@@ -67,14 +67,14 @@ byId("run").onclick = async () => {
     last = await run(select.value, active.signal, status);
     status(last.state);
     if (last.report && !last.report.error) {
-      const { stdout, stderr, value, argument, file } = last.report;
+      const { stdout, stderr, value, argument, files } = last.report;
       const labels = { PASSED: "Coincide", FAILED: "Revisa el resultado", INCONCLUSIVE: "Comprobación incompleta", ERROR: "Comprobación interrumpida" };
       output.textContent = [
         `Python ${last.version} · ${labels[last.verdict.status]}`, last.verdict.message,
         stdout && `Salida: ${stdout}`, stderr && `Avisos: ${stderr}`,
         last.first && `Primera llamada: ${JSON.stringify(last.first.value)}`,
         value !== undefined && `Retorno: ${JSON.stringify(value)}`,
-        argument !== undefined && `Argumento final: ${JSON.stringify(argument)}`, file && `cuenta.txt: ${file}`,
+        argument !== undefined && `Argumento final: ${JSON.stringify(argument)}`, files && `cuenta.txt: ${files[0]?.content}`,
       ].filter(Boolean).join("\n");
       output.hidden = false;
     }

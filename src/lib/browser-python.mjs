@@ -63,8 +63,9 @@ export function createPython() {
   }
 
   // Un solo intento activo en la página. El reloj de ejecución empieza al recibir ready.
-  async function once(sample, signal, status = () => {}) {
+  async function once(sample, signal, status = () => {}, budget = { ms: 3000, bytes: 65536 }) {
     if (signal.aborted) return { state: "cancelled" };
+    if (budget.ms <= 0) return { state: "timeout" };
     if (!frame.isConnected) return { state: "disconnected" };
     const id = ++sequence;
     const start = performance.now();
@@ -92,9 +93,9 @@ export function createPython() {
             version = data.version;
             clearTimeout(timer);
             running = performance.now();
-            timer = setTimeout(() => loading.abort(), 3000);
+            timer = setTimeout(() => loading.abort(), budget.ms);
             status("running");
-            channel.postMessage({ type: "run", id, sample });
+            channel.postMessage({ type: "run", id, sample, bytes: budget.bytes });
           } else if (running !== undefined && ["result", "limit"].includes(data.type)) {
             resolve(data);
           } else reject(new Error("Respuesta inesperada"));
@@ -104,6 +105,10 @@ export function createPython() {
       const data = await Promise.race([response, aborted]);
       if (data.type === "limit") return { state: "limit" };
       const report = decodeReport(data.report, sample);
+      budget.ms -= performance.now() - running;
+      budget.bytes -= new TextEncoder().encode(report.stdout + report.stderr).length;
+      if (budget.ms < 0) return { state: "timeout" };
+      if (budget.bytes < 0) return { state: "limit" };
       return { state: report.error ? "exception" : "done", version, report,
         download: downloaded - start, startup: running - downloaded, execution: performance.now() - running };
     } catch {

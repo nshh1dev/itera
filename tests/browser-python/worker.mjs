@@ -34,8 +34,8 @@ async function boot(assets) {
   self.postMessage({ type: "ready", version: python.runPython("import sys; sys.version.split()[0]") });
 }
 
-function execute(python, sample) {
-  let remaining = 65536;
+function execute(python, { sample, bytes: allowance }) {
+  let remaining = allowance;
   function capture() {
     const bytes = new Uint8Array(remaining);
     let length = 0;

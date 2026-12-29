@@ -37,6 +37,7 @@ const CodeEditor = dynamic(() => import("./code-editor"), { ssr: false, loading:
 const subscribe = () => () => {};
 export type WorkspaceProps = PracticeDraft & {
   exerciseId: string; favorite: boolean;
+  preview?: "project" | "prediction" | "counterexample"; predictionProgram?: string;
   continuation?: Continuation; progress: PracticeProgress; challenge?: string;
   guide?: StudyGuide; hasAlternative: boolean; helpUsed: boolean;
   solved: boolean; user: ShellUser | null; slug: string; title: string; category: string; level: Level;
@@ -85,7 +86,9 @@ export function WorkspaceReady({ exercise: props, shell: AppShell, favorite, dra
     ? `/rutas/${encodeURIComponent(props.pathSlug)}?lenguaje=${props.language}#paso-${encodeURIComponent(props.slug)}`
     : `/rutas?lenguaje=${props.language}&desde=${encodeURIComponent(props.slug)}`;
   const next = props.continuation ?? { href: backHref, label: props.pathSlug ? "Ver mi ruta" : "Ver rutas" };
-  const singleAction = props.level === "INITIATION" && !props.project;
+  const prediction = props.preview === "prediction";
+  const examplesOnly = props.preview === "project";
+  const singleAction = prediction || (props.level === "INITIATION" && !props.project);
   const { code, activeFile, projectFiles = [], pending, saveState, preserveGuestCode } = draft;
   const readOnly = pending || !!projectFiles.find(file => file.path === activeFile)?.readOnly;
   const [consulted, setConsulted] = useState(props.helpUsed);
@@ -99,13 +102,14 @@ export function WorkspaceReady({ exercise: props, shell: AppShell, favorite, dra
   const statementLabel = wideCode ? "Ver enunciado" : "Ocultar enunciado";
 
   const { result, busy, request } = execution;
-  const passed = execution.passed || (!!local && props.solved);
+  const passed = !props.preview && (execution.passed || (!!local && props.solved));
   const executionNotice = [local?.notice, busy ? execution.error : "", execution.storageError].filter(Boolean).join(" ");
-  const codeChanged = !!request && (request.files ? !sameProjectFiles(request.files, projectFiles) : request.code !== code);
+  const codeChanged = !!request && (request.files ? !sameProjectFiles(request.files, projectFiles) : (request.prediction ?? request.code) !== code);
 
   function execute(mode: "examples" | "submit" | "tests" | "custom", custom?: PracticeCase) {
     if (busy || pending || (local && !local.ready) || (mode === "tests" && !props.project?.testEntrypoint)) return;
     if (guest) { preserveGuestCode?.(); router.push(`/iniciar-sesion?volver=${encodeURIComponent(currentHref)}`); return; }
+    if (examplesOnly && mode === "submit") mode = "examples";
     navigate("results");
     setResultsCollapsed(false);
     resultsPanel.current?.scrollTo({ top: 0 });
@@ -159,11 +163,11 @@ export function WorkspaceReady({ exercise: props, shell: AppShell, favorite, dra
               {props.guide && <Reasoning guide={props.guide} load={loadReasoning}>
                 {props.hasAlternative && <Solution alternative request={() => solution(true)} onConsult={onConsult} />}
               </Reasoning>}
-              <Solution request={() => solution()} onConsult={onConsult} />
+              {!props.preview && <Solution request={() => solution()} onConsult={onConsult} />}
             </TabsContent>
             <TabsContent value="tools" forceMount className="data-[state=inactive]:hidden">
-              {props.userId && !props.project && <PersonalCase example={props.examples[0]} mode={props.runtimeMode}
-                disabled={busy || pending || !code.trim()} run={data => execute("custom", data)} />}
+              {((props.userId && !props.project) || examplesOnly) && <PersonalCase example={props.examples[0]} mode={props.runtimeMode}
+                disabled={busy || pending || (local && !local.ready) || !code.trim()} run={data => execute("custom", data)} />}
               <StudyTools advanced={props.level === "ADVANCED"} />
             </TabsContent>
             {local && <TabsContent value="notes" className="pt-4">{local.notes}</TabsContent>}
@@ -186,8 +190,8 @@ export function WorkspaceReady({ exercise: props, shell: AppShell, favorite, dra
                 aria-controls="workspace-statement" aria-expanded={!wideCode} onClick={() => setWideCode(value => !value)}>
                 {wideCode ? <PanelLeftOpen /> : <PanelLeftClose />}
               </Button>
-              <span className="sr-only sm:not-sr-only sm:text-sm">{props.project ? "Archivos del proyecto" : "Tu solución"}</span>
-              <span className="text-xs font-medium"><span className="sr-only">Lenguaje del ejercicio: </span>{languageNames[props.language]}</span>
+              <span className="sr-only sm:not-sr-only sm:text-sm">{prediction ? "Tu predicción" : props.project ? "Archivos del proyecto" : "Tu solución"}</span>
+              {!prediction && <span className="text-xs font-medium"><span className="sr-only">Lenguaje del ejercicio: </span>{languageNames[props.language]}</span>}
               {props.project && <>
                 <label className="sr-only" htmlFor="project-file">Archivo del proyecto</label>
                 <select id="project-file" value={activeFile} onChange={event => draft.selectProjectFile?.(event.target.value)} className="min-h-11 max-w-40 truncate rounded-md bg-surface-secondary px-2 text-xs font-medium md:min-h-8">
@@ -195,7 +199,7 @@ export function WorkspaceReady({ exercise: props, shell: AppShell, favorite, dra
                 </select>
               </>}
               <span className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground">{saveState === "Guardado" && <Check className="size-3" />}{saveState}</span>
-              <div className="flex items-center gap-1 max-sm:ml-auto">
+              {!prediction && <div className="flex items-center gap-1 max-sm:ml-auto">
                 <Button variant="ghost" size="sm" className="px-2" aria-pressed={simple} onClick={() => setSimple(!simple)}>{simple ? "Usar editor avanzado" : "Editor sencillo"}</Button>
                 {props.recentSubmissions.length > 0 && <Dialog>
                   <DialogTrigger asChild><Button variant="ghost" size="icon" aria-label="Historial" title="Historial"><History /></Button></DialogTrigger>
@@ -213,12 +217,14 @@ export function WorkspaceReady({ exercise: props, shell: AppShell, favorite, dra
                   simple={simple} singleAction={singleAction} autocomplete={!simple && props.language === "python" ? autocomplete : undefined} onAutocomplete={setAutocomplete}
                   onPrevious={props.project && !props.review && props.previousFiles ? draft.offerPreviousProject : undefined}
                   project={!!props.project} pending={pending} busy={busy} />
-              </div>
+              </div>}
             </div>
             {saveNotice && <p role="alert" className="border-b bg-surface px-4 py-3 text-xs leading-6">{saveNotice}</p>}
             {recovery}
             <div className="editor-region">
-              {simple ? <textarea ref={connectEditor} aria-label={`Editor sencillo de ${props.project ? activeFile : languageNames[props.language]}`}
+              {prediction || simple ? <textarea ref={connectEditor} maxLength={prediction ? 80 : undefined}
+                placeholder={prediction ? "Escribe un número por línea" : undefined}
+                aria-label={prediction ? "Tu predicción" : `Editor sencillo de ${props.project ? activeFile : languageNames[props.language]}`}
                 readOnly={readOnly} className="h-full w-full resize-none bg-editor-background px-5 py-5 font-mono leading-7 focus-visible:-outline-offset-2"
                 style={{ fontSize }} value={code} onChange={event => draft.updateCode(event.target.value)}
                 onKeyDown={event => {
@@ -233,7 +239,7 @@ export function WorkspaceReady({ exercise: props, shell: AppShell, favorite, dra
           </div>
           <div className={cn("workspace-actions flex shrink-0 flex-wrap items-center justify-end gap-2 px-4 py-3 min-[1200px]:flex", mobileTab === "statement" && "hidden")}>
             <p id="execution-help" className={passed ? "sr-only" : "mr-auto text-xs leading-6 text-muted-foreground"}>
-              {singleAction ? "Comprobar guarda tu avance si aciertas." : "Solo «Comprobar solución» guarda tu avance."}
+              {props.preview ? "Prueba local sin progreso." : singleAction ? "Comprobar guarda tu avance si aciertas." : "Solo «Comprobar solución» guarda tu avance."}
               {props.project?.testEntrypoint && " Tus pruebas no verifican la cobertura."}
               {guest && " Para ejecutar, inicia sesión. Tu código queda en este navegador."}
             </p>
@@ -242,13 +248,13 @@ export function WorkspaceReady({ exercise: props, shell: AppShell, favorite, dra
             </Button>}
             {local?.status}
             {local && busy && <Button variant="outline" onClick={() => { local.stop(); navigate("results"); }}>Detener</Button>}
-            {props.project?.testEntrypoint && <Button aria-describedby="execution-help" className="min-w-0 flex-1 whitespace-normal px-2 text-xs sm:flex-none sm:px-3" variant="secondary" disabled={busy || pending} onClick={() => execute("tests")}><Play data-icon="inline-start" />Ejecutar mis pruebas</Button>}
-            {!singleAction && <Button aria-describedby="execution-help" className="min-w-0 flex-1 whitespace-normal px-2 text-xs [&_svg]:hidden min-[380px]:[&_svg]:block sm:flex-none sm:px-3" variant="outline" disabled={busy || pending || (!props.project && !code.trim())} onClick={() => execute("examples")}><Play data-icon="inline-start" />Ejecutar ejemplos</Button>}
-            <Button aria-describedby="execution-help" className="min-w-0 flex-1 whitespace-normal px-2 text-xs [&_svg]:hidden min-[380px]:[&_svg]:block sm:flex-none sm:px-3" variant={passed ? "outline" : "default"} loading={busy} disabled={(local && !local.ready) || pending || (!props.project && !code.trim())} onClick={() => execute("submit")}><Check data-icon="inline-start" />Comprobar solución</Button>
+            {props.project?.testEntrypoint && <Button aria-describedby="execution-help" className="min-w-0 flex-1 whitespace-normal px-2 text-xs sm:flex-none sm:px-3" variant="secondary" disabled={busy || pending || (local && !local.ready)} onClick={() => execute("tests")}><Play data-icon="inline-start" />Ejecutar mis pruebas</Button>}
+            {!singleAction && <Button aria-describedby="execution-help" className="min-w-0 flex-1 whitespace-normal px-2 text-xs [&_svg]:hidden min-[380px]:[&_svg]:block sm:flex-none sm:px-3" variant="outline" disabled={busy || pending || (local && !local.ready) || (!props.project && !code.trim())} onClick={() => execute("examples")}><Play data-icon="inline-start" />{props.preview === "counterexample" ? "Probar propuesta" : "Ejecutar ejemplos"}</Button>}
+            {!examplesOnly && <Button aria-describedby="execution-help" className="min-w-0 flex-1 whitespace-normal px-2 text-xs [&_svg]:hidden min-[380px]:[&_svg]:block sm:flex-none sm:px-3" variant={passed ? "outline" : "default"} loading={busy} disabled={(local && !local.ready) || pending || (!props.project && !code.trim())} onClick={() => execute("submit")}><Check data-icon="inline-start" />{prediction ? "Comprobar predicción" : "Comprobar solución"}</Button>}
           </div>
           {!resultsCollapsed && <PanelSeparator panel="results" size={resultSize} />}
           <div ref={resultsPanel} id="workspace-results" tabIndex={-1} onKeyDown={handleReturn} data-collapsed={resultsCollapsed} className={cn("workspace-results min-[1200px]:block", mobileTab !== "results" && "hidden")}>
-            <Results result={result} request={request} codeChanged={codeChanged} busy={busy} error={busy ? "" : execution.error} notice={executionNotice}
+            <Results preview={props.preview} result={result} request={request} codeChanged={codeChanged} busy={busy} error={busy ? "" : execution.error} notice={executionNotice}
               reviewHref={local || props.review ? undefined : `${currentHref}&repaso=1`}
               collapsed={resultsCollapsed} onToggle={toggleResults} onReturnToCode={returnToCode} runtimeMode={props.runtimeMode} />
           </div>
@@ -278,6 +284,12 @@ const Challenge = memo(function Challenge({ exercise: props, favorite }: Pick<Fr
     <h2 className="mt-5 text-base font-bold">Tu reto</h2>
     <Statement text={props.statement} editorialHeadings={props.language === "python"} inlineCode={props.language === "python"} />
     {conditions.length > 0 && <section className="mt-5" aria-label="Condiciones del ejercicio"><h3 className="text-sm font-semibold">Condiciones</h3><ul className="mt-2 list-disc space-y-1 pl-4 text-base leading-7 text-muted-foreground">{conditions.map(constraint => <li key={constraint}>{constraint}</li>)}</ul></section>}
+    {props.preview && <p className="mt-4 rounded-md bg-surface-secondary p-3 text-sm leading-6">
+      {props.project ? "Vista previa de la plantilla. Solo puedes ejecutar ejemplos y pruebas con cambios acotados. Puedes guardar cualquier otra edición."
+        : props.predictionProgram ? "Se ejecuta el programa de abajo. Tu respuesta se guarda como texto."
+          : "Escribe una sola llamada a print con el texto elegido entre comillas."} Esta práctica no suma progreso.
+    </p>}
+    {props.predictionProgram && <pre className="code-block mt-3">{props.predictionProgram}</pre>}
     <Examples examples={props.examples} runtimeMode={props.runtimeMode} readableJson={props.language === "python"} />
   </div>;
 });

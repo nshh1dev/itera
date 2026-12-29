@@ -59,12 +59,20 @@ export function visibleDifference(test: TestResult, mode: RuntimeMode) {
   return differenceFeedback(test, mode)?.detail ?? null;
 }
 
-export function executionSummary(result: ExecutionResult, mode: RuntimeMode, diagnostic: boolean): Feedback & { title: string } {
+export function executionSummary(result: ExecutionResult, mode: RuntimeMode, diagnostic: boolean,
+  trial?: "project" | "prediction" | "counterexample"): Feedback & { title: string } {
   if (result.status === "ERROR") return {
     title: "La evaluación se interrumpió.",
     detail: "Este intento no cuenta como incorrecto. Puedes volver a intentarlo.",
   };
   const [proposal] = result.results;
+  if (trial === "prediction" && proposal) return {
+    title: proposal.passed ? "La salida coincide con tu predicción." : "La salida difiere de tu predicción.",
+    detail: "Tu respuesta se compara como texto. Sigue los valores del programa en orden.",
+  };
+  if (trial === "project" && result.mode === "examples" && result.status === "PASSED") return {
+    title: "Los ejemplos funcionan.", detail: "Esta prueba solo comprueba los ejemplos públicos y no guarda progreso.",
+  };
   if (result.results.length === 1 && proposal.visible && proposal.counterexample !== undefined) {
     const comparison = proposal.counterexample;
     if (!comparison) return {
@@ -76,6 +84,10 @@ export function executionSummary(result: ExecutionResult, mode: RuntimeMode, dia
       detail: `Tu propuesta es válida, pero ambas reglas dan ${comparison.reference}. Prueba con otro caso.`,
     };
     const preview = result.mode === "examples";
+    if (trial) return {
+      title: preview ? "Encontraste un contraejemplo." : "Contraejemplo comprobado.",
+      detail: `La regla correcta da ${comparison.reference} y la defectuosa da ${comparison.defective}. Esta prueba no guarda progreso.`,
+    };
     return {
       title: preview ? "Encontraste un contraejemplo." : "Reto superado.",
       detail: `La regla correcta da ${comparison.reference} y la defectuosa da ${comparison.defective}. ` +

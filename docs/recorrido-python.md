@@ -309,6 +309,40 @@ añade una condición de aprobación. La comprobación de cambios de entrada es
 una propuesta de evaluación para las siete fichas indicadas. Sigue pendiente
 la revisión de identidad antes de acreditar cualquier resultado.
 
+### Proyectos y entrenamiento en la vista previa
+
+El [recorrido de prueba](verification.md#proyectos-y-modalidades-de-prueba)
+incluye los 13 proyectos de C10 a C12 y las fichas T121 a T124. Se pueden
+editar y retomar sin sesión. Las prácticas usan la identidad de la edición
+de prueba y un cuaderno separado por actividad. Ninguna concede aprobados.
+La selección no incluye soluciones, comparadores de autoría ni casos ocultos.
+
+- El [coordinador de proyectos](../src/lib/python-project.ts) valida el conjunto
+  completo y reconstruye los archivos de solo lectura desde la plantilla.
+  Los 13 manifiestos actuales son autónomos. Ninguno declara un hito anterior.
+  El cuaderno guarda únicamente las ediciones personales. No copia archivos
+  de salida ni aplica automáticamente un borrador a otro proyecto.
+- Cada ejemplo empieza con archivos en memoria en un intérprete nuevo. Para
+  C11.5, C11.6, C12.5 y C12.6 el primer intérprete se cierra y otro llama a
+  `solve([])` con las mismas fuentes y solo los datos autorizados por la ficha.
+  El turno vacío debe conservar el estado y reiniciar el recuento de rechazos
+  si lo hay. Esta regla se deriva del enunciado. Se compara también el archivo
+  final. Una salida adicional que impida la reapertura deja el caso sin calificar.
+- Las dos llamadas comparten 3 s de ejecución y 64 KiB de consola. Cada
+  intérprete tiene hasta 30 s para cargar y arrancar. Se admiten hasta 20
+  archivos iniciales, 64 KiB por archivo y 256 KiB en total. Los datos generados
+  tienen otro límite de 20 archivos y 32 KiB en conjunto.
+- En «Predecir» la respuesta se guarda como texto antes de ejecutar el programa
+  fijo. Las [reglas de prueba](../src/lib/browser-trials.ts) de T121 y T122
+  se basan en la definición de palabra y de vuelta de sus consignas públicas.
+  Se distingue entre datos inválidos, coincidencia y contraejemplo. Explorar
+  una propuesta y comprobarla son acciones distintas.
+
+El contraste privado con Piston sirve para detectar regresiones del conductor.
+No demuestra que los ejemplos públicos sustituyan a la evaluación original.
+Antes de ofrecer una comprobación completa hay que revisar la identidad de
+cada proyecto y la versión de cada ficha de entrenamiento.
+
 Los valores admitidos son `None`, booleanos, texto Unicode, números finitos,
 listas y diccionarios con claves de texto. Los números enteros deben estar
 entre −(2⁵³−1) y 2⁵³−1. La comparación numérica es exacta dentro de esa

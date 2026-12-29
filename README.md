@@ -85,6 +85,7 @@ Los borradores de invitado, las notas y el objetivo semanal dependen del navegad
 | Crear, revisar o publicar ejercicios | [Recorrido de Python](docs/recorrido-python.md) |
 | Probar y entregar un cambio | [Verificación](docs/verification.md) |
 | Resolver un programa y una función sin cuenta ni Docker | [Recorrido local de prueba](docs/verification.md#recorrido-local-de-prueba) |
+| Ensayar proyectos, predicciones y contraejemplos sin sumar progreso | [Modalidades de prueba](docs/verification.md#proyectos-y-modalidades-de-prueba) |
 | Probar Python en el navegador con muestras ficticias | [Prueba local, separada del taller](docs/verification.md#prueba-local-de-python-en-el-navegador) |
 | Comparar la evaluación en Pyodide y Piston | [Pruebas del juez portable](docs/verification.md#probar-el-juez-portable) |
 | Probar el autoguardado y descargar una copia con datos ficticios | [Cuaderno de prueba](docs/verification.md#probar-el-guardado-en-el-navegador) |
@@ -101,11 +102,11 @@ en Piston. Revisa las [fuentes educativas](content/python/) antes de publicar.
   el coste de iniciar un intérprete por caso y los límites en móviles físicos.
   El taller instalado sigue usando Piston. Falta revisar la identidad de las fichas
   afectadas por las [reglas de evaluación de prueba](docs/recorrido-python.md#evaluación-de-prueba-en-el-navegador).
-  Los proyectos, las predicciones y los contraejemplos necesitan comprobaciones
-  propias. Pasar ejemplos no concede progreso.
+  Los proyectos y las cuatro fichas especiales siguen pendientes de revisión
+  para acreditar resultados. Pasar ejemplos no concede progreso.
 - Ampliar el [recorrido local de prueba](docs/verification.md#recorrido-local-de-prueba)
-  a los proyectos con varios archivos y las modalidades especiales. Comprobar
-  que cada caso empieza limpio y que los borradores se recuperan por actividad.
+  a Rutas, Modo infinito, diagnóstico y seguimiento. Conservar el trabajo de
+  cada sesión aunque cambie el reto mientras se ejecuta una comprobación.
   La descarga del cuaderno permite leer el trabajo. Importarlo queda pendiente
   de decisión.
 - Acordar el pico de evaluaciones simultáneas y el entorno aislado antes de
