@@ -84,6 +84,7 @@ Los borradores de invitado, las notas y el objetivo semanal dependen del navegad
 | Diseñar una pantalla o cambiar el taller | [Atlas](docs/DESIGN.md) |
 | Crear, revisar o publicar ejercicios | [Recorrido de Python](docs/recorrido-python.md) |
 | Probar y entregar un cambio | [Verificación](docs/verification.md) |
+| Preparar y revisar la carpeta web sin publicarla | [Entrega estática](docs/verification.md#entrega-estática) |
 | Resolver un programa y una función sin cuenta ni Docker | [Recorrido local de prueba](docs/verification.md#recorrido-local-de-prueba) |
 | Recorrer las cuatro rutas, sortear un reto y retomar el cuaderno sin cuenta | [Aprendizaje en el navegador](docs/verification.md#aprendizaje-en-el-navegador) |
 | Ensayar proyectos, predicciones y contraejemplos sin sumar progreso | [Modalidades de prueba](docs/verification.md#proyectos-y-modalidades-de-prueba) |
@@ -105,10 +106,11 @@ en Piston. Revisa las [fuentes educativas](content/python/) antes de publicar.
   afectadas por las [reglas de evaluación de prueba](docs/recorrido-python.md#evaluación-de-prueba-en-el-navegador).
   Las 431 fichas del catálogo de prueba siguen pendientes de revisión para
   acreditar resultados. Solo las dos prácticas de la excursión registran aprobados.
-- Preparar la reapertura completa sin conexión del [recorrido local](docs/verification.md#aprendizaje-en-el-navegador).
-  Probar una actualización interrumpida y comprobar que se conserva el trabajo
-  de cada perfil al cambiar de versión. La copia del cuaderno permite leer
-  el trabajo. Importarlo queda pendiente de decisión.
+- Auditar la [entrega estática](docs/verification.md#entrega-estática) en un
+  teléfono real y contrastarla con la instalación. Probar la misma carpeta en
+  otro servidor estático antes de aceptar la entrega. La web requiere conexión
+  para abrirse y cargar recursos. El trabajo se guarda en el navegador. La copia
+  permite leerlo; importarla queda pendiente de decisión.
 - Acordar el pico de evaluaciones simultáneas y el entorno aislado antes de
   autorizar carga. Repetir por separado las [series de interfaz y ejecución](docs/verification.md#interfaz-y-rendimiento)
   al cambiar el juez. Antes de abrir una web pública, validar el aislamiento,

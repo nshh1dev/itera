@@ -3,7 +3,7 @@ import Link from "next/link";
 // Las cuatro paradas corresponden a los puntos de paso del sendero en el dibujo.
 const points = [[222, 726], [543, 575], [334, 436], [495, 260]];
 
-export function Cordillera({ stops }: { stops: { title: string; href: string; suggested: boolean }[] }) {
+export function Cordillera({ stops, prefetch }: { prefetch?: boolean; stops: { title: string; href: string; suggested: boolean }[] }) {
   return <div className="atlas-map">
     <svg viewBox="0 0 800 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <defs>
@@ -46,7 +46,7 @@ export function Cordillera({ stops }: { stops: { title: string; href: string; su
     </svg>
     <div className="atlas-stops">
       {stops.slice(0, points.length).map((stop, i) =>
-        <Link key={stop.href} href={stop.href} tabIndex={-1} aria-label={stop.title} data-suggested={stop.suggested || undefined}
+        <Link key={stop.href} prefetch={prefetch} href={stop.href} tabIndex={-1} aria-label={stop.title} data-suggested={stop.suggested || undefined}
           style={{ left: `${points[i][0]/8}%`, top: `${points[i][1]/9}%` }}>
           {i+1}<span>{stop.title}</span>
         </Link>)}

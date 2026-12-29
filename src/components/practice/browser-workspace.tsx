@@ -12,6 +12,7 @@ import { ShellFrame } from "@/components/shell-frame";
 import { BrowserFavorite } from "@/components/learning/browser-favorite";
 import { Button } from "@/components/ui/button";
 import { Disclosure } from "@/components/arc/disclosure";
+import { ReleaseNotice } from "./release-notice";
 import { useExecutionEvents } from "./use-execution";
 import { useCompletion } from "./practice-completion";
 import { WorkspaceFrame, WorkspaceReady, type WorkspaceProps } from "./workspace-view";
@@ -151,6 +152,7 @@ function LocalEditor({ lesson, exercise, book, change }: {
     {python === "unavailable" && <Button variant="outline" onClick={tracker.prepare}>Reintentar carga</Button>}
   </>;
   const recovery = <>
+    <ReleaseNotice book={book} />
     {book.error && <div className="flex flex-wrap gap-2 p-2">
       <Button variant="outline" onClick={() => void book.open()}>Reintentar guardado</Button>
       <Button variant="outline" onClick={() => void book.download(downloadCopy)}>Descargar copia de lo disponible</Button>

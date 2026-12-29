@@ -5,7 +5,8 @@ import s from "./home.module.css";
 
 type Action = { label: string; href: string } | { label: string; submit: () => Promise<void> };
 
-export function ModeCover({ mode, context, title, note, action }: {
+export function ModeCover({ mode, context, title, note, action, prefetch }: {
+  prefetch?: boolean;
   mode: "Rutas" | "Modo infinito";
   context?: string;
   title?: string;
@@ -29,7 +30,7 @@ export function ModeCover({ mode, context, title, note, action }: {
         <p>{note}</p>
       </div>
       {action && ("href" in action
-        ? <Link href={action.href} {...control}>{label}</Link>
+        ? <Link prefetch={prefetch} href={action.href} {...control}>{label}</Link>
         : <form action={action.submit}><button type="submit" {...control}>{label}</button></form>)}
     </div>
   </article>;

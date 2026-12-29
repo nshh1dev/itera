@@ -21,12 +21,12 @@ export function BrowserPathView({ path, modules, cards }: {
   let position = 0;
   return <TrailNavigation>
     <header className="trail-cover">
-      <Link href="/rutas" className="trail-back"><ArrowLeft aria-hidden="true" />Rutas</Link>
+      <Link prefetch={false} href="/rutas" className="trail-back"><ArrowLeft aria-hidden="true" />Rutas</Link>
       <p className="trail-label">{modules.length} módulos · {cards.length} ejercicios de prueba</p>
       <h1>{path.title}</h1>
       <p>{path.description}</p>
       <p className="trail-meta my-3">Guarda tu código, apuntes y favoritos. Los ejemplos no suman progreso.</p>
-      <Link className="trail-action" href={recent?.href ?? "/ejercicios/" + modules[0].slugs[0]}>
+      <Link className="trail-action" prefetch={false} href={recent?.href ?? "/ejercicios/" + modules[0].slugs[0]}>
         {recent ? "Continuar · " + recent.title : "Empezar"}
       </Link>
       <div className="trail-landscape"><Landscape /></div>

@@ -195,8 +195,9 @@ fallo. Los intentos y la primera aprobación se registran en IndexedDB. La
 [solución explicada](../src/lib/browser-route-help.ts) se carga al pedirla.
 
 La [compilación](../scripts/build-web.mjs) selecciona solo las entradas
-`*.web.tsx` y genera `.local/recorrido-web`. La [vista previa](../scripts/serve-web.mjs)
-sirve archivos locales y aplica la política de aislamiento del marco de Python.
+`*.web.tsx` y genera una [entrega estática](#entrega-estática) nueva. La
+[vista previa](../scripts/serve-web.mjs) comprueba sus archivos y aplica la
+política de aislamiento del marco de Python.
 No expongas la carpeta con un servidor sin esas cabeceras. Evita ejecutar a la
 vez las dos compilaciones porque Next utiliza `.next` en ambas. El taller
 comparte los componentes de Atlas y el juez. En esta vista, los [eventos del
@@ -216,6 +217,72 @@ y el apunte o conserva ambas versiones si ya editaste la plantilla.
 Los cuerpos, las cookies y las peticiones a otro origen hacen fallar
 la prueba. Para contrastar por separado las dos soluciones con Piston usa
 `npm run test:runner` con el ejecutor habitual disponible.
+
+### Entrega estática
+
+La web requiere Internet para abrirse y cargar recursos. En la revisión local
+`127.0.0.1` sustituye al alojamiento. No hay instalación, descarga íntegra del
+catálogo para el alumno ni modo sin conexión. Python y el cuaderno son locales.
+No se necesita un servicio de cuentas ni una API de ejecución para servir la web.
+
+Desde la raíz del repositorio, con Node 24, `npm ci` y el cliente Prisma generado:
+
+```sh
+npm run build:web
+npm run verify:web
+npm run preview:web
+```
+
+1. `build:web` crea `.local/web-XXXXXX/` con un nombre nuevo. **Solo `web/`
+   contiene los archivos de la web.** `revision.json`, fuera de ella, identifica
+   el commit, si había cambios locales, las páginas, los tamaños y las huellas
+   SHA-256. Es una lista de revisión, no una firma ni un permiso de publicación.
+   No sirvas `.local/` ni incluyas el informe, credenciales o datos de prueba.
+2. `verify:web` [compara el contenido](../scripts/web-release.mjs) con el informe.
+   Repite la compilación en el mismo entorno y compara los dos `revision.json`.
+   Para una entrega revisable usa una revisión limpia. El catálogo de prueba
+   contiene 431 fichas sin acreditación y las dos prácticas de la excursión
+   siguen separadas. No habilites programas libres.
+3. `preview:web` abre un servidor en `127.0.0.1:4175` con la última compilación
+   completada. Vuelve a compilar y reinicia el servidor para revisar cambios.
+   Puedes añadir `-- web-XXXXXX` a `verify:web` o `preview:web` con el nombre
+   impreso por la compilación. Los archivos anteriores se conservan. Cambiar
+   la carpeta no cambia el origen ni separa los datos del navegador. Usa solo
+   perfiles ficticios y comprueba la compatibilidad del cuaderno antes de volver atrás.
+
+**Contrato HTTP para servir desde la raíz.** En un alojamiento futuro se
+requiere HTTPS y un origen estable. Abre la carpeta mediante HTTP en local,
+no con `file://`. La [configuración de Next](../next.config.ts) no aplica
+redirecciones ni cabeceras de servidor al exportar.
+
+| Recurso | Respuesta esperada |
+|---|---|
+| Páginas | Resolver la dirección sin extensión con su `.html`. `/` abre `index.html` y lleva a `/inicio`; `/ejercicios` lleva a `/rutas`. Los dos conservan un enlace de texto. Admitir enlaces directos y recargas. Una página desconocida devuelve `404.html` con estado 404. Un recurso ausente nunca responde 200 con HTML. |
+| Datos de navegación | Servir literalmente los `.txt` de Next como `text/x-component`, incluidos los segmentos con puntos. `_rsc` no cambia el archivo. Servir JSON como `application/json`, `.js` y `.mjs` como `text/javascript` y `.wasm` como `application/wasm`. |
+| Políticas | `nosniff`, `no-referrer` y cámara, micrófono y ubicación desactivados. En páginas normales, `X-Frame-Options: DENY` y CSP con las huellas de los scripts integrados, recursos del mismo origen y sin objetos. Usar la [vista previa](../scripts/serve-web.mjs) como referencia exacta por página. |
+| `/frame.html` | Excepción al bloqueo de marcos: omitir `X-Frame-Options` y usar la [política del marco](../scripts/browser-policy.mjs) con su huella, `frame-ancestors 'self'`, `sandbox allow-scripts` y `connect-src 'none'`. No relajar el aislamiento para adaptar el sitio al proveedor. |
+| Caché HTTP | Solo `/_next/static/chunks/` y `/_next/static/media/` tienen caché larga e inmutable. Revalidar el resto con `ETag`, en particular HTML, `version.json`, el banco y el manifiesto de Python. No cambiar el contenido de los archivos. |
+
+**Cambios de entrega.** El taller consulta `version.json` al abrirse, al recuperar
+el foco o la conexión y cada cinco minutos si está visible. «Más tarde» mantiene
+el trabajo abierto. «Actualizar» espera a que terminen los envíos de la pestaña
+y el guardado. Si cambia el esquema, no ofrece recargar: permite descargar una
+copia. No intentes una reversión incompatible. Las huellas del banco y del
+manifiesto de Python evitan usar archivos de otra revisión con el juez abierto.
+
+`npm run test:web` incluye las [pruebas de la entrega](../tests/browser-python/release.integration.mjs).
+Para probar además dos carpetas distintas, asigna a `ITERA_WEB_PREVIOUS` el nombre
+de una compilación anterior compatible. Por ejemplo, en Git Bash, sustituye el
+nombre y ejecuta `ITERA_WEB_PREVIOUS=web-XXXXXX node --test tests/browser-python/release.integration.mjs`.
+Este ensayo cambia los archivos del servidor temporal en ambos sentidos y
+compara borradores, intentos y progreso en el mismo perfil. No restaura datos.
+
+**Dependencias durante la transición.** Next todavía comprueba tipos de la
+instalación con Prisma. La proyección pública usa validadores de `prisma/`;
+el empaquetado de Python aún lee el analizador de `src/server/` y el puente
+y el worker de `tests/browser-python/`. Copia únicamente los recursos necesarios,
+no esas carpetas. Separar estas dependencias y sustituir las pruebas de Compose
+y Piston antes de retirar la instalación. No forman parte del servidor estático.
 
 ### Aprendizaje en el navegador
 
@@ -248,8 +315,9 @@ el segundo reto ya tiene un borrador. Verifica la atribución del resultado,
 el envío único, la recarga y las dos pestañas. También prepara un historial
 ficticio con un título anterior y una versión retirada. Las [pruebas de
 identidad y selección](../tests/practice/browser-learning.test.ts) verifican
-el mapa de las 431 fichas y los límites de las plantillas. El ensayo requiere
-el servidor local de archivos; la reapertura sin conexión sigue pendiente.
+el mapa de las 431 fichas y los límites de las plantillas. Mantén el servidor
+de archivos disponible al volver. Si falla la descarga de un reto, reintenta la
+carga sin confirmar una práctica distinta. Una interrupción no concede progreso.
 
 ### Proyectos y modalidades de prueba
 

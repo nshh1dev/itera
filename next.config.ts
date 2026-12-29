@@ -21,12 +21,17 @@ const config: NextConfig = {
     ] }];
   },
 };
-// Solo las entradas del recorrido local. La instalación conserva sus rutas y acciones.
-const preview: NextConfig = {
-  agentRules: false,
-  output: "export",
-  pageExtensions: ["web.tsx"],
-  distDir: ".local/recorrido-web",
-  images: { unoptimized: true },
-};
-export default process.env.ITERA_WEB_PREVIEW === "1" ? preview : config;
+function webExport(): NextConfig {
+  const { ITERA_WEB_TARGET: target, NEXT_PUBLIC_ITERA_RELEASE: release } = process.env;
+  // Next puede vaciar distDir. Solo se admite el destino nuevo de build:web.
+  if (!target || !/^web-[a-zA-Z0-9]{6}$/.test(target) || !release) throw new Error("Usa npm run build:web.");
+  return {
+    agentRules: false,
+    output: "export",
+    pageExtensions: ["web.tsx"],
+    distDir: `.local/${target}/web`,
+    generateBuildId: () => release,
+    images: { unoptimized: true },
+  };
+}
+export default process.env.ITERA_WEB_PREVIEW === "1" ? webExport() : config;

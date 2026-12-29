@@ -55,7 +55,7 @@ export function BrowserDiagnosis({ paths }: { paths: Path[] }) {
     } catch (error) { setError(storageMessage(error)); }
   }
   return <div className="page-container max-w-3xl wrap-anywhere">
-    <Link href="/rutas" className="text-link">Ir directamente a Rutas</Link>
+    <Link prefetch={false} href="/rutas" className="text-link">Ir directamente a Rutas</Link>
     <h1 className="page-title">Diagnóstico opcional</h1>
     <p className="my-4">Elige un punto de partida. Lee dos retos y anticipa el resultado pedido, sin ejecutar código.
       Al comprobar se guarda tu respuesta en este navegador. Puedes corregirla. El diagnóstico no suma aciertos ni fallos.</p>
@@ -69,7 +69,7 @@ export function BrowserDiagnosis({ paths }: { paths: Path[] }) {
       {i === 2 && suggested && <aside className="my-6 space-y-3" role="status">
         <h2 className="section-title">Ruta sugerida: {suggested.title}</h2>
         <p>{suggested === path ? "Practica en tu nivel de partida." : "Te proponemos repasar primero las bases del nivel anterior."} Puedes elegir otra ruta. El contraste no cambia la sugerencia.</p>
-        <Link className="text-link" href={"/rutas/" + suggested.slug}>Abrir la ruta sugerida</Link>
+        <Link prefetch={false} className="text-link" href={"/rutas/" + suggested.slug}>Abrir la ruta sugerida</Link>
       </aside>}
       <Prompt item={item} index={i} saved={checked[i]} submit={answer => record(answer, item)} />
     </div>)}
