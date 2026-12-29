@@ -30,10 +30,11 @@ export function ShellFrame({ children, user, workspace = false, header, account,
 }) {
   const pathname = usePathname();
   const sound = useNavigationSounds();
+  const prefetch = local ? false : undefined;
   const soundLabel = sound.muted ? "Activar sonidos" : "Silenciar sonidos";
   function link({ href, label, icon: Icon }: typeof navigation[number]) {
     const active = isActive(pathname, href);
-    return <Link key={href} href={href} className="shell-nav-link" aria-current={active ? "page" : undefined}>
+    return <Link key={href} href={href} prefetch={prefetch} className="shell-nav-link" aria-current={active ? "page" : undefined}>
       <Icon aria-hidden="true" /><NavigationLabel label={label} />
     </Link>;
   }
@@ -42,7 +43,7 @@ export function ShellFrame({ children, user, workspace = false, header, account,
     <div className="shell-main">
       <header className="shell-topbar">
         <div className="shell-topbar-context">
-          <Logo className="design-brand" />
+          <Logo className="design-brand" prefetch={prefetch} />
           {header}
         </div>
         {!workspace && <nav className="design-nav" aria-label="Secciones">{navigation.map(link)}</nav>}
@@ -67,7 +68,7 @@ export function ShellFrame({ children, user, workspace = false, header, account,
     {!workspace && <nav className="shell-bottomnav" aria-label="Navegación principal">
       {navigation.map(({ href, label, icon: Icon }) => {
         const active = isActive(pathname, href);
-        return <Link key={href} href={href} className="shell-bottomnav-link" aria-current={active ? "page" : undefined}>
+        return <Link key={href} href={href} prefetch={prefetch} className="shell-bottomnav-link" aria-current={active ? "page" : undefined}>
           <Icon aria-hidden="true" /><NavigationLabel label={label} />
         </Link>;
       })}

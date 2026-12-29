@@ -100,7 +100,7 @@ export function BrowserProgress({ cards }: { cards: Listing[] }) {
         <p>{summary}</p>
         <progress className="w-full accent-primary" max={steps.length} value={done} aria-label="Progreso de la excursión" />
         {steps.map(({ slug, title, progress, href, solved }) => <div key={slug} className="border-b py-3">
-          <h3 className="text-xl"><Link href={href} className="text-link">{title}</Link></h3>
+          <h3 className="text-xl"><Link prefetch={false} href={href} className="text-link">{title}</Link></h3>
           <p>{solved ? progress?.assisted ? "Superado con ayuda" : "Superado sin ayuda" : "Pendiente"} · Intentos evaluados {progress?.checks ?? 0}</p>
         </div>)}
         {data && <Diary mode="route" data={data} />}
@@ -108,7 +108,7 @@ export function BrowserProgress({ cards }: { cards: Listing[] }) {
       <section>
         <h2 className="section-title">Modo infinito</h2>
         <p>Prácticas: {training.length} · Saltadas: {training.filter(item => item.status === "skipped").length}</p>
-        <Link className="text-link" href="/entrenamiento">Ir a Modo infinito</Link>
+        <Link className="text-link" prefetch={false} href="/entrenamiento">Ir a Modo infinito</Link>
         {data && <Diary mode="training" data={data} />}
       </section>
     </div>

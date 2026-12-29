@@ -15,8 +15,8 @@ export default function Routes({ paths, trials }: { paths: BrowserPath[]; trials
       <p className="trail-label"><Compass aria-hidden="true" />Python · Prueba local</p>
       <h1>Rutas</h1>
       <p>Explora el catálogo y guarda tus borradores. Solo la excursión registra aciertos.</p>
-      <Link className="trail-jump" href="/diagnostico">Elegir con el diagnóstico opcional</Link>
-      <Cordillera stops={paths.map(path => ({ ...path, href: "/rutas/" + path.slug, suggested: false }))} />
+      <Link className="trail-jump" prefetch={false} href="/diagnostico">Elegir con el diagnóstico opcional</Link>
+      <Cordillera prefetch={false} stops={paths.map(path => ({ ...path, href: "/rutas/" + path.slug, suggested: false }))} />
     </header>
     <div className="path-index">
       <ol>{paths.map((path, i) => <li key={path.slug}>

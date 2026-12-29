@@ -37,6 +37,16 @@ async function check(python: ReturnType<typeof createPython>, lesson: BrowserLes
   return evaluateAttempt(contract, observations, "route");
 }
 
+// Cambiar de reto puede dejar un envío anterior trabajando en esta pestaña.
+// La recarga voluntaria debe esperar también a su escritura en IndexedDB.
+let activeChecks = 0;
+const checkListeners = new Set<() => void>();
+export const checking = () => activeChecks > 0;
+export function watchChecks(notify: () => void) {
+  checkListeners.add(notify);
+  return () => { checkListeners.delete(notify); };
+}
+
 export function browserExecution(lesson: BrowserLesson | Trial, book: BrowserNotebook) {
   const trial = "kind" in lesson;
   const ref = book.activity;
@@ -65,7 +75,7 @@ export function browserExecution(lesson: BrowserLesson | Trial, book: BrowserNot
     const load = active = new AbortController();
     update({ python: "loading", error: "", notice: undefined });
     try {
-      python = createPython();
+      python = createPython(process.env.NEXT_PUBLIC_ITERA_PYTHON);
       // Confirmar el arranque en el marco opaco antes de ofrecer la evaluación.
       const ready = await python.once({ mode: "PROGRAM", source: "print(0)", input: "" }, load.signal);
       if (load.signal.aborted) return;
@@ -115,6 +125,8 @@ export function browserExecution(lesson: BrowserLesson | Trial, book: BrowserNot
     } catch {
       if (active === task) update({ pending: null, error: "No se pudo guardar el intento. Conserva tu código y vuelve a comprobar la solución." });
     } finally {
+      activeChecks--;
+      checkListeners.forEach(notify => notify());
       if (detached) dispose();
     }
   }
@@ -131,6 +143,8 @@ export function browserExecution(lesson: BrowserLesson | Trial, book: BrowserNot
       return false;
     }
     const task = active = new AbortController();
+    activeChecks++;
+    checkListeners.forEach(notify => notify());
     update({ pending: { version: 1, request }, completedRequest: undefined, result: null, error: "", notice: undefined, firstPass: false });
     void submit(python, version, request, task);
     return true;

@@ -125,8 +125,8 @@ export function WorkspaceReady({ exercise: props, shell: AppShell, favorite, dra
       <div className="ml-auto flex shrink-0 items-center gap-1">
         {props.pathSlug && props.position > 0 && <span className="px-1 text-xs tabular-nums text-muted-foreground"><span className="sr-only">Ejercicio </span>{props.position} de {props.total}</span>}
         {local?.change ?? <nav aria-label="Navegación entre ejercicios" className="flex items-center">
-          {props.previousHref ? <Button asChild variant="ghost" size="icon" className="size-8"><Link href={props.previousHref} aria-label="Ejercicio anterior" title="Ejercicio anterior"><ChevronLeft /></Link></Button> : <Button variant="ghost" size="icon" className="size-8" disabled aria-label="No hay ejercicio anterior" title="No hay ejercicio anterior"><ChevronLeft /></Button>}
-          {props.nextHref ? <Button asChild variant="ghost" size="icon" className="size-8"><Link href={props.nextHref} aria-label="Ejercicio siguiente" title="Ejercicio siguiente"><ChevronRight /></Link></Button> : <Button variant="ghost" size="icon" className="size-8" disabled aria-label="No hay ejercicio siguiente" title="No hay ejercicio siguiente"><ChevronRight /></Button>}
+          {props.previousHref ? <Button asChild variant="ghost" size="icon" className="size-8"><Link prefetch={local ? false : undefined} href={props.previousHref} aria-label="Ejercicio anterior" title="Ejercicio anterior"><ChevronLeft /></Link></Button> : <Button variant="ghost" size="icon" className="size-8" disabled aria-label="No hay ejercicio anterior" title="No hay ejercicio anterior"><ChevronLeft /></Button>}
+          {props.nextHref ? <Button asChild variant="ghost" size="icon" className="size-8"><Link prefetch={local ? false : undefined} href={props.nextHref} aria-label="Ejercicio siguiente" title="Ejercicio siguiente"><ChevronRight /></Link></Button> : <Button variant="ghost" size="icon" className="size-8" disabled aria-label="No hay ejercicio siguiente" title="No hay ejercicio siguiente"><ChevronRight /></Button>}
         </nav>}
         {guest && <Button asChild variant="outline" size="sm" className="hidden sm:inline-flex"><Link onClick={preserveGuestCode} href={`/registro?volver=${encodeURIComponent(currentHref)}`}>Crear cuenta para practicar</Link></Button>}
       </div>
@@ -245,7 +245,7 @@ export function WorkspaceReady({ exercise: props, shell: AppShell, favorite, dra
               {guest && " Para ejecutar, inicia sesión. Tu código queda en este navegador."}
             </p>
             {passed && <Button asChild className="workspace-next mr-auto min-w-0 font-bold">
-              <Link href={next.href} title={next.label}><span className="line-clamp-2 wrap-anywhere">{next.label}</span><ArrowRight aria-hidden="true" /></Link>
+              <Link prefetch={local ? false : undefined} href={next.href} title={next.label}><span className="line-clamp-2 wrap-anywhere">{next.label}</span><ArrowRight aria-hidden="true" /></Link>
             </Button>}
             {local?.status}
             {local && busy && <Button variant="outline" onClick={() => { local.stop(); navigate("results"); }}>Detener</Button>}

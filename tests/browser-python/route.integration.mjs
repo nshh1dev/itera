@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { after, test } from "node:test";
 import { chromium, expect } from "@playwright/test";
 import { serveWeb } from "../../scripts/serve-web.mjs";
-import { engines } from "./playwright.mjs";
+import { engines, records } from "./playwright.mjs";
 
 const { url, server } = await serveWeb();
 after(() => server.close());
@@ -19,20 +19,6 @@ const button = (page, name) => page.getByRole("button", { name });
 const editor = page => page.getByRole("textbox", { name: "Editor sencillo de Python" });
 const saved = page => expect(page.getByText("Guardado en este navegador", { exact: true })).toBeVisible();
 const ready = page => expect(page.getByText("Python listo")).toBeVisible(wait);
-
-async function records(page, key) {
-  return page.evaluate(key => new Promise((resolve, reject) => {
-    const open = indexedDB.open("itera-personal");
-    open.onerror = () => reject(open.error);
-    open.onsuccess = () => {
-      const db = open.result;
-      const read = db.transaction(key).objectStore(key).getAll();
-      read.onsuccess = () => resolve(read.result);
-      read.onerror = () => reject(read.error);
-      db.close();
-    };
-  }), key);
-}
 
 function trace(context) {
   const problems = [];
@@ -68,15 +54,10 @@ for (const engine of engines) {
     await button(page, "Comprobar respuesta").nth(0).click();
     await expect(page.getByText("Coincide con el ejemplo.")).toBeVisible();
     await answers.nth(1).fill("5");
-    // Al aparecer la sugerencia, Next precarga la ruta. Recargar en mitad
-    // de esa lectura cancela la petición en WebKit y oculta el resultado de
-    // la prueba de persistencia tras un error de red.
-    const suggestion = page.waitForEvent("requestfinished", request =>
-      /^\/rutas\/desde-cero\/.*__PAGE__\.txt$/.test(new URL(request.url()).pathname));
     await button(page, "Comprobar respuesta").nth(1).click();
     await expect(page.getByText("Ruta sugerida: Desde cero")).toBeVisible();
     await page.getByRole("link", { name: "Abrir la ruta sugerida" }).scrollIntoViewIfNeeded();
-    await suggestion;
+    assert.ok(!paths.some(path => path.startsWith("/rutas/desde-cero")));
     await page.reload();
     await expect(answers.nth(1)).toHaveValue("5");
     assert.deepEqual(await records(page, "attempts"), []);
@@ -481,6 +462,7 @@ for (const engine of engines) {
 
     const next = await context.newPage();
     await next.goto(url + "/");
+    await next.waitForURL(url + "/inicio");
     await next.getByRole("link", { name: /Retomar/ }).click();
     await next.waitForURL(url + fn);
     await expect(editor(next)).toHaveValue(answer);

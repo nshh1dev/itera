@@ -8,7 +8,7 @@ import type { Filters } from "./training";
 const stores = ["drafts", "attempts", "progress", "entries", "state"] as const;
 type Store = typeof stores[number];
 const database = "itera-personal";
-const version = 1;
+export const storageVersion = 1;
 
 function request<T>(operation: IDBRequest<T>) {
   return new Promise<T>((resolve, reject) => {
@@ -50,7 +50,7 @@ async function change(tx: IDBTransaction) {
 
 export function openStorage(onClose?: () => void): Promise<BrowserStorage> {
   return new Promise((resolve, reject) => {
-    const opening = indexedDB.open(database, version);
+    const opening = indexedDB.open(database, storageVersion);
     let blocked = false;
     opening.onblocked = () => {
       blocked = true;

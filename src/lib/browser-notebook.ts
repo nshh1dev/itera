@@ -53,6 +53,7 @@ export class BrowserNotebook {
   get progress() { return this.overview.progress; }
   get repository() { return this.storage; }
   get dirty() { return !!this.pending; }
+  get canReload() { return !this.closed && !!this.storage && !this.dirty && !this.error; }
   get state() { return this.overview.state; }
   get alternatives() {
     return this.overview.drafts.filter(d => d.id !== this.base?.id || d.revision !== this.base.revision);

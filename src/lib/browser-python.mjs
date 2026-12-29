@@ -1,7 +1,7 @@
 import { decodeReport } from "./python-protocol";
 
 // Un canal por taller. Al abandonar un ejercicio se descarta el marco y su worker.
-export function createPython() {
+export function createPython(manifestIntegrity = "") {
   let assets;
   let sequence = 0;
   const frame = document.createElement("iframe");
@@ -32,7 +32,8 @@ export function createPython() {
   }
 
   async function download(signal) {
-    const response = await fetch("/manifest.json", { signal });
+    // No mezclar los recursos de otra entrega con el juez de la pestaña abierta.
+    const response = await fetch("/manifest.json", { signal, integrity: manifestIntegrity, credentials: "omit", redirect: "error" });
     if (!response.ok) throw new Error("Manifiesto no disponible");
     const manifest = await response.json();
     const entries = await Promise.all(Object.entries(manifest).map(async ([name, integrity]) => {

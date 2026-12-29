@@ -15,8 +15,12 @@ import type { BrowserCard, Trial } from "@/lib/browser-trials";
 import { allChallenges, drawChallenge, topics, type Adjustment, type ChallengeRef, type Filters } from "@/lib/training";
 import { levelNames } from "@/lib/types";
 
-async function readTrial(card: BrowserCard) {
-  const response = await fetch(`/banco/${card.id}-v${card.version}.json`, { credentials: "omit", redirect: "error" });
+type BankCard = BrowserCard & { integrity: string };
+
+async function readTrial(card: BankCard) {
+  const response = await fetch(`/banco/${card.id}-v${card.version}.json`, {
+    credentials: "omit", redirect: "error", integrity: card.integrity, signal: AbortSignal.timeout(30000),
+  });
   if (!response.ok) throw new Error();
   const trial: Trial = await response.json();
   if (trial.slug !== card.id || trial.version !== card.version || trial.pathSlug) throw new Error();
@@ -25,7 +29,7 @@ async function readTrial(card: BrowserCard) {
 
 type Workshop = { history: Session[]; trial?: Trial; selected?: Session; retired?: boolean };
 type PickProps = {
-  bank: BrowserCard[]; workshop: Workshop; open: (next: Workshop) => void; confirming: boolean;
+  bank: BankCard[]; workshop: Workshop; open: (next: Workshop) => void; confirming: boolean;
   setConfirming: (busy: boolean) => void;
 };
 
@@ -56,11 +60,12 @@ function Picker({ bank, workshop, open, confirming, setConfirming }: PickProps) 
     setProposal(result);
   }
 
-  async function accept(card: BrowserCard, chosen: Filters) {
+  async function accept(card: BankCard, chosen: Filters) {
     setConfirming(true);
     setError("");
     try {
-      const trial = await readTrial(card);
+      const trial = await readTrial(card).catch(() => null);
+      if (!trial) return setError("No se pudo cargar el reto. Comprueba tu conexión y vuelve a confirmar. Tu práctica no ha cambiado.");
       const ref = { ...cardRef(card), session: crypto.randomUUID() };
       const updated = await withStorage(db => db.acceptTraining(active?.ref, ref, card.title, chosen));
       if (!updated) return setError("El reto cambió en otra pestaña. Recarga para recuperar el actual.");
@@ -99,8 +104,9 @@ function Picker({ bank, workshop, open, confirming, setConfirming }: PickProps) 
   </fieldset>;
 }
 
-export function BrowserTraining({ bank }: { bank: BrowserCard[] }) {
+export function BrowserTraining({ bank }: { bank: BankCard[] }) {
   const [workshop, setWorkshop] = useState<Workshop | null>();
+  const [retry, setRetry] = useState(0);
   const [confirming, setConfirming] = useState(false);
   const [dialog, setDialog] = useState(false);
   useEffect(() => {
@@ -115,7 +121,7 @@ export function BrowserTraining({ bank }: { bank: BrowserCard[] }) {
     }
     void load().catch(() => { if (active) setWorkshop(null); });
     return () => { active = false; };
-  }, [bank]);
+  }, [bank, retry]);
   function open(next: Workshop) {
     setDialog(false);
     setWorkshop(next);
@@ -137,7 +143,10 @@ export function BrowserTraining({ bank }: { bank: BrowserCard[] }) {
       <div className="mb-4 h-28 overflow-hidden rounded-2xl"><Landscape night /></div>
       <h1 className="page-title">Modo infinito</h1>
       {workshop === undefined && <p role="status">Recuperando la práctica…</p>}
-      {workshop === null && <p role="alert">No se pudo recuperar el reto. Comprueba el almacenamiento del navegador y recarga.</p>}
+      {workshop === null && <div className="space-y-3">
+        <p role="alert">No se pudo recuperar el reto. Comprueba tu conexión y el almacenamiento del navegador.</p>
+        <Button variant="outline" onClick={() => { setWorkshop(undefined); setRetry(value => value + 1); }}>Reintentar carga del reto</Button>
+      </div>}
       {workshop?.retired && <p className="my-4">Esta versión ya no está disponible. Consulta tu trabajo en el <Link className="text-link" href="/progreso#historial">historial</Link>.</p>}
       <p className="my-4">Practica con ejemplos públicos. Los resultados de prueba quedan fuera de los aciertos y fallos de Rutas.</p>
       {picker}
