@@ -76,6 +76,12 @@ for (const engine of engines) {
     }
     const select = page.getByLabel("Archivo del proyecto", { exact: true });
     const source = page.getByRole("textbox", { name: /Editor sencillo de/ });
+    // Tras recargar, el borrador aparece antes de que termine la descarga.
+    // Cambiar entonces de ficha aborta las peticiones y WebKit registra errores.
+    async function reopenTrial() {
+      await page.reload();
+      await ready(page);
+    }
     for (const href of projects) {
       await page.goto(href);
       await ready(page);
@@ -99,7 +105,7 @@ for (const engine of engines) {
         await saved(page);
         await button(page, "Ejecutar mis pruebas").click();
         await expect(page.getByText(/Puedes guardar otros cambios/)).toBeVisible();
-        await page.reload();
+        await reopenTrial();
         await select.selectOption("reglas.py");
         await expect(source).toHaveValue(/precio <= saldo/);
         await select.selectOption("pruebas.py");
@@ -149,7 +155,7 @@ for (const engine of engines) {
       await answer.fill(actual.trimEnd());
       await saved(page);
       assert.equal((await finishTrial("Comprobar predicción")).status, "passed");
-      await page.reload();
+      await reopenTrial();
       await expect(answer).toHaveValue(actual.trimEnd());
     }
     assert.deepEqual(await records(page, "progress"), []);
