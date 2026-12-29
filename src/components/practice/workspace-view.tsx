@@ -37,7 +37,7 @@ const CodeEditor = dynamic(() => import("./code-editor"), { ssr: false, loading:
 const subscribe = () => () => {};
 export type WorkspaceProps = PracticeDraft & {
   exerciseId: string; favorite: boolean;
-  preview?: "project" | "prediction" | "counterexample"; predictionProgram?: string;
+  preview?: "single" | "project" | "prediction" | "counterexample"; predictionProgram?: string;
   continuation?: Continuation; progress: PracticeProgress; challenge?: string;
   guide?: StudyGuide; hasAlternative: boolean; helpUsed: boolean;
   solved: boolean; user: ShellUser | null; slug: string; title: string; category: string; level: Level;
@@ -74,7 +74,7 @@ type Controls = Frame & {
   loadConcepts?: React.ComponentProps<typeof LearningGuide>["loadConcepts"];
   loadReasoning: () => Promise<string | null>;
   solution: (alternative?: boolean) => ReturnType<React.ComponentProps<typeof Solution>["request"]>;
-  local?: { ready: boolean; status: React.ReactNode; notice?: string; stop: () => void; notes: React.ReactNode };
+  local?: { ready: boolean; status: React.ReactNode; notice?: string; stop: () => void; notes: React.ReactNode; change?: React.ReactNode };
 };
 
 export function WorkspaceReady({ exercise: props, shell: AppShell, favorite, draft, execution, contextError,
@@ -82,13 +82,14 @@ export function WorkspaceReady({ exercise: props, shell: AppShell, favorite, dra
   const guest = !local && !props.userId;
   const router = useRouter();
   const currentHref = exerciseHref(props.slug, props.language, props.pathSlug);
-  const backHref = local ? `/rutas#paso-${props.slug}` : props.pathSlug
+  const backHref = local?.change ? "/inicio" : local
+    ? `/rutas${props.preview && props.pathSlug ? "/" + props.pathSlug : ""}#paso-${props.slug}` : props.pathSlug
     ? `/rutas/${encodeURIComponent(props.pathSlug)}?lenguaje=${props.language}#paso-${encodeURIComponent(props.slug)}`
     : `/rutas?lenguaje=${props.language}&desde=${encodeURIComponent(props.slug)}`;
   const next = props.continuation ?? { href: backHref, label: props.pathSlug ? "Ver mi ruta" : "Ver rutas" };
   const prediction = props.preview === "prediction";
-  const examplesOnly = props.preview === "project";
-  const singleAction = prediction || (props.level === "INITIATION" && !props.project);
+  const examplesOnly = props.preview === "project" || props.preview === "single";
+  const singleAction = prediction || (props.level === "INITIATION" && !examplesOnly && !props.preview);
   const { code, activeFile, projectFiles = [], pending, saveState, preserveGuestCode } = draft;
   const readOnly = pending || !!projectFiles.find(file => file.path === activeFile)?.readOnly;
   const [consulted, setConsulted] = useState(props.helpUsed);
@@ -119,14 +120,14 @@ export function WorkspaceReady({ exercise: props, shell: AppShell, favorite, dra
 
   return <AppShell user={props.user} workspace header={
     <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-      <Link href={backHref} className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground hover:text-foreground" aria-label={props.pathSlug ? "Volver a la ruta" : "Volver a Rutas"}><ArrowLeft className="size-4" /><span className="hidden sm:inline">{props.pathSlug ? "Mi ruta" : "Rutas"}</span></Link>
+      <Link href={backHref} className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground hover:text-foreground" aria-label={local?.change ? "Volver a Inicio" : props.pathSlug ? "Volver a la ruta" : "Volver a Rutas"}><ArrowLeft className="size-4" /><span className="hidden sm:inline">{local?.change ? "Inicio" : props.pathSlug ? "Mi ruta" : "Rutas"}</span></Link>
       <ChevronRight className="hidden size-3 shrink-0 text-muted-foreground sm:block" /><span className="min-w-0 flex-1 truncate text-sm font-medium" title={props.title}>{props.title}</span>
       <div className="ml-auto flex shrink-0 items-center gap-1">
         {props.pathSlug && props.position > 0 && <span className="px-1 text-xs tabular-nums text-muted-foreground"><span className="sr-only">Ejercicio </span>{props.position} de {props.total}</span>}
-        <nav aria-label="Navegación entre ejercicios" className="flex items-center">
+        {local?.change ?? <nav aria-label="Navegación entre ejercicios" className="flex items-center">
           {props.previousHref ? <Button asChild variant="ghost" size="icon" className="size-8"><Link href={props.previousHref} aria-label="Ejercicio anterior" title="Ejercicio anterior"><ChevronLeft /></Link></Button> : <Button variant="ghost" size="icon" className="size-8" disabled aria-label="No hay ejercicio anterior" title="No hay ejercicio anterior"><ChevronLeft /></Button>}
           {props.nextHref ? <Button asChild variant="ghost" size="icon" className="size-8"><Link href={props.nextHref} aria-label="Ejercicio siguiente" title="Ejercicio siguiente"><ChevronRight /></Link></Button> : <Button variant="ghost" size="icon" className="size-8" disabled aria-label="No hay ejercicio siguiente" title="No hay ejercicio siguiente"><ChevronRight /></Button>}
-        </nav>
+        </nav>}
         {guest && <Button asChild variant="outline" size="sm" className="hidden sm:inline-flex"><Link onClick={preserveGuestCode} href={`/registro?volver=${encodeURIComponent(currentHref)}`}>Crear cuenta para practicar</Link></Button>}
       </div>
     </div>
@@ -166,7 +167,7 @@ export function WorkspaceReady({ exercise: props, shell: AppShell, favorite, dra
               {!props.preview && <Solution request={() => solution()} onConsult={onConsult} />}
             </TabsContent>
             <TabsContent value="tools" forceMount className="data-[state=inactive]:hidden">
-              {((props.userId && !props.project) || examplesOnly) && <PersonalCase example={props.examples[0]} mode={props.runtimeMode}
+              {((props.userId && !props.project) || props.preview === "project") && <PersonalCase example={props.examples[0]} mode={props.runtimeMode}
                 disabled={busy || pending || (local && !local.ready) || !code.trim()} run={data => execute("custom", data)} />}
               <StudyTools advanced={props.level === "ADVANCED"} />
             </TabsContent>
@@ -285,7 +286,8 @@ const Challenge = memo(function Challenge({ exercise: props, favorite }: Pick<Fr
     <Statement text={props.statement} editorialHeadings={props.language === "python"} inlineCode={props.language === "python"} />
     {conditions.length > 0 && <section className="mt-5" aria-label="Condiciones del ejercicio"><h3 className="text-sm font-semibold">Condiciones</h3><ul className="mt-2 list-disc space-y-1 pl-4 text-base leading-7 text-muted-foreground">{conditions.map(constraint => <li key={constraint}>{constraint}</li>)}</ul></section>}
     {props.preview && <p className="mt-4 rounded-md bg-surface-secondary p-3 text-sm leading-6">
-      {props.project ? "Vista previa de la plantilla. Solo puedes ejecutar ejemplos y pruebas con cambios acotados. Puedes guardar cualquier otra edición."
+      {props.preview === "single" ? "Puedes editar y guardar el código. Los ejemplos solo se ejecutan con la plantilla original."
+        : props.project ? "Vista previa de la plantilla. Solo puedes ejecutar ejemplos y pruebas con cambios acotados. Puedes guardar cualquier otra edición."
         : props.predictionProgram ? "Se ejecuta el programa de abajo. Tu respuesta se guarda como texto."
           : "Escribe una sola llamada a print con el texto elegido entre comillas."} Esta práctica no suma progreso.
     </p>}

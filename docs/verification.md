@@ -217,6 +217,40 @@ Los cuerpos, las cookies y las peticiones a otro origen hacen fallar
 la prueba. Para contrastar por separado las dos soluciones con Piston usa
 `npm run test:runner` con el ejecutor habitual disponible.
 
+### Aprendizaje en el navegador
+
+Usa el [recorrido local de prueba](#recorrido-local-de-prueba) con dos perfiles
+de navegador distintos en la misma dirección. Las ventanas de un mismo perfil
+comparten el cuaderno. Usa datos ficticios. Las 431 fichas permiten guardar
+ediciones. La [evaluación de prueba](recorrido-python.md#seguimiento-en-la-vista-previa-local)
+mantiene los ejemplos separados de los dos ejercicios que conceden aprobados.
+
+1. En el primer perfil abre «Diagnóstico opcional». Elige un nivel, comprueba
+   las dos primeras respuestas y abre la ruta sugerida. Recarga. Comprueba
+   que la orientación se conserva y el diagnóstico queda fuera de Progreso.
+2. En Rutas abre «Desde cero», marca «Señales en el muelle» como favorito y
+   ejecuta los ejemplos. Edita el código y escribe un apunte. Espera al aviso
+   de guardado. Vuelve a Inicio y retoma. Solo la plantilla original debe
+   poder ejecutarse en esta ficha.
+3. En Modo infinito prueba «Más fácil», «Más difícil» y los filtros. Explorar
+   propuestas deja el historial intacto. Selecciona «Predecir» y «Estado»,
+   confirma y abre la práctica en una segunda pestaña. Comprueba una predicción
+   y cambia el tema a «Decisiones» con «Otro reto». Edita la nueva respuesta.
+   Una propuesta pendiente en la segunda pestaña debe pedirte que recargues.
+4. En Progreso revisa Historial, Favoritos, Apuntes y las dos metas semanales.
+   Abre cada práctica para comprobar su propio borrador. En Configuración
+   desactiva el recordatorio y descarga el JSON. Comprueba que incluye tus
+   apuntes y envíos. Abre la misma dirección en el segundo perfil y comprueba
+   que empieza con el cuaderno vacío.
+
+`npm run test:web` retrasa el arranque de un caso real de Python hasta que
+el segundo reto ya tiene un borrador. Verifica la atribución del resultado,
+el envío único, la recarga y las dos pestañas. También prepara un historial
+ficticio con un título anterior y una versión retirada. Las [pruebas de
+identidad y selección](../tests/practice/browser-learning.test.ts) verifican
+el mapa de las 431 fichas y los límites de las plantillas. El ensayo requiere
+el servidor local de archivos; la reapertura sin conexión sigue pendiente.
+
 ### Proyectos y modalidades de prueba
 
 Con la [vista previa local](#recorrido-local-de-prueba) abierta, entra en

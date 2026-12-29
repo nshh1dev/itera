@@ -3,20 +3,32 @@ import Link from "next/link";
 import { Check, ChevronRight, Compass } from "lucide-react";
 import { useBrowserRoute } from "@/components/learning/use-browser-route";
 import { exerciseState } from "@/lib/practice-navigation";
+import type { BrowserPath } from "@/lib/browser-trials";
 import { TrailNavigation } from "./trail-navigation";
 import { Cordillera } from "./cordillera";
 import "./routes.css";
 
-export default function Routes({ trials }: { trials: { slug: string; title: string; label: string }[] }) {
+export default function Routes({ paths, trials }: { paths: BrowserPath[]; trials: { slug: string; title: string; label: string }[] }) {
   const { steps, current, summary } = useBrowserRoute();
   return <TrailNavigation index>
     <header className="trail-cover">
-      <p className="trail-label"><Compass aria-hidden="true" />La excursión · Python</p>
+      <p className="trail-label"><Compass aria-hidden="true" />Python · Prueba local</p>
       <h1>Rutas</h1>
-      <p>{summary}</p>
-      <Cordillera stops={steps.map(step => ({ ...step, suggested: current === step }))} />
+      <p>Explora el catálogo y guarda tus borradores. Solo la excursión registra aciertos.</p>
+      <Link className="trail-jump" href="/diagnostico">Elegir con el diagnóstico opcional</Link>
+      <Cordillera stops={paths.map(path => ({ ...path, href: "/rutas/" + path.slug, suggested: false }))} />
     </header>
-    <ol className="path-index">
+    <div className="path-index">
+      <ol>{paths.map((path, i) => <li key={path.slug}>
+        <Link href={"/rutas/" + path.slug} className="path-index-entry" prefetch={false}>
+          <span className="trail-stop">{i + 1}</span>
+          <div><h2>{path.title}</h2><p className="trail-meta">{path.description}</p></div>
+          <ChevronRight className="trail-arrow" aria-hidden="true" />
+        </Link>
+      </li>)}</ol>
+      <h2 className="pt-6">La excursión</h2>
+      <p>{summary}</p>
+      <ol>
       {steps.map((step, i) => <li key={step.slug} data-suggested={step === current || undefined}>
         <Link href={step.href} id={"paso-" + step.slug} className="path-index-entry" prefetch={false} aria-current={step === current ? "step" : undefined}>
           <span className="trail-stop" aria-hidden="true">{step.solved ? <Check /> : i + 1}</span>
@@ -29,7 +41,8 @@ export default function Routes({ trials }: { trials: { slug: string; title: stri
           <ChevronRight className="trail-arrow" aria-hidden="true" />
         </Link>
       </li>)}
-    </ol>
+      </ol>
+    </div>
     <section aria-labelledby="ensayos" className="col-span-full mt-10">
       <h2 id="ensayos" className="text-2xl font-bold">Proyectos y retos de prueba</h2>
       <p className="mt-2 text-sm leading-6">Practica con ejemplos públicos. Tus borradores se guardan aparte y los resultados no suman progreso.</p>

@@ -48,7 +48,7 @@ export function ShellFrame({ children, user, workspace = false, header, account,
         {!workspace && <nav className="design-nav" aria-label="Secciones">{navigation.map(link)}</nav>}
         <div className="shell-topbar-actions">
           {!workspace && user?.role === "ADMIN" && link({ href: "/admin", label: "Administración", icon: Shield })}
-          {!workspace && !user && !local && link({ href: "/configuracion", label: "Configuración", icon: Settings2 })}
+          {!workspace && !user && link({ href: "/configuracion", label: "Configuración", icon: Settings2 })}
           {!workspace && <Button variant="ghost" size="icon" aria-label={soundLabel} title={soundLabel} onClick={sound.toggle}>
             {sound.muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
           </Button>}

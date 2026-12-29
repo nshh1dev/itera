@@ -60,7 +60,7 @@ export function visibleDifference(test: TestResult, mode: RuntimeMode) {
 }
 
 export function executionSummary(result: ExecutionResult, mode: RuntimeMode, diagnostic: boolean,
-  trial?: "project" | "prediction" | "counterexample"): Feedback & { title: string } {
+  trial?: "single" | "project" | "prediction" | "counterexample"): Feedback & { title: string } {
   if (result.status === "ERROR") return {
     title: "La evaluación se interrumpió.",
     detail: "Este intento no cuenta como incorrecto. Puedes volver a intentarlo.",
@@ -70,7 +70,7 @@ export function executionSummary(result: ExecutionResult, mode: RuntimeMode, dia
     title: proposal.passed ? "La salida coincide con tu predicción." : "La salida difiere de tu predicción.",
     detail: "Tu respuesta se compara como texto. Sigue los valores del programa en orden.",
   };
-  if (trial === "project" && result.mode === "examples" && result.status === "PASSED") return {
+  if (trial && result.mode === "examples" && result.status === "PASSED" && (trial === "single" || trial === "project")) return {
     title: "Los ejemplos funcionan.", detail: "Esta prueba solo comprueba los ejemplos públicos y no guarda progreso.",
   };
   if (result.results.length === 1 && proposal.visible && proposal.counterexample !== undefined) {

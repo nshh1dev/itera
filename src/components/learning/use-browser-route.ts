@@ -1,31 +1,52 @@
 "use client";
 import { useEffect, useState } from "react";
-import { openStorage, type BrowserStorage } from "@/lib/browser-storage";
+import { withStorage, type BrowserStorage } from "@/lib/browser-storage";
 import { activityKey } from "@/lib/browser-work";
 import { lessonHref, lessonRef, lessons } from "@/lib/browser-route";
 
-export function useBrowserRoute() {
-  const [data, setData] = useState<Awaited<ReturnType<BrowserStorage["routeSummary"]>> | null>();
+const summaryData = (db: BrowserStorage) => db.routeSummary();
+export const readJournal = (db: BrowserStorage) => db.snapshot();
+
+export function usePersonalData<T>(load: (db: BrowserStorage) => Promise<T>) {
+  const [data, setData] = useState<T | null>();
   useEffect(() => {
-    let active = true;
+    let sequence = 0;
     async function read() {
+      const id = ++sequence;
       try {
-        const db = await openStorage();
-        try {
-          const summary = await db.routeSummary();
-          if (active) setData(summary);
-        } finally { db.close(); }
-      } catch { if (active) setData(null); }
+        const next = await withStorage(async db => {
+          await db.recoverInterrupted();
+          return load(db);
+        });
+        if (sequence === id) setData(next);
+      } catch { if (sequence === id) setData(null); }
     }
+    let channel: BroadcastChannel | undefined;
+    try {
+      channel = new BroadcastChannel("itera:personal");
+      channel.onmessage = read;
+    } catch { /* Se actualiza también al volver a la pestaña. */ }
     void read();
+    window.addEventListener("itera:personal", read);
     window.addEventListener("focus", read);
     window.addEventListener("pageshow", read);
     return () => {
-      active = false;
+      sequence++;
+      channel?.close();
+      window.removeEventListener("itera:personal", read);
       window.removeEventListener("focus", read);
       window.removeEventListener("pageshow", read);
     };
-  }, []);
+  }, [load]);
+  return data;
+}
+
+export function useBrowserRoute() {
+  const data = usePersonalData(summaryData);
+  return { data, ...excursion(data) };
+}
+
+export function excursion(data: Pick<Awaited<ReturnType<typeof summaryData>>, "started" | "progress"> | null | undefined) {
   const steps = lessons.map(lesson => {
     const key = activityKey(lessonRef(lesson));
     const progress = data?.progress.find(item => activityKey(item.ref) === key);

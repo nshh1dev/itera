@@ -9,6 +9,7 @@ import { levelNames, levels } from "@/lib/types";
 import { previewConcepts, proposeTraining } from "@/server/training/draw";
 import { acceptTraining } from "@/server/training/actions";
 import { Landscape } from "./landscape";
+import { TrainingFilters } from "./training-filters";
 import { Concepts } from "./practice/study-help";
 import { Statement } from "./practice/statement";
 import { Button } from "./ui/button";
@@ -106,29 +107,7 @@ export function TrainingPreview({ source, backHref, returnToWorkshop, clearPrevi
   const busy = accepting || pending;
   const filtersPanel = <fieldset disabled={accepting} className="border-y border-border pt-3 pb-2">
     <legend className="sr-only">Filtros del sorteo</legend>
-    <div className="grid gap-3 sm:grid-cols-3">
-      <label className="min-w-0 text-sm font-bold">Nivel
-        <select className="field mt-1 font-normal" value={filters.level}
-          onChange={e => draw({ ...filters, level: e.target.value as Filters["level"] })}>
-          <option value="">Todos los niveles</option>
-          {levels.map(level => <option key={level} value={level}>{levelNames[level]}</option>)}
-        </select>
-      </label>
-      <label className="min-w-0 text-sm font-bold">Tema
-        <select className="field mt-1 font-normal" value={filters.family}
-          onChange={e => draw({ ...filters, family: e.target.value })}>
-          <option value="">Todos los temas</option>
-          {Object.entries(topics).map(([id, title]) => <option key={id} value={id}>{title}</option>)}
-        </select>
-      </label>
-      <label className="min-w-0 text-sm font-bold">Modalidad
-        <select className="field mt-1 font-normal" value={filters.mode}
-          onChange={e => draw({ ...filters, mode: e.target.value as Filters["mode"] })}>
-          <option value="">Todas</option>
-          {modes.map(mode => <option key={mode}>{mode}</option>)}
-        </select>
-      </label>
-    </div>
+    <TrainingFilters filters={filters} draw={draw} />
     <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 text-sm">
       <span role="status">{accepting ? "Guardando reto…" : pending ? "Preparando reto…" : proposal && (proposal.count === 1 ? "Una sola opción" : proposal.count + " opciones")}</span>
       <Button size="sm" variant="ghost" onClick={() => draw(allChallenges)}>Quitar filtros</Button>

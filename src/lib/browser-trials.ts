@@ -7,22 +7,42 @@ import { validateProjectSnapshot, type ProjectDefinition, type ProjectFile } fro
 import { observeProject } from "./python-project";
 import type { PythonRequest } from "./python-protocol";
 import type { PublicExample } from "./public-examples";
-import type { Json, Level, TestResult } from "./types";
+import type { ActivityType, Json, Level, RuntimeMode, TestResult } from "./types";
+import type { StudyGuide } from "../../content/python/learning-guides";
+import type { TrainingApproach } from "./training";
+
+export type BrowserPath = { slug: string; title: string; description: string; level: Level; diagnostics: readonly string[] };
+export type BrowserModule = { slug: string; path: string; title: string; objective: string; question: string; slugs: readonly string[] };
+export type BrowserCard = {
+  id: string; title: string; level: Level; version: number; minutes: number; objective: string;
+  origin: "route" | "training"; family: string; grade: number; baseId?: string; skill: string;
+  approach?: TrainingApproach; pathSlug?: string;
+};
+export type BrowserConcept = {
+  edition: string; slug: string; title: string; skill: string; label: string; caption: string;
+  explanation: string; example: { input: Json; expected: Json };
+};
 
 export type Trial = {
   slug: string; title: string; objective: string; level: Level; minutes: number;
   statement: string; theory: string; hints: string[]; commonErrors: string[];
   version: number; starter: string;
+  guide: StudyGuide; concepts: BrowserConcept[]; pathSlug?: string; activityType: ActivityType;
+  previous?: string; next?: string;
 } & (
+  | { kind: "single"; origin: "route" | "training"; runtime: RuntimeMode; examples: PublicExample[] }
   | { kind: "project"; project: ProjectDefinition; examples: PublicExample[] }
   | { kind: "prediction"; program: string }
   | { kind: "counterexample" }
 );
 
-export function trialRef(trial: Trial): Activity {
-  const training = trial.kind !== "project";
-  return { edition: "python-web-p1-v1", activity: trial.slug, version: trial.version,
+export function catalogRef(slug: string, version: number, training: boolean): Activity {
+  return { edition: "python-web-p1-v1", activity: slug, version,
     mode: training ? "training" : "route", session: training ? "preview" : null, variant: "python" };
+}
+
+export function trialRef(trial: Trial): Activity {
+  return catalogRef(trial.slug, trial.version, trial.kind === "single" ? trial.origin === "training" : trial.kind !== "project");
 }
 
 // Reglas deducidas de las dos consignas públicas. No se importa el banco.
@@ -65,7 +85,11 @@ export function supportedSnapshot(project: ProjectDefinition, snapshot: ProjectF
 }
 
 export function trialError(trial: Trial, request: ExecutionRequest) {
-  if (trial.kind === "project") {
+  if (trial.kind === "single") {
+    if (request.mode !== "examples" || request.code?.replace(/\r\n/g, "\n").trimEnd() !== trial.starter.trimEnd()) {
+      return "En esta ficha solo se ejecuta la plantilla original. Tu edición se conserva en el cuaderno.";
+    }
+  } else if (trial.kind === "project") {
     if (request.mode === "submit" || (request.mode === "tests" && !trial.project.testEntrypoint) ||
         (request.mode === "custom" && (!isPracticeCase(request.custom) ||
           (trial.project.verifyPersistence && !Array.isArray(request.custom.input))))) return "Revisa el tipo de entrada y la modalidad del proyecto.";
@@ -102,6 +126,19 @@ export async function checkTrial(trial: Trial, request: ExecutionRequest, run: R
   if (error) throw new Error(error);
   const { mode, custom } = request;
   const base = { index: 1, visible: true, input: "" };
+  if (trial.kind === "single") {
+    const tests = trial.examples.map((example, order) => ({ ...example, visible: true, order }));
+    const observations: Observation[] = [];
+    for (const { input } of tests) {
+      // El intérprete recibe siempre el texto revisado, nunca el borrador libre.
+      const result = await run(trial.runtime === "FUNCTION"
+        ? { mode: "FUNCTION", source: trial.starter, input, captureArgument: false }
+        : { mode: "PROGRAM", source: trial.starter, input: String(input) });
+      observations.push(result);
+      if (result.state !== "done" && result.state !== "exception") break;
+    }
+    return evaluateAttempt({ mode: trial.runtime, tests }, observations, "examples");
+  }
   if (trial.kind !== "project") {
     const prediction = trial.kind === "prediction";
     const source = prediction ? trial.program : request.code!.trimEnd();

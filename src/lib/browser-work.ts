@@ -1,4 +1,5 @@
 import type { ProjectFile } from "./project";
+import type { Filters } from "./training";
 
 // La sesión de práctica forma parte de la identidad. Nunca se usa el título,
 // la posición en el catálogo ni el número de revisión del borrador como clave.
@@ -37,7 +38,7 @@ export type PersonalEntry =
   | { kind: "visit"; ref: Activity; title: string; openedAt: string }
   | { kind: "favorite"; ref: Activity; active: boolean }
   | { kind: "help"; ref: Activity; opened: string[] }
-  | { kind: "training"; ref: Activity; status: "active" | "skipped" | "completed" }
+  | { kind: "training"; ref: Activity; status: "active" | "skipped" | "completed"; filters?: Filters; order?: number }
   | { kind: "diagnosis"; ref: Activity; answer: string }
   | { kind: "goal"; mode: "route" | "training"; weekly: number }
   | { kind: "preferences"; editor: "simple" | "monaco"; sound: boolean; theme: "light" | "dark" | "system" };
@@ -94,7 +95,9 @@ export function personalEntry(entry: PersonalEntry): PersonalEntry {
     case "preferences": return { kind, editor: entry.editor, sound: entry.sound, theme: entry.theme };
     case "favorite": return { kind, ref: personalRef(entry.ref), active: entry.active };
     case "help": return { kind, ref: personalRef(entry.ref), opened: [...entry.opened] };
-    case "training": return { kind, ref: personalRef(entry.ref), status: entry.status };
+    case "training": return { kind, ref: personalRef(entry.ref), status: entry.status,
+      ...(entry.order !== undefined && { order: entry.order }),
+      ...(entry.filters && { filters: { level: entry.filters.level, family: entry.filters.family, mode: entry.filters.mode } }) };
     case "diagnosis": return { kind, ref: personalRef(entry.ref), answer: entry.answer };
     default: throw new Error("Dato personal no reconocido.");
   }

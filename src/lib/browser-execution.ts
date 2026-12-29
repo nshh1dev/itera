@@ -1,8 +1,9 @@
 import { createPython } from "./browser-python.mjs";
 import { observation, type PythonRequest } from "./python-protocol";
 import { evaluateAttempt, judgeVersion, type Observation } from "./evaluation";
-import { lessonContract, lessonRef, supportedProgram, type BrowserLesson } from "./browser-route";
-import { checkTrial, trialError, trialRef, type Trial } from "./browser-trials";
+import { lessonContract, supportedProgram, type BrowserLesson } from "./browser-route";
+import { checkTrial, trialError, type Trial } from "./browser-trials";
+import { notifyReaders, withStorage } from "./browser-storage";
 import { activityKey, type Outcome } from "./browser-work";
 import type { BrowserNotebook } from "./browser-notebook";
 import type { createExecutionTracker, ExecutionRequest } from "./execution-tracker";
@@ -38,7 +39,7 @@ async function check(python: ReturnType<typeof createPython>, lesson: BrowserLes
 
 export function browserExecution(lesson: BrowserLesson | Trial, book: BrowserNotebook) {
   const trial = "kind" in lesson;
-  const ref = trial ? trialRef(lesson) : lessonRef(lesson);
+  const ref = book.activity;
   const listeners = new Set<() => void>();
   let state: State = { python: "loading", firstPass: false, pending: null, completed: 0, result: null, error: "", storageError: "" };
   function update(patch: Partial<State>) {
@@ -48,6 +49,7 @@ export function browserExecution(lesson: BrowserLesson | Trial, book: BrowserNot
   let python: ReturnType<typeof createPython> | undefined;
   let version: string | undefined;
   let active: AbortController | undefined;
+  let detached = false;
 
   function dispose() {
     active?.abort();
@@ -76,13 +78,13 @@ export function browserExecution(lesson: BrowserLesson | Trial, book: BrowserNot
   }
 
   async function submit(engine: ReturnType<typeof createPython>, pythonVersion: string, request: ExecutionRequest, task: AbortController) {
-    const db = book.repository;
     const id = request.idempotencyKey;
     let result: ExecutionResult | null = null;
     let notice: string | undefined;
     try {
-      if (!db) throw new Error();
-      const attempt = await db.run({
+      // La conexión del editor se cierra al cambiar de reto. El envío mantiene
+      // la suya hasta que su propia transacción haya terminado.
+      const attempt = await withStorage(db => db.run({
         id, ref, files: request.files ?? (request.prediction !== undefined
           ? [{ path: "respuesta.txt", content: request.prediction }] : [{ path: "main.py", content: request.code! }]),
         purpose: trial ? "example" : "check",
@@ -101,8 +103,9 @@ export function browserExecution(lesson: BrowserLesson | Trial, book: BrowserNot
           return status === "INCONCLUSIVE" ? "inconclusive" : "error";
         }
         return status === "PASSED" ? "passed" : "failed";
-      });
-      await book.refresh();
+      }));
+      notifyReaders();
+      if (!detached) await book.refresh();
       if (active !== task) return;
       const firstPass = book.progress.some(item => activityKey(item.ref) === activityKey(ref) && item.firstPass === id);
       if (attempt.status === "cancelled") notice = "Comprobación detenida. Tu progreso se conserva.";
@@ -111,6 +114,8 @@ export function browserExecution(lesson: BrowserLesson | Trial, book: BrowserNot
         python: attempt.status === "error" ? "unavailable" : "ready", completed: state.completed + 1 });
     } catch {
       if (active === task) update({ pending: null, error: "No se pudo guardar el intento. Conserva tu código y vuelve a comprobar la solución." });
+    } finally {
+      if (detached) dispose();
     }
   }
 
@@ -135,5 +140,9 @@ export function browserExecution(lesson: BrowserLesson | Trial, book: BrowserNot
     getSnapshot: () => state,
     subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
     start, prepare, dispose, stop: () => active?.abort(),
+    leave() {
+      if (ref.mode === "training" && state.pending) detached = true;
+      else dispose();
+    },
   };
 }
