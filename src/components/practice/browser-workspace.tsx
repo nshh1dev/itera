@@ -9,6 +9,7 @@ import { projectDraft } from "@/lib/python-project";
 import { validateProjectSnapshot, type ProjectFile } from "@/lib/project";
 import { lessonHref, lessonRef, lessons, type BrowserLesson } from "@/lib/browser-route";
 import { ShellFrame } from "@/components/shell-frame";
+import { BrowserFavorite } from "@/components/learning/browser-favorite";
 import { Button } from "@/components/ui/button";
 import { Disclosure } from "@/components/arc/disclosure";
 import { useExecutionEvents } from "./use-execution";
@@ -23,13 +24,15 @@ function exerciseProps(lesson: Lesson): WorkspaceProps {
     const project = lesson.kind === "project" ? lesson.project : undefined;
     return {
       ...lesson, exerciseId: lesson.slug, variantId: lesson.slug, position: 0, total: 0, project,
-      language: "python", category: project ? "Proyecto" : "Entrenamiento", activityType: "PRACTICE",
-      runtimeMode: project ? "FUNCTION" : "PROGRAM", revision: 0, initialCode: lesson.starter, user: null,
+      language: "python", category: project ? "Proyecto" : lesson.pathSlug ? "Rutas" : "Entrenamiento",
+      runtimeMode: lesson.kind === "single" ? lesson.runtime : project ? "FUNCTION" : "PROGRAM",
+      revision: 0, initialCode: lesson.starter, user: null,
       progress: { count: 0, moduleComplete: false }, solved: false, favorite: false, review: false,
       helpUsed: false, hasAlternative: false, prerequisites: [], recentSubmissions: [], constraints: [],
       complexity: "", practiceGoals: [lesson.objective], previousExercises: [],
       lesson: { title: lesson.title, objective: lesson.objective, theory: lesson.theory, example: "" },
-      examples: lesson.kind === "project" ? lesson.examples : [], preview: lesson.kind,
+      previousHref: lesson.previous && "/ejercicios/" + lesson.previous, nextHref: lesson.next && "/ejercicios/" + lesson.next,
+      examples: "examples" in lesson ? lesson.examples : [], preview: lesson.kind,
       predictionProgram: lesson.kind === "prediction" ? lesson.program : undefined,
     };
   }
@@ -51,21 +54,31 @@ function exerciseProps(lesson: Lesson): WorkspaceProps {
   };
 }
 
-export function BrowserWorkspace({ slug, trial }: { slug: string; trial?: Trial }) {
+type Training = { session: string; change: React.ReactNode };
+export function BrowserWorkspace({ slug, trial, training }: { slug: string; trial?: Trial; training?: Training }) {
   const lesson = trial ?? lessons.find(item => item.slug === slug)!;
   const props = exerciseProps(lesson);
   return <WorkspaceFrame exercise={props} shell={ShellFrame}>
-    <OpenWorkspace key={slug} lesson={lesson} exercise={props} />
+    <OpenWorkspace key={training?.session ?? slug} lesson={lesson} exercise={props} training={training} />
   </WorkspaceFrame>;
 }
 
-function OpenWorkspace({ lesson, exercise }: { lesson: Lesson; exercise: WorkspaceProps }) {
+function OpenWorkspace({ lesson, exercise, training }: { lesson: Lesson; exercise: WorkspaceProps; training?: Training }) {
   const [book, setBook] = useState<BrowserNotebook>();
   const [, refresh] = useReducer(value => value + 1, 0);
+  const session = training?.session;
   useEffect(() => {
     let mounted = true;
-    const notebook = new BrowserNotebook(reference(lesson), () => { if (mounted) refresh(); });
-    void notebook.open().then(() => { if (mounted) setBook(notebook); });
+    const ref = reference(lesson);
+    if (session) ref.session = session;
+    const notebook = new BrowserNotebook(ref, () => { if (mounted) refresh(); });
+    void notebook.open().then(async () => {
+      if (!mounted) return;
+      try {
+        await notebook.repository?.record({ kind: "visit", ref, title: lesson.title, openedAt: new Date().toISOString() });
+      } catch { notebook.error = "No se pudo guardar la visita. Vuelve a intentar el guardado."; }
+      if (mounted) setBook(notebook);
+    });
     const focus = () => void notebook.refresh();
     const beforeUnload = (event: BeforeUnloadEvent) => {
       if (notebook.dirty) { event.preventDefault(); event.returnValue = true; }
@@ -78,12 +91,14 @@ function OpenWorkspace({ lesson, exercise }: { lesson: Lesson; exercise: Workspa
       window.removeEventListener("beforeunload", beforeUnload);
       notebook.close();
     };
-  }, [lesson]);
+  }, [lesson, session]);
   if (!book) return <main id="main-content" role="status" className="p-6">Recuperando el borrador…</main>;
-  return <LocalEditor exercise={exercise} lesson={lesson} book={book} />;
+  return <LocalEditor exercise={exercise} lesson={lesson} book={book} change={training?.change} />;
 }
 
-function LocalEditor({ lesson, exercise, book }: { lesson: Lesson; exercise: WorkspaceProps; book: BrowserNotebook }) {
+function LocalEditor({ lesson, exercise, book, change }: {
+  lesson: Lesson; exercise: WorkspaceProps; book: BrowserNotebook; change?: React.ReactNode;
+}) {
   const [tracker] = useState(() => browserExecution(lesson, book));
   useEffect(() => {
     void tracker.prepare();
@@ -93,14 +108,14 @@ function LocalEditor({ lesson, exercise, book }: { lesson: Lesson; exercise: Wor
     window.addEventListener("pagehide", leave);
     return () => {
       window.removeEventListener("pagehide", leave);
-      tracker.dispose();
+      tracker.leave();
     };
   }, [tracker]);
   const { project, preview } = exercise;
   const [activeFile, selectProjectFile] = useState(project?.entrypoint ?? (preview === "prediction" ? "respuesta.txt" : "main.py"));
   const [warning, warn] = useState("");
   const note = book.work?.note ?? "";
-  const ref = reference(lesson);
+  const ref = book.activity;
   const solved = (item: Lesson) => !preview && book.progress.some(p => p.firstPass && activityKey(p.ref) === activityKey(reference(item)));
   const count = lessons.filter(solved).length;
   const next = lessons.find(item => item.slug !== lesson.slug && !solved(item));
@@ -145,7 +160,10 @@ function LocalEditor({ lesson, exercise, book }: { lesson: Lesson; exercise: Wor
         <pre className="code-block" key={item.id}>{item.files.map(file => file.path + "\n" + file.content).join("\n")}{"\n"}{item.note}</pre>)}</div>
     </Disclosure>}
   </>;
-  return <WorkspaceReady shell={ShellFrame} exercise={{
+  return <WorkspaceReady shell={ShellFrame}
+    favorite={<BrowserFavorite activity={ref} active={book.favorite} title={lesson.title} refresh={() => book.refresh()} />}
+    loadConcepts={"kind" in lesson && lesson.concepts.length ? async () => lesson.concepts : undefined}
+    exercise={{
     ...exercise, solved: solved(lesson), progress: { count, moduleComplete: count === lessons.length },
     continuation: next ? { href: lessonHref(next), label: "Continuar · " + next.title } : { href: "/rutas", label: "Ver mi ruta" },
   }} draft={{
@@ -159,6 +177,7 @@ function LocalEditor({ lesson, exercise, book }: { lesson: Lesson; exercise: Wor
     },
     snapshot: () => project ? { code: "", files } : { code: currentCode() },
   }} execution={execution} recovery={recovery} local={{
+    change,
     ready: python === "ready" && !!book.repository && !book.error && !book.dirty, status: controls, notice, stop: tracker.stop,
     notes: <label className="block font-bold">Mi apunte de este ejercicio
       <textarea value={note} onChange={event => book.edit({ files: personalFiles(files), note: event.target.value })} className="field mt-2 min-h-32 resize-y font-normal" maxLength={4000} />

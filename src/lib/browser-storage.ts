@@ -3,6 +3,7 @@ import {
   type Activity, type Attempt, type AttemptInput, type Draft, type Outcome, type PersonalData,
   type PersonalEntry, type Progress, type SaveState, type Work,
 } from "./browser-work";
+import type { Filters } from "./training";
 
 const stores = ["drafts", "attempts", "progress", "entries", "state"] as const;
 type Store = typeof stores[number];
@@ -75,6 +76,21 @@ export function openStorage(onClose?: () => void): Promise<BrowserStorage> {
   });
 }
 
+export async function withStorage<T>(action: (db: BrowserStorage) => Promise<T>) {
+  const db = await openStorage();
+  try { return await action(db); }
+  finally { db.close(); }
+}
+
+export function notifyReaders() {
+  window.dispatchEvent(new Event("itera:personal"));
+  try {
+    const channel = new BroadcastChannel("itera:personal");
+    channel.postMessage("changed");
+    channel.close();
+  } catch { /* Se vuelve a leer al recuperar el foco. */ }
+}
+
 export class BrowserStorage {
   private db: IDBDatabase;
 
@@ -93,16 +109,18 @@ export class BrowserStorage {
   }
 
   overview(ref: Activity) {
-    return transaction(this.db, ["drafts", "state", "progress"], "readonly", async tx => {
+    return transaction(this.db, ["drafts", "state", "progress", "entries"], "readonly", async tx => {
       const items: Draft[] = await request(tx.objectStore("drafts").index("activity").getAll(activityKey(ref)));
       const progress: Progress[] = await request(tx.objectStore("progress").getAll());
-      return { drafts: items.sort((a, b) => b.changed - a.changed), state: await state(tx), progress };
+      const favorite = await request(tx.objectStore("entries").get("favorite:" + activityKey(ref)));
+      return { drafts: items.sort((a, b) => b.changed - a.changed), state: await state(tx), progress, favorite: !!favorite?.active };
     });
   }
 
   routeSummary() {
-    return transaction(this.db, ["drafts", "progress"], "readonly", async tx => {
+    return transaction(this.db, ["drafts", "progress", "entries", "state"], "readonly", async tx => {
       const progress: Progress[] = await request(tx.objectStore("progress").getAll());
+      const entries: PersonalEntry[] = await request(tx.objectStore("entries").getAll());
       const started = new Set<string>();
       await new Promise<void>((resolve, reject) => {
         const cursor = tx.objectStore("drafts").index("activity").openKeyCursor(null, "nextunique");
@@ -113,7 +131,7 @@ export class BrowserStorage {
           cursor.result.continue();
         };
       });
-      return { progress, started };
+      return { progress, started, entries, state: await state(tx) };
     });
   }
 
@@ -150,6 +168,27 @@ export class BrowserStorage {
       if (JSON.stringify(previous) === JSON.stringify(entry)) return;
       await request(entries.put(entry, key));
       await change(tx);
+    });
+  }
+
+  // Comparar y cambiar el reto bajo el mismo bloqueo en todas las pestañas.
+  // El envío pendiente y el borrador anterior conservan su identidad.
+  acceptTraining(expected: Activity | undefined, ref: Activity, title: string, filters: Filters) {
+    if (ref.mode !== "training" || !ref.session || ref.session === "preview") throw new Error("Falta la sesión.");
+    return transaction(this.db, ["entries", "state"], "readwrite", async tx => {
+      const store = tx.objectStore("entries");
+      const entries: PersonalEntry[] = await request(store.getAll());
+      const current = entries.find(entry => entry.kind === "training" && entry.status === "active");
+      if ((current?.kind === "training" ? activityKey(current.ref) : null) !== (expected ? activityKey(expected) : null)) return;
+      if (current?.kind === "training") {
+        await request(store.put({ ...current, status: "skipped" }, entryKey(current)));
+      }
+      const order = await change(tx);
+      const next = personalEntry({ kind: "training", ref, status: "active", filters, order });
+      const visit = personalEntry({ kind: "visit", ref, title, openedAt: new Date().toISOString() });
+      await request(store.add(next, entryKey(next)));
+      await request(store.add(visit, entryKey(visit)));
+      return await request<PersonalEntry[]>(store.getAll());
     });
   }
 

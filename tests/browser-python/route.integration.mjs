@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { after, test } from "node:test";
 import { chromium, expect } from "@playwright/test";
@@ -53,6 +54,220 @@ function trace(context) {
 }
 
 for (const engine of engines) {
+  test(engine.name() + " · cuaderno de Rutas, diagnóstico, copia y perfiles independientes", async t => {
+    const browser = await engine.launch();
+    t.after(() => browser.close());
+    const context = await browser.newContext({ viewport: { width: 1440, height: 960 }, reducedMotion: "reduce" });
+    const { problems, paths } = trace(context);
+    const page = await context.newPage();
+    page.setDefaultTimeout(12000);
+    await page.goto(url + "/inicio");
+    await page.getByRole("link", { name: "Diagnóstico opcional" }).click();
+    const answers = page.getByRole("textbox");
+    await answers.nth(0).fill("abrir\npasar");
+    await button(page, "Comprobar respuesta").nth(0).click();
+    await expect(page.getByText("Coincide con el ejemplo.")).toBeVisible();
+    await answers.nth(1).fill("5");
+    await button(page, "Comprobar respuesta").nth(1).click();
+    await expect(page.getByText("Ruta sugerida: Desde cero")).toBeVisible();
+    await page.reload();
+    await expect(answers.nth(1)).toHaveValue("5");
+    assert.deepEqual(await records(page, "attempts"), []);
+    assert.deepEqual(await records(page, "progress"), []);
+    assert.deepEqual(await records(page, "drafts"), []);
+    await page.getByRole("link", { name: "Abrir la ruta sugerida" }).click();
+    const card = page.locator("#paso-python-logica-a01-1");
+    await expect(card).toBeVisible();
+    assert.ok(!paths.some(path => /^\/(runtime\/|frame.html|manifest.json)/.test(path)));
+    await button(page, "Guardar en favoritos: Señales en el muelle").click();
+    await expect(button(page, "Quitar de favoritos: Señales en el muelle")).toBeVisible();
+    await card.click();
+    await button(page, "Editor sencillo").click();
+    await ready(page);
+    await expect(button(page, "Quitar de favoritos: Señales en el muelle")).toBeVisible();
+    await button(page, "Ejecutar ejemplos").click();
+    await expect(page.getByText(/Primera diferencia/).first()).toBeVisible(wait);
+    await editor(page).fill("# edición 75291");
+    await saved(page);
+    await button(page, "Ejecutar ejemplos").click();
+    await expect(page.getByText(/solo se ejecuta la plantilla original/)).toBeVisible();
+    await page.getByRole("tab", { name: "Apuntes" }).click();
+    await page.getByLabel("Mi apunte de este ejercicio").fill(note);
+    await saved(page);
+    await page.getByRole("link", { name: "Volver a la ruta" }).click();
+    await expect(card).toContainText("Con borrador");
+    await page.goto(url + "/inicio");
+    await page.getByRole("link", { name: "Retomar" }).click();
+    await expect(editor(page)).toHaveValue("# edición 75291");
+    await ready(page);
+    await page.goto(url + "/progreso");
+    await expect(page.getByText(note, { exact: true }).first()).toBeVisible();
+    await expect(page.getByText("0 de 2 ejercicios superados")).toBeVisible();
+    await page.getByLabel("Meta semanal de Rutas").selectOption("3");
+    await expect(page.getByLabel("Meta semanal de Rutas")).toHaveValue("3");
+    await expect(page.getByLabel("Meta semanal de Modo infinito")).toHaveValue("0");
+    await page.getByRole("link", { name: "Configuración" }).click();
+    await expect(page.getByLabel("Recordarme en Inicio")).toBeChecked();
+    await page.getByLabel("Recordarme en Inicio").click();
+    await expect(page.getByText("Preferencia guardada.")).toBeVisible();
+    const download = page.waitForEvent("download");
+    await button(page, "Descargar mi progreso").click();
+    const copy = JSON.parse(await readFile(await (await download).path(), "utf8"));
+    assert.equal(copy.reminders, false);
+    assert.equal(copy.drafts[0].note, note);
+    assert.equal(copy.entries.filter(item => item.kind === "diagnosis").length, 2);
+    assert.equal(copy.entries.filter(item => item.kind === "favorite" && item.active).length, 1);
+    assert.equal(copy.attempts.length, 1);
+    assert.deepEqual(copy.progress, []);
+    await page.reload();
+    await expect(button(page, "Descargar mi progreso")).toBeEnabled();
+    await expect(page.getByLabel("Recordarme en Inicio")).not.toBeChecked();
+    const fresh = await browser.newPage({ viewport: { width: 320, height: 680 }, colorScheme: "dark" });
+    for (const path of ["/inicio", "/rutas", "/rutas/desde-cero", "/diagnostico", "/entrenamiento", "/configuracion", "/progreso"]) {
+      await fresh.goto(url + path);
+      await expect(fresh.locator("h1").first()).toBeVisible();
+      assert.equal(await fresh.evaluate(() => document.documentElement.scrollWidth), 320, path);
+    }
+    await expect(fresh.getByText(/Usa la estrella/)).toBeVisible();
+    assert.deepEqual(await records(fresh, "entries"), []);
+    assert.deepEqual(await records(fresh, "drafts"), []);
+    assert.deepEqual(problems, []);
+  });
+
+  test(engine.name() + " · Modo infinito: confirmar A, editar B, respuesta tardía de A y otra pestaña", async t => {
+    const browser = await engine.launch();
+    t.after(() => browser.close());
+    const context = await browser.newContext({ viewport: { width: 1440, height: 960 }, reducedMotion: "reduce" });
+    const { problems } = trace(context);
+    const page = await context.newPage();
+    page.setDefaultTimeout(12000);
+    await page.goto(url + "/entrenamiento");
+    await button(page, "Más difícil").click();
+    await button(page, "Más fácil").click();
+    await page.getByLabel("Modalidad").selectOption("Predecir");
+    await page.getByRole("combobox", { name: "Tema" }).selectOption("estado");
+    await expect(page.getByText("Una sola opción")).toBeVisible();
+    assert.deepEqual(await records(page, "entries"), []);
+    await button(page, "Empezar reto").click();
+    await ready(page);
+    const answer = tab => tab.getByRole("textbox", { name: "Tu predicción" });
+    await answer(page).fill("0");
+    await saved(page);
+    await button(page, "Guardar en favoritos").click();
+    await expect(button(page, "Quitar de favoritos")).toBeVisible();
+    const second = await context.newPage();
+    await second.goto(url + "/entrenamiento");
+    await expect(answer(second)).toHaveValue("0");
+    await ready(second);
+    await button(second, "Otro reto").click();
+    await expect(second.getByRole("combobox", { name: "Tema" })).toHaveValue("estado");
+    // Retener únicamente el arranque del siguiente worker. El intérprete real
+    // procesa el mensaje original una vez que B ya tiene un borrador.
+    await page.evaluate(() => {
+      const post = MessagePort.prototype.postMessage;
+      MessagePort.prototype.postMessage = function (...args) {
+        if (args[0]?.type !== "start") return post.apply(this, args);
+        MessagePort.prototype.postMessage = post;
+        window.continueAttempt = () => post.apply(this, args);
+      };
+    });
+    await button(page, "Comprobar predicción").evaluate(node => { node.click(); node.click(); });
+    await page.waitForFunction(() => !!window.continueAttempt);
+    const [pending] = await records(page, "attempts");
+    assert.equal(pending.ref.activity, "T123");
+    assert.equal(pending.status, "running");
+    await button(page, "Otro reto").click();
+    await page.getByRole("combobox", { name: "Tema" }).selectOption("decisiones");
+    await button(page, "Confirmar cambio").click();
+    await expect(answer(page)).toHaveValue("");
+    await answer(page).fill("75291");
+    await saved(page);
+    await page.evaluate(() => window.continueAttempt());
+    await expect.poll(async () => (await records(page, "attempts"))[0]?.status, wait).toBe("failed");
+    await expect(answer(page)).toHaveValue("75291");
+    await expect(page.getByText("La salida difiere de tu predicción.")).toHaveCount(0);
+    await button(second, "Confirmar cambio").click();
+    await expect(second.getByText(/El reto cambió en otra pestaña/)).toBeVisible();
+    await ready(page);
+    await second.reload();
+    await expect(answer(second)).toHaveValue("75291");
+    await ready(second);
+    const sessions = (await records(page, "entries")).filter(item => item.kind === "training");
+    assert.equal(sessions.length, 2);
+    assert.equal(sessions.find(item => item.status === "active").ref.activity, "T124");
+    assert.equal(sessions.find(item => item.status === "skipped").ref.session, pending.ref.session);
+    const attempts = await records(page, "attempts");
+    assert.equal(attempts.length, 1);
+    assert.equal(attempts[0].ref.session, pending.ref.session);
+    assert.equal(attempts[0].files[0].content, "0");
+    assert.deepEqual(await records(page, "progress"), []);
+    await page.goto(url + "/progreso");
+    await expect(page.getByText("Prácticas: 2 · Saltadas: 1")).toBeVisible();
+    await page.locator('a[href="/entrenamiento#' + pending.ref.session + '"]').first().click();
+    await expect(answer(page)).toHaveValue("0");
+    await ready(page);
+    assert.deepEqual(problems, []);
+  });
+
+  test(engine.name() + " · actualización compatible, versión retirada y otra práctica sin heredar datos", async t => {
+    const browser = await engine.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage({ viewport: { width: 1440, height: 960 }, reducedMotion: "reduce" });
+    page.setDefaultTimeout(12000);
+    await page.goto(url + "/progreso");
+    await expect(page.getByText("0 de 2 ejercicios superados")).toBeVisible();
+    // Perfil ficticio anterior: mismo ejercicio, título anterior, y una
+    // práctica del mismo reto con una versión que la nueva entrega retiró.
+    await page.evaluate(({ corrected, note }) => new Promise((resolve, reject) => {
+      const open = indexedDB.open("itera-personal");
+      open.onerror = () => reject(open.error);
+      open.onsuccess = () => {
+        const db = open.result;
+        const tx = db.transaction(["drafts", "progress", "entries"], "readwrite");
+        tx.oncomplete = resolve;
+        tx.onabort = () => reject(tx.error);
+        const route = { edition: "excursion-v1", mode: "route", activity: "pares-de-botas", variant: "python", session: null, version: 1 };
+        const old = { edition: "python-web-p1-v1", mode: "training", activity: "T123", variant: "python", session: "retirada", version: 17 };
+        for (const ref of [route, old]) {
+          const key = JSON.stringify([ref.edition, ref.mode, ref.activity, ref.variant, ref.session, ref.version]);
+          const entries = tx.objectStore("entries");
+          const title = ref === route ? "Título anterior" : "Mi predicción anterior";
+          entries.put({ kind: "visit", ref, title, openedAt: "2026-01-01T12:00:00Z" }, "visit:" + key);
+          entries.put({ kind: "favorite", ref, active: true }, "favorite:" + key);
+          if (ref === old) entries.put({ kind: "training", ref, status: "active" }, "training:" + key);
+          else tx.objectStore("progress").put({ ref, checks: 1, firstPass: "previo", lastAttempt: "previo" }, key);
+          tx.objectStore("drafts").put({ id: ref.activity, key, ref, revision: 2, changed: 3, note,
+            files: [ref === route ? { path: "main.py", content: corrected } : { path: "respuesta.txt", content: "84" }] });
+        }
+        db.close();
+      };
+    }), { corrected, note });
+    await page.goto(url + program);
+    await button(page, "Editor sencillo").click();
+    await expect(editor(page)).toHaveValue(corrected);
+    await expect(button(page, "Quitar de favoritos: Botas para la excursión")).toBeVisible();
+    await expect(page.locator(".workspace-next")).toBeVisible();
+    await page.getByRole("tab", { name: "Apuntes" }).click();
+    await expect(page.getByLabel("Mi apunte de este ejercicio")).toHaveValue(note);
+    await ready(page);
+    await page.goto(url + "/entrenamiento");
+    await expect(page.getByText(/Esta versión ya no está disponible/)).toBeVisible();
+    await page.getByLabel("Modalidad").selectOption("Predecir");
+    await page.getByRole("combobox", { name: "Tema" }).selectOption("estado");
+    await button(page, "Confirmar cambio").click();
+    await expect(page.getByRole("textbox", { name: "Tu predicción" })).toHaveValue("");
+    await ready(page);
+    await page.goto(url + "/progreso");
+    await expect(page.getByText("1 de 2 ejercicios superados")).toBeVisible();
+    await expect(page.getByText("Ficha retirada. Conservas tu trabajo.")).toBeVisible();
+    await expect(page.getByRole("link", { name: /Mi predicción anterior/ })).toHaveCount(0);
+    await button(page, "Quitar de favoritos: Mi predicción anterior").click();
+    await expect(button(page, "Quitar de favoritos: Mi predicción anterior")).toHaveCount(0);
+    const drafts = await records(page, "drafts");
+    assert.equal(drafts.find(item => item.ref.session === "retirada").files[0].content, "84");
+    assert.equal(drafts.length, 2);
+  });
+
   test(engine.name() + " · los 13 proyectos, reapertura, pruebas, guardado y modos de entrenamiento", async t => {
     const browser = await engine.launch();
     t.after(() => browser.close());

@@ -30,7 +30,7 @@ export class BrowserNotebook {
   private base?: Draft;
   private pending?: Work;
   private writing = false;
-  private overview: Pick<ReturnType<typeof emptyData>, "drafts" | "progress" | "state"> = emptyData();
+  private overview: Pick<ReturnType<typeof emptyData>, "drafts" | "progress" | "state"> & { favorite?: boolean } = emptyData();
   private sessionKey: string;
   private closed = false;
   error = "";
@@ -46,6 +46,8 @@ export class BrowserNotebook {
   }
 
   get draft() { return this.base; }
+  get activity() { return this.ref; }
+  get favorite() { return this.overview.favorite; }
   // El editor debe reflejar también el borrador recuperado al reintentar la apertura.
   get work(): Work | undefined { return this.pending ?? this.base; }
   get progress() { return this.overview.progress; }

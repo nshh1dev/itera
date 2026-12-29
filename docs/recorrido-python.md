@@ -289,6 +289,41 @@ que solo tenían casos visibles. Para evaluar con otros casos o reglas hace falt
 Conserva la relación con el antecedente sin transferirle ni heredar sus aprobados.
 La revisión de la vista previa no autoriza publicar el material.
 
+### Seguimiento en la vista previa local
+
+El [recorrido en el navegador](verification.md#aprendizaje-en-el-navegador)
+usa el cuaderno de este sitio y perfil. El catálogo aporta las fichas públicas.
+IndexedDB conserva el trabajo del alumno. Inicio y Progreso consultan ese
+cuaderno sin leer cuentas ni contactar con el servidor de la instalación.
+
+- **Rutas.** Los cuatro recorridos se pueden explorar desde el principio.
+  Los ejemplos de una ficha ordinaria ejecutan únicamente su plantilla
+  revisada. La excursión (`excursion-v1`) tiene dos ejercicios propios
+  con evaluación acotada. Sus aprobados se muestran por separado.
+- **Modo infinito.** El [selector](../src/lib/training.ts) usa nivel, tema,
+  modalidad, dificultad e historial. Confirmar la propuesta crea una práctica
+  y guarda los filtros en una sola transacción. Si otra pestaña ya cambió el
+  reto, se rechaza la confirmación antigua. Repetir abre una práctica nueva.
+  Los enlaces directos de ensayo conservan el borrador independiente de la
+  versión anterior (`preview`). El historial de cada práctica confirmada
+  abre su propia sesión mediante un fragmento local de la dirección.
+- **Diagnóstico opcional.** Se anticipa el resultado pedido en el primer
+  ejemplo público de cada ficha del nivel elegido. Se guardan las respuestas
+  al comprobarlas. Si las dos primeras difieren del ejemplo, se sugiere repasar
+  el nivel anterior cuando existe. El tercer ejemplo es de contraste. Se puede
+  elegir cualquier ruta y corregir las respuestas sin alterar las estadísticas.
+- **Cuaderno.** La [clave de actividad](../src/lib/browser-work.ts) conserva
+  edición, modalidad, ejercicio, variante, sesión y versión. Un cambio de título
+  conserva el trabajo si la identidad sigue vigente. Una ficha retirada o con
+  otra lógica deja el intento, apuntes y borradores en Historial. El alumno
+  puede quitarla de Favoritos. El diario cuenta días de actividad por modalidad,
+  incluidos ejemplos terminados. Saltar o detener un reto no suma fallos.
+
+El envío conserva su código y sesión de origen si el alumno cambia de reto
+durante la comprobación. Al cerrar la pestaña se puede interrumpir la ejecución.
+Al volver, el cuaderno distingue un intento interrumpido de uno que sigue
+en marcha en otra pestaña y conserva el borrador sin volver a ejecutar Python.
+
 ### Evaluación de prueba en el navegador
 
 El [juez `python-web-1`](../src/lib/evaluation.ts) comparte con Piston las

@@ -37,7 +37,7 @@ function SentCode({ request, changed }: { request: ExecutionRequest; changed: bo
 }
 
 type ResultsProps = {
-  preview?: "project" | "counterexample" | "prediction";
+  preview?: "single" | "project" | "counterexample" | "prediction";
   result: ExecutionResult | null; request?: ExecutionRequest; codeChanged?: boolean;
   busy: boolean; error: string; notice?: string; reviewHref?: string;
   collapsed?: boolean; onToggle?: () => void; onReturnToCode?: () => void; runtimeMode?: RuntimeMode; diagnostic?: boolean;
@@ -77,7 +77,7 @@ export const Results = memo(function Results({ result, preview, request, codeCha
       <div aria-live="polite" aria-atomic="true">
       {busy ? <div className="flex items-center gap-3 py-4"><Loader2 className="size-5 shrink-0 arc-spin text-primary" aria-hidden="true" /><p className="text-sm font-medium">Probando tu idea…</p></div>
         : error ? <div className="rounded-lg bg-surface p-3"><div className="flex items-center gap-2 text-sm font-medium"><Info className="size-4 text-destructive" aria-hidden="true" />No pudimos ejecutar el programa</div><p className="mt-2 text-sm leading-6 text-muted-foreground">{error}</p><p className="mt-3 text-xs text-muted-foreground">Puedes seguir escribiendo, explorar pistas{preview ? "." : " o consultar la solución."}</p></div>
-        : !result || !summary ? <div className="py-4"><p className="text-sm">Aquí verás el resultado de tu código.</p><p className="mt-2 text-xs leading-6 text-muted-foreground">{preview === "project" ? "Pulsa «Ejecutar ejemplos» para probar la plantilla." : preview === "prediction" ? "Escribe tu predicción antes de comprobarla." : diagnostic ? "Pulsa «Comprobar respuesta» cuando quieras probarlo." : "Pulsa «Comprobar solución» cuando quieras probarlo."}</p></div>
+        : !result || !summary ? <div className="py-4"><p className="text-sm">Aquí verás el resultado de tu código.</p><p className="mt-2 text-xs leading-6 text-muted-foreground">{preview === "project" || preview === "single" ? "Pulsa «Ejecutar ejemplos» para probar la plantilla." : preview === "prediction" ? "Escribe tu predicción antes de comprobarla." : diagnostic ? "Pulsa «Comprobar respuesta» cuando quieras probarlo." : "Pulsa «Comprobar solución» cuando quieras probarlo."}</p></div>
         : <div className="flex items-start gap-2.5">
             {result.status === "PASSED" ? <Check className="mt-0.5 size-5 shrink-0 text-success-text" aria-hidden="true" /> : result.status === "ERROR" ? <Info className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden="true" /> : <CircleX className="mt-0.5 size-5 shrink-0 text-destructive" aria-hidden="true" />}
             <div className="min-w-0 [overflow-wrap:anywhere]">

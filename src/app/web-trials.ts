@@ -1,10 +1,18 @@
 import "server-only";
-import { gunzipSync } from "node:zlib";
-import type { Trial } from "@/lib/browser-trials";
+import { readFileSync } from "node:fs";
+import type { BrowserCard, BrowserModule, BrowserPath, Trial } from "@/lib/browser-trials";
 
-// El proceso de exportación prepara la selección pública antes de iniciar Next.
-export function webTrials(): Trial[] {
+type Catalog = { cards: BrowserCard[]; paths: BrowserPath[]; modules: BrowserModule[]; trials: Trial[] };
+let catalog: Catalog | undefined;
+
+// Solo la exportación lee el archivo temporal con la proyección pública.
+export function webCatalog(): Catalog {
   const data = process.env.ITERA_WEB_TRIALS;
   if (!data) throw new Error("Prepara la vista previa con npm run build:web.");
-  return JSON.parse(gunzipSync(Buffer.from(data, "base64")).toString());
+  return catalog ??= JSON.parse(readFileSync(data, "utf8"));
 }
+
+export const webTrials = () => webCatalog().trials;
+
+export const listings = () => webCatalog().cards.map(({ id, title, origin, version, pathSlug }) =>
+  ({ id, title, origin, version, pathSlug }));
