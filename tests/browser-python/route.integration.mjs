@@ -68,8 +68,15 @@ for (const engine of engines) {
     await button(page, "Comprobar respuesta").nth(0).click();
     await expect(page.getByText("Coincide con el ejemplo.")).toBeVisible();
     await answers.nth(1).fill("5");
+    // Al aparecer la sugerencia, Next precarga la ruta. Recargar en mitad
+    // de esa lectura cancela la petición en WebKit y oculta el resultado de
+    // la prueba de persistencia tras un error de red.
+    const suggestion = page.waitForEvent("requestfinished", request =>
+      /^\/rutas\/desde-cero\/.*__PAGE__\.txt$/.test(new URL(request.url()).pathname));
     await button(page, "Comprobar respuesta").nth(1).click();
     await expect(page.getByText("Ruta sugerida: Desde cero")).toBeVisible();
+    await page.getByRole("link", { name: "Abrir la ruta sugerida" }).scrollIntoViewIfNeeded();
+    await suggestion;
     await page.reload();
     await expect(answers.nth(1)).toHaveValue("5");
     assert.deepEqual(await records(page, "attempts"), []);
@@ -96,7 +103,7 @@ for (const engine of engines) {
     await saved(page);
     await page.getByRole("link", { name: "Volver a la ruta" }).click();
     await expect(card).toContainText("Con borrador");
-    await page.goto(url + "/inicio");
+    await page.getByRole("link", { name: "Inicio", exact: true }).click();
     await page.getByRole("link", { name: "Retomar" }).click();
     await expect(editor(page)).toHaveValue("# edición 75291");
     await ready(page);
