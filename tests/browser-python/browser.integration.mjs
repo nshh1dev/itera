@@ -123,8 +123,34 @@ for (const engine of engines) {
       const { first, report, verdict } = await execute(page, "project");
       assert.equal(verdict.status, "PASSED");
       assert.deepEqual(first.value, [0, 1]);
-      assert.equal(first.file, "13");
-      assert.deepEqual(report, { value: [13, 1], file: "13", argument: [], stdout: "", stderr: "" });
+      assert.deepEqual(first.files, [{ path: "cuenta.txt", content: "13" }]);
+      assert.deepEqual(report, { value: [13, 1], files: first.files, stdout: "", stderr: "" });
+    });
+
+    await t.test("proyecto: límite de datos, error de lectura y un caso limpio tras ambos", async () => {
+      const outcomes = await page.evaluate(async () => {
+        const { createPython } = await import("/browser-python.mjs");
+        const python = createPython();
+        const controller = new AbortController();
+        const results = [];
+        try {
+          for (const action of [
+            "Path('dato').write_text('ñ' * 16385)",
+            "Path('dato').read_text()",
+            "Path('dato').write_text('ñ' * 16384)",
+          ]) {
+            const request = {
+              mode: "PROJECT", entrypoint: "inicio.py", tests: false, input: [],
+              limits: { sourceBytes: 65536, fileBytes: 32768, totalBytes: 32768, files: 20 },
+              files: [{ path: "inicio.py", content: "from pathlib import Path\ndef solve(data):\n    " + action + "\n    return 0" }],
+            };
+            const run = await python.once(request, controller.signal);
+            results.push(run.report?.fileLimit ?? run.report?.error ?? run.report?.files?.[0]?.content.length);
+          }
+        } finally { python.dispose(); }
+        return results;
+      });
+      assert.deepEqual(outcomes, [true, "FileNotFoundError", 16384]);
     });
 
     await t.test("el reloj externo y el límite de bytes cortan el trabajo", async () => {

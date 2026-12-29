@@ -16,18 +16,18 @@ function SentCode({ request, changed }: { request: ExecutionRequest; changed: bo
     <Dialog>
       <DialogTrigger asChild>
         <button type="button" className="flex min-h-9 items-center gap-1 underline-offset-4 hover:underline max-sm:min-h-11">
-          <FileCode2 className="size-3.5" aria-hidden="true" />Ver código enviado
+          <FileCode2 className="size-3.5" aria-hidden="true" />{request.prediction !== undefined ? "Ver predicción" : "Ver código enviado"}
         </button>
       </DialogTrigger>
       <DialogContent className="max-w-3xl">
-        <DialogTitle className="pr-8 text-lg font-bold">Código enviado</DialogTitle>
+        <DialogTitle className="pr-8 text-lg font-bold">{request.prediction !== undefined ? "Tu predicción" : "Código enviado"}</DialogTitle>
         <DialogDescription className="mt-1 text-sm text-muted-foreground">
           {changed ? "Esta copia es distinta de lo que tienes ahora en el editor." : "Esta copia coincide con el editor."}
         </DialogDescription>
         {request.files ? request.files.map(file => <div key={file.path} className="mt-4">
           <h3 className="break-all font-mono text-xs">{file.path}{file.readOnly && " · Solo lectura"}</h3>
           <pre className="mt-2 whitespace-pre-wrap break-all font-mono text-sm">{file.content}</pre>
-        </div>) : <pre className="mt-4 whitespace-pre-wrap break-all font-mono text-sm">{request.code}</pre>}
+        </div>) : <pre className="mt-4 whitespace-pre-wrap break-all font-mono text-sm">{request.prediction ?? request.code}</pre>}
       </DialogContent>
     </Dialog>
     <span role="status" className={changed ? "font-bold text-primary-text" : "text-muted-foreground"}>
@@ -37,14 +37,15 @@ function SentCode({ request, changed }: { request: ExecutionRequest; changed: bo
 }
 
 type ResultsProps = {
+  preview?: "project" | "counterexample" | "prediction";
   result: ExecutionResult | null; request?: ExecutionRequest; codeChanged?: boolean;
   busy: boolean; error: string; notice?: string; reviewHref?: string;
   collapsed?: boolean; onToggle?: () => void; onReturnToCode?: () => void; runtimeMode?: RuntimeMode; diagnostic?: boolean;
 };
 
-export const Results = memo(function Results({ result, request, codeChanged = false, busy, error, notice, reviewHref, collapsed = false, onToggle, onReturnToCode, runtimeMode = "FUNCTION", diagnostic = false }: ResultsProps) {
+export const Results = memo(function Results({ result, preview, request, codeChanged = false, busy, error, notice, reviewHref, collapsed = false, onToggle, onReturnToCode, runtimeMode = "FUNCTION", diagnostic = false }: ResultsProps) {
   const contentId = useId();
-  const summary = result && !busy && !error ? executionSummary(result, runtimeMode, diagnostic) : null;
+  const summary = result && !busy && !error ? executionSummary(result, runtimeMode, diagnostic, preview) : null;
   const visible = result?.status === "ERROR" ? [] : result?.results.filter(test => test.visible) ?? [];
   const firstFailure = visible.find(test => !test.passed);
   const hidden = result?.status === "ERROR" ? [] : result?.results.filter(test => !test.visible) ?? [];
@@ -52,7 +53,7 @@ export const Results = memo(function Results({ result, request, codeChanged = fa
   const showOutputOnly = singleProgram && (visible[0].passed || visible[0].counterexample !== undefined);
   const output = showOutputOnly ? visible[0].output ?? String(visible[0].actual ?? "") : undefined;
   const programOutput = summary && output !== undefined && <div>
-    <h3 className="text-xs font-medium text-muted-foreground">Salida de tu programa</h3>
+    <h3 className="text-xs font-medium text-muted-foreground">{preview === "prediction" ? "Salida del programa fijo" : "Salida de tu programa"}</h3>
     <pre className="mt-2 max-h-24 overflow-auto font-mono text-sm">{output.length ? output : "(el programa no mostró nada)"}</pre>
   </div>;
   const count = busy ? "Evaluando…" : error ? "No se pudo ejecutar" : !result ? "Sin ejecuciones"
@@ -75,8 +76,8 @@ export const Results = memo(function Results({ result, request, codeChanged = fa
       <MotionRegion motionKey={busy ? "busy" : error || (result ? `${result.status}:${result.mode}:${result.passedCount}` : "empty")}>
       <div aria-live="polite" aria-atomic="true">
       {busy ? <div className="flex items-center gap-3 py-4"><Loader2 className="size-5 shrink-0 arc-spin text-primary" aria-hidden="true" /><p className="text-sm font-medium">Probando tu idea…</p></div>
-        : error ? <div className="rounded-lg bg-surface p-3"><div className="flex items-center gap-2 text-sm font-medium"><Info className="size-4 text-destructive" aria-hidden="true" />No pudimos ejecutar el programa</div><p className="mt-2 text-sm leading-6 text-muted-foreground">{error}</p><p className="mt-3 text-xs text-muted-foreground">Puedes seguir escribiendo, explorar pistas o consultar la solución.</p></div>
-        : !result || !summary ? <div className="py-4"><p className="text-sm">Aquí verás el resultado de tu código.</p><p className="mt-2 text-xs leading-6 text-muted-foreground">{diagnostic ? "Pulsa «Comprobar respuesta» cuando quieras probarlo." : "Pulsa «Comprobar solución» cuando quieras probarlo."}</p></div>
+        : error ? <div className="rounded-lg bg-surface p-3"><div className="flex items-center gap-2 text-sm font-medium"><Info className="size-4 text-destructive" aria-hidden="true" />No pudimos ejecutar el programa</div><p className="mt-2 text-sm leading-6 text-muted-foreground">{error}</p><p className="mt-3 text-xs text-muted-foreground">Puedes seguir escribiendo, explorar pistas{preview ? "." : " o consultar la solución."}</p></div>
+        : !result || !summary ? <div className="py-4"><p className="text-sm">Aquí verás el resultado de tu código.</p><p className="mt-2 text-xs leading-6 text-muted-foreground">{preview === "project" ? "Pulsa «Ejecutar ejemplos» para probar la plantilla." : preview === "prediction" ? "Escribe tu predicción antes de comprobarla." : diagnostic ? "Pulsa «Comprobar respuesta» cuando quieras probarlo." : "Pulsa «Comprobar solución» cuando quieras probarlo."}</p></div>
         : <div className="flex items-start gap-2.5">
             {result.status === "PASSED" ? <Check className="mt-0.5 size-5 shrink-0 text-success-text" aria-hidden="true" /> : result.status === "ERROR" ? <Info className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden="true" /> : <CircleX className="mt-0.5 size-5 shrink-0 text-destructive" aria-hidden="true" />}
             <div className="min-w-0 [overflow-wrap:anywhere]">
@@ -116,8 +117,8 @@ export const Results = memo(function Results({ result, request, codeChanged = fa
               {asText ? <>
                 {plain(test.input).length > 0 && <div><span className="text-muted-foreground">Entrada</span><pre className="mt-1 overflow-x-auto font-mono">{plain(test.input)}</pre></div>}
                 <div className="result-comparison">
-                  {(test.output !== undefined || "actual" in test) && <div className="result-value"><span className="text-muted-foreground">Salida de tu programa</span><pre>{(test.output ?? plain(test.actual)) || "(el programa no mostró nada)"}</pre></div>}
-                  <div className="result-value"><span className="text-muted-foreground">Salida esperada</span><pre>{plain(test.expected)}</pre></div>
+                  {(test.output !== undefined || "actual" in test) && <div className="result-value"><span className="text-muted-foreground">{preview === "prediction" ? "Salida del programa fijo" : "Salida de tu programa"}</span><pre>{(test.output ?? plain(test.actual)) || "(el programa no mostró nada)"}</pre></div>}
+                  <div className="result-value"><span className="text-muted-foreground">{preview === "prediction" ? "Tu predicción" : "Salida esperada"}</span><pre>{plain(test.expected)}</pre></div>
                 </div>
               </> : <>
                 <div><span className="text-muted-foreground">Entrada</span><pre className="mt-1 overflow-x-auto font-mono">{JSON.stringify(test.input)}</pre></div>

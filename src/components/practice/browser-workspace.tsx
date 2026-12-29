@@ -3,7 +3,10 @@
 import { useEffect, useReducer, useState } from "react";
 import { browserExecution } from "@/lib/browser-execution";
 import { BrowserNotebook, downloadCopy } from "@/lib/browser-notebook";
-import { activityKey } from "@/lib/browser-work";
+import { activityKey, personalFiles } from "@/lib/browser-work";
+import { trialRef, type Trial } from "@/lib/browser-trials";
+import { projectDraft } from "@/lib/python-project";
+import { validateProjectSnapshot, type ProjectFile } from "@/lib/project";
 import { lessonHref, lessonRef, lessons, type BrowserLesson } from "@/lib/browser-route";
 import { ShellFrame } from "@/components/shell-frame";
 import { Button } from "@/components/ui/button";
@@ -12,7 +15,24 @@ import { useExecutionEvents } from "./use-execution";
 import { useCompletion } from "./practice-completion";
 import { WorkspaceFrame, WorkspaceReady, type WorkspaceProps } from "./workspace-view";
 
-function exerciseProps(lesson: BrowserLesson): WorkspaceProps {
+type Lesson = BrowserLesson | Trial;
+const reference = (lesson: Lesson) => "kind" in lesson ? trialRef(lesson) : lessonRef(lesson);
+
+function exerciseProps(lesson: Lesson): WorkspaceProps {
+  if ("kind" in lesson) {
+    const project = lesson.kind === "project" ? lesson.project : undefined;
+    return {
+      ...lesson, exerciseId: lesson.slug, variantId: lesson.slug, position: 0, total: 0, project,
+      language: "python", category: project ? "Proyecto" : "Entrenamiento", activityType: "PRACTICE",
+      runtimeMode: project ? "FUNCTION" : "PROGRAM", revision: 0, initialCode: lesson.starter, user: null,
+      progress: { count: 0, moduleComplete: false }, solved: false, favorite: false, review: false,
+      helpUsed: false, hasAlternative: false, prerequisites: [], recentSubmissions: [], constraints: [],
+      complexity: "", practiceGoals: [lesson.objective], previousExercises: [],
+      lesson: { title: lesson.title, objective: lesson.objective, theory: lesson.theory, example: "" },
+      examples: lesson.kind === "project" ? lesson.examples : [], preview: lesson.kind,
+      predictionProgram: lesson.kind === "prediction" ? lesson.program : undefined,
+    };
+  }
   const index = lessons.findIndex(item => item.slug === lesson.slug);
   const previous = lessons[index - 1];
   const next = lessons[index + 1];
@@ -31,20 +51,20 @@ function exerciseProps(lesson: BrowserLesson): WorkspaceProps {
   };
 }
 
-export function BrowserWorkspace({ slug }: { slug: string }) {
-  const lesson = lessons.find(item => item.slug === slug)!;
+export function BrowserWorkspace({ slug, trial }: { slug: string; trial?: Trial }) {
+  const lesson = trial ?? lessons.find(item => item.slug === slug)!;
   const props = exerciseProps(lesson);
   return <WorkspaceFrame exercise={props} shell={ShellFrame}>
     <OpenWorkspace key={slug} lesson={lesson} exercise={props} />
   </WorkspaceFrame>;
 }
 
-function OpenWorkspace({ lesson, exercise }: { lesson: BrowserLesson; exercise: WorkspaceProps }) {
+function OpenWorkspace({ lesson, exercise }: { lesson: Lesson; exercise: WorkspaceProps }) {
   const [book, setBook] = useState<BrowserNotebook>();
   const [, refresh] = useReducer(value => value + 1, 0);
   useEffect(() => {
     let mounted = true;
-    const notebook = new BrowserNotebook(lessonRef(lesson), () => { if (mounted) refresh(); });
+    const notebook = new BrowserNotebook(reference(lesson), () => { if (mounted) refresh(); });
     void notebook.open().then(() => { if (mounted) setBook(notebook); });
     const focus = () => void notebook.refresh();
     const beforeUnload = (event: BeforeUnloadEvent) => {
@@ -63,7 +83,7 @@ function OpenWorkspace({ lesson, exercise }: { lesson: BrowserLesson; exercise: 
   return <LocalEditor exercise={exercise} lesson={lesson} book={book} />;
 }
 
-function LocalEditor({ lesson, exercise, book }: { lesson: BrowserLesson; exercise: WorkspaceProps; book: BrowserNotebook }) {
+function LocalEditor({ lesson, exercise, book }: { lesson: Lesson; exercise: WorkspaceProps; book: BrowserNotebook }) {
   const [tracker] = useState(() => browserExecution(lesson, book));
   useEffect(() => {
     void tracker.prepare();
@@ -76,18 +96,35 @@ function LocalEditor({ lesson, exercise, book }: { lesson: BrowserLesson; exerci
       tracker.dispose();
     };
   }, [tracker]);
-  const currentCode = () => book.work?.files[0]?.content ?? lesson.starter;
+  const { project, preview } = exercise;
+  const [activeFile, selectProjectFile] = useState(project?.entrypoint ?? (preview === "prediction" ? "respuesta.txt" : "main.py"));
+  const [warning, warn] = useState("");
   const note = book.work?.note ?? "";
-  const ref = lessonRef(lesson);
-  const solved = (item: BrowserLesson) => book.progress.some(p => p.firstPass && activityKey(p.ref) === activityKey(lessonRef(item)));
+  const ref = reference(lesson);
+  const solved = (item: Lesson) => !preview && book.progress.some(p => p.firstPass && activityKey(p.ref) === activityKey(reference(item)));
   const count = lessons.filter(solved).length;
   const next = lessons.find(item => item.slug !== lesson.slug && !solved(item));
   const events = useExecutionEvents(tracker);
   const { python, firstPass, notice } = tracker.getSnapshot();
   const execution = useCompletion(events, solved(lesson), firstPass);
+  let files: ProjectFile[];
+  try {
+    files = project ? projectDraft(project, book.work?.files) : book.work?.files ?? [{ path: activeFile, content: lesson.starter }];
+  } catch {
+    return <main id="main-content" className="p-6">
+      <p role="alert">El borrador no coincide con los archivos de esta plantilla. Se conserva la copia guardada.</p>
+      <Button onClick={() => void book.download(downloadCopy)}>Descargar copia</Button>
+    </main>;
+  }
+  const currentCode = () => files.find(file => file.path === activeFile)!.content;
 
-  function update(value: string, text = book.work?.note ?? "") {
-    book.edit({ files: [{ path: "main.py", content: value }], note: text });
+  function update(value: string) {
+    const nextFiles = files.map(file => file.path === activeFile && !file.readOnly ? { ...file, content: value } : file);
+    try {
+      if (project) validateProjectSnapshot(project, nextFiles);
+      warn("");
+      book.edit({ files: personalFiles(nextFiles), note });
+    } catch { warn("El proyecto admite hasta 64 KiB por archivo y 256 KiB en total."); }
   }
   async function help(key: string) {
     if (!book.repository) throw new Error();
@@ -105,21 +142,26 @@ function LocalEditor({ lesson, exercise, book }: { lesson: BrowserLesson; exerci
     </div>}
     {!!book.alternatives.length && <Disclosure triggerClassName="help-row" title="Comparar borradores">
       <div className="max-h-36 overflow-auto">{book.alternatives.map(item =>
-        <pre className="code-block" key={item.id}>{item.files[0].content}{"\n"}{item.note}</pre>)}</div>
+        <pre className="code-block" key={item.id}>{item.files.map(file => file.path + "\n" + file.content).join("\n")}{"\n"}{item.note}</pre>)}</div>
     </Disclosure>}
   </>;
   return <WorkspaceReady shell={ShellFrame} exercise={{
     ...exercise, solved: solved(lesson), progress: { count, moduleComplete: count === lessons.length },
     continuation: next ? { href: lessonHref(next), label: "Continuar · " + next.title } : { href: "/rutas", label: "Ver mi ruta" },
   }} draft={{
-    code: currentCode(), pending: false, saveNotice: book.error,
+    code: currentCode(), pending: false, saveNotice: book.error || warning,
+    activeFile, selectProjectFile, projectFiles: project ? files : [],
     saveState: book.error ? "Sin guardar" : book.dirty ? "Guardando…" : book.draft ? "Guardado en este navegador" : "Sin cambios",
-    updateCode: update, resetTemplate: () => update(lesson.starter),
-    snapshot: () => ({ code: currentCode() }),
+    updateCode: update, resetTemplate: () => {
+      warn("");
+      if (project) book.edit({ files: personalFiles(project.files), note });
+      else update(lesson.starter);
+    },
+    snapshot: () => project ? { code: "", files } : { code: currentCode() },
   }} execution={execution} recovery={recovery} local={{
     ready: python === "ready" && !!book.repository && !book.error && !book.dirty, status: controls, notice, stop: tracker.stop,
     notes: <label className="block font-bold">Mi apunte de este ejercicio
-      <textarea value={note} onChange={event => update(currentCode(), event.target.value)} className="field mt-2 min-h-32 resize-y font-normal" maxLength={4000} />
+      <textarea value={note} onChange={event => book.edit({ files: personalFiles(files), note: event.target.value })} className="field mt-2 min-h-32 resize-y font-normal" maxLength={4000} />
     </label>,
   }} saveHint={async index => { await help("hint:" + index); return undefined; }}
     loadReasoning={async () => lesson.theory}

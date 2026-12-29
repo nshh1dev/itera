@@ -2,6 +2,7 @@ import { createPython } from "./browser-python.mjs";
 import { observation, type PythonRequest } from "./python-protocol";
 import { evaluateAttempt, judgeVersion, type Observation } from "./evaluation";
 import { lessonContract, lessonRef, supportedProgram, type BrowserLesson } from "./browser-route";
+import { checkTrial, trialError, trialRef, type Trial } from "./browser-trials";
 import { activityKey, type Outcome } from "./browser-work";
 import type { BrowserNotebook } from "./browser-notebook";
 import type { createExecutionTracker, ExecutionRequest } from "./execution-tracker";
@@ -14,25 +15,30 @@ type State = ReturnType<Tracker["getSnapshot"]> & {
   notice?: string;
 };
 
-async function check(python: ReturnType<typeof createPython>, lesson: BrowserLesson, source: string, signal: AbortSignal) {
+async function check(python: ReturnType<typeof createPython>, lesson: BrowserLesson | Trial, request: ExecutionRequest, signal: AbortSignal) {
+  async function execute(sample: PythonRequest, budget?: { ms: number; bytes: number }): Promise<Observation> {
+    const run = await python.once(sample, signal, undefined, budget);
+    return run.report ? observation(run.report, run.execution)
+      : { state: run.state as "cancelled" | "limit" | "timeout" | "unavailable" | "invalid" | "disconnected" };
+  }
+  if ("kind" in lesson) return checkTrial(lesson, request, execute);
+  const source = request.code!;
   const contract = lessonContract(lesson);
   const observations: Observation[] = [];
   for (const test of contract.tests) {
     const sample: PythonRequest = contract.mode === "PROGRAM"
       ? { mode: "PROGRAM", source, input: String(test.input) }
       : { mode: "FUNCTION", source, input: test.input, captureArgument: false };
-    const run = await python.once(sample, signal);
-    if (!run.report) {
-      observations.push({ state: run.state as "cancelled" | "limit" | "timeout" | "unavailable" | "invalid" | "disconnected" });
-      break;
-    }
-    observations.push(observation(run.report, run.execution));
+    const result = await execute(sample);
+    observations.push(result);
+    if (result.state !== "done" && result.state !== "exception") break;
   }
   return evaluateAttempt(contract, observations, "route");
 }
 
-export function browserExecution(lesson: BrowserLesson, book: BrowserNotebook) {
-  const ref = lessonRef(lesson);
+export function browserExecution(lesson: BrowserLesson | Trial, book: BrowserNotebook) {
+  const trial = "kind" in lesson;
+  const ref = trial ? trialRef(lesson) : lessonRef(lesson);
   const listeners = new Set<() => void>();
   let state: State = { python: "loading", firstPass: false, pending: null, completed: 0, result: null, error: "", storageError: "" };
   function update(patch: Partial<State>) {
@@ -69,25 +75,28 @@ export function browserExecution(lesson: BrowserLesson, book: BrowserNotebook) {
     }
   }
 
-  async function submit(engine: ReturnType<typeof createPython>, pythonVersion: string, source: string, id: string, task: AbortController) {
+  async function submit(engine: ReturnType<typeof createPython>, pythonVersion: string, request: ExecutionRequest, task: AbortController) {
     const db = book.repository;
-    const request = state.pending?.request;
+    const id = request.idempotencyKey;
     let result: ExecutionResult | null = null;
     let notice: string | undefined;
     try {
       if (!db) throw new Error();
       const attempt = await db.run({
-        id, ref, files: [{ path: "main.py", content: source }], purpose: "check",
+        id, ref, files: request.files ?? (request.prediction !== undefined
+          ? [{ path: "respuesta.txt", content: request.prediction }] : [{ path: "main.py", content: request.code! }]),
+        purpose: trial ? "example" : "check",
         versions: { judge: judgeVersion, pyodide: "314.0.8", python: pythonVersion },
       }, async (): Promise<Outcome> => {
-        const verdict = await check(engine, lesson, source, task.signal);
-        const { results, message, status } = verdict;
-        result = {
-          id, mode: "submit", status: verdict.counts ? status : "ERROR", results, message,
-          passedCount: results.filter(t => t.passed).length, totalCount: lesson.cases.length,
-        };
+        const verdict = await check(engine, lesson, request, task.signal);
         if (task.signal.aborted) return "cancelled";
-        if (!verdict.counts) {
+        const { results, message, status } = verdict;
+        const interrupted = status === "ERROR" || status === "INCONCLUSIVE";
+        result = {
+          id, mode: request.mode, status: interrupted ? "ERROR" : status, results, message,
+          passedCount: results.filter(t => t.passed).length, totalCount: results.length,
+        };
+        if (interrupted) {
           notice = message;
           return status === "INCONCLUSIVE" ? "inconclusive" : "error";
         }
@@ -105,18 +114,20 @@ export function browserExecution(lesson: BrowserLesson, book: BrowserNotebook) {
     }
   }
 
-  const start: Tracker["start"] = (source, mode) => {
-    if (state.pending || state.python !== "ready" || !python || !version || mode !== "submit" || typeof source !== "string") return false;
-    if (!supportedProgram(lesson.mode, source)) {
-      update({ result: null, completedRequest: undefined, firstPass: false, notice: undefined,
-        error: "Este ensayo solo comprueba el cálculo de la plantilla. Conserva las dos líneas y usa la variable, enteros de hasta tres cifras y hasta tres operaciones (+, - o *)." });
+  const start: Tracker["start"] = (source, mode, files, custom) => {
+    if (state.pending || state.python !== "ready" || !python || !version || typeof source !== "string") return false;
+    const answer = files ? { files } : trial && lesson.kind === "prediction" ? { prediction: source } : { code: source };
+    const request: ExecutionRequest = { ...answer, variantId: lesson.slug, mode, custom, idempotencyKey: crypto.randomUUID() };
+    const error = trial ? trialError(lesson, request)
+      : mode !== "submit" || files || !supportedProgram(lesson.mode, source)
+        ? "Este ensayo solo comprueba el cálculo de la plantilla. Conserva las dos líneas y usa la variable, enteros de hasta tres cifras y hasta tres operaciones (+, - o *)." : "";
+    if (error) {
+      update({ result: null, completedRequest: undefined, firstPass: false, notice: undefined, error });
       return false;
     }
-    const id = crypto.randomUUID();
-    const request: ExecutionRequest = { code: source, variantId: lesson.slug, mode, idempotencyKey: id };
     const task = active = new AbortController();
     update({ pending: { version: 1, request }, completedRequest: undefined, result: null, error: "", notice: undefined, firstPass: false });
-    void submit(python, version, source, id, task);
+    void submit(python, version, request, task);
     return true;
   };
 

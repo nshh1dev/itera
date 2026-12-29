@@ -45,7 +45,7 @@ export function compareCase(mode: RuntimeMode, test: JudgeTest, output: Output):
 export type Observation =
   | ({ state: "done"; argument?: Json; stderr: string; duration: number } & Output)
   | { state: "exception"; error: string; stdout: string; stderr: string; duration: number }
-  | { state: "unsupported" | "unavailable" | "cancelled" | "timeout" | "limit" | "invalid" | "disconnected" };
+  | { state: "unsupported" | "unavailable" | "cancelled" | "timeout" | "limit" | "fileLimit" | "invalid" | "disconnected" };
 
 export type Contract = {
   mode: RuntimeMode;
@@ -60,6 +60,7 @@ const interruption = {
   cancelled: "Se detuvo la comprobación.",
   timeout: "La ejecución agotó el tiempo.",
   limit: "Se superó el límite de consola.",
+  fileLimit: "Los archivos generados superan el límite de 20 archivos o 32 KiB en total.",
   invalid: "No se pudo leer la respuesta de Python.",
   disconnected: "Se perdió la conexión con Python.",
 };

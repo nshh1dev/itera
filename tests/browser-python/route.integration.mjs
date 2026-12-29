@@ -53,6 +53,115 @@ function trace(context) {
 }
 
 for (const engine of engines) {
+  test(engine.name() + " · los 13 proyectos, reapertura, pruebas, guardado y modos de entrenamiento", async t => {
+    const browser = await engine.launch();
+    t.after(() => browser.close());
+    const context = await browser.newContext({ viewport: { width: 1440, height: 960 }, reducedMotion: "reduce" });
+    const { problems } = trace(context);
+    const page = await context.newPage();
+    await page.addInitScript(() => {
+      if (window === window.top) localStorage.setItem("itera:workspace", JSON.stringify({ simple: true }));
+    });
+    await page.goto(url + "/rutas");
+    const projects = await page.locator('a[id^="paso-python-logica-"]').evaluateAll(links => links.map(link => link.href));
+    assert.equal(projects.length, 13);
+    async function finishTrial(action) {
+      await button(page, action).click();
+      await expect(page.getByText("Probando tu idea…")).toBeVisible();
+      await expect(page.getByText("Probando tu idea…")).toBeHidden(wait);
+      const attempt = (await records(page, "attempts")).sort((a, b) => a.started.localeCompare(b.started)).at(-1);
+      assert.equal(attempt.purpose, "example");
+      assert.ok(["passed", "failed"].includes(attempt.status), attempt.status);
+      return attempt;
+    }
+    const select = page.getByLabel("Archivo del proyecto", { exact: true });
+    const source = page.getByRole("textbox", { name: /Editor sencillo de/ });
+    // Tras recargar, el borrador aparece antes de que termine la descarga.
+    // Cambiar entonces de ficha aborta las peticiones y WebKit registra errores.
+    async function reopenTrial() {
+      await page.reload();
+      await ready(page);
+    }
+    for (const href of projects) {
+      await page.goto(href);
+      await ready(page);
+      assert.equal(await button(page, "Comprobar solución").count(), 0);
+      const attempt = await finishTrial("Ejecutar ejemplos");
+      assert.equal(attempt.status, "failed", href);
+      assert.ok(attempt.files.every(file => !file.readOnly && file.path !== "estado.json"));
+      if (await button(page, "Ejecutar mis pruebas").count()) await finishTrial("Ejecutar mis pruebas");
+      if (href.endsWith("c10-5")) {
+        await select.selectOption("reglas.py");
+        await source.fill((await source.inputValue()).replace("precio < saldo", "precio <= saldo"));
+        await saved(page);
+        const fixed = await finishTrial("Ejecutar ejemplos");
+        assert.equal(fixed.status, "passed");
+        await select.selectOption("pruebas.py");
+        await source.fill(await source.inputValue() + "\nassert pagar(2, 2) == 2");
+        await saved(page);
+        assert.equal((await finishTrial("Ejecutar mis pruebas")).status, "failed");
+        await expect(page.getByRole("heading", { name: "Falló una aserción", exact: true })).toBeVisible();
+        await source.fill("# borrador independiente");
+        await saved(page);
+        await button(page, "Ejecutar mis pruebas").click();
+        await expect(page.getByText(/Puedes guardar otros cambios/)).toBeVisible();
+        await reopenTrial();
+        await select.selectOption("reglas.py");
+        await expect(source).toHaveValue(/precio <= saldo/);
+        await select.selectOption("pruebas.py");
+        await expect(source).toHaveValue("# borrador independiente");
+      }
+      if (href.endsWith("c11-5")) {
+        await select.selectOption("archivo.py");
+        await expect(source).toHaveAttribute("readonly", "");
+        await select.selectOption("main.py");
+        await source.fill((await source.inputValue()).replace('ficha = {"saldo": 2}', "ficha = cargar()"));
+        await saved(page);
+        const fixed = await finishTrial("Ejecutar ejemplos");
+        assert.equal(fixed.status, "passed");
+        assert.deepEqual(fixed.files.map(file => file.path), ["main.py"]);
+        await page.getByRole("tab", { name: "Herramientas" }).click();
+        await button(page, /Probar mis datos/).click();
+        await page.getByLabel("Mi predicción").fill("1");
+        assert.equal((await finishTrial("Probar mi caso")).status, "passed");
+      }
+    }
+    for (const [slug, candidate] of [["T121", "a---b"], ["T122", "acbca"]]) {
+      await page.goto(url + "/ejercicios/" + slug);
+      await ready(page);
+      assert.equal((await finishTrial("Probar propuesta")).status, "failed");
+      await editor(page).fill('print("' + candidate + '")');
+      await saved(page);
+      await finishTrial("Probar propuesta");
+      await expect(page.getByText("Encontraste un contraejemplo.")).toBeVisible();
+      await finishTrial("Comprobar solución");
+      await expect(page.getByText("Contraejemplo comprobado.")).toBeVisible();
+      assert.equal(await page.getByRole("dialog").count(), 0);
+    }
+    for (const slug of ["T123", "T124"]) {
+      await page.goto(url + "/ejercicios/" + slug);
+      await ready(page);
+      const answer = page.getByRole("textbox", { name: "Tu predicción" });
+      await answer.fill("print(1)");
+      await saved(page);
+      await button(page, "Comprobar predicción").click();
+      await expect(page.getByText(/Escribe tu predicción con un número/)).toBeVisible();
+      await answer.fill("0");
+      await saved(page);
+      const attempt = await finishTrial("Comprobar predicción");
+      assert.deepEqual(attempt.files, [{ path: "respuesta.txt", content: "0" }]);
+      assert.equal(attempt.status, "failed");
+      const actual = await page.locator(".result-value pre").first().textContent();
+      await answer.fill(actual.trimEnd());
+      await saved(page);
+      assert.equal((await finishTrial("Comprobar predicción")).status, "passed");
+      await reopenTrial();
+      await expect(answer).toHaveValue(actual.trimEnd());
+    }
+    assert.deepEqual(await records(page, "progress"), []);
+    assert.deepEqual(problems, []);
+  });
+
   test(engine.name() + " · recorrido local, reintento, primera diferencia, ayudas y progreso", async t => {
     const browser = await engine.launch();
     t.after(() => browser.close());
